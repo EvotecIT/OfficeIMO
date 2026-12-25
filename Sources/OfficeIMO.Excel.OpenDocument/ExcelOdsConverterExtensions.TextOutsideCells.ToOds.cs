@@ -67,10 +67,9 @@ public static partial class ExcelOdsConverterExtensions {
         string text, ExcelRichTextRun format, Dictionary<string, string> styles) {
         OfficeColor? fill = ReadVisibleColor(shape.FillColorArgb), stroke = ReadVisibleColor(shape.StrokeColorArgb), color = ReadVisibleColor(format.Color?.ToArgbHex());
         // Text without a color of its own takes the one that the shape's style names, which is white in Excel's default shapes.
-        if (color == null && shape.Source.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "style").Child(OfficeXmlNamespaces.DrawingML, "fontRef")
+        // That white needs the fill it was written for.
+        if (color == null && fill != null && shape.Source.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "style").Child(OfficeXmlNamespaces.DrawingML, "fontRef")
             .Child(OfficeXmlNamespaces.DrawingML, "schemeClr").Attribute("val") is "lt1" or "bg1") color = OfficeColor.White;
-        // Light text needs the fill it was written for.
-        if (fill == null && color is OfficeColor light && light.R + light.G + light.B > 600) color = null;
         OfficeXmlNode body = shape.Source.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "txBody");
         string horizontal = ExcelDrawingShapeReader.ReadTextAlignment(body) switch {
             OfficeAlignment.Center => "center",

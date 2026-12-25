@@ -298,9 +298,10 @@ namespace OfficeIMO.Excel.Utilities {
             };
         }
 
-        /// <summary>Gives a shape whose form cannot be drawn the fill and outline that can be read.</summary>
-        internal static void ReadColors(ExcelWorksheetDrawingObjectInfo shape, ExcelPartRef workbookPart, ExcelPartRef drawingPart) {
+        /// <summary>Gives a shape that cannot be drawn the form, fill and outline that can be read.</summary>
+        internal static void ReadAppearance(ExcelWorksheetDrawingObjectInfo shape, ExcelPartRef workbookPart, ExcelPartRef drawingPart) {
             OfficeXmlNode properties = shape.Source.Child(Xdr, "spPr");
+            if (TryGetShapePreset(properties, out _, out OfficeShapeKind kind, out _)) shape.ShapeKind = kind;
             if (TryGetFill(properties, workbookPart, drawingPart, out string? fill, out _, out _, out _)) shape.FillColorArgb = fill;
             if (TryGetStroke(properties, workbookPart, out string? stroke, out double width, out _, out _, out _, out _)) {
                 shape.StrokeColorArgb = stroke;
@@ -1034,7 +1035,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal string ShapePresetName { get; }
 
-        internal OfficeShapeKind? ShapeKind { get; }
+        internal OfficeShapeKind? ShapeKind { get; set; }
 
         internal bool HorizontalFlip { get; }
 

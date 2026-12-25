@@ -1,5 +1,5 @@
 using System.IO.Compression;
-using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
@@ -33,7 +33,7 @@ public sealed class ExcelOdsTextFormatTests {
             TextBox = true, Name = "Note", Text = "First\nSecond", OffsetX = OfficeLength.Pixels(6),
             Width = OfficeLength.Points(90), Height = OfficeLength.Points(30)
         });
-        sheet.AddShape(OfficeLength.Points(75), OfficeLength.Points(150), new ExcelShapeOptions { TextBox = true, Text = "Placed\n\nBelow", Fill = OfficeColor.Navy, StrokeColor = OfficeColor.Red, StrokeWidth = OfficeLength.Points(3),
+        sheet.AddShape(OfficeLength.Points(75), OfficeLength.Points(150), new ExcelShapeOptions { TextBox = true, Text = "\nPlaced\n\nBelow\n", Fill = OfficeColor.Navy, StrokeColor = OfficeColor.Red, StrokeWidth = OfficeLength.Points(3),
             TextAlignment = OfficeAlignment.Justify });
         ExcelSheetPageSetup setup = sheet.PageSetup;
         setup.Header.Left.Text = "&\"Arial,Bold\"R&&D &A";
@@ -47,13 +47,13 @@ public sealed class ExcelOdsTextFormatTests {
         Assert.Contains(reopened.Styles.Automatic, style => style.Family == OdfStyleFamily.Graphic && style.Element.ToString().Contains("fill-color=\"#000080\"") &&
             style.Element.ToString().Contains("stroke-width=\"3pt\""));
         Assert.Contains(reopened.Styles.Automatic, style => style.TextAlign == "justify");
-        Assert.Contains(reopened.Sheets[1].Element.Descendants(OdfNamespaces.Table + "shapes"), shapes => shapes.Descendants(OdfNamespaces.Text + "p").Count() == 3);
+        Assert.Contains(reopened.Sheets[1].Element.Descendants(OdfNamespaces.Table + "shapes"), shapes => shapes.Descendants(OdfNamespaces.Text + "p").Count() == 5);
         using ExcelDocument back = reopened.ToExcel();
 
         Assert.Equal("Two", reopened.Sheets[1].Cell(0, 0).Text);
         Assert.Empty(back.Sheets[0].PageSetup.Footer.Center.Text);
         ExcelSheet target = back.Sheets[1];
-        Assert.Equal(new[] { "First\nSecond", "Placed\n\nBelow" }, target.Shapes.Select(shape => shape.Text.Replace("\r\n", "\n")).OrderBy(text => text));
+        Assert.Equal(new[] { "First\nSecond", "\nPlaced\n\nBelow\n" }, target.Shapes.Select(shape => shape.Text.Replace("\r\n", "\n")).OrderBy(text => text.Length));
         ExcelShape note = target.Shapes.Single(shape => shape.Name == "Note");
         Assert.Contains(target.GetPlacedShapeTexts(), item => (item.Shape.Name, item.Shape.Row, item.Shape.Column, item.Shape.OffsetXPixels) == ("Note", 4, 2, 6));
         Assert.Equal(90D, note.Width.ToPoints(), 1);
@@ -68,31 +68,43 @@ public sealed class ExcelOdsTextFormatTests {
     }
 
     [Fact]
-    public void AShapeWithItsOwnGeometryKeepsItsTranslucentColors() {
+    public void ShapesThatExcelImagesCannotDrawKeepTheirFormAndColors() {
         using ExcelDocument source = ExcelDocument.Create();
-        source.AddSheet("Data").AddShape(2, 2, new ExcelShapeOptions {
+        ExcelSheet sheet = source.AddSheet("Data");
+        sheet.AddShape(2, 2, new ExcelShapeOptions {
             Text = "Freeform", Fill = OfficeColor.FromRgba(255, 0, 0, 51), StrokeColor = OfficeColor.FromRgba(0, 0, 255, 102)
         });
+        sheet.AddShape(8, 2, new ExcelShapeOptions { ShapeType = OfficePresetShapeType.Ellipse, Text = "Round", StrokeColor = OfficeColor.Green });
+        sheet.AddShape(14, 2, new ExcelShapeOptions { TextBox = true, TextRuns = new[] { new ExcelRichTextRun("White") { Color = OfficeColor.White } } });
+
+        using ExcelDocument loaded = ExcelDocument.Load(EditDrawing(source, shapes => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            shapes[0].Descendants(a + "prstGeom").Single().ReplaceWith(new XElement(a + "custGeom", new XElement(a + "pathLst")));
+            shapes[1].Descendants(a + "ln").Single().Element(a + "solidFill")!.ReplaceWith(new XElement(a + "gradFill"));
+        }));
+        OdsDocument target = loaded.ToOds();
+        string style = Assert.Single(target.Styles.Automatic, item => item.Family == OdfStyleFamily.Graphic && item.Element.ToString().Contains("20%")).Element.ToString();
+        Assert.Contains("fill-color=\"#FF0000\"", style, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("stroke-opacity=\"40%\"", style);
+        Assert.Equal("Round", Assert.Single(target.Sheets[0].Element.Descendants(OdfNamespaces.Draw + "ellipse")).Value);
+        Assert.Contains(target.Styles.Automatic, item => item.Family == OdfStyleFamily.Paragraph && item.Color == OfficeColor.White);
+    }
+
+    private static MemoryStream EditDrawing(ExcelDocument source, Action<XElement[]> edit) {
         var package = new MemoryStream();
         byte[] bytes = source.ToBytes();
         package.Write(bytes, 0, bytes.Length);
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
             ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
-            string xml;
-            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-            string changed = Regex.Replace(xml, "<((?:\\w+:)?)prstGeom([^>]*?) prst=\"\\w+\"([^>]*)>.*?</\\1prstGeom>", "<$1custGeom$2$3><$1pathLst/></$1custGeom>", RegexOptions.Singleline);
-            Assert.NotEqual(xml, changed);
+            XDocument drawing;
+            using (Stream content = entry.Open()) drawing = XDocument.Load(content);
+            edit(drawing.Descendants().Where(element => element.Name.LocalName == "sp").ToArray());
             string name = entry.FullName;
             entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(name).Open());
-            writer.Write(changed);
+            using Stream target = archive.CreateEntry(name).Open();
+            drawing.Save(target);
         }
         package.Position = 0;
-
-        using ExcelDocument loaded = ExcelDocument.Load(package);
-        string style = Assert.Single(loaded.ToOds().Styles.Automatic, item => item.Family == OdfStyleFamily.Graphic).Element.ToString();
-        Assert.Contains("fill-color=\"#FF0000\"", style, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(":opacity=\"20%\"", style);
-        Assert.Contains("stroke-opacity=\"40%\"", style);
+        return package;
     }
 }

@@ -108,7 +108,7 @@ public partial class ExcelSheet {
                 OfficeXmlNode body = shape.Source.Child(Xdr, "txBody");
                 text = string.Join("\n", body.Children(OfficeXmlNamespaces.DrawingML, "p").ToList().Select(static paragraph => ExcelDrawingShapeReader.GetParagraphText(paragraph, "\n")));
                 format = ExcelDrawingShapeReader.ReadRuns(body, workbook).FirstOrDefault(static run => !string.IsNullOrWhiteSpace(run.Text)) ?? format;
-                if (shape.UnsupportedReason != null) ExcelWorksheetDrawingObjectResolver.ReadColors(shape, workbook, drawings);
+                if (shape.UnsupportedReason != null) ExcelWorksheetDrawingObjectResolver.ReadAppearance(shape, workbook, drawings);
             } else {
                 text = ReadDrawingText(shape.Source, drawings);
             }
