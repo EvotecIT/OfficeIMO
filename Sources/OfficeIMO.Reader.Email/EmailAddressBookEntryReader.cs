@@ -110,7 +110,7 @@ public static class EmailAddressBookEntryReader {
                 new OfflineAddressBookEnumerationOptions {
                     AddressListId = adapterOptions.AddressListId,
                     MaxEntries = adapterOptions.MaxEntries,
-                    ContinueOnEntryError = adapterOptions.ContinueOnEntryError
+                    ContinueOnError = adapterOptions.ContinueOnEntryError
                 },
                 cancellationToken);
         } else {

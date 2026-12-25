@@ -189,17 +189,12 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         "From a@example.com Mon Jan  5 09:30:00 2026\nFrom: a@example.com\nMessage-ID: <" + index +
         "@example.com>\nSubject: Message " + index + "\n\nbody " + new string('x', 400) + "\n\n")));
 
-    private sealed class FirstReport : IProgress<OfficeProgress>, IProgress<EmailStoreMergeProgress> {
+    private sealed class FirstReport : IProgress<OfficeProgress> {
         private Action? _action;
         internal FirstReport(Action action) => _action = action;
 
-        public void Report(OfficeProgress value) => Invoke();
-
-        public void Report(EmailStoreMergeProgress value) {
-            if (value.WrittenItems > 0) Invoke();
-        }
-
-        private void Invoke() {
+        public void Report(OfficeProgress value) {
+            if (value.CompletedCount == 0) return;
             Action? action = _action;
             _action = null;
             action?.Invoke();

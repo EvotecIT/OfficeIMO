@@ -549,7 +549,7 @@ public sealed class EmailMailMergeTests {
             Record(("Name", "D"), ("Email", "d@example.test"))
         };
 
-        EmailMailMergeResult[] results = EmailMailMerge.Execute(template, records, new EmailMailMergeOptions { StopOnError = stopOnError }).ToArray();
+        EmailMailMergeResult[] results = EmailMailMerge.Execute(template, records, new EmailMailMergeOptions { ContinueOnError = !stopOnError }).ToArray();
 
         Assert.Equal(expectedResults, results.Length);
         Assert.Equal(Enumerable.Range(0, expectedResults), results.Select(result => result.RecordIndex));

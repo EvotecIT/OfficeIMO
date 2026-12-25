@@ -45,8 +45,8 @@ public sealed class ExternalOutlookSmimeCorpusTests {
                 recipient,
                 OfficeSecurityProvider.Default);
             Assert.True(encryptedResult.IsDecrypted, Describe(encryptedResult.Cryptography));
-            Assert.NotNull(encryptedResult.IsDecryptedContent);
-            Assert.False(encryptedResult.IsDecryptedContent!.Protection.IsProtected);
+            Assert.NotNull(encryptedResult.DecryptedContent);
+            Assert.False(encryptedResult.DecryptedContent!.Protection.IsProtected);
 
             using EmailReadResult nested = Read(
                 received,

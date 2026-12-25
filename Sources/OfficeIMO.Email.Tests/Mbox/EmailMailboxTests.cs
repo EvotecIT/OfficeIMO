@@ -79,7 +79,7 @@ public sealed class EmailMailboxTests {
 
         var writerOptions = new EmailMailboxSaveOptions {
             MessageOptions = new EmailSaveOptions { PreserveRawSource = true },
-            Variant = MboxVariant.Mboxrd
+            MboxVariant = MboxVariant.Mboxrd
         };
         byte[] rewritten = new EmailMailboxWriter(writerOptions).ToBytes(result.Mailbox);
         EmailMailboxReadResult reparsed = reader.Read(rewritten);
@@ -387,7 +387,7 @@ public sealed class EmailMailboxTests {
         var load = new EmailMailboxLoadOptions { MboxVariant = read, LoadOptions = new EmailLoadOptions { PreserveRawSource = true } };
         var mailbox = EmailMailbox.Create();
         foreach (string message in new[] { first, second }) {
-            mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes(message), load.MessageOptions)));
+            mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes(message), load.LoadOptions)));
         }
 
         byte[] bytes = new EmailMailboxWriter(new EmailMailboxSaveOptions {

@@ -32,7 +32,7 @@ internal static class StoreConversion {
     internal static EmailStoreSalvageReport Salvage(Stream source, string sourceName, string destination,
         EmailStoreSalvageOptions? options = null, CancellationToken cancellationToken = default) {
         options ??= new EmailStoreSalvageOptions();
-        options.ReaderOptions.SourceName = sourceName;
+        options.LoadOptions.SourceName = sourceName;
         return EmailStore.Salvage(source, destination, options, cancellationToken);
     }
 }

@@ -13,7 +13,7 @@ public sealed class EmailStoreFidelityReportTests {
         var directory = new EmailStoreExportReport(
             "export", true, manifestPath: null, new[] { failedEntry }, Array.Empty<EmailDiagnostic>());
         var mbox = new EmailStoreExportReport(
-            "export.mbox", true, Array.Empty<EmailStoreExportEntry>(), Array.Empty<EmailDiagnostic>());
+            "export.mbox", true, null, Array.Empty<EmailStoreExportEntry>(), Array.Empty<EmailDiagnostic>(), isMbox: true);
         var discovery = new EmailStoreRecoveryReport(
             itemsScanned: 1,
             stoppedAtLimit: true,
@@ -56,9 +56,9 @@ public sealed class EmailStoreFidelityReportTests {
             entries: Array.Empty<EmailStoreExportEntry>(),
             diagnostics: Array.Empty<EmailDiagnostic>());
         var mbox = new EmailStoreExportReport(
-            "export.mbox", false,
+            "export.mbox", false, null,
             entries: Array.Empty<EmailStoreExportEntry>(),
-            diagnostics: Array.Empty<EmailDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>(), isMbox: true);
         var discovery = new EmailStoreRecoveryReport(
             itemsScanned: 0,
             stoppedAtLimit: false,
