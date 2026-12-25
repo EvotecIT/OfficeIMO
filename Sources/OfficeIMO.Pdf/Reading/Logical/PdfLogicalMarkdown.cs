@@ -523,7 +523,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 builder.Append(' ');
                 continue;
             }
-            if (ch is '\\' or '`' or '*' or '_' or '[' or ']' or '<' or '>') builder.Append('\\');
+            if (IsMarkup(text, i)) builder.Append('\\');
             builder.Append(ch);
         }
     }
@@ -608,23 +608,32 @@ public static partial class PdfLogicalMarkdownExtensions {
 
         var builder = new StringBuilder(value.Length + 8);
         for (int i = 0; i < value.Length; i++) {
-            char ch = value[i];
-            if (ch == '\\' ||
-                ch == '`' ||
-                ch == '*' ||
-                ch == '_' ||
-                ch == '[' ||
-                ch == ']' ||
-                ch == '<' ||
-                ch == '>') {
-                builder.Append('\\');
-            }
-
-            builder.Append(ch);
+            if (IsMarkup(value, i)) builder.Append('\\');
+            builder.Append(value[i]);
         }
 
         if (escapeLinePrefix) EscapeLinePrefix(builder);
         return builder.ToString();
+    }
+
+    private static bool IsMarkup(string text, int index) {
+        switch (text[index]) {
+            case '\\' or '`' or '*' or '[' or ']' or '<' or '>':
+                return true;
+            case '_':
+                // Inside a word it is text, and an escape there would break an address.
+                return index == 0 || index + 1 == text.Length || !char.IsLetterOrDigit(text[index - 1]) || !char.IsLetterOrDigit(text[index + 1]);
+            case '~':
+                return text.IndexOf('~') != text.LastIndexOf('~');
+            case '&':
+                int end = index + 1;
+                if (end < text.Length && text[end] == '#') end++;
+                int start = end;
+                while (end < text.Length && char.IsLetterOrDigit(text[end])) end++;
+                return end > start && end < text.Length && text[end] == ';';
+            default:
+                return false;
+        }
     }
 
     private static string EscapeTableCell(string text) {
@@ -633,7 +642,7 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     private static string EscapeLinkTarget(string uri) {
-        return uri.Replace(")", "%29");
+        return uri.Replace("(", "%28").Replace(")", "%29").Replace(" ", "%20").Replace("<", "%3C");
     }
 
     private static string? FormatLinkAnnotationTarget(PdfLogicalLinkAnnotation link) {

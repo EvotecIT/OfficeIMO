@@ -378,12 +378,18 @@ internal static class MarkdownListRendering {
         // A tag or an address in angle brackets stays active; only text may need its bracket escaped.
         bool escapeHtml = HasAngleBracketText(item.Content);
         for (int i = 0; !escapeHtml && i < item.AdditionalParagraphs.Count; i++) escapeHtml = HasAngleBracketText(item.AdditionalParagraphs[i]);
-        return MarkdownEscaper.EscapeRenderedListItemLineStarts(item.RenderMarkdown(), escapeHtml);
+        return MarkdownEscaper.EscapeRenderedListItemLineStarts(TrimIndentation(item), escapeHtml);
+    }
+
+    // Text that starts with spaces would be code in the item.
+    private static string TrimIndentation(ListItem item) {
+        string markdown = item.RenderMarkdown();
+        return item.Content.NodeCount > 0 && item.Content.NodeAt(0) is MarkdownTextRun ? markdown.TrimStart(' ', '\t') : markdown;
     }
 
     private static bool HasAngleBracketText(InlineSequence inlines) {
         for (int i = 0; i < inlines.NodeCount; i++) {
-            if (inlines.NodeAt(i) is not MarkdownTextRun { IsEscapedCharacter: false } run) continue;
+            if (inlines.NodeAt(i) is not MarkdownTextRun { IsEscapedCharacter: false, IsLiteral: false } run) continue;
             string text = run.Text;
             for (int at = text.IndexOf('<'); at >= 0 && at + 1 < text.Length; at = text.IndexOf('<', at + 1)) {
                 if (text[at + 1] is '/' or '!' or '?' || char.IsLetter(text[at + 1])) return true;

@@ -30,6 +30,9 @@ public partial class MarkdownDocument : MarkdownObject {
     private IFrontMatterMarkdownBlock? _frontMatter;
     private MarkdownParseInfo? _parseResult;
 
+    /// <summary>The document was read with rules that let emphasis marks work between punctuation and CJK letters.</summary>
+    internal bool ReadWithCjkFriendlyEmphasis { get; set; }
+
     /// <summary>Makes room for a parse that expects about <paramref name="count"/> blocks.</summary>
     internal void ReserveBlocks(int count) {
         if (_blocks.Capacity < count) _blocks.Capacity = count;

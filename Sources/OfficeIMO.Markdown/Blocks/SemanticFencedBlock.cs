@@ -101,7 +101,7 @@ public sealed class SemanticFencedBlock : MarkdownBlock, IMarkdownBlock, ICaptio
 
         StringBuilder sb = new StringBuilder();
         sb.AppendLine($"{fence}{InfoString}");
-        sb.AppendLine(Content);
+        if (!string.IsNullOrEmpty(Content)) sb.AppendLine(Content);
         sb.AppendLine(fence);
         if (!string.IsNullOrWhiteSpace(Caption)) {
             sb.AppendLine("_" + Caption + "_");

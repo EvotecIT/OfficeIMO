@@ -102,6 +102,8 @@ internal static partial class MarkdownEscaper {
         for (int index = first; index < text.Length; index++) {
             char c = text[index];
             bool escape = Array.IndexOf(reserved, c) >= 0
+                // An underscore inside a word cannot start or end emphasis.
+                && !(c == '_' && escapeParenthesesOnlyWhenSyntax && UnderscoreIsText(text, index))
                 && (!escapeParenthesesOnlyWhenSyntax || c is not ('(' or ')') || ParenthesisIsSyntax(text, index, c));
             if (escape) {
                 sb ??= new StringBuilder(text.Length + 4).Append(text, 0, index);
@@ -110,6 +112,15 @@ internal static partial class MarkdownEscaper {
             sb?.Append(c);
         }
         return sb?.ToString() ?? text;
+    }
+
+    // Inside a word, or in an address, which a backslash would change.
+    private static bool UnderscoreIsText(string text, int index) {
+        if (index > 0 && index + 1 < text.Length && char.IsLetterOrDigit(text[index - 1]) && char.IsLetterOrDigit(text[index + 1])) return true;
+        int start = index;
+        while (start > 0 && !char.IsWhiteSpace(text[start - 1])) start--;
+        return text.IndexOf("://", start, index - start, StringComparison.Ordinal) > start
+            || string.CompareOrdinal(text, start, "www.", 0, 4) == 0;
     }
 
     // Brackets are always escaped, so a parenthesis inside literal text cannot open a link destination.
@@ -128,6 +139,23 @@ internal static partial class MarkdownEscaper {
         int spaces = 0;
         while (lineStart > 0 && text[lineStart - 1] == ' ' && spaces < 3) { lineStart--; spaces++; }
         return lineStart == 0 || text[lineStart - 1] is '\n' or '\r';
+    }
+
+    /// <summary>Keeps a paragraph that starts with text from being read as another block.</summary>
+    internal static string EscapeParagraphStart(string text) {
+        int start = 0;
+        while (start < text.Length && text[start] is ' ' or '\t') start++;
+        if (start == text.Length) return text;
+        // Indentation of a tab or four spaces would make it code.
+        if (start > 3 || text.IndexOf('\t', 0, start) >= 0) {
+            text = text.Substring(start);
+            start = 0;
+        }
+
+        if (text[start] == '=') return text;
+        int newline = text.IndexOf('\n');
+        int position = FindBlockMarkerToEscape(newline < 0 ? text : text.Substring(0, newline).TrimEnd('\r'), start);
+        return position < 0 ? text : text.Insert(position, "\\");
     }
 
     private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false, bool escapeHtml = true) {
@@ -286,7 +314,8 @@ internal static partial class MarkdownEscaper {
             count++;
         }
 
-        return count >= 3;
+        // A backtick later on the line makes it code or text instead.
+        return count >= 3 && (marker == '~' || line.IndexOf('`', markerIndex + count) < 0);
     }
 
     private static bool IsHtmlBlockOpener(string line, int markerIndex) {

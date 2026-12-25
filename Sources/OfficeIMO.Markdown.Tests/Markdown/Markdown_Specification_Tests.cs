@@ -1,5 +1,7 @@
 using System.Text.Json;
 using OfficeIMO.Markdown;
+using OfficeIMO.Markdown.Html;
+using OfficeIMO.Word.Markdown;
 using Xunit;
 
 namespace OfficeIMO.Tests.MarkdownSuite;
@@ -64,6 +66,8 @@ public sealed class Markdown_Specification_Tests {
             MarkdownInvariantAssert.MappedAssociatedObjectsAreConsistent(result);
         }
 
+        Assert.Equal(expected, RenderCommonMark(MarkdownDocument.Parse(result.Document.ToMarkdown(), MarkdownLoadOptions.CreateCommonMarkProfile())));
+
         // The parse without a syntax tree takes its own paths through the block and inline parsers.
         Assert.Equal(expected, RenderCommonMark(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateCommonMarkProfile())));
         Assert.Equal(expected, RenderCommonMark(ParseWithoutSyntaxTree(example.Markdown.Replace("\n", "\r\n"), MarkdownLoadOptions.CreateCommonMarkProfile())));
@@ -79,6 +83,9 @@ public sealed class Markdown_Specification_Tests {
         string withoutSyntaxTree = RenderGitHub(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
 
         Assert.Equal(actual, withoutSyntaxTree);
+        Assert.Equal(actual, RenderGitHub(MarkdownDocument.Parse(
+            ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()).ToMarkdown(),
+            MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
         if (GitHubDifferences.TryGetValue(number, out var difference)) {
             Assert.False(expected == actual, "Example " + number + " now matches; remove it from the list: " + difference.Reason);
             Assert.Equal(MarkdownSpecHtml.Normalize(difference.Html), actual);
@@ -152,6 +159,43 @@ public sealed class Markdown_Specification_Tests {
 
         Assert.Equal(expected, RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
         Assert.Equal(expected, RenderGitHub(ParseWithoutSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
+    }
+
+    // Text of another format is written so that it is read as the same text, and without escapes it does not need.
+    [Theory]
+    [InlineData("a &lt; b and <tag> &copy; `code`", @"a \&lt; b and \<tag> \&copy; \`code\`")]
+    [InlineData("~~a~~ H~2~O", @"\~\~a~~ H\~2~O")]
+    [InlineData("1. first", @"1\. first")]
+    [InlineData("- 5", @"\- 5")]
+    [InlineData("<div>", @"\<div>")]
+    [InlineData("AT&T, 5 < 6, a == b, C++, snake_case, (x), ~5", "AT&T, 5 < 6, a == b, C++, snake_case, (x), ~5")]
+    [InlineData("https://example.com/a_b_c", "https://example.com/a_b_c")]
+    public void Text_From_Word_And_Html_Is_Read_Back_As_The_Same_Text(string text, string markdown) {
+        using var word = OfficeIMO.Word.WordDocument.Create();
+        word.AddParagraph(text);
+        string encoded = text.Replace("&", "&amp;").Replace("<", "&lt;");
+        string[] written = {
+            word.ToMarkdown().ToMarkdown(),
+            OfficeIMO.Html.HtmlConversionDocument.Parse("<p>" + encoded + "</p>").ToMarkdown().ToMarkdown()
+        };
+
+        Assert.All(written, value => {
+            Assert.Equal(markdown, value.Trim());
+            MarkdownDocument read = MarkdownDocument.Parse(value, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
+            Assert.Equal(text, InlinePlainText.Extract(Assert.IsType<ParagraphBlock>(Assert.Single(read.Blocks)).Inlines));
+        });
+    }
+
+    // Emphasis marks do not work between a letter and punctuation, so tags are written there.
+    [Fact]
+    public void Emphasis_Beside_A_Letter_And_Punctuation_Is_Kept() {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence { AutoSpacing = false }.Text("f").Bold("(x)").Text("y").Bold("z")));
+
+        string markdown = document.ToMarkdown();
+
+        Assert.Equal(@"f<strong>\(x)</strong>y**z**", markdown.Trim());
+        Assert.Equal("<p>f<strong>(x)</strong>y<strong>z</strong></p>", RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
     }
 
     // Notes written by GitHub indent their body by four columns, notes written by this library by two.

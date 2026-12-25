@@ -53,7 +53,7 @@ namespace OfficeIMO.Word.Markdown {
             ReportOmission(options, graphic.Chart != null
                 ? "A Word chart was written as its title and names; its values and appearance were left out of Markdown."
                 : "A Word SmartArt diagram was written as a list of its text; its layout was left out of Markdown.", graphic.Kind);
-            if (title != null) blocks.Add(new ParagraphBlock(CreateInlineSequence().Text(title)));
+            if (title != null) blocks.Add(new ParagraphBlock(CreateInlineSequence().AddRaw(MarkdownTextRun.CreateLiteral(title))));
             if (list.Items.Count > 0) blocks.Add(list);
         }
     }

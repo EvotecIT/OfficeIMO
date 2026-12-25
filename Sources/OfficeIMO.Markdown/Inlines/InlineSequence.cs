@@ -236,6 +236,9 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                         sb.Append(link.RenderDelimitedAddress());
                     }
                     if (node is ItalicSequenceInline or ItalicInline) ChooseItalicDelimiter(sb, start, i + 1 < NodeCount ? NodeAt(i + 1) : null, AutoSpacing);
+                    if (node is BoldSequenceInline or BoldInline or ItalicSequenceInline or ItalicInline or StrikethroughSequenceInline or StrikethroughInline) {
+                        UseTagsWhereDelimitersDoNotWork(sb, start, node, i + 1 < NodeCount ? NodeAt(i + 1) : null, AutoSpacing);
+                    }
                 }
 
                 if (bareAddress != null && start < sb.Length && (node is DecodedHtmlEntityTextRun || StartsWithEscapeInWord(sb, start))) {
@@ -369,6 +372,30 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         sb[start] = delimiter;
         sb[end] = delimiter;
     }
+
+    // "a**(b)**" is not bold: delimiters between a letter and punctuation, or beside white space inside, stay text.
+    private static void UseTagsWhereDelimitersDoNotWork(StringBuilder sb, int start, IMarkdownInline node, IMarkdownInline? next, bool autoSpacing) {
+        (int length, string tag) = node switch {
+            BoldSequenceInline or BoldInline => (2, "strong"),
+            StrikethroughSequenceInline or StrikethroughInline => (2, "del"),
+            _ => (1, "em")
+        };
+        int contentEnd = sb.Length - length;
+        if (contentEnd <= start + length || sb[start] is not ('*' or '_' or '~') || sb[sb.Length - 1] != sb[start]) return;
+        char first = sb[start + length], last = sb[contentEnd - 1];
+        char before = start > 0 ? sb[start - 1] : ' ';
+        char after = next is MarkdownTextRun { Text.Length: > 0, IsEscapedCharacter: false } text && !autoSpacing ? text.Text[0] : ' ';
+        bool opens = !char.IsWhiteSpace(first) && (!IsPunctuation(first) || !IsWordCharacter(before));
+        bool closes = !char.IsWhiteSpace(last) && (!IsPunctuation(last) || !IsWordCharacter(after));
+        if (opens && closes || MarkdownRenderContext.WriteContext?.Document.ReadWithCjkFriendlyEmphasis == true) return;
+        sb.Length = contentEnd;
+        sb.Append("</").Append(tag).Append('>');
+        sb.Remove(start, length).Insert(start, "<" + tag + ">");
+    }
+
+    private static bool IsWordCharacter(char c) => !char.IsWhiteSpace(c) && !IsPunctuation(c);
+
+    private static bool IsPunctuation(char c) => char.IsPunctuation(c) || char.IsSymbol(c);
 
     // Only render extensions read the inline context, so it is created when one is registered.
     private static MarkdownInlineMarkdownRenderContext? CreateMarkdownRenderContext() {
