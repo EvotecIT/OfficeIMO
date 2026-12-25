@@ -225,6 +225,22 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Margin").X, TextFlowWord(pdf, "Cell").X, 1);
     }
 
+    // A floating table keeps its distance from the margin in a section with several columns, where it stays in the flow.
+    [Theory]
+    [InlineData("<w:tblCellSpacing w:w=\"100\" w:type=\"dxa\"/>", 1)]
+    [InlineData("<w:tblCellSpacing w:w=\"100\" w:type=\"dxa\"/>", 2)]
+    [InlineData("", 1)]
+    [InlineData("", 2)]
+    public void SaveAsPdf_FloatingTableOfAnOlderLayoutPlacesItsTextAtItsCoordinate(string spacing, int columns) {
+        const string borders = "<w:tblBorders><w:top w:val=\"single\" w:sz=\"8\"/><w:left w:val=\"single\" w:sz=\"8\"/><w:bottom w:val=\"single\" w:sz=\"8\"/><w:right w:val=\"single\" w:sz=\"8\"/></w:tblBorders>";
+        using PdfPigDocument pdf = RenderTextFlow(GeometryLine("Margin") + GeometryTable("<w:tblpPr w:horzAnchor=\"text\" w:vertAnchor=\"text\" w:tblpX=\"1000\" w:tblpY=\"1\"/>" + spacing + borders, new[] { 2000 },
+            "<w:tr>" + GeometryCell(2000, "", GeometryLine("Cell")) + "</w:tr>") + GeometryLine("After") +
+            (columns == 1 ? "" : "<w:p><w:pPr><w:sectPr><w:type w:val=\"continuous\"/><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/><w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr></w:pPr></w:p>"),
+            "<w:style w:type=\"table\" w:default=\"1\" w:styleId=\"TableNormal\"><w:name w:val=\"Normal Table\"/><w:tblPr><w:tblInd w:w=\"0\" w:type=\"dxa\"/>" +
+            "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style>", compatibilityMode: 14);
+        Assert.InRange(TextFlowWord(pdf, "Cell").X - TextFlowWord(pdf, "Margin").X, 49.4D, 50.6D);
+    }
+
     // The second row leaves out the first column. The width it names for that column counts beside the one that another row
     // gives it, but not where the other row leaves the column to its content.
     [Theory]
