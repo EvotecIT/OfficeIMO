@@ -66,6 +66,9 @@ public sealed class EmailAuthenticationClaim {
 
     /// <summary>True when some of the field did not follow RFC 8601 and was left out.</summary>
     public bool IsMalformed { get; internal set; }
+
+    /// <summary>True when the field is longer or has more results or properties than are read. The rest is left out.</summary>
+    public bool IsTruncated { get; internal set; }
 }
 
 /// <summary>One stated authentication result, such as <c>dkim=pass header.d=example.com</c>.</summary>
@@ -113,7 +116,7 @@ internal static class EmailAuthenticationResultsParser {
         var claim = new EmailAuthenticationClaim(headerName, headerIndex);
         if (value.Length > MaxFieldCharacters) {
             value = value.Substring(0, MaxFieldCharacters);
-            claim.IsMalformed = true;
+            claim.IsTruncated = true;
         }
         if (headerName.Equals("ARC-Authentication-Results", StringComparison.OrdinalIgnoreCase)) {
             int instance = EmailArc.ReadAuthenticationResultsInstance(value, out string? payload);
@@ -143,8 +146,10 @@ internal static class EmailAuthenticationResultsParser {
                 } else if (result == null) {
                     int version = name.IndexOf('/');
                     string method = (version < 0 ? name : name.Substring(0, version)).Trim().ToLowerInvariant();
-                    if (method.Length == 0 || pairValue.Length == 0 || results.Count >= MaxResults) {
+                    if (method.Length == 0 || pairValue.Length == 0) {
                         claim.IsMalformed = true;
+                    } else if (results.Count >= MaxResults) {
+                        claim.IsTruncated = true;
                     } else {
                         result = new EmailAuthenticationClaimResult(method, pairValue.ToLowerInvariant());
                         results.Add(result);
@@ -154,7 +159,7 @@ internal static class EmailAuthenticationResultsParser {
                 } else if (properties.Count < MaxProperties) {
                     properties.Add(new EmailAuthenticationClaimProperty(name.ToLowerInvariant(), pairValue));
                 } else {
-                    claim.IsMalformed = true;
+                    claim.IsTruncated = true;
                 }
                 word++;
             }

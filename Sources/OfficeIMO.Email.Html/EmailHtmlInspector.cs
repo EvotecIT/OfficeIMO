@@ -10,8 +10,9 @@ namespace OfficeIMO.Email;
 /// </summary>
 public sealed class EmailHtmlInspector : IEmailHtmlInspector {
     private const int MaxHiddenTextFindings = 10000;
-    private const int MaxLinkTextCharacters = 1000;
+    private const int MaxLinkTextCharacters = 2000;
     private const int MaxLinkTextNodes = 1000;
+    private const string TooComplex = "The HTML body is too complex or damaged to be checked completely.";
 
     /// <inheritdoc />
     public EmailHtmlInspection Inspect(string html, int maxLinks, CancellationToken cancellationToken) {
@@ -20,74 +21,135 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
         cancellationToken.ThrowIfCancellationRequested();
         var links = new List<EmailHtmlLink>();
         var hiddenText = new List<EmailHtmlHiddenText>();
-        string? incompleteReason = null;
+        var hiddenNodes = new HashSet<INode>();
+        string? hiddenTextReason = null;
+        string? linksReason = null;
         try {
-            CollectLinks(html, maxLinks, links, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            OfficeContentSafetyReport report = HtmlContentSafety.Inspect(html, new OfficeContentSafetyOptions {
-                MaxCharacters = Math.Max(1, html.Length),
-                MaxFindings = MaxHiddenTextFindings,
-                IncludeNonPrimaryContent = false
-            });
-            foreach (OfficeContentSafetyFinding finding in report.Findings) {
-                if (finding.Kind == OfficeContentConcealmentKind.NonPrimaryContent) continue;
-                hiddenText.Add(new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength, TrimDocument(finding.Location), finding.IsInstructionLike));
-            }
-        } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(OfficeContentSafetyOptions.MaxFindings)) {
-            incompleteReason = "The HTML body has more than " + MaxHiddenTextFindings.ToString("N0", CultureInfo.InvariantCulture) +
-                " pieces of hidden text, too many to list.";
+            HtmlLoadOptions options = HtmlLoadOptions.UntrustedDefaults;
+            options.IncludeNormalizedHtml = false;
+            options.BodyContentsOnly = false;
+            HtmlConversionDocument conversion = HtmlConversionDocument.Parse(html, options, cancellationToken);
+            IHtmlDocument document = conversion.CreateSourceDocumentForConversion();
+            // Hidden text comes first, because it is not part of what a link shows.
+            hiddenTextReason = CollectHiddenText(document, conversion.Limits, html.Length, hiddenText, hiddenNodes, cancellationToken);
+            linksReason = CollectLinks(document, maxLinks, links, hiddenNodes, cancellationToken);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or NotSupportedException) {
-            incompleteReason = "The HTML body is too complex or damaged to be checked completely.";
+            hiddenTextReason ??= TooComplex;
+            linksReason = TooComplex;
         }
-        return new EmailHtmlInspection(links, hiddenText, incompleteReason);
+        return new EmailHtmlInspection(links, hiddenText, linksReason, hiddenTextReason);
     }
 
-    private static void CollectLinks(string html, int maxLinks, List<EmailHtmlLink> links, CancellationToken cancellationToken) {
-        HtmlLoadOptions options = HtmlLoadOptions.UntrustedDefaults;
-        options.IncludeNormalizedHtml = false;
-        options.BodyContentsOnly = false;
-        IHtmlDocument document = HtmlConversionDocument.Parse(html, options, cancellationToken).CreateSourceDocumentForConversion();
-        Uri? baseUri = Uri.TryCreate(document.QuerySelector("base[href]")?.GetAttribute("href")?.Trim(), UriKind.Absolute, out Uri? declared)
-            ? declared : null;
+    private static string? CollectHiddenText(IHtmlDocument document, HtmlConversionLimits limits, int characters,
+        List<EmailHtmlHiddenText> hiddenText, HashSet<INode> hiddenNodes, CancellationToken cancellationToken) {
+        OfficeContentSafetyReport report;
+        try {
+            report = HtmlContentSafety.Inspect(document, new OfficeContentSafetyOptions {
+                MaxCharacters = Math.Max(1, characters),
+                MaxFindings = MaxHiddenTextFindings,
+                IncludeNonPrimaryContent = false
+            }, limits, hiddenNodes, cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(OfficeContentSafetyOptions.MaxFindings)) {
+            return "The HTML body has more than " + MaxHiddenTextFindings.ToString("N0", CultureInfo.InvariantCulture) +
+                " pieces of hidden text, too many to list.";
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or NotSupportedException) {
+            return TooComplex;
+        }
+        foreach (OfficeContentSafetyFinding finding in report.Findings) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (finding.Kind == OfficeContentConcealmentKind.NonPrimaryContent) continue;
+            hiddenText.Add(new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength,
+                TrimDocument(finding.Location), finding.IsInstructionLike));
+        }
+        return report.Diagnostics.Contains("CONTENT_INSTRUCTION_SCAN_INCOMPLETE")
+            ? "Not all hidden text was checked for instructions to a program or an assistant." : null;
+    }
+
+    private static string? CollectLinks(IHtmlDocument document, int maxLinks, List<EmailHtmlLink> links, HashSet<INode> hiddenNodes,
+        CancellationToken cancellationToken) {
+        Uri? baseUri = ReadBase(document);
+        bool shortened = false;
         foreach (IElement element in document.All) {
             if (element.LocalName is not ("a" or "area")) continue;
             cancellationToken.ThrowIfCancellationRequested();
             string? target = (element.GetAttribute("href") ?? element.GetAttribute("xlink:href"))?.Trim();
-            if (string.IsNullOrEmpty(target) || target![0] == '#') continue;
-            if (links.Count >= maxLinks) return;
-            // A base element decides where relative links go.
-            if (baseUri != null && !HasScheme(target) && Uri.TryCreate(baseUri, target, out Uri? resolved)) target = resolved.OriginalString.Length > 0 ? resolved.AbsoluteUri : target;
-            links.Add(new EmailHtmlLink(target, element.LocalName == "area" ? element.GetAttribute("alt") ?? string.Empty : ReadText(element)));
+            // A link to a place in the same document opens the base address when the document declares one.
+            if (string.IsNullOrEmpty(target) || target![0] == '#' && baseUri == null) continue;
+            if (links.Count >= maxLinks) break;
+            if (baseUri != null && IsRelative(target) && Uri.TryCreate(baseUri, target, out Uri? resolved)) target = resolved.AbsoluteUri;
+            string text = IsHidden(element, hiddenNodes) ? string.Empty
+                : element.LocalName == "area" ? element.GetAttribute("alt") ?? string.Empty
+                : ReadText(element, hiddenNodes, ref shortened);
+            links.Add(new EmailHtmlLink(target, text));
         }
+        return shortened ? "Some link texts are too long to be checked completely." : null;
+    }
+
+    private static Uri? ReadBase(IHtmlDocument document) {
+        string? value = document.QuerySelector("base[href]")?.GetAttribute("href")?.Trim();
+        if (value == null) return null;
+        if (value.StartsWith("//", StringComparison.Ordinal)) value = "https:" + value;
+        return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri : null;
     }
 
     // The report names the document first, which adds nothing for a message body.
     private static string? TrimDocument(string? location) =>
         location != null && location.StartsWith("HTML/", StringComparison.Ordinal) ? location.Substring(5) : location;
 
-    private static bool HasScheme(string target) {
+    // Two slashes of either kind start a host of their own.
+    private static bool IsRelative(string target) {
+        if (target.Length > 1 && target[0] is '/' or '\\' && target[1] is '/' or '\\') return false;
         int colon = target.IndexOf(':');
         int delimiter = target.IndexOfAny(new[] { '/', '?', '#', '\\' });
-        return colon > 0 && (delimiter < 0 || colon < delimiter);
+        return colon <= 0 || delimiter >= 0 && delimiter < colon;
+    }
+
+    private static bool IsHidden(IElement element, HashSet<INode> hiddenNodes) {
+        if (hiddenNodes.Count == 0) return false;
+        for (INode? node = element; node != null; node = node.Parent) {
+            if (hiddenNodes.Contains(node)) return true;
+        }
+        return false;
     }
 
     // Bounded, because damaged markup can nest links and would otherwise be read once for each level.
-    private static string ReadText(IElement link) {
+    private static string ReadText(IElement link, HashSet<INode> hiddenNodes, ref bool shortened) {
         var text = new StringBuilder();
         var pending = new Stack<INode>();
         pending.Push(link);
-        for (int visited = 0; pending.Count > 0 && visited < MaxLinkTextNodes && text.Length < MaxLinkTextCharacters; visited++) {
+        int visited = 0;
+        while (pending.Count > 0) {
+            if (++visited > MaxLinkTextNodes) {
+                shortened = true;
+                break;
+            }
             INode node = pending.Pop();
+            if (hiddenNodes.Contains(node)) continue;
             if (node is IText value) {
-                text.Append(value.Data, 0, Math.Min(value.Data.Length, MaxLinkTextCharacters - text.Length));
+                if (!Append(text, value.Data)) shortened = true;
                 continue;
             }
             if (node is IElement { LocalName: "script" or "style" or "template" }) continue;
-            if (node is IElement { LocalName: "img" } image) text.Append(' ').Append(image.GetAttribute("alt")).Append(' ');
-            if (node is IElement { LocalName: "br" or "div" or "p" or "td" or "tr" or "table" or "li" }) text.Append(' ');
-            int room = MaxLinkTextNodes - pending.Count;
-            for (int index = Math.Min(node.ChildNodes.Length, Math.Max(0, room)) - 1; index >= 0; index--) pending.Push(node.ChildNodes[index]);
+            if (node is IElement { LocalName: "img" } image && !Append(text, " " + image.GetAttribute("alt") + " ")) shortened = true;
+            if (node is IElement { LocalName: "br" or "div" or "p" or "td" or "tr" or "table" or "li" }) Append(text, " ");
+            int count = Math.Min(node.ChildNodes.Length, Math.Max(0, MaxLinkTextNodes - pending.Count));
+            if (count < node.ChildNodes.Length) shortened = true;
+            for (int index = count - 1; index >= 0; index--) pending.Push(node.ChildNodes[index]);
         }
-        return string.Join(" ", text.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return text.ToString().Trim();
+    }
+
+    /// <summary>Appends with white space collapsed, so that it cannot use up the limit. Returns false when text was left out.</summary>
+    private static bool Append(StringBuilder text, string value) {
+        foreach (char character in value) {
+            if (char.IsWhiteSpace(character)) {
+                if (text.Length > 0 && text[text.Length - 1] != ' ' && text.Length < MaxLinkTextCharacters) text.Append(' ');
+            } else if (text.Length >= MaxLinkTextCharacters) {
+                return false;
+            } else {
+                text.Append(character);
+            }
+        }
+        return true;
     }
 }

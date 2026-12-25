@@ -53,10 +53,8 @@ public static class EmailExplainer {
         }
         EmailHtmlInspection inspection = options.HtmlInspector!.Inspect(body!, options.MaxLinks == int.MaxValue ? int.MaxValue : options.MaxLinks + 1, cancellationToken)
             ?? throw new InvalidOperationException("The HtmlInspector returned no result.");
-        if (inspection.IncompleteReason != null) {
-            findings.Gap(EmailExplanationArea.HiddenText, inspection.IncompleteReason);
-            findings.Gap(EmailExplanationArea.Links, inspection.IncompleteReason);
-        }
+        if (inspection.LinksIncompleteReason != null) findings.Gap(EmailExplanationArea.Links, inspection.LinksIncompleteReason);
+        if (inspection.HiddenTextIncompleteReason != null) findings.Gap(EmailExplanationArea.HiddenText, inspection.HiddenTextIncompleteReason);
         return inspection;
     }
 
@@ -70,8 +68,8 @@ public static class EmailExplainer {
                 group.Key.IsInstructionLike
                     ? "The HTML body contains text that a reader does not see and that reads like instructions to a program or an assistant."
                     : "The HTML body contains text that a reader does not see. Newsletters use this for preview text, and it can also hide content from readers or filters.",
-                first.Location == null ? "body/html" : "body/html" + (first.Location[0] == '/' ? string.Empty : "/") + first.Location,
-                ("mechanism", group.Key.Mechanism), ("text", first.Text),
+                string.IsNullOrEmpty(first.Location) ? "body/html" : "body/html" + (first.Location![0] == '/' ? string.Empty : "/") + first.Location,
+                ("mechanism", group.Key.Mechanism), ("text", EmailLinkTarget.Redact(first.Text)),
                 ("characters", group.Sum(item => (long)item.Length).ToString(CultureInfo.InvariantCulture)),
                 ("occurrences", group.Count().ToString(CultureInfo.InvariantCulture)));
         }
@@ -82,6 +80,8 @@ public static class EmailExplainer {
         foreach (EmailDiagnostic diagnostic in report.Diagnostics) {
             if (diagnostic.Code is "EMAIL_REPORT_CONTENT_NOT_LOADED" or "EMAIL_REPORT_TRUNCATED" or "EMAIL_REPORT_EMPTY" or "EMAIL_LIMIT_EXCEEDED") {
                 findings.Gap(area, diagnostic.Message);
+            } else if (diagnostic.Severity != OfficeDiagnosticSeverity.Information) {
+                findings.Gap(area, "Some fields of the report could not be read.");
             }
         }
         if (report.DeliveryStatus is { } delivery) {

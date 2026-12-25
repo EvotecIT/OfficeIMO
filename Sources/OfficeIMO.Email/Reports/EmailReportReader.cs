@@ -11,12 +11,15 @@ internal static class EmailReportReader {
         EmailAttachment? reportPart = null;
         EmailReportKind kind = default;
         int? original = null;
+        bool isReportContainer = MimeValueParser.Parse(MimeHeaderParser.GetValue(document.Headers, "Content-Type"), string.Empty,
+            new List<EmailDiagnostic>(), "report").Value.Equals("multipart/report", StringComparison.OrdinalIgnoreCase);
         for (int index = 0; index < document.Attachments.Count; index++) {
             EmailAttachment attachment = document.Attachments[index];
             if (reportPart == null && TryGetKind(attachment.ContentType, out EmailReportKind partKind)) {
                 reportPart = attachment;
                 kind = partKind;
-            } else if (reportPart != null && original == null && (IsMessage(attachment) || IsHeaders(attachment))) {
+            } else if (reportPart != null && original == null && (IsMessage(attachment) || IsHeaders(attachment)) &&
+                BelongsTogether(reportPart, attachment, isReportContainer)) {
                 original = index;
             }
         }
@@ -26,11 +29,10 @@ internal static class EmailReportReader {
         var report = new EmailReport(kind, diagnostics) {
             Explanation = document.Body.Text,
             OriginalMessageAttachmentIndex = original,
-            IsReportContainer = MimeValueParser.Parse(MimeHeaderParser.GetValue(document.Headers, "Content-Type"), string.Empty,
-                new List<EmailDiagnostic>(), "report").Value.Equals("multipart/report", StringComparison.OrdinalIgnoreCase)
+            IsReportContainer = isReportContainer
         };
         List<List<EmailHeader>> groups = ReadGroups(reportPart, diagnostics, MaxGroups, "report", cancellationToken);
-        if (groups.Count == 0 && diagnostics.Count == 0) {
+        if (groups.Count == 0 && diagnostics.All(diagnostic => diagnostic.Code != "EMAIL_REPORT_CONTENT_NOT_LOADED")) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_EMPTY", "The report part has no fields.",
                 OfficeDiagnosticSeverity.Warning, "report"));
         }
@@ -92,7 +94,15 @@ internal static class EmailReportReader {
                 OfficeDiagnosticSeverity.Warning, location));
             return groups;
         }
-        byte[] data = ReadContent(attachment, out bool truncated, cancellationToken);
+        byte[] data;
+        bool truncated;
+        try {
+            data = ReadContent(attachment, out truncated, cancellationToken);
+        } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_CONTENT_NOT_LOADED", "The report part could not be read.",
+                OfficeDiagnosticSeverity.Warning, location));
+            return groups;
+        }
         if (truncated) AddTruncated(diagnostics, location);
 
         var options = new EmailLoadOptions();
@@ -112,7 +122,9 @@ internal static class EmailReportReader {
             try {
                 MimeHeaderParser.Parse(data, position, end - position, options, headers, groupDiagnostics, location);
             } catch (OfficeLimitExceededException exception) {
-                groupDiagnostics.Add(EmailDiagnostic.FromLimit(exception, "report", location));
+                // Whole fields are missing now, so this one is kept even when the list is full.
+                if (diagnostics.Count >= MaxDiagnostics) diagnostics.RemoveAt(diagnostics.Count - 1);
+                diagnostics.Add(EmailDiagnostic.FromLimit(exception, "report", location));
             }
             foreach (EmailDiagnostic diagnostic in groupDiagnostics) {
                 if (diagnostics.Count < MaxDiagnostics) diagnostics.Add(diagnostic);
@@ -153,11 +165,13 @@ internal static class EmailReportReader {
         while (index < data.Length) {
             int lineStart = index;
             bool blank = true;
-            while (index < data.Length && data[index] != '\n') {
-                if (data[index] != ' ' && data[index] != '\t' && data[index] != '\r') blank = false;
+            while (index < data.Length && data[index] != '\n' && data[index] != '\r') {
+                if (data[index] != ' ' && data[index] != '\t') blank = false;
                 index++;
             }
             if (blank) return lineStart;
+            // A line ends with CR, LF or both.
+            if (index + 1 < data.Length && data[index] == '\r' && data[index + 1] == '\n') index++;
             index++;
         }
         return data.Length;
@@ -235,7 +249,7 @@ internal static class EmailReportReader {
             MdnGateway = Typed(fields, "MDN-Gateway"),
             OriginalRecipient = Typed(fields, "Original-Recipient"),
             FinalRecipient = Typed(fields, "Final-Recipient"),
-            OriginalMessageId = MimeParser.TrimAngleBrackets(Text(fields, "Original-Message-ID")),
+            OriginalMessageId = MimeParser.TrimAngleBrackets(TextWithoutComments(fields, "Original-Message-ID")),
             Errors = Texts(fields, "Error"),
             Fields = ToFields(fields)
         };
@@ -289,17 +303,17 @@ internal static class EmailReportReader {
                 _ => EmailFeedbackType.Unknown
             },
             UserAgent = Text(fields, "User-Agent"),
-            Version = Text(fields, "Version"),
+            Version = TextWithoutComments(fields, "Version"),
             OriginalEnvelopeId = Text(fields, "Original-Envelope-Id"),
-            OriginalMailFrom = MimeParser.TrimAngleBrackets(Text(fields, "Original-Mail-From")),
-            OriginalRecipients = Texts(fields, "Original-Rcpt-To").Select(value => MimeParser.TrimAngleBrackets(value) ?? string.Empty).ToArray(),
+            OriginalMailFrom = MimeParser.TrimAngleBrackets(TextWithoutComments(fields, "Original-Mail-From")),
+            OriginalRecipients = Texts(fields, "Original-Rcpt-To").Select(value => MimeParser.TrimAngleBrackets(WithoutComments(value)) ?? string.Empty).ToArray(),
             // Received-Date is the name used before the standard settled on Arrival-Date.
             ArrivalDate = Date(fields, "Arrival-Date") ?? Date(fields, "Received-Date"),
             ReportingMta = Typed(fields, "Reporting-MTA"),
-            SourceIp = Text(fields, "Source-IP"),
-            Incidents = long.TryParse(Text(fields, "Incidents"), NumberStyles.None, CultureInfo.InvariantCulture, out long incidents)
+            SourceIp = TextWithoutComments(fields, "Source-IP"),
+            Incidents = long.TryParse(TextWithoutComments(fields, "Incidents"), NumberStyles.None, CultureInfo.InvariantCulture, out long incidents)
                 ? incidents : null,
-            ReportedDomains = Texts(fields, "Reported-Domain"),
+            ReportedDomains = Texts(fields, "Reported-Domain").Select(WithoutComments).ToArray(),
             ReportedUris = Texts(fields, "Reported-URI"),
             AuthenticationResults = fields
                 .Where(field => field.Name.Equals("Authentication-Results", StringComparison.OrdinalIgnoreCase))
@@ -315,6 +329,11 @@ internal static class EmailReportReader {
     private static string[] Texts(IEnumerable<EmailHeader> fields, string name) =>
         MimeHeaderParser.GetValues(fields, name).Select(value => value.Trim()).ToArray();
 
+    private static string? TextWithoutComments(IReadOnlyList<EmailHeader> fields, string name) =>
+        Text(fields, name) is { } value ? WithoutComments(value) : null;
+
+    private static string WithoutComments(string value) => MimeDateParser.RemoveComments(value, out _).Trim();
+
     private static string? FirstWord(IReadOnlyList<EmailHeader> fields, string name) {
         string? value = Text(fields, name);
         if (value == null) return null;
@@ -326,15 +345,34 @@ internal static class EmailReportReader {
 
     private static EmailReportTypedValue? Typed(IReadOnlyList<EmailHeader> fields, string name) {
         string? value = Text(fields, name);
-        if (string.IsNullOrEmpty(value)) return null;
-        int separator = value!.IndexOf(';');
+        if (value == null || value.Length == 0) return null;
+        int separator = FindSeparator(value);
         if (separator <= 0) return new EmailReportTypedValue(null, value.TrimStart(';').Trim());
-        string type = value.Substring(0, separator).Trim();
+        string type = WithoutComments(value.Substring(0, separator));
         // A diagnostic text without a type can hold a semicolon of its own.
-        return type.Any(char.IsWhiteSpace)
+        return type.Length == 0 || type.Any(char.IsWhiteSpace)
             ? new EmailReportTypedValue(null, value)
             : new EmailReportTypedValue(type.ToLowerInvariant(), value.Substring(separator + 1).Trim());
     }
+
+    /// <summary>Finds the first semicolon outside a comment. A comment that is never closed does not hide one.</summary>
+    private static int FindSeparator(string value) {
+        int depth = 0;
+        for (int index = 0; index < value.Length; index++) {
+            char character = value[index];
+            if (character == ';' && depth == 0) return index;
+            if (character == '\\' && depth > 0) index++;
+            else if (character == '(') depth++;
+            else if (character == ')' && depth > 0) depth--;
+        }
+        return depth > 0 ? value.IndexOf(';') : -1;
+    }
+
+    // Without the MIME structure, as in an Outlook message, only the type of the whole message connects its parts.
+    private static bool BelongsTogether(EmailAttachment report, EmailAttachment original, bool isReportContainer) =>
+        report.MimeContainerLocation != null && original.MimeContainerLocation != null
+            ? report.MimeContainerLocation == original.MimeContainerLocation
+            : isReportContainer;
 
     private static DateTimeOffset? Date(IReadOnlyList<EmailHeader> fields, string name) =>
         MimeDateParser.TryParse(Text(fields, name), out DateTimeOffset date, out _) ? date : null;
@@ -345,6 +383,10 @@ internal static class EmailReportReader {
 
 /// <summary>Bounded reads of attachment content.</summary>
 internal static class EmailBoundedContent {
+    /// <summary>True for failures of the content or its source, which leave a gap instead of ending the whole operation.</summary>
+    internal static bool IsReadFailure(Exception exception) => exception is IOException or InvalidDataException or NotSupportedException
+        or UnauthorizedAccessException or OfficeLimitExceededException;
+
     internal static byte[] ReadPrefix(Stream stream, int maximum, out bool truncated, CancellationToken cancellationToken) {
         using var output = new MemoryStream();
         var buffer = new byte[Math.Min(maximum, 81920)];

@@ -7,7 +7,8 @@ namespace OfficeIMO.Email;
 public interface IEmailHtmlInspector {
     /// <summary>
     /// Inspects an HTML body without network access. Implementations bound their work and report content they could not
-    /// inspect through <see cref="EmailHtmlInspection.IncompleteReason"/>.
+    /// inspect through <see cref="EmailHtmlInspection.LinksIncompleteReason"/> and
+    /// <see cref="EmailHtmlInspection.HiddenTextIncompleteReason"/>.
     /// </summary>
     /// <param name="html">HTML body, already limited to <see cref="EmailExplanationOptions.MaxBodyCharacters"/>.</param>
     /// <param name="maxLinks">Number of links after which to stop. The caller reports that there are more.</param>
@@ -20,14 +21,16 @@ public sealed class EmailHtmlInspection {
     /// <summary>Creates an inspection result.</summary>
     /// <param name="links">Links in document order.</param>
     /// <param name="hiddenText">Text a reader does not see.</param>
-    /// <param name="incompleteReason">What was not inspected and why, or null when the inspection completed.</param>
+    /// <param name="linksIncompleteReason">Which links or link texts were not read and why, or null when all were.</param>
+    /// <param name="hiddenTextIncompleteReason">What was not searched for hidden text and why, or null when all was.</param>
     public EmailHtmlInspection(IReadOnlyList<EmailHtmlLink> links, IReadOnlyList<EmailHtmlHiddenText> hiddenText,
-        string? incompleteReason = null) {
+        string? linksIncompleteReason = null, string? hiddenTextIncompleteReason = null) {
         ArgumentNullException.ThrowIfNull(links);
         ArgumentNullException.ThrowIfNull(hiddenText);
         Links = links;
         HiddenText = hiddenText;
-        IncompleteReason = incompleteReason;
+        LinksIncompleteReason = linksIncompleteReason;
+        HiddenTextIncompleteReason = hiddenTextIncompleteReason;
     }
 
     /// <summary>Links in document order.</summary>
@@ -36,15 +39,18 @@ public sealed class EmailHtmlInspection {
     /// <summary>Text a reader does not see.</summary>
     public IReadOnlyList<EmailHtmlHiddenText> HiddenText { get; }
 
-    /// <summary>What was not inspected and why; null when the inspection completed.</summary>
-    public string? IncompleteReason { get; }
+    /// <summary>Which links or link texts were not read and why; null when all were.</summary>
+    public string? LinksIncompleteReason { get; }
+
+    /// <summary>What was not searched for hidden text and why; null when all was.</summary>
+    public string? HiddenTextIncompleteReason { get; }
 }
 
 /// <summary>One link in an HTML body.</summary>
 public sealed class EmailHtmlLink {
     /// <summary>Creates a link.</summary>
     /// <param name="target">Link target, resolved against the document base when it is relative.</param>
-    /// <param name="text">Visible link text.</param>
+    /// <param name="text">Visible link text, without text that is hidden inside the link.</param>
     public EmailHtmlLink(string target, string text) {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(text);

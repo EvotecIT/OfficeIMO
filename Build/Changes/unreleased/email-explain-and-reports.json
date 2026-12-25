@@ -2,5 +2,5 @@
   "kind": "added",
   "pr": 4784,
   "packages": ["OfficeIMO.Email", "OfficeIMO.Email.Html"],
-  "description": "`EmailExplainer.ExplainAsync` explains a loaded message offline: its delivery path with the delay at each server, DKIM and ARC results checked with your keys next to what header fields claim, differing sender fields, misleading links, hidden text, and attachments that are not what their name says. Findings have stable codes and evidence and never call a message safe or malicious; set `HtmlInspector` to `EmailHtmlInspector` from OfficeIMO.Email.Html to check HTML bodies. `EmailReport.TryRead` reads delivery reports, read receipts and abuse reports."
+  "description": "`EmailExplainer.ExplainAsync` explains a loaded message offline, without calling it safe or malicious: its delivery path with the delay at each server, DKIM and ARC results checked with your keys next to what header fields claim, differing sender fields, misleading links and hidden text (HTML bodies need `EmailHtmlInspector` from OfficeIMO.Email.Html), and attachments that are not what their name says. `EmailReport.TryRead` reads delivery reports, read receipts and abuse reports."
 }

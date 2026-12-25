@@ -23,7 +23,7 @@ internal sealed class EmailLinkTarget {
     internal string Display { get; }
 
     internal static EmailLinkTarget? Parse(string value) {
-        if (value.Length > EmailHost.MaxLinkCharacters) value = value.Substring(0, EmailHost.MaxLinkCharacters);
+        if (value.Length > EmailHost.MaxLinkCharacters) return null;
         // Browsers ignore these characters anywhere in a link, so they can be used to disguise one.
         if (value.IndexOfAny(Ignored) >= 0) value = string.Concat(value.Where(character => character is not ('\t' or '\r' or '\n')));
         value = value.Trim();
@@ -72,6 +72,27 @@ internal sealed class EmailLinkTarget {
         return new EmailLinkTarget(scheme, userName, host, display);
     }
 
+    /// <summary>Removes passwords, query strings and fragments from the links in a text.</summary>
+    internal static string Redact(string text) {
+        if (text.IndexOfAny(Sensitive) < 0) return text;
+        string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        for (int index = 0; index < words.Length; index++) {
+            string word = words[index];
+            int scheme = word.IndexOf("://", StringComparison.Ordinal);
+            if (scheme < 0 && word.IndexOf('.') < 0) continue;
+            int start = scheme < 0 ? 0 : scheme + 3;
+            int query = word.IndexOfAny(new[] { '?', '#' }, start);
+            if (query >= 0 && query < word.Length - 1) word = word.Substring(0, query + 1) + "...";
+            int path = word.IndexOfAny(new[] { '/', '\\', '?', '#' }, start);
+            int at = path < 0 ? word.LastIndexOf('@') : path > start ? word.LastIndexOf('@', path - 1) : -1;
+            int password = at < start ? -1 : word.IndexOf(':', start, at - start);
+            if (password >= 0) word = word.Substring(0, password) + word.Substring(at);
+            words[index] = word;
+        }
+        return string.Join(" ", words);
+    }
+
+    private static readonly char[] Sensitive = { '?', '#', '@' };
     private static readonly char[] Ignored = { '\t', '\r', '\n' };
 
     private static string Unescape(string value) => value.IndexOf('%') < 0 ? value : Uri.UnescapeDataString(value);

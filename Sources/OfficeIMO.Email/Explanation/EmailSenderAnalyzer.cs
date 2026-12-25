@@ -15,6 +15,9 @@ internal static class EmailSenderAnalyzer {
         string[] replyTo = document.Recipients.Where(recipient => recipient.Kind == EmailRecipientKind.ReplyTo)
             .Select(recipient => Smtp(recipient.Address)).Where(address => address != null).Select(address => address!)
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxAddresses).ToArray();
+        if (document.Recipients.Count(recipient => recipient.Kind == EmailRecipientKind.ReplyTo) > MaxAddresses) {
+            findings.Gap(Area, "The message has more Reply-To addresses than can be checked.");
+        }
         string? returnPathField = MimeHeaderParser.GetRawValue(document.Headers, "Return-Path")?.Trim();
         string? returnPath = returnPathField == null ? null
             : returnPathField == "<>" ? string.Empty
@@ -76,6 +79,9 @@ internal static class EmailSenderAnalyzer {
 
         void CheckIdentity(EmailAddress? identity, string? address, string field) {
             if (identity == null) return;
+            if (identity.DisplayName?.Length > MaxDisplayNameCharacters) {
+                findings.Gap(Area, "A display name is too long to be checked completely.");
+            }
             string? named = FindAddress(identity.DisplayName);
             if (named != null && address != null && !named.Equals(address, StringComparison.OrdinalIgnoreCase)) {
                 findings.Warning("EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS", Area, EmailFindingBasis.MessageContent,
@@ -87,7 +93,8 @@ internal static class EmailSenderAnalyzer {
         }
     }
 
-    private static string? Smtp(EmailAddress? address) => EmailSmtpAddress.Normalize(address);
+    // Outlook keeps the EX address type next to an address it already resolved, so only the value counts.
+    private static string? Smtp(EmailAddress? address) => EmailSmtpAddress.NormalizeValue(address?.Address);
 
     private static string? Domain(string? address) => address == null ? null : address.Substring(address.LastIndexOf('@') + 1);
 

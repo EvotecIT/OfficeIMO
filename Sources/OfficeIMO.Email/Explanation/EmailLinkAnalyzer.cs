@@ -33,7 +33,7 @@ internal static class EmailLinkAnalyzer {
             foreach (EmailHtmlLink link in html.Links.Take(options.MaxLinks)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 count++;
-                Inspect(link.Target, link.Text, "body/html", observations);
+                Inspect(link.Target, link.Text, "body/html", observations, findings);
             }
             if (html.Links.Count > options.MaxLinks) findings.Gap(Area, "The HTML body has more links than the configured limit.");
         }
@@ -49,7 +49,7 @@ internal static class EmailLinkAnalyzer {
                     break;
                 }
                 count++;
-                Inspect(link, string.Empty, "body/text", observations);
+                Inspect(link, string.Empty, "body/text", observations, findings);
             }
         }
         foreach (Observation observation in observations.Values.OrderBy(item => item.Order)) {
@@ -82,15 +82,25 @@ internal static class EmailLinkAnalyzer {
                 "A host name uses international characters (punycode). Some of them look like other letters.", null);
     }
 
-    private static void Inspect(string target, string text, string location, Dictionary<string, Observation> observations) {
+    private static void Inspect(string target, string text, string location, Dictionary<string, Observation> observations,
+        EmailFindingCollector findings) {
+        if (target.Length > EmailHost.MaxLinkCharacters) {
+            // The beginning alone can name another host than the whole link does.
+            findings.Gap(Area, "Some links are too long to be checked.");
+            return;
+        }
+        if (text.Length > MaxVisibleTextCharacters) {
+            findings.Gap(Area, "Some link texts are too long to be checked completely.");
+            text = text.Substring(0, MaxVisibleTextCharacters);
+        }
         EmailLinkTarget? link = EmailLinkTarget.Parse(target);
         if (link == null) return;
         string? shown = text.Length == 0 ? null : FindOtherHost(text, link.Host);
         if (shown != null) {
             Observe("EMAIL_LINK_TEXT_HOST_DIFFERS", shown + "\n" + link.Host,
-                EmailHost.ShareParent(shown, link.Host) ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+                EmailHost.AreRelated(shown, link.Host) || EmailHost.ShareParent(shown, link.Host) ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                 "The visible text of a link names another host than the link opens.",
-                ("text", text), ("textHost", shown), ("target", link.Display), ("host", link.Host));
+                ("text", EmailLinkTarget.Redact(text)), ("textHost", shown), ("target", link.Display), ("host", link.Host));
         }
         if (link.Scheme != "mailto" && EmailHost.IsIPAddress(link.Host)) {
             Observe("EMAIL_LINK_IP_HOST", link.Host, OfficeDiagnosticSeverity.Warning,
@@ -113,14 +123,41 @@ internal static class EmailLinkAnalyzer {
         }
     }
 
-    /// <summary>Returns the first host the visible text names that is unrelated to the target host.</summary>
+    /// <summary>Returns the first host the visible text names that is not the target host, with or without "www.".</summary>
     private static string? FindOtherHost(string text, string targetHost) {
-        if (text.Length > MaxVisibleTextCharacters) text = text.Substring(0, MaxVisibleTextCharacters);
+        // Characters without a shape of their own can split a name without a reader seeing it.
+        text = string.Concat(text.Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.Format));
+        string target = WithoutWww(targetHost);
+        string? related = null;
         foreach (string word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
-            string? host = GetVisibleHost(word.Trim(Punctuation));
-            if (host != null && !EmailHost.AreRelated(host, targetHost)) return host;
+            string? host = GetVisibleHost(TrimEnd(word.TrimStart(Punctuation)));
+            if (host == null || WithoutWww(host).Equals(target, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!EmailHost.AreRelated(host, targetHost)) return host;
+            related ??= host;
         }
-        return null;
+        return related;
+    }
+
+    private static string WithoutWww(string host) => host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host.Substring(4) : host;
+
+    /// <summary>Removes punctuation after a link. A closing bracket belongs to the link when the link also opens it.</summary>
+    private static string TrimEnd(string value) {
+        int round = 0, square = 0, curly = 0;
+        foreach (char character in value) {
+            if (character == '(') round++;
+            else if (character == ')') round--;
+            else if (character == '[') square++;
+            else if (character == ']') square--;
+            else if (character == '{') curly++;
+            else if (character == '}') curly--;
+        }
+        int end = value.Length;
+        while (end > 0 && Array.IndexOf(Punctuation, value[end - 1]) >= 0) {
+            char last = value[end - 1];
+            if (last == ')' && round++ >= 0 || last == ']' && square++ >= 0 || last == '}' && curly++ >= 0) break;
+            end--;
+        }
+        return value.Substring(0, end);
     }
 
     private static string? GetVisibleHost(string word) {
@@ -152,11 +189,10 @@ internal static class EmailLinkAnalyzer {
             if (scheme < 0) yield break;
             int start = Math.Max(position, FindSchemeStart(text, scheme));
             int end = scheme + 3;
-            int limit = Math.Min(text.Length, scheme + EmailHost.MaxLinkCharacters);
-            while (end < limit && !char.IsWhiteSpace(text[end]) && text[end] is not ('<' or '>' or '"')) end++;
-            string link = text.Substring(start, end - start).TrimEnd('.', ',', ';', ':', '!', '?', '\'', ')', ']', '}');
+            while (end < text.Length && !char.IsWhiteSpace(text[end]) && text[end] is not ('<' or '>' or '"')) end++;
+            string link = text.Substring(start, end - start);
             if (link.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || link.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
-                link.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)) yield return link;
+                link.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)) yield return TrimEnd(link);
             position = end;
         }
     }

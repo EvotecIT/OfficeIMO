@@ -638,7 +638,7 @@ OfficeIMO.Email.EmailAttachmentSummary.DeclaredContentType.get -> string?
 OfficeIMO.Email.EmailAttachmentSummary.DetectedContentType.get -> string?
 OfficeIMO.Email.EmailAttachmentSummary.FileName.get -> string?
 OfficeIMO.Email.EmailAttachmentSummary.Index.get -> int
-OfficeIMO.Email.EmailAttachmentSummary.Length.get -> long
+OfficeIMO.Email.EmailAttachmentSummary.Length.get -> long?
 OfficeIMO.Email.EmailAttachmentTextReader
 OfficeIMO.Email.EmailAttachmentTextResult
 OfficeIMO.Email.EmailAttachmentTextResult.BytesRead.get -> long
@@ -651,6 +651,7 @@ OfficeIMO.Email.EmailAuthenticationClaim.AuthenticationServer.get -> string?
 OfficeIMO.Email.EmailAuthenticationClaim.HeaderIndex.get -> int
 OfficeIMO.Email.EmailAuthenticationClaim.HeaderName.get -> string!
 OfficeIMO.Email.EmailAuthenticationClaim.IsMalformed.get -> bool
+OfficeIMO.Email.EmailAuthenticationClaim.IsTruncated.get -> bool
 OfficeIMO.Email.EmailAuthenticationClaim.Results.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaimResult!>!
 OfficeIMO.Email.EmailAuthenticationClaimProperty
 OfficeIMO.Email.EmailAuthenticationClaimProperty.Name.get -> string!
@@ -1146,10 +1147,11 @@ OfficeIMO.Email.EmailHtmlHiddenText.Location.get -> string?
 OfficeIMO.Email.EmailHtmlHiddenText.Mechanism.get -> string!
 OfficeIMO.Email.EmailHtmlHiddenText.Text.get -> string!
 OfficeIMO.Email.EmailHtmlInspection
-OfficeIMO.Email.EmailHtmlInspection.EmailHtmlInspection(System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlLink!>! links, System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlHiddenText!>! hiddenText, string? incompleteReason = null) -> void
+OfficeIMO.Email.EmailHtmlInspection.EmailHtmlInspection(System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlLink!>! links, System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlHiddenText!>! hiddenText, string? linksIncompleteReason = null, string? hiddenTextIncompleteReason = null) -> void
 OfficeIMO.Email.EmailHtmlInspection.HiddenText.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlHiddenText!>!
-OfficeIMO.Email.EmailHtmlInspection.IncompleteReason.get -> string?
+OfficeIMO.Email.EmailHtmlInspection.HiddenTextIncompleteReason.get -> string?
 OfficeIMO.Email.EmailHtmlInspection.Links.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlLink!>!
+OfficeIMO.Email.EmailHtmlInspection.LinksIncompleteReason.get -> string?
 OfficeIMO.Email.EmailHtmlLink
 OfficeIMO.Email.EmailHtmlLink.EmailHtmlLink(string! target, string! text) -> void
 OfficeIMO.Email.EmailHtmlLink.Target.get -> string!

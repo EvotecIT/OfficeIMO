@@ -135,8 +135,8 @@ public sealed class EmailAttachmentSummary {
     /// <summary>Content type recognized from the first bytes; null when the content is not recognized or was not read.</summary>
     public string? DetectedContentType { get; internal set; }
 
-    /// <summary>Decoded length in bytes.</summary>
-    public long Length { get; internal set; }
+    /// <summary>Decoded length in bytes; null when the source of the content does not state it.</summary>
+    public long? Length { get; internal set; }
 
     /// <summary>True when the content was read. False for embedded messages, linked files and content that was not loaded.</summary>
     public bool ContentInspected { get; internal set; }

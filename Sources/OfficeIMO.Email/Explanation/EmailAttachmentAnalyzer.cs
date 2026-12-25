@@ -6,6 +6,7 @@ namespace OfficeIMO.Email;
 internal static class EmailAttachmentAnalyzer {
     private const EmailExplanationArea Area = EmailExplanationArea.Attachments;
     private const int PrefixBytes = 8192;
+    private const int MaxMetadataPartBytes = 4 * 1024 * 1024;
 
     private enum Kind {
         Unknown, Executable, Shortcut, Script, Pdf, Zip, Compound, Rtf, Html, Gzip, Rar, SevenZip, Cabinet,
@@ -54,7 +55,7 @@ internal static class EmailAttachmentAnalyzer {
         var summary = new EmailAttachmentSummary(index) {
             FileName = attachment.FileName,
             DeclaredContentType = attachment.ContentType,
-            Length = attachment.Content?.LongLength ?? attachment.ContentSource?.Length ?? attachment.Length
+            Length = attachment.Content?.LongLength ?? attachment.ContentSource?.Length ?? (attachment.Length > 0 ? attachment.Length : null)
         };
         string[] extensions = GetExtensions(attachment.FileName);
         string extension = extensions.Length == 0 ? string.Empty : extensions[extensions.Length - 1];
@@ -63,22 +64,28 @@ internal static class EmailAttachmentAnalyzer {
 
         Kind kind = Kind.Unknown;
         bool encryptedOpenXml = false;
+        bool hasContent = false;
         int? macroParts = null;
         if (attachment.EmbeddedDocument == null) {
             if (attachment.Content == null && attachment.ContentSource == null) {
-                if (summary.Length > 0) findings.Gap(Area, "The content of some attachments was not loaded, so only their names and types were checked.");
+                findings.Gap(Area, "The content of some attachments was not loaded, so only their names and types were checked.");
             } else if (attachment.HasUndecodedContent) {
                 findings.Gap(Area, "The content of some attachments could not be decoded, so only their names and types were checked.");
             } else {
-                byte[] prefix;
-                using (Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false)) {
-                    prefix = EmailBoundedContent.ReadPrefix(stream, PrefixBytes, out _, cancellationToken);
+                try {
+                    byte[] prefix;
+                    using (Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false)) {
+                        prefix = EmailBoundedContent.ReadPrefix(stream, PrefixBytes, out _, cancellationToken);
+                    }
+                    summary.ContentInspected = true;
+                    hasContent = prefix.Length > 0;
+                    kind = Detect(prefix);
+                    summary.DetectedContentType = GetContentType(kind);
+                } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
+                    findings.Gap(Area, "The content of some attachments could not be read, so only their names and types were checked.");
                 }
-                summary.ContentInspected = true;
-                kind = Detect(prefix);
                 if (kind is Kind.Zip or Kind.Compound) (macroParts, encryptedOpenXml) =
                     await InspectContainerAsync(attachment, summary.Length, options, findings, cancellationToken).ConfigureAwait(false);
-                summary.DetectedContentType = GetContentType(kind);
             }
         }
 
@@ -100,13 +107,14 @@ internal static class EmailAttachmentAnalyzer {
                 location, With(identity, ("shownExtension", "." + extensions[extensions.Length - 2]), ("realExtension", "." + extension)));
         }
 
-        if (summary.ContentInspected && summary.Length > 0) {
+        if (hasContent) {
             if (!Matches(ExpectedByExtension, extension, kind, encryptedOpenXml && OpenXmlExtensions.Contains(extension))) {
                 findings.Add("EMAIL_ATTACHMENT_EXTENSION_MISMATCH", Area, MismatchSeverity(kind, extension, declared: null), EmailFindingBasis.MessageContent,
                     "The content of an attachment does not match its file extension.",
                     location, With(identity, ("extension", "." + extension), ("detectedType", summary.DetectedContentType ?? "not recognized")));
             }
-            if (!Matches(ExpectedByType, GetTypeKey(declared), kind, encryptedOpenXml)) {
+            string typeKey = GetTypeKey(declared);
+            if (!Matches(ExpectedByType, typeKey, kind, encryptedOpenXml && typeKey == "openxml")) {
                 findings.Add("EMAIL_ATTACHMENT_TYPE_MISMATCH", Area, MismatchSeverity(kind, null, declared), EmailFindingBasis.MessageContent,
                     "The content of an attachment does not match the type the message declares for it.",
                     location, With(identity, ("detectedType", summary.DetectedContentType ?? "not recognized")));
@@ -130,7 +138,7 @@ internal static class EmailAttachmentAnalyzer {
     private static (string, string?)[] With((string, string?)[] identity, params (string, string?)[] more) => identity.Concat(more).ToArray();
 
     // The package inspector reads directories and relationship parts only; it never runs or extracts content.
-    private static async Task<(int? MacroParts, bool EncryptedOpenXml)> InspectContainerAsync(EmailAttachment attachment, long length,
+    private static async Task<(int? MacroParts, bool EncryptedOpenXml)> InspectContainerAsync(EmailAttachment attachment, long? length,
         EmailExplanationOptions options, EmailFindingCollector findings, CancellationToken cancellationToken) {
         const string tooLarge = "Some attachments are larger than the configured limit and were not searched for macros.";
         const string unreadable = "Some attachments could not be read completely and were not searched for macros.";
@@ -150,26 +158,30 @@ internal static class EmailAttachmentAnalyzer {
             }
             OfficePackageSecurityReport report = OfficePackageSecurityInspector.Inspect(content, new OfficePackageSecurityOptions {
                 MaxPackageBytes = options.MaxAttachmentBytes,
-                MaxXmlCharactersInPart = 4 * 1024 * 1024,
-                // Only names and small XML parts are read, so a large or highly compressed part is no obstacle.
-                MaxPartUncompressedBytes = long.MaxValue,
-                MaxTotalUncompressedBytes = long.MaxValue,
+                MaxXmlCharactersInPart = MaxMetadataPartBytes,
+                // Only content types and relationships are read, and the inspector skips those above this size before it
+                // allocates memory for them. Other large parts are never read, so they are no obstacle.
+                MaxPartUncompressedBytes = MaxMetadataPartBytes,
+                MaxTotalUncompressedBytes = 512L * 1024 * 1024,
                 MaxCompressionRatio = double.MaxValue
             });
-            bool incomplete = report.Findings.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error);
-            if (incomplete && report.MacroPartCount == 0) {
+            if (report.Findings.Any(IsIncomplete)) {
                 findings.Gap(Area, unreadable);
-                return (null, false);
+                if (report.MacroPartCount == 0) return (null, false);
             }
             bool encrypted = report.ContainerKind == OfficePackageContainerKind.CompoundBinary &&
                 OfficeCompoundDocumentDetector.Detect(content, out _) == OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage;
-            // An encrypted package hides its macros.
+            if (encrypted) findings.Gap(Area, "Some attachments are encrypted, so they were not searched for macros.");
             return (encrypted ? null : report.MacroPartCount, encrypted);
-        } catch (Exception exception) when (exception is IOException or NotSupportedException or OfficeLimitExceededException) {
+        } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
             findings.Gap(Area, unreadable);
             return (null, false);
         }
     }
+
+    private static bool IsIncomplete(OfficePackageSecurityFinding finding) => finding.Severity == OfficeDiagnosticSeverity.Error &&
+        !(finding.Rule == OfficePackageSecurityRule.PartSize && finding.PartName is { } name &&
+            !name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) && !name.EndsWith("[Content_Types].xml", StringComparison.OrdinalIgnoreCase));
 
     // A mismatch between two picture formats is a common export mistake.
     private static OfficeDiagnosticSeverity MismatchSeverity(Kind kind, string? extension, string? declared) {

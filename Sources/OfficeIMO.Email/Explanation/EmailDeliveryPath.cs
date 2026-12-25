@@ -106,8 +106,12 @@ internal static class EmailDeliveryAnalyzer {
         foreach ((int headerIndex, string value) in received) {
             EmailDeliveryHop hop = Parse(value, hops.Count, headerIndex);
             hops.Add(hop);
+            bool shortened = value.Length > MaxFieldCharacters;
+            if (shortened) findings.Gap(area, "A Received header field is too long to be read completely.");
             string location = "headers/received[" + hop.Index.ToString(CultureInfo.InvariantCulture) + "]";
             if (hop.Date == null) {
+                // The part that was not read can hold the date.
+                if (shortened) continue;
                 findings.Information(hop.DateText == null ? "EMAIL_DELIVERY_DATE_MISSING" : "EMAIL_DELIVERY_DATE_INVALID", area,
                     EmailFindingBasis.MessageContent,
                     hop.DateText == null

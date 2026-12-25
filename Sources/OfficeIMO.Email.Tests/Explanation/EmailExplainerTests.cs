@@ -1,5 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 using static OfficeIMO.Email.Tests.EmailAuthenticationTestSupport;
 
 namespace OfficeIMO.Email.Tests;
@@ -147,6 +149,10 @@ public sealed class EmailExplainerTests {
     [InlineData("<a href='https://evil.example/login'>https://www.bank.example/login</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='https://evil.example/'><b>my</b>bank<i>.com</i></a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='https://evil.example/'><img alt='www.bank.example' src='cid:x'></a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://evil.example/'>https://user:secret@www.bank.example/login?token=secret</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://evil.example/'><span style='display:none'>evil.example </span>www.bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://login.example.com/'>pay.login.example.com</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<base href='http://192.0.2.1/'><a href='#top'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='mailto:x@evil.example'>help@bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='http://192.0.2.1/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://0xC0000201/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
@@ -166,6 +172,7 @@ public sealed class EmailExplainerTests {
     [Theory]
     [InlineData("<a href='https://www.example.com/a'>example.com</a>")]
     [InlineData("<a href='https://example.com/a'>https://example.com/other?x=1</a>")]
+    [InlineData("<a href='https://example.com/a'><span hidden>www.bank.example</span><span style='display:none'>bank.com</span>Open</a>")]
     [InlineData("<a href='https://files.example/1'>Download invoice.pdf and Q1.Report</a>")]
     [InlineData("<a href='https://example.com/'>Built with Node.js, e.g. for ASP.NET Core</a>")]
     [InlineData("<a href='https://b\u00FCcher.de/'>b\u00FCcher.de</a>", "EMAIL_LINK_HOST_INTERNATIONAL")]
@@ -212,6 +219,66 @@ public sealed class EmailExplainerTests {
         Assert.Equal(EmailExplanationStatus.Completed, Coverage(explanation, EmailExplanationArea.Links).Status);
     }
 
+    [Fact]
+    public async Task PlainTextLinkKeepsTheBracketsOfItsHost() {
+        EmailExplanation explanation = await Explain("From: a@example.com\n", "Open (http://[2001:db8::1]).\n");
+
+        Assert.Equal("2001:db8::1", Assert.Single(explanation.Findings, finding => finding.Code == "EMAIL_LINK_IP_HOST").Evidence["host"].Trim('[', ']'));
+    }
+
+    [Fact]
+    public async Task LinkThatIsTooLongIsAGapAndNotAnotherLink() {
+        EmailExplanation explanation = await Explain("From: a@example.com\n", "http://192.0.2.1/" + new string('a', 9000) + "\n");
+
+        Assert.Empty(Codes(explanation, EmailExplanationArea.Links));
+        Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Links).Status);
+    }
+
+    [Fact]
+    public async Task LongLinkTextIsAGapButWhiteSpaceIsNot() {
+        EmailExplanation spaces = await ExplainHtml("<a href='https://evil.example/'>" + new string(' ', 5000) + "www.bank.example</a>");
+        EmailExplanation words = await ExplainHtml("<a href='https://evil.example/'>" + string.Concat(Enumerable.Repeat("word ", 1000)) + "www.bank.example</a>");
+
+        Assert.Equal("EMAIL_LINK_TEXT_HOST_DIFFERS", Assert.Single(Codes(spaces, EmailExplanationArea.Links)));
+        Assert.Equal(EmailExplanationStatus.Completed, Coverage(spaces, EmailExplanationArea.Links).Status);
+        Assert.Equal(EmailExplanationStatus.Partial, Coverage(words, EmailExplanationArea.Links).Status);
+        Assert.Equal(EmailExplanationStatus.Completed, Coverage(words, EmailExplanationArea.HiddenText).Status);
+    }
+
+    [Fact]
+    public async Task OverlongHeaderFieldsAreGaps() {
+        EmailExplanation explanation = await Explain(
+            "Received: by mx.example.org (" + new string('a', 17000) + "); Fri, 13 Nov 2026 10:00:09 +0000\n" +
+            "Authentication-Results: mx.example.org; spf=pass" + string.Concat(Enumerable.Repeat("; dkim=pass", 150)) + "\nFrom: a@example.com\n");
+
+        Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Delivery).Status);
+        Assert.DoesNotContain("EMAIL_DELIVERY_DATE_MISSING", Codes(explanation, EmailExplanationArea.Delivery));
+        EmailAuthenticationClaim claim = Assert.Single(explanation.Authentication.HeaderClaims);
+        Assert.True(claim.IsTruncated);
+        Assert.False(claim.IsMalformed);
+        Assert.Contains("too long", Coverage(explanation, EmailExplanationArea.Authentication).Message);
+    }
+
+    [Fact]
+    public async Task MoreReplyToAddressesThanCheckedAreAGap() {
+        string addresses = string.Join(",\n ", Enumerable.Range(1, 101).Select(index => "a" + index + "@example.com"));
+        EmailExplanation explanation = await Explain("From: a@example.com\nReply-To: " + addresses + "\n");
+
+        Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Sender).Status);
+    }
+
+    [Fact]
+    public async Task AddressOutlookAlreadyResolvedIsCompared() {
+        EmailDocument document = EmailDocument.Create();
+        document.From = new EmailAddress("alice@example.com") { AddressType = "EX" };
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("help@example.org") { AddressType = "EX" }));
+
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(document);
+
+        Assert.Equal("alice@example.com", explanation.Sender.From);
+        Assert.Equal("EMAIL_SENDER_REPLY_TO_DIFFERS", Assert.Single(Codes(explanation, EmailExplanationArea.Sender)));
+    }
+
     public static TheoryData<string, string, byte[], string[]> Attachments() {
         byte[] program = Program();
         byte[] pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n");
@@ -253,6 +320,79 @@ public sealed class EmailExplainerTests {
         EmailFinding finding = explanation.Findings.Single(item => item.Area == EmailExplanationArea.Attachments);
         Assert.Equal("EMAIL_ATTACHMENT_MACRO_CAPABLE", finding.Code);
         Assert.DoesNotContain("None were found", finding.Message);
+    }
+
+    [Theory]
+    [InlineData("budget.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    [InlineData("budget.xlsx", "application/pdf", "EMAIL_ATTACHMENT_TYPE_MISMATCH")]
+    public async Task EncryptedPackageIsNotSearchedForMacros(string fileName, string contentType, params string[] expected) {
+        byte[] encrypted = OfficeCompoundFileWriter.Write(new[] {
+            new OfficeCompoundStream("EncryptionInfo", new byte[] { 4, 0, 4, 0, 64, 0, 0, 0 }),
+            new OfficeCompoundStream("EncryptedPackage", new byte[5000])
+        });
+        EmailExplanation explanation = await ExplainAttachment(fileName, contentType, encrypted);
+
+        Assert.Equal(expected, Codes(explanation, EmailExplanationArea.Attachments));
+        Assert.Contains("encrypted", Coverage(explanation, EmailExplanationArea.Attachments).Message);
+    }
+
+    [Theory]
+    [InlineData("xl/media/image1.bmp", EmailExplanationStatus.Completed)]
+    [InlineData("xl/_rels/workbook.xml.rels", EmailExplanationStatus.Partial)]
+    public async Task OnlyAnOversizedPartThatWouldBeReadIsAGap(string part, EmailExplanationStatus expected) {
+        byte[] package = Package(macros: true, part, 5 * 1024 * 1024);
+        EmailExplanation explanation = await ExplainAttachment("budget.xlsm", "application/octet-stream", package);
+
+        Assert.Equal("EMAIL_ATTACHMENT_HAS_MACROS", Assert.Single(Codes(explanation, EmailExplanationArea.Attachments)));
+        Assert.Equal(expected, Coverage(explanation, EmailExplanationArea.Attachments).Status);
+    }
+
+    [Fact]
+    public async Task ContentThatCannotBeReadKeepsTheRestOfTheExplanation() {
+        EmailDocument document = EmailDocument.Create();
+        document.From = new EmailAddress("a@example.com");
+        document.AddAttachment(new EmailAttachment { FileName = "setup.exe", ContentSource = new TestContentSource(null) });
+        document.AddAttachment(new EmailAttachment { FileName = "photo.jpg", ContentSource = new TestContentSource(Program()) });
+
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(document);
+
+        Assert.Equal(new[] { "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_EXTENSION_MISMATCH" },
+            Codes(explanation, EmailExplanationArea.Attachments));
+        Assert.Equal(new[] { false, true }, explanation.Attachments.Select(attachment => attachment.ContentInspected));
+        Assert.Contains("could not be read", Coverage(explanation, EmailExplanationArea.Attachments).Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ItemOpenedFromAPstIsExplained(bool retainContent) {
+        EmailDocument source = EmailDocument.Load(Ascii(
+            "Received: by mx.example.org; Fri, 13 Nov 2026 10:00:09 +0000\n" +
+            "From: Alice <alice@example.com>\nTo: bob@example.org\nReply-To: help@example.net\nSubject: Invoice\nMIME-Version: 1.0\n" +
+            "Content-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/html\n\n<a href=\"http://192.0.2.1/\">Open</a>\n" +
+            "--b\nContent-Type: application/pdf\nContent-Disposition: attachment; filename=a.pdf\nContent-Transfer-Encoding: base64\n\n" +
+            Convert.ToBase64String(Program()) + "\n--b--\n"));
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-explain-" + Guid.NewGuid().ToString("N") + ".pst");
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions())) {
+                writer.AddItem(writer.AddFolder("Inbox"), source);
+                writer.Complete();
+            }
+            using EmailStoreSession session = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = retainContent });
+            EmailDocument item = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+
+            EmailExplanation explanation = await EmailExplainer.ExplainAsync(item, WithHtml);
+
+            Assert.Equal("mx.example.org", Assert.Single(explanation.Delivery.Hops).By);
+            Assert.Equal("alice@example.com", explanation.Sender.From);
+            string[] codes = explanation.Findings.Select(finding => finding.Code).ToArray();
+            Assert.Contains("EMAIL_SENDER_REPLY_TO_DIFFERS", codes);
+            Assert.Contains("EMAIL_LINK_IP_HOST", codes);
+            Assert.Contains("EMAIL_ATTACHMENT_EXECUTABLE", codes);
+            Assert.True(Assert.Single(explanation.Attachments).ContentInspected);
+        } finally {
+            File.Delete(path);
+        }
     }
 
     [Fact]
@@ -336,12 +476,22 @@ public sealed class EmailExplainerTests {
         return data;
     }
 
-    private static byte[] Package(bool macros) {
+    // Content without a known length, or content that fails to open.
+    private sealed class TestContentSource(byte[]? content) : IEmailContentSource {
+        public long? Length => null;
+
+        public Stream OpenRead() => content == null ? throw new IOException("Synthetic failure.") : new MemoryStream(content, writable: false);
+
+        public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenRead());
+    }
+
+    private static byte[] Package(bool macros, string? largePart = null, int largePartBytes = 0) {
         using var output = new MemoryStream();
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
             Write("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/></Types>");
             Write("xl/workbook.xml", "<workbook/>");
             if (macros) Write("xl/vbaProject.bin", "synthetic");
+            if (largePart != null) Write(largePart, new string(' ', largePartBytes));
 
             void Write(string name, string text) {
                 using Stream entry = archive.CreateEntry(name).Open();

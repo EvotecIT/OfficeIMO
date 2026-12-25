@@ -103,9 +103,9 @@ public sealed class EmailReportTests {
     public void AbuseReportKeepsRepeatedFieldsAndTheReportedMessage() {
         EmailDocument document = Report("feedback-report", "message/feedback-report",
             "Feedback-Type: abuse\nUser-Agent: ExampleFilter/1.0\nVersion: 1\n" +
-            "Original-Mail-From: <news@example.com>\n" +
-            "Original-Rcpt-To: <bob@example.org>\nOriginal-Rcpt-To: <carol@example.org>\n" +
-            "Arrival-Date: Fri, 13 Nov 2026 10:00:00 +0000\nSource-IP: 192.0.2.7\nIncidents: 3\n" +
+            "Original-Mail-From: (sender) <news@example.com>\n" +
+            "Original-Rcpt-To: <bob@example.org> (first)\nOriginal-Rcpt-To: <carol@example.org>\n" +
+            "Arrival-Date: Fri, 13 Nov 2026 10:00:00 +0000\nSource-IP: 192.0.2.7\nIncidents: 3 (today)\n" +
             "Reported-Domain: example.com\nReported-URI: http://example.com/offer\n" +
             "Authentication-Results: mx.example.net; spf=fail smtp.mailfrom=example.com\n",
             "--frontier\nContent-Type: message/rfc822\n\nFrom: news@example.com\nSubject: Offer\n\nBuy now\n");
@@ -144,6 +144,44 @@ public sealed class EmailReportTests {
         Assert.True(EmailReport.TryRead(Report("delivery-status", "message/delivery-status", fields.ToString()), out EmailReport? report));
         Assert.Equal(10000, report!.DeliveryStatus!.Recipients.Count);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_REPORT_TRUNCATED");
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void RecipientGroupsEndAtEveryKindOfBlankLine(string line) {
+        string fields = string.Join(line, "Reporting-MTA: dns (a; b); mx.example.net", "", "Final-Recipient: rfc822; a@example.org", "Action: failed", "",
+            "Final-Recipient: rfc822; b@example.org", "Action: delayed", "");
+        EmailDocument document = Report("delivery-status", "message/delivery-status", "Action: failed\n");
+        document.Attachments[0].Content = Encoding.ASCII.GetBytes(fields);
+
+        Assert.True(EmailReport.TryRead(document, out EmailReport? report));
+        Assert.Equal(("dns", "mx.example.net"), (report!.DeliveryStatus!.ReportingMta!.Type, report.DeliveryStatus.ReportingMta.Value));
+        Assert.Equal(new[] { "a@example.org", "b@example.org" }, report.DeliveryStatus.Recipients.Select(recipient => recipient.FinalRecipient!.Value));
+    }
+
+    [Fact]
+    public void MessageOutsideTheReportIsNotTakenForTheOriginal() {
+        EmailDocument document = EmailDocument.Load(Ascii(
+            "From: a@example.net\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=outer\n\n" +
+            "--outer\nContent-Type: multipart/report; report-type=delivery-status; boundary=inner\n\n" +
+            "--inner\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; mx.example.net\n\nFinal-Recipient: rfc822; b@example.org\nAction: failed\n\n--inner--\n" +
+            "--outer\nContent-Type: message/rfc822\n\nFrom: other@example.com\nSubject: Unrelated\n\nText\n--outer--\n"));
+
+        Assert.True(EmailReport.TryRead(document, out EmailReport? report));
+        Assert.Null(report!.OriginalMessageAttachmentIndex);
+        Assert.Empty(report.OriginalHeaders);
+    }
+
+    [Fact]
+    public void LimitIsStatedEvenAfterManyDamagedLines() {
+        string damaged = string.Concat(Enumerable.Repeat(": no name\n", 2000));
+        var fields = new StringBuilder("Reporting-MTA: dns; mx.example.net\n").Append(damaged).Append('\n');
+        for (int index = 0; index < 30000; index++) fields.Append("X-Field: a\n");
+
+        Assert.True(EmailReport.TryRead(Report("delivery-status", "message/delivery-status", fields.ToString()), out EmailReport? report));
+        Assert.Contains(report!.Diagnostics, diagnostic => diagnostic.Code.IndexOf("LIMIT", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
     [Fact]

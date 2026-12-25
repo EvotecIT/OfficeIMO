@@ -48,7 +48,9 @@ internal static class EmailAuthenticationAnalyzer {
                 findings.Gap(Area, "The message has more Authentication-Results header fields than the configured limit; the lowest were not read.");
                 break;
             }
-            claims.Add(EmailAuthenticationResultsParser.Parse(name, index, header.RawValue ?? header.Value));
+            EmailAuthenticationClaim claim = EmailAuthenticationResultsParser.Parse(name, index, header.RawValue ?? header.Value);
+            if (claim.IsTruncated) findings.Gap(Area, "An Authentication-Results header field is too long to be read completely.");
+            claims.Add(claim);
         }
         return claims;
     }

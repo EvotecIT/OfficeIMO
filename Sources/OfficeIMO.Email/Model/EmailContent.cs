@@ -63,6 +63,8 @@ public sealed class EmailAttachment {
     internal bool IsProjectedSemanticContent { get; set; }
     internal bool IsMimeAttachment { get; set; }
     internal bool IsMimeBodyPart { get; set; }
+    // Location of the multipart entity that holds this part; null for sources without a MIME structure.
+    internal string? MimeContainerLocation { get; set; }
     internal IList<EmailHeader> MimeHeaders => _mimeHeaders;
     internal string? MimeTransferEncoding { get; set; }
     internal bool MimeDecodingWasAmbiguous { get; set; }
