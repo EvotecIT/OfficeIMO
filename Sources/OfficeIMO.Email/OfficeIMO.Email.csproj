@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <PackageVersion>4.0.1</PackageVersion>
-    <Description>Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, EMLX, DBX, NSF, Maildir, and Offline Address Book artifacts.</Description>
+    <Description>Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, Zimbra TGZ, EMLX, DBX, NSF, Maildir, and Offline Address Book artifacts.</Description>
     <VersionPrefix>4.0.1</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <OfficeIMOFluent>true</OfficeIMOFluent>
@@ -10,7 +10,7 @@
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>email;eml;mime;outlook;msg;oft;template;tnef;mbox;ics;icalendar;vcard;vcf;pst;ost;olm;emlx;dbx;nsf;lotus-notes;domino;maildir;oab;address-book;reader;writer;streaming;semantic;managed</PackageTags>
+    <PackageTags>email;eml;mime;outlook;msg;oft;template;tnef;mbox;zimbra;ics;icalendar;vcard;vcf;pst;ost;olm;emlx;dbx;nsf;lotus-notes;domino;maildir;oab;address-book;reader;writer;streaming;semantic;managed</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>

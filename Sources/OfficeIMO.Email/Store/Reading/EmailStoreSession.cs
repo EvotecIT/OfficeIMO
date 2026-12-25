@@ -288,6 +288,9 @@ public sealed partial class EmailStoreSession : IDisposable {
                 case EmailStoreFormat.Dbx:
                     backend = new DbxStoreSessionBackend(stream, sourceName, options, cancellationToken, isSnapshot);
                     break;
+                case EmailStoreFormat.ZimbraTgz:
+                    backend = new ZimbraStoreSessionBackend(stream, sourceName, options, cancellationToken);
+                    break;
                 case EmailStoreFormat.Nsf:
                     backend = new NsfStoreSessionBackend(stream, sourceName, options, cancellationToken);
                     break;

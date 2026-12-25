@@ -18,6 +18,8 @@ public enum EmailStoreFormat {
     Mbox = 6,
     /// <summary>Outlook Express DBX mail folder or local folder catalog.</summary>
     Dbx = 7,
+    /// <summary>Zimbra mailbox export: a TGZ or TAR archive of items with their descriptions.</summary>
+    ZimbraTgz = 8,
     /// <summary>HCL Notes or Domino mail database.</summary>
     Nsf = 9
 }

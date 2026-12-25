@@ -170,7 +170,7 @@ internal static partial class IcsCalendarCodec {
             rules.Length == 0 ? null : IcsRecurrenceRule.Parse(rules[0].Value));
     }
 
-    private static TimeSpan ParseUtcOffset(string? value) {
+    internal static TimeSpan ParseUtcOffset(string? value, bool allowSeconds = false) {
         string text = value?.Trim() ?? string.Empty;
         if ((text.Length != 5 && text.Length != 7) || (text[0] != '+' && text[0] != '-'))
             throw new InvalidDataException("VTIMEZONE contains an invalid UTC offset.");
@@ -182,10 +182,10 @@ internal static partial class IcsCalendarCodec {
         if (text.Length == 7 && (!int.TryParse(text.Substring(5, 2), NumberStyles.None,
                 CultureInfo.InvariantCulture, out seconds) || seconds > 59))
             throw new InvalidDataException("VTIMEZONE contains an invalid UTC offset.");
-        if (seconds != 0)
+        if (seconds != 0 && !allowSeconds)
             throw new InvalidDataException("Outlook time-zone rules cannot represent sub-minute UTC offsets.");
-        int totalMinutes = checked(hours * 60 + minutes);
-        return TimeSpan.FromMinutes(text[0] == '-' ? -totalMinutes : totalMinutes);
+        var offset = new TimeSpan(hours, minutes, seconds);
+        return text[0] == '-' ? offset.Negate() : offset;
     }
 
     private static bool TryCreateTransition(Observance observance, bool allowPlaceholderDates,
@@ -217,7 +217,9 @@ internal static partial class IcsCalendarCodec {
             checked((ushort)observance.Start.Millisecond));
         bool isMicrosoftPlaceholder = allowPlaceholderDates && observance.Start.Year == 1601 &&
             observance.Start.Day == 1 && observance.Start.Month == month;
-        if (!isMicrosoftPlaceholder && transition.GetDateTime(observance.Start.Year)?.Date != observance.Start.Date)
+        // Zimbra dates every observance 1 January 1971 and leaves the real transition to the rule.
+        bool isZimbraPlaceholder = observance.Start.Date == new DateTime(1971, 1, 1);
+        if (!isMicrosoftPlaceholder && !isZimbraPlaceholder && transition.GetDateTime(observance.Start.Year)?.Date != observance.Start.Date)
             return Fail("The VTIMEZONE DTSTART does not match its yearly transition rule.", out error);
         return true;
     }

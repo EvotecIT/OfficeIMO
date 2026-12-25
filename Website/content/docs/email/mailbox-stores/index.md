@@ -21,7 +21,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`EmailStoreSession` (namespace `OfficeIMO.Email.Store`) opens PST, OST, Outlook for Mac OLM, Notes and Domino NSF, mbox, EMLX, Apple Mail, Maildir, and mailbox directories without Outlook. Items come back as ordinary `EmailDocument` objects, with folder, store metadata, and diagnostics alongside. Set `EmailStoreReaderOptions` limits before opening large or untrusted stores.
+`EmailStoreSession` (namespace `OfficeIMO.Email.Store`) opens PST, OST, Outlook for Mac OLM, Zimbra TGZ exports, Notes and Domino NSF, mbox, EMLX, Apple Mail, Maildir, and mailbox directories without Outlook. Items come back as ordinary `EmailDocument` objects, with folder, store metadata, and diagnostics alongside. Set `EmailStoreReaderOptions` limits before opening large or untrusted stores.
 
 ## List folders and messages in a PST or OST
 
@@ -166,6 +166,28 @@ EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
 
 Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped");
 ```
+
+## Read or create a Zimbra TGZ archive
+
+Zimbra exports a mailbox as a `.tgz` file. Open it like any other store: folders, messages, contacts, calendars and tasks come back with their flags, tags and dates. `ConvertMailbox` creates an archive for Zimbra's import from any store.
+
+### C#
+
+```csharp
+using OfficeIMO.Email.Store;
+
+using EmailStoreSession session = EmailStoreSession.Open("ann@example.com.tgz");
+Console.WriteLine($"{session.Folders.Count} folders, {session.EnumerateItems().Count()} items");
+
+EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(
+    "archive.pst",
+    "mailbox.tgz",
+    EmailStoreMailboxFormat.ZimbraTgz);
+
+Console.WriteLine($"{report.SucceededCount} written, loss reported: {report.HasLoss}");
+```
+
+The created archive keeps folders, dates and the read state. Tags and other flags are listed in the report as a loss, because Zimbra's import does not read them from such an archive. Reading is tested with exports that Zimbra published from its own test servers. No created archive has been imported into a Zimbra server yet, so try the import with a test account first.
 
 ## Verify a migration without storing message content
 

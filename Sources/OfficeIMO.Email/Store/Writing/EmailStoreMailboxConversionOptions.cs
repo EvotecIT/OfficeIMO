@@ -11,7 +11,14 @@ public enum EmailStoreMailboxFormat {
     /// </summary>
     Mbox = 0,
     /// <summary>Maildir folders (<c>cur</c>, <c>new</c>, <c>tmp</c>) that follow the source folder tree.</summary>
-    Maildir = 1
+    Maildir = 1,
+    /// <summary>
+    /// One Zimbra TGZ archive for Zimbra's import: a directory per folder with messages as EML, contacts as vCard and
+    /// appointments and tasks as iCalendar files. The read state and the received time, in whole seconds, travel in the
+    /// archive members. Tags and other message flags have no place in an archive that Zimbra did not write itself and
+    /// are reported as a loss.
+    /// </summary>
+    ZimbraTgz = 2
 }
 
 /// <summary>Settings for <see cref="EmailStoreConverter.ConvertMailbox(string, string, EmailStoreMailboxFormat, EmailStoreReaderOptions?, EmailStoreMailboxConversionOptions?, CancellationToken)"/>.</summary>
@@ -19,7 +26,7 @@ public enum EmailStoreMailboxFormat {
 /// <see cref="OfficeLossPolicy.Report"/>, the default, writes what the destination can hold, removes DKIM and ARC signatures that the
 /// regenerated message would invalidate and keeps every loss in the report. Under <see cref="OfficeLossPolicy.Fail"/> any loss throws
 /// an <see cref="OfficeConversionException"/> that carries the report, and nothing is written. The destination directory must be
-/// new or empty whatever <see cref="OfficeOutputOptions.FileConflict"/> says.
+/// new or empty, and a destination file must not exist, whatever <see cref="OfficeOutputOptions.FileConflict"/> says.
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole conversion and has no limit by default.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
