@@ -3,6 +3,7 @@
 `generate.py` writes three packages with the same 116 charts, `category-axes.pptx` (one chart
 per slide), `category-axes.docx` (one chart per page) and `category-axes.xlsx` (one chart per
 worksheet), with the package writer of the `AutomaticColors` fixtures. Labels are 10 points.
+It also writes `axis-limits.pptx`, whose 33 charts are listed further below.
 
 | Charts | Content |
 | --- | --- |
@@ -12,7 +13,7 @@ worksheet), with the package writer of the `AutomaticColors` fixtures. Labels ar
 | 37-56 | Automatic up/down bars in 20 chart styles |
 | 74-105 | Date axes with 24 to 3000 days, 30 to 600 months and 24 to 120 years |
 
-Microsoft PowerPoint and Word 16.118.1 (16.118.26121929) on macOS 27.2.1 exported the two PDF
+Microsoft PowerPoint and Word 16.118.1 (16.118.26121929) on macOS 27.2.1 exported the PDF
 references. Their paths and text positions show that:
 
 **Date axes**
@@ -50,10 +51,30 @@ references. Their paths and text positions show that:
   white for up bars and black for down bars. Styles 33 to 40 have white up bars, and styles 17 to
   32 and 41 to 48 have no outline.
 
-Excel exports and date axes with limits are not covered.
+**`axis-limits.pptx`**
+
+| Charts | Content |
+| --- | --- |
+| 1-13 | Date axes with a stored minimum or maximum |
+| 14-24 | Trendlines and forecasts by date |
+| 25-27 | Inverted bars without a fill |
+| 28-31 | Several line groups with their own up/down bars, high-low lines and drop lines |
+| 32-33 | Series lines beyond the limits of the value axis |
+
+- Stored limits set the first and last slot. Lines and areas run on to the points beyond them
+  and are cut at the edge of the plot. The value axis and the data table still count every point.
+- Trendlines are fitted to the serial dates. Forecasts count in units of the axis and lengthen
+  it, except beyond a stored limit.
+- Bars without a fill stay transparent when they are inverted, even with a stored colour.
+- Up/down bars, high-low lines and drop lines belong to the series of their own line group.
+- Series lines keep their slope and are cut at the edge of the plot.
+- With a stored minimum the value axis counts its steps from that minimum, which is not
+  drawn that way yet.
+
+Excel exports are not covered.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/CategoryAxes/generate.py` from the
-repository root to recreate the packages. To refresh the references, open the presentation in
+repository root to recreate the packages. To refresh the references, open the presentations in
 PowerPoint and the document in Word and export them as PDF.
 
 The generator, packages and references use the repository's [MIT license](../../../../../LICENSE).

@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
@@ -18,8 +17,18 @@ internal static class OfficeOpenXmlChartPlotDetails {
         OfficeXmlNode markers = series.Child(NsC, "marker").Child(NsC, "spPr");
         var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
-            !group.IsChart("radarChart") && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone && ReadChartStyle(group) <= 8) { ValueFormat = valueFormat };
-        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth || valueFormat != null ? details : null;
+            !group.IsChart("radarChart") && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone && ReadChartStyle(group) <= 8) { ValueFormat = valueFormat, LineGroup = ReadLineGroup(group) };
+        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth || valueFormat != null || details.LineGroup != null
+            ? details : null;
+    }
+
+    private static bool IsLineGroup(OfficeXmlNode group) => group.IsChart("lineChart") || group.IsChart("stockChart");
+
+    /// <summary>The position of a line chart group among those of the plot; null when it is the only one.</summary>
+    private static int? ReadLineGroup(OfficeXmlNode group) {
+        if (!IsLineGroup(group)) return null;
+        List<OfficeXmlNode> groups = group.Parent.Children().ToList().Where(IsLineGroup).ToList();
+        return groups.Count > 1 ? groups.IndexOf(group) : null;
     }
 
     /// <summary>Whether the line of a series is drawn as a curve.</summary>
@@ -43,7 +52,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
     /// </summary>
     internal static IReadOnlyList<OfficeChartPointStyle?>? ApplyNegativeFill(OfficeXmlNode series, IReadOnlyList<double> values,
         IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, string seriesName) {
-        if (!InvertsNegativeValues(series) || !values.Any(value => value < 0D)) return styles;
+        // Bars without a fill stay transparent.
+        if (!InvertsNegativeValues(series) || series.Child(NsC, "spPr").Child(NsA, "noFill").Exists || !values.Any(value => value < 0D)) return styles;
         OfficeColor? stored = ReadNegativeFill(series, scheme);
         if (stored == null && !HasSolidOrAutomaticFill(series)) {
             OfficeOpenXmlChartFidelityScope.Record("The negative bars of series '" + seriesName + "' are drawn in the series colour instead of inverted.");
@@ -103,6 +113,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
     internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme) {
         var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
         OfficeChartPlotDetails? secondary = null;
+        var lineGroups = new Dictionary<int, OfficeChartPlotDetails>();
         foreach (OfficeXmlNode group in plot.Children()) {
             bool decorated = group.Child(NsC, "dropLines").Exists || group.Child(NsC, "upDownBars").Exists || group.Child(NsC, "serLines").Exists;
             bool onSecondaryAxes = decorated && !group.IsChart("ofPieChart") &&
@@ -111,6 +122,14 @@ internal static class OfficeOpenXmlChartPlotDetails {
             switch (group.NamespaceId == NsC ? group.LocalName : string.Empty) {
                 case "lineChart":
                 case "stockChart":
+                    if (ReadLineGroup(group) is int lineGroup) {
+                        lineGroups[lineGroup] = new OfficeChartPlotDetails {
+                            LineDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme),
+                            UpDownBars = ReadUpDownBars(group, scheme),
+                            HighLowLines = group.Child(NsC, "hiLowLines").Exists
+                        };
+                        break;
+                    }
                     details = details with {
                         LineDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme) ?? details.LineDropLines,
                         UpDownBars = ReadUpDownBars(group, scheme) ?? details.UpDownBars
@@ -128,7 +147,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
             }
             if (onSecondaryAxes) secondary = details; else primary = details;
         }
-        return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme) with { Secondary = secondary } };
+        return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme) with {
+            Secondary = secondary,
+            LineGroups = lineGroups.Count > 0 ? lineGroups : null
+        } };
     }
 
     private static OfficeChartPointStyle? ReadLines(OfficeXmlNode lines, OfficeXmlNode scheme) {
@@ -193,50 +215,5 @@ internal static class OfficeOpenXmlChartPlotDetails {
             if (count.HasValue && point.Child(NsC, "idx").UIntVal() == count)
                 return OfficeOpenXmlChartPointStyles.ReadStyle(point.Child(NsC, "spPr"), scheme);
         return null;
-    }
-
-    // A date axis has one slot per day, month or year and places points in the slot of their date. That looks the same
-    // as evenly spaced categories when the slots rise by a constant step.
-    internal static bool HasEvenDates(OfficeXmlNode axis) {
-        uint? id = axis.Child(NsC, "axId").UIntVal();
-        foreach (OfficeXmlNode group in axis.Parent.Children()) {
-            if (!group.LocalName.EndsWith("Chart", StringComparison.Ordinal) ||
-                !group.Children(NsC, "axId").ToList().Any(reference => reference.UIntVal() == id)) continue;
-            foreach (OfficeXmlNode series in group.Children())
-                if (series.LocalName == "ser" && !HasEvenDates(axis, series)) return false;
-        }
-        return true;
-    }
-
-    private static bool HasEvenDates(OfficeXmlNode axis, OfficeXmlNode series) {
-        var days = new List<double>();
-        foreach (OfficeXmlNode point in series.Child(NsC, "cat").ContentDescendants(NsC, "pt").OrderBy(point => point.UIntAttr("idx") ?? 0U)) {
-            if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out double day) ||
-                day < 0D || day > 2958465D) return true;
-            days.Add(Math.Floor(day));
-        }
-        string unit = ReadBaseUnit(axis, days);
-        return days.Count < 3 || IsEven(days.ConvertAll(day => ToSlot(day, unit)));
-    }
-
-    // Without a stored unit the smallest distance between two dates decides.
-    private static string ReadBaseUnit(OfficeXmlNode axis, List<double> days) {
-        if (axis.ChildVal(NsC, "baseTimeUnit") is "days" or "months" or "years") return axis.ChildVal(NsC, "baseTimeUnit")!;
-        double least = double.PositiveInfinity;
-        for (int index = 1; index < days.Count; index++) least = Math.Min(least, Math.Abs(days[index] - days[index - 1]));
-        return least < 28D ? "days" : least < 365D ? "months" : "years";
-    }
-
-    private static double ToSlot(double day, string unit) {
-        if (unit == "days") return day;
-        DateTime date = DateTime.FromOADate(day);
-        return unit == "years" ? date.Year : date.Year * 12D + date.Month;
-    }
-
-    private static bool IsEven(List<double> positions) {
-        double step = positions[1] - positions[0];
-        for (int index = 1; index < positions.Count; index++)
-            if (positions[index] - positions[index - 1] is double current && (current <= 0D || Math.Abs(current - step) > 1E-6)) return false;
-        return true;
     }
 }

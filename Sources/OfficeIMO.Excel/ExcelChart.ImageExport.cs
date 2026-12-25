@@ -1288,7 +1288,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode minimum = scaling.Child(C, "min");
             OfficeXmlNode maximum = scaling.Child(C, "max");
-            if ((minimum.Exists || maximum.Exists) && !valueAxis) {
+            if ((minimum.Exists || maximum.Exists) && !valueAxis && !axis.Is(C, "dateAx")) {
                 return true;
             }
 

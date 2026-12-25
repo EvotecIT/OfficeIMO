@@ -151,6 +151,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             var categoryLayers = layers.Where(layer => layer.NamespaceId == NsC && layer.LocalName is "barChart" or "lineChart" or "areaChart" or "radarChart").ToArray();
             if (categoryLayers.Length == 0) return true;
+            if (!OfficeOpenXmlChartFidelityScope.AllowsApproximation && OfficeOpenXmlChartCategoryDetails.HasUnsupportedDateAxes(categoryLayers[0].Parent)) return false;
             // The projection contract supports the conventional primary pair followed by
             // a right/top secondary pair. Other native arrangements need independent
             // axis identity and placement metadata instead of guessing from a side.
@@ -163,8 +164,6 @@ namespace OfficeIMO.OpenXml.Internal {
                 var category = axes.SingleOrDefault(axis => axis.IsChart("catAx") || axis.IsChart("dateAx"));
                 var value = axes.SingleOrDefault(axis => axis.IsChart("valAx"));
                 if (category.IsNone || value.IsNone) return false;
-                if (category.IsChart("dateAx") && !OfficeOpenXmlChartFidelityScope.AllowsApproximation &&
-                    OfficeOpenXmlChartCategoryDetails.HasUnsupportedDateAxis(category)) return false;
                 bool secondary = groups.Read(layer) == OfficeChartAxisGroup.Secondary;
                 bool horizontal = layer.IsChart("barChart") && layer.ChildVal(NsC, "barDir") == "bar";
                 if (secondary && horizontal) return false;

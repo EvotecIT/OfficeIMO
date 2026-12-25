@@ -6,13 +6,22 @@ namespace OfficeIMO;
 internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, bool AutomaticWidth = false) {
     /// <summary>The number format of the source values, which a data table shows.</summary>
     internal string? ValueFormat { get; init; }
+
+    /// <summary>The line chart group that holds the series, set when the plot has several.</summary>
+    internal int? LineGroup { get; init; }
 }
 
 /// <summary>The step of a date axis.</summary>
 internal enum OfficeChartDateUnit { Days, Months, Years }
 
 /// <summary>A category axis that places its points by date. A unit left out is chosen from the dates.</summary>
-internal sealed record OfficeChartDateAxis(OfficeChartDateUnit? BaseUnit, double? MajorUnit, OfficeChartDateUnit? MajorTimeUnit, string? NumberFormat);
+internal sealed record OfficeChartDateAxis(OfficeChartDateUnit? BaseUnit, double? MajorUnit, OfficeChartDateUnit? MajorTimeUnit, string? NumberFormat) {
+    /// <summary>The first serial date shown, or null to start at the first point.</summary>
+    internal double? Minimum { get; init; }
+
+    /// <summary>The last serial date shown, or null to end at the last point.</summary>
+    internal double? Maximum { get; init; }
+}
 
 /// <summary>One name of an outer category level and the first category it covers.</summary>
 internal sealed record OfficeChartCategoryGroup(int Start, string Name);
@@ -68,6 +77,12 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>The details of the chart groups on one pair of axes.</summary>
     internal OfficeChartPlotDetails? ForAxisGroup(OfficeChartAxisGroup? group) => group == OfficeChartAxisGroup.Secondary ? Secondary : this;
+
+    /// <summary>The details of each line chart group when the plot has several; they replace the ones of the axis group.</summary>
+    internal IReadOnlyDictionary<int, OfficeChartPlotDetails>? LineGroups { get; init; }
+
+    /// <summary>Whether the line chart group has the high-low lines of the layout; null when the plot has one group.</summary>
+    internal bool? HighLowLines { get; init; }
 
     /// <summary>Lines from the highest line-series point of each category to the category axis.</summary>
     internal OfficeChartPointStyle? LineDropLines { get; init; }

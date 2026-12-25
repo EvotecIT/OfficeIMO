@@ -46,6 +46,20 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // The last date of a stored limit, of forecasts by day and by month, and bars that stay transparent despite a stored colour.
+    [Theory]
+    [InlineData(3, "3/8/2024", null)]
+    [InlineData(19, "3/17/2024", null)]
+    [InlineData(21, "2025", null)]
+    [InlineData(27, "Q6", "#C00000")]
+    public void DateLimitsAndForecastsAreDrawnInStrictMode(int number, string expected, string? unexpected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "CategoryAxes", "axis-limits");
+
+        Assert.Contains(expected, svg, StringComparison.Ordinal);
+        if (unexpected != null) Assert.DoesNotContain(unexpected, svg, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
     private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,
         string folder = "PlotDetails", string file = "plot-details") {
         using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, folder, file + ".pptx"));

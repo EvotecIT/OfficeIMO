@@ -107,8 +107,9 @@ public static partial class OfficeChartDrawingRenderer {
     /// <param name="getBar">Returns both edges of the stack's bar in a category, along the category axis.</param>
     /// <param name="toPlot">Maps a stacked value to its position along the value axis.</param>
     /// <param name="horizontal">Whether bars run from left to right.</param>
+    /// <param name="bounds">The plot, which cuts the lines at its edges.</param>
     private static void AddSeriesLines(OfficeDrawing drawing, IReadOnlyList<OfficeSeries> stack, PercentStackedTotals? totals, int categoryCount,
-        OfficeChartPointStyle line, OfficeChartStyle style, Func<int, (double Start, double End)> getBar, Func<double, double> toPlot, bool horizontal) {
+        OfficeChartPointStyle line, OfficeChartStyle style, Func<int, (double Start, double End)> getBar, Func<double, double> toPlot, bool horizontal, ChartPlotBounds bounds) {
         var positive = new double[categoryCount];
         var negative = new double[categoryCount];
         foreach (OfficeSeries series in stack) {
@@ -125,8 +126,9 @@ public static partial class OfficeChartDrawingRenderer {
                     (double fromStart, double fromEnd) = getBar(category - 1);
                     (double toStart, double toEnd) = getBar(category);
                     double from = fromStart < toStart ? fromEnd : fromStart, to = fromStart < toStart ? toStart : toEnd;
-                    AddDecorationLine(drawing, line, style, horizontal ? new OfficePoint(previous.Value, from) : new OfficePoint(from, previous.Value),
-                        horizontal ? new OfficePoint(position, to) : new OfficePoint(to, position));
+                    if (TryClipToPlot(horizontal ? new OfficePoint(previous.Value, from) : new OfficePoint(from, previous.Value),
+                            horizontal ? new OfficePoint(position, to) : new OfficePoint(to, position), bounds, out OfficePoint start, out OfficePoint finish))
+                        AddDecorationLine(drawing, line, style, start, finish);
                 }
                 previous = position;
             }

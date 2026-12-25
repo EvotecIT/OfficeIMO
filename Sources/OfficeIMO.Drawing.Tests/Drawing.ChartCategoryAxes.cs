@@ -8,8 +8,10 @@ public sealed class DrawingChartCategoryAxisTests {
     private static readonly OfficeColor Bar = OfficeColor.FromRgb(1, 2, 3), Border = OfficeColor.FromRgb(4, 5, 6);
 
     private static OfficeDrawing Render(OfficeChartType kind, OfficeChartPlotDetails details, string[] categories, params double[] values) =>
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind,
-            new OfficeChartData(categories, new[] { new OfficeSeries("Series", values) { SeriesStyle = new OfficeChartPointStyle(Bar, showOutline: false) } })) {
+        Render(kind, details, new OfficeSeries("Series", values) { SeriesStyle = new OfficeChartPointStyle(Bar, showOutline: false) }, categories);
+
+    private static OfficeDrawing Render(OfficeChartType kind, OfficeChartPlotDetails details, OfficeSeries series, string[] categories) =>
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, new[] { series })) {
             Name = "Categories",
             Width = OfficeLength.Points(480D),
             Height = OfficeLength.Points(300D),
@@ -34,6 +36,47 @@ public sealed class DrawingChartCategoryAxisTests {
         Assert.True(bars[0].Shape.Width < day);
         Assert.Contains("3/4/2024", Texts(drawing));
     }
+
+    [Fact]
+    public void DateLimitsHideColumnsAndCutLinesAtTheEdges() {
+        // March 1, 5 and 9, shown from March 3 to 7.
+        string[] days = { "45352", "45356", "45360" };
+        var details = new OfficeChartPlotDetails { DateAxis = new OfficeChartDateAxis(null, null, null, "m/d/yyyy") { Minimum = 45354D, Maximum = 45358D } };
+
+        OfficeDrawing columns = Render(OfficeChartType.ColumnClustered, details, days, 1D, 5D, 9D);
+        OfficeDrawingShape bar = Assert.Single(Bars(columns));
+        Assert.Equal(Centre(columns, "3/5/2024"), bar.X + bar.Shape.Width / 2D, 1);
+        Assert.DoesNotContain("3/1/2024", Texts(columns));
+
+        OfficeColor line = OfficeColor.FromRgb(7, 8, 9);
+        OfficeDrawing lines = Render(OfficeChartType.Line, details,
+            new OfficeSeries("Series", new[] { 1D, 5D, 9D }) { SeriesStyle = new OfficeChartPointStyle(outlineColor: line), ShowMarkers = false }, days);
+        List<OfficeDrawingShape> parts = lines.Shapes.Where(shape => shape.Shape.StrokeColor == line).ToList();
+        double day = Centre(lines, "3/4/2024") - Centre(lines, "3/3/2024");
+        // Five days are visible, each in the middle of its slot.
+        Assert.Equal(5D * day, parts.Max(part => part.X + part.Shape.Width) - parts.Min(part => part.X), 1);
+    }
+
+    [Fact]
+    public void TrendlinesAreFittedToTheDatesOfTheirPoints() {
+        // A curve of the fourth order through uneven dates, whose powers are too large to fit without centring them.
+        double[] offsets = { 0D, 1D, 2D, 5D, 9D, 14D };
+        OfficeColor line = OfficeColor.FromRgb(7, 8, 9);
+        var series = new OfficeSeries("Series", offsets.Select(day => 5D + (day - 3D) * (day - 8D) * (day - 11D) * day / 400D).ToArray()) {
+            SeriesStyle = new OfficeChartPointStyle(Bar, showOutline: false),
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, 4, color: line, displayRSquared: true)
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { DateAxis = new OfficeChartDateAxis(null, null, null, null) }, series,
+            offsets.Select(day => (45352D + day).ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+
+        Assert.Contains("R\u00B2 = 1", Texts(drawing));
+        List<OfficeDrawingShape> bars = Bars(drawing);
+        OfficeDrawingShape trend = drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.Drawing.Shapes).Single(shape => shape.Shape.StrokeColor == line);
+        Assert.Equal(bars[5].X - bars[0].X, trend.Shape.Width, 1);
+    }
+
+    private static double Centre(OfficeDrawing drawing, string label) =>
+        drawing.Elements.OfType<OfficeDrawingText>().Where(item => item.Text == label).Select(item => item.X + item.Width / 2D).Single();
 
     // The label steps on PowerPoint's 538.6 point wide axes with 10 point labels.
     [Theory]
@@ -61,9 +104,8 @@ public sealed class DrawingChartCategoryAxisTests {
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { CategoryLevels = levels }, new[] { "A", "B", "C", "D" }, 1D, 2D, 3D, 4D);
 
         List<OfficeDrawingShape> bars = Bars(drawing);
-        double Centre(string text) => drawing.Elements.OfType<OfficeDrawingText>().Where(item => item.Text == text).Select(item => item.X + item.Width / 2D).Single();
-        Assert.Equal(bars[1].X + bars[1].Shape.Width / 2D, Centre("Wide"), 1);
-        Assert.Equal(bars[3].X + bars[3].Shape.Width / 2D, Centre("Narrow"), 1);
+        Assert.Equal(bars[1].X + bars[1].Shape.Width / 2D, Centre(drawing, "Wide"), 1);
+        Assert.Equal(bars[3].X + bars[3].Shape.Width / 2D, Centre(drawing, "Narrow"), 1);
     }
 
     [Fact]

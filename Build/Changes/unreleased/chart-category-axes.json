@@ -9,5 +9,5 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.PowerPoint.Pdf"
   ],
-  "description": "Images and PDFs of Word, Excel and PowerPoint charts now include data tables, place the points of a date axis by date and draw every level of nested categories. Date labels follow Office's steps and turn when they don't fit, and up and down bars take their colours from the chart style."
+  "description": "Images and PDFs of Word, Excel and PowerPoint charts now include data tables, place the points and trendlines of a date axis by date, follow its limits and draw every level of nested categories. Date labels follow Office's steps and turn when they don't fit, and up and down bars take their colours from the chart style and span the series of their own line group."
 }

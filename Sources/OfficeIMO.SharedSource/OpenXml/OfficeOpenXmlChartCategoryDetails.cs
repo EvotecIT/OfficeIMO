@@ -10,22 +10,23 @@ internal static class OfficeOpenXmlChartCategoryDetails {
         OfficeXmlNode axis = plot.Children().ToList().FirstOrDefault(item => item.IsChart("dateAx") || item.IsChart("catAx"));
         OfficeXmlNode categories = FirstCategories(plot);
         if (axis.IsChart("dateAx") && HasNumericCategories(categories)) {
-            if (HasUnsupportedDateAxis(axis))
-                OfficeOpenXmlChartFidelityScope.Record("The limits of the date axis are ignored, and trendlines join its points as if they were evenly spaced.");
+            if (HasUnsupportedDateAxes(plot))
+                OfficeOpenXmlChartFidelityScope.Record("The secondary date axis is drawn with the limits and units of the primary one.");
             details = details with {
                 DateAxis = new OfficeChartDateAxis(ReadUnit(axis, "baseTimeUnit"), axis.Child(NsC, "majorUnit").DoubleVal(),
-                    ReadUnit(axis, "majorTimeUnit"), ReadNumberFormat(axis))
+                    ReadUnit(axis, "majorTimeUnit"), ReadNumberFormat(axis)) {
+                    Minimum = axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(),
+                    Maximum = axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal()
+                }
             };
         }
         return details with { CategoryLevels = ReadLevels(axis, categories), DataTable = ReadTable(plot.Child(NsC, "dTable"), scheme) };
     }
 
-    /// <summary>Whether a date axis has limits, or uneven dates with trendlines, which are not drawn by date.</summary>
-    internal static bool HasUnsupportedDateAxis(OfficeXmlNode axis) {
-        OfficeXmlNode scaling = axis.Child(NsC, "scaling");
-        return scaling.Child(NsC, "min").Exists || scaling.Child(NsC, "max").Exists ||
-            axis.Parent.ContentDescendants(NsC, "trendline").Count > 0 && !OfficeOpenXmlChartPlotDetails.HasEvenDates(axis);
-    }
+    /// <summary>Whether the plot has date axes with different limits or units. All points are drawn on the first one.</summary>
+    internal static bool HasUnsupportedDateAxes(OfficeXmlNode plot) => plot.Children(NsC, "dateAx").ToList()
+        .Select(axis => (axis.ChildVal(NsC, "baseTimeUnit"), axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(), axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal()))
+        .Distinct().Skip(1).Any();
 
     /// <summary>Reads the display format of numeric categories, resolving a source-linked format from the category cache.</summary>
     internal static string? ReadNumberFormat(OfficeXmlNode axis) {

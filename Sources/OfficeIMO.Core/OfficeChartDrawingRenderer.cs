@@ -1257,6 +1257,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         for (int category = 0; category < categories.Count; category++) {
+            if (!IsVisibleCategory(category, layout)) continue;
             var positiveBases = new Dictionary<OfficeChartType, double>();
             var negativeBases = new Dictionary<OfficeChartType, double>();
             for (int s = 0; s < barSeries.Count; s++) {
@@ -1407,8 +1408,9 @@ public static partial class OfficeChartDrawingRenderer {
                         ((onTickMarks ? 0D : categorySize) - barSize * clusterBars) / 2D + barSize * barStepRatio * stackSlot;
                     return (start, start + barSize);
                 }, value => horizontal
-                    ? ToPlotX(ClampValueToRange(value, range.Min, range.Max), range.Min, range.Max, plotLeft, plotWidth)
-                    : ToPlotY(ClampValueToRange(value, range.Min, range.Max), range.Min, range.Max, plotTop, plotHeight), horizontal);
+                    ? plotLeft + plotWidth * GetUnclampedPlotRatio(value, range.Min, range.Max)
+                    : plotTop + plotHeight * (1D - GetUnclampedPlotRatio(value, range.Min, range.Max)), horizontal,
+                    new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
             }
         }
         // Error bars go over every bar, so a bar stacked above a point does not cover its bar.
@@ -1520,7 +1522,7 @@ public static partial class OfficeChartDrawingRenderer {
 
             foreach (int i in GetCategoryOrder(categories.Count, layout)) {
                 if (!TryGetSeriesValue(currentSeries, i, out double value)) {
-                    AddAreaRun(geometry, topPoints, bottomPoints, color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
+                    AddAreaRun(geometry, ClipToDateLimits(topPoints, plotLeft, plotWidth, layout), ClipToDateLimits(bottomPoints, plotLeft, plotWidth, layout), color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
                         clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
                     AddAreaRunDataLabels(labels, layout, style, categories, series, sourceSeriesIndex, runCategoryIndices, topPoints,
                         clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
@@ -1535,7 +1537,8 @@ public static partial class OfficeChartDrawingRenderer {
                     ? (rawValue >= 0D ? positiveCumulative[i] : negativeCumulative[i])
                     : 0D;
                 double topValue = baseline + rawValue;
-                plottedValues?.Add(i, topValue, firstSeries: false);
+                bool visible = IsVisibleCategory(i, layout);
+                if (visible) plottedValues?.Add(i, topValue, firstSeries: false);
 
                 double x = GetCartesianCategoryPointX(snapshot, plotLeft, plotWidth, i, categories.Count, layout);
                 topPoints.Add(new OfficePoint(x, clipPlot
@@ -1545,12 +1548,12 @@ public static partial class OfficeChartDrawingRenderer {
                     ? baseline
                     : ToPlotY(baseline, range.Min, range.Max, plotTop, plotHeight)));
                 runCategoryIndices.Add(i);
-                if (showMarkers && (!clipPlot || topValue >= range.Min && topValue <= range.Max)) {
+                if (visible && showMarkers && (!clipPlot || topValue >= range.Min && topValue <= range.Max)) {
                     var point = new OfficePoint(x, ToPlotY(topValue, range.Min, range.Max, plotTop, plotHeight));
                     var pointColor = GetPointColor(currentSeries.PointColors, i, color);
                     AddMarker(labels, currentSeries, point, 4D, pointColor, 1D, GetPointStyle(currentSeries.PointStyles, i));
                 }
-                if (!currentPercentStacked && currentSeries.ErrorBars != null) {
+                if (visible && !currentPercentStacked && currentSeries.ErrorBars != null) {
                     OfficeSeries barSeries = currentSeries;
                     int point = i;
                     double barValue = value, offset = topValue - value;
@@ -1567,7 +1570,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
 
-            AddAreaRun(geometry, topPoints, bottomPoints, color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
+            AddAreaRun(geometry, ClipToDateLimits(topPoints, plotLeft, plotWidth, layout), ClipToDateLimits(bottomPoints, plotLeft, plotWidth, layout), color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
                 clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
             AddAreaRunDataLabels(labels, layout, style, categories, series, sourceSeriesIndex, runCategoryIndices, topPoints,
                 clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
@@ -1595,6 +1598,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         OfficeSeries currentSeries = series[seriesIndex];
         for (int i = 0; i < categoryIndices.Count; i++) {
+            if (!IsVisibleCategory(categoryIndices[i], layout)) continue;
             if (valueRange.HasValue && (topPoints[i].Y < valueRange.Value.Min ||
                 topPoints[i].Y > valueRange.Value.Max)) continue;
             OfficePoint point = plotBounds.HasValue && valueRange.HasValue
@@ -1625,6 +1629,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartStyle style, OfficeChartLayout layout) {
         int categoryCount = snapshot.Data.Categories.Count;
         for (int i = 0; i < categoryCount; i++) {
+            if (!IsVisibleCategory(i, layout)) continue;
             double low = double.PositiveInfinity, high = double.NegativeInfinity;
             foreach ((OfficeSeries series, _, _) in lineSeries) {
                 if (!TryGetSeriesValue(series, i, out double value)) continue;

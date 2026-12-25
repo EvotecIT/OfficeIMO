@@ -221,3 +221,86 @@ g.worksheet_cells = with_levels(g.worksheet_cells)
 g.build_presentation(HERE / 'category-axes.pptx')
 g.build_document(HERE / 'category-axes.docx')
 g.build_workbook(HERE / 'category-axes.xlsx')
+
+# Limits of date and value axes, trendlines by date, and bars and lines that depend on their own chart group
+g.SLIDES = []
+
+
+def limited(axes, low=None, high=None, axis=1):
+    """Stores limits on the date axis (1) or the value axis (2). The schema puts the maximum first."""
+    parts = axes.split('<c:orientation val="minMax"/>')
+    stored = ('<c:max val="%s"/>' % high if high is not None else '') + ('<c:min val="%s"/>' % low if low is not None else '')
+    parts[axis] = stored + parts[axis]
+    return '<c:orientation val="minMax"/>'.join(parts)
+
+
+def march(number):
+    return day(2024, 3, number)
+
+
+EVEN = dates([march(n) for n in (1, 2, 3, 4, 5, 6)])
+MONTH_LIMITS = day(2024, 2, 1), day(2024, 7, 1)
+TREND = '<c:trendline><c:spPr><a:ln w="19050"><a:solidFill><a:srgbClr val="C00000"/></a:solidFill></a:ln></c:spPr>%s<c:dispRSqr val="0"/><c:dispEq val="1"/></c:trendline>'
+
+
+def trend(kind, categories, group=lines):
+    return group([A], categories).replace('<c:cat>', TREND % kind + '<c:cat>', 1)
+
+
+add('Line from the second day', lines([A], EVEN), limited(date_axes(ticks='out'), march(2)))
+add('Line up to the fifth day', lines([A], EVEN), limited(date_axes(ticks='out'), None, march(5)))
+add('Uneven line between two days', lines([A, B], UNEVEN), limited(date_axes(ticks='out'), march(3), march(8)))
+add('Uneven columns between two days', bars([A, B], UNEVEN), limited(date_axes(ticks='out'), march(2), march(8)))
+add('Uneven area between two days', area([A], UNEVEN), limited(date_axes(ticks='out'), march(4), march(12)))
+add('Uneven bars between two days', bars([A], UNEVEN, direction='bar'), limited(date_axes('l', 'b', ticks='out'), march(2), march(8)))
+add('Columns with room on both sides', bars([A], UNEVEN), limited(date_axes(ticks='out'), day(2024, 2, 26), march(20)))
+add('Months between two months', bars([A], MONTHS), limited(date_axes(code='mmm yyyy', ticks='out'), MONTH_LIMITS[0], MONTH_LIMITS[1]))
+add('Line between two days on the tick marks', lines([A], UNEVEN), limited(MID, march(3), march(8)))
+add('Table between two days', bars([A], UNEVEN), limited(date_axes(ticks='out'), march(2), march(8)) + table())
+add('Smoothed line between two days', lines([A], UNEVEN).replace('<c:smooth val="0"/>', '<c:smooth val="1"/>'), limited(date_axes(ticks='out'), march(3), march(8)))
+add('Reversed dates between two days', lines([A], UNEVEN), limited(date_axes(ticks='out'), march(3), march(8)).replace('"minMax"', '"maxMin"', 1))
+add('Limits without dates between them', lines([A], UNEVEN), limited(date_axes(ticks='out'), march(7), march(9)))
+for name, kind in (('Linear', '<c:trendlineType val="linear"/>'), ('Square', '<c:trendlineType val="poly"/><c:order val="2"/>'),
+                   ('Exponential', '<c:trendlineType val="exp"/>'), ('Logarithmic', '<c:trendlineType val="log"/>'),
+                   ('Average', '<c:trendlineType val="movingAvg"/><c:period val="2"/>'),
+                   ('Forecast', '<c:trendlineType val="linear"/><c:forward val="2"/><c:backward val="1"/>')):
+    add(name + ' trend by date', trend(kind, UNEVEN), date_axes(ticks='out'))
+add('Linear trend over months', trend('<c:trendlineType val="linear"/>', MONTHS), date_axes(code='mmm yyyy', ticks='out'))
+add('Forecast over months', trend('<c:trendlineType val="linear"/><c:forward val="2"/><c:backward val="1"/>', MONTHS), date_axes(code='mmm yyyy', ticks='out'))
+add('Forecast beyond stored limits', trend('<c:trendlineType val="linear"/><c:forward val="2"/><c:backward val="1"/>', UNEVEN), limited(date_axes(ticks='out'), None, march(16)))
+add('Linear trend on columns', trend('<c:trendlineType val="linear"/>', UNEVEN, bars), date_axes(ticks='out'))
+add('Linear trend between two days', trend('<c:trendlineType val="linear"/>', UNEVEN), limited(date_axes(ticks='out'), march(3), march(8)))
+
+NEGATIVE = [4, -3, 6, -5, 2, -1]
+
+
+def inverted(properties):
+    return bars([NEGATIVE], SIX).replace('<c:invertIfNegative val="0"/>', properties + '<c:invertIfNegative val="1"/>')
+
+
+add('Inverted bars without a fill', inverted('<c:spPr><a:noFill/></c:spPr>'))
+add('Inverted bars with an outline only', inverted('<c:spPr><a:noFill/><a:ln w="19050"><a:solidFill><a:srgbClr val="C00000"/></a:solidFill></a:ln></c:spPr>'))
+
+add('Inverted bars without a fill and a stored colour', inverted('<c:spPr><a:noFill/></c:spPr>').replace('</c:ser>',
+    '<c:extLst><c:ext uri="{6F2FDCE9-48DA-4B69-8628-5D25D57E5C99}" xmlns:c14="http://schemas.microsoft.com/office/drawing/2007/8/2/chart"><c14:invertSolidFillFmt>'
+    '<c14:spPr><a:solidFill><a:srgbClr val="C00000"/></a:solidFill></c14:spPr></c14:invertSolidFillFmt></c:ext></c:extLst></c:ser>'))
+
+
+def regroup(first, second):
+    """Numbers the series of the second group after those of the first."""
+    count = first.count('<c:ser>')
+    for index in reversed(range(second.count('<c:ser>'))):
+        second = second.replace('<c:idx val="%d"/><c:order val="%d"/>' % (index, index), '<c:idx val="%d"/><c:order val="%d"/>' % (index + count, index + count))
+    return first + second
+
+
+C, D = [10, 12, 9, 11, 10, 12], [3, 7, 5, 2, 4, 6]
+add('Bars of the second line group', regroup(lines([C], SIX), lines([A, D], SIX, tail=UP_DOWN)))
+add('Bars of both line groups', regroup(lines([C, A], SIX, tail=UP_DOWN), lines([D, B], SIX, tail=UP_DOWN.replace('"150"', '"400"'))))
+add('High-low lines of the first group', regroup(lines([A, D], SIX, tail='<c:hiLowLines/>'), lines([C, [1] * 6], SIX)))
+add('High-low and drop lines of the second group', regroup(lines([C], SIX), lines([A, D], SIX, tail='<c:dropLines/><c:hiLowLines/>')))
+
+STACKED = bars([[4, 6, 3, 9, 8, 2], [3, 5, 4, 6, 7, 3]], SIX, grouping='stacked').replace('<c:axId', '<c:serLines/><c:axId', 1)
+add('Series lines beyond the maximum', STACKED, limited(g.axes(), None, 10, axis=2))
+add('Series lines below the minimum', STACKED, limited(g.axes(), 5, None, axis=2))
+g.build_presentation(HERE / 'axis-limits.pptx')
