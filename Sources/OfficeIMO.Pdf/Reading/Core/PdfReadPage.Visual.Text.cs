@@ -228,6 +228,7 @@ public sealed partial class PdfReadPage {
         double alongY = Math.Sin(radians);
         int characterOffset = 0;
         double offset = 0D;
+        bool hasRoom = true;
         for (int index = 0; index < characterLengths.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             int length = characterLengths[index];
@@ -248,7 +249,9 @@ public sealed partial class PdfReadPage {
             if (!measured) {
                 var localFrame = GetTextFrame(span.FontSize, 0, 0, span.FontSize, length, paintedAdvances[index]);
                 measurement = (run, MeasureTextPaintBounds(metrics, text, span, localFrame, span.FontSize, paintedAdvances[index], includeEmptyFrame: false));
-                if (PageContentBudget.HasRoomForGlyphPaintBounds(measuredGlyphs, run)) measuredGlyphs[key] = measurement;
+                // Once this run alone fills the store, nothing in it can be dropped before the run ends.
+                hasRoom = hasRoom && PageContentBudget.HasRoomForGlyphPaintBounds(measuredGlyphs, run);
+                if (hasRoom) measuredGlyphs[key] = measurement;
             } else if (measurement.Run != run) {
                 measurement.Run = run;
                 measuredGlyphs[key] = measurement;

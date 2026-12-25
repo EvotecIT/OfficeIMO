@@ -1492,7 +1492,9 @@ namespace OfficeIMO.Tests {
             PreflightPackageEdits.AssertSaveNotSupported("workbook metadata extensions", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Metadata extension");
             }, (package, worksheetPart) => {
-                package.WorkbookPart!.AddNewPart<CellMetadataPart>();
+                using var metadata = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+                    "<metadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><metadataTypes count=\"1\"><metadataType name=\"XLRICHVALUE\" minSupportedVersion=\"120000\"/></metadataTypes></metadata>"));
+                package.WorkbookPart!.AddNewPart<CellMetadataPart>().FeedData(metadata);
             });
         }
 

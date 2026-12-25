@@ -79,6 +79,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             AppendFootnotes(document, markdown, options);
+            ReportOmittedComments(document, options);
         }
 
         private void AppendHeaderFooterSemanticBlocks(
@@ -421,6 +422,7 @@ namespace OfficeIMO.Word.Markdown {
 
                 if (element is WordTableOfContents tableOfContent) {
                     addRootBlock(BuildTableOfContentsMarkerBlock(tableOfContent));
+                    ReportRebuiltTableOfContents(options, tableOfContent.ListsMoreThanHeadings || tableOfContent.ListsOtherThanHeadings);
                     continue;
                 }
 
@@ -1328,7 +1330,10 @@ namespace OfficeIMO.Word.Markdown {
 
         private IReadOnlyList<IMarkdownBlock> CreateUnsupportedParagraphContentBlocks(WordParagraph paragraph, WordMarkdownExportOptions options) {
             var blocks = new List<IMarkdownBlock>();
-            if (!TryGetUnsupportedParagraphContentKind(paragraph, out var unsupportedParagraphKind)) {
+            IReadOnlyList<WordGraphicText> graphics = Array.Empty<WordGraphicText>();
+            if (WordGraphicText.IsIn(paragraph)) graphics = WordGraphicText.Read(paragraph);
+            string unsupportedParagraphKind = string.Empty;
+            if (graphics.Count == 0 && !TryGetUnsupportedParagraphContentKind(paragraph, out unsupportedParagraphKind)) {
                 return blocks;
             }
 
@@ -1337,10 +1342,17 @@ namespace OfficeIMO.Word.Markdown {
                 return blocks;
             }
 
-            if (TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
+            bool damagedChart = graphics.Any(graphic => graphic.Kind == "chart" && graphic.Chart == null);
+            if (!damagedChart && TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
                 blocks.Add(visualBlock);
+                // The image shows the first chart; the other graphics of the paragraph keep their words.
+                WordGraphicText? drawn = graphics.FirstOrDefault(graphic => graphic.Kind == "chart");
+                foreach (WordGraphicText graphic in graphics.Where(graphic => graphic != drawn)) AddGraphicWords(blocks, graphic, options);
                 return blocks;
             }
+
+            foreach (WordGraphicText graphic in graphics) AddGraphicWords(blocks, graphic, options);
+            if (graphics.Count > 0) return blocks;
 
             IMarkdownBlock? unsupportedBlock = CreateUnsupportedContentBlock(options, unsupportedParagraphKind);
             if (unsupportedBlock != null) {
@@ -1783,6 +1795,8 @@ namespace OfficeIMO.Word.Markdown {
             bool hasTableBorders = HasAuthoredTableBorders(table);
             if (hasMergedCells)
                 options.Warn("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
+            if (table.HasNestedTables)
+                options.Warn("A table inside a Word table cell cannot be represented by a Markdown table; it was written as text in the cell.");
             if (hasCellBorders || hasTableBorders)
                 options.Warn("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
 

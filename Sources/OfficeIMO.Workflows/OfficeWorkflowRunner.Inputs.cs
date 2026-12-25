@@ -241,7 +241,7 @@ public sealed partial class OfficeWorkflowRunner {
             inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
-            pdfAConversion, request.PageNumbers?.Snapshot(), request.Watermark?.Clone(), request.PageCrop,
+            pdfAConversion, request.PageNumbers?.Clone(), request.Watermark?.Clone(), request.PageCrop,
             request.PdfOptimization?.Clone());
     }
 

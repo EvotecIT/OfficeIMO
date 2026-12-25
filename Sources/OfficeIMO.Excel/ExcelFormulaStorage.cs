@@ -91,7 +91,7 @@ internal static class ExcelFormulaStorage {
 
     private static readonly string[] StoredPrefixes = { "_xlfn.", "_xlws.", "_xlpm.", "_xleta." };
 
-    private static int FindClosingParenthesis(string formula, int open) {
+    internal static int FindClosingParenthesis(string formula, int open) {
         int depth = 0, offset = 0;
         foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(formula).Nodes) {
             if (node is ExcelFormulaTextSyntax) {

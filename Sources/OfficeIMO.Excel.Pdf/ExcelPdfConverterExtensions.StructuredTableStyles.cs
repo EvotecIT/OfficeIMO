@@ -2,11 +2,11 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static IReadOnlyList<StructuredTableVisualData> ReadStructuredTableVisuals(
+        private static IReadOnlyList<ExcelTableVisual> ReadStructuredTableVisuals(
             ExcelDocument document,
             string sheetName,
             ExcelPdfExportOptions options) {
-            var visuals = new List<StructuredTableVisualData>();
+            var visuals = new List<ExcelTableVisual>();
             foreach (ExcelTableInfo table in document.GetTables()) {
                 if (!string.Equals(table.SheetName, sheetName, StringComparison.OrdinalIgnoreCase) ||
                     !ExcelA1.TryParseRange(table.Range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.Pdf {
                     }
                 }
 
-                visuals.Add(new StructuredTableVisualData(
+                visuals.Add(new ExcelTableVisual(
                     firstRow,
                     firstColumn,
                     lastRow,
@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static Dictionary<(int Row, int Column), PdfCore.PdfCanvasTableHeaderScope>? CreateStructuredTableHeaderScopes(
-            string?[,]? references, IReadOnlyList<StructuredTableVisualData> tables,
+            string?[,]? references, IReadOnlyList<ExcelTableVisual> tables,
             IReadOnlyList<int> rows, int columnOffset, int columns) {
             if (references == null || tables.Count == 0) return null;
             var scopes = new Dictionary<(int Row, int Column), PdfCore.PdfCanvasTableHeaderScope>();
@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// row with a rule above it. The built-in pivot styles share their palettes with the table
         /// style of the same family and number, so the pivot area is drawn with that palette.
         /// </summary>
-        private static void AddPivotTableVisuals(ExcelDocument document, string sheetName, List<StructuredTableVisualData> visuals) {
+        private static void AddPivotTableVisuals(ExcelDocument document, string sheetName, List<ExcelTableVisual> visuals) {
             IReadOnlyList<ExcelPivotTableInfo> pivots;
             try {
                 pivots = document.GetPivotTables();
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 bool hasGrandTotal = pivot.RowGrandTotals != false && pivot.RowFields.Count > 0;
-                visuals.Add(new StructuredTableVisualData(
+                visuals.Add(new ExcelTableVisual(
                     firstRow,
                     firstColumn,
                     lastRow,
@@ -107,8 +107,8 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static StructuredTableCellVisual? GetStructuredTableCellVisual(
-            IReadOnlyList<StructuredTableVisualData>? tables,
+        private static ExcelTableCellVisual? GetStructuredTableCellVisual(
+            IReadOnlyList<ExcelTableVisual>? tables,
             string?[,]? cellReferences,
             int row,
             int column) {
@@ -129,142 +129,12 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             for (int index = tables.Count - 1; index >= 0; index--) {
-                if (tables[index].TryResolve(cell.Row, cell.Col, out StructuredTableCellVisual? visual)) {
+                if (tables[index].TryResolve(cell.Row, cell.Col, out ExcelTableCellVisual? visual)) {
                     return visual;
                 }
             }
 
             return null;
-        }
-
-        private sealed class StructuredTableVisualData {
-            private readonly int _firstRow;
-            private readonly int _firstColumn;
-            private readonly int _lastRow;
-            private readonly int _lastColumn;
-            private readonly bool _hasHeader;
-            private readonly bool _hasTotals;
-            private readonly bool _showFirstColumn;
-            private readonly bool _showLastColumn;
-            private readonly bool _showRowStripes;
-            private readonly bool _showColumnStripes;
-            private readonly ExcelBuiltInTableStylePalette? _palette;
-            private readonly bool _rightToLeft;
-
-            internal StructuredTableVisualData(
-                int firstRow,
-                int firstColumn,
-                int lastRow,
-                int lastColumn,
-                bool hasHeader,
-                bool hasTotals,
-                bool showFirstColumn,
-                bool showLastColumn,
-                bool showRowStripes,
-                bool showColumnStripes,
-                ExcelBuiltInTableStylePalette? palette,
-                bool rightToLeft = false) {
-                _firstRow = firstRow;
-                _firstColumn = firstColumn;
-                _lastRow = lastRow;
-                _lastColumn = lastColumn;
-                _hasHeader = hasHeader;
-                _hasTotals = hasTotals;
-                _showFirstColumn = showFirstColumn;
-                _showLastColumn = showLastColumn;
-                _showRowStripes = showRowStripes;
-                _showColumnStripes = showColumnStripes;
-                _palette = palette;
-                _rightToLeft = rightToLeft;
-            }
-
-            // Addresses continue to identify logical table columns for banding and
-            // emphasis. Only the derived outline's physical sides change direction.
-            internal StructuredTableVisualData WithRightToLeftLayout() => new(
-                _firstRow, _firstColumn, _lastRow, _lastColumn, _hasHeader, _hasTotals,
-                _showFirstColumn, _showLastColumn, _showRowStripes, _showColumnStripes,
-                _palette, rightToLeft: true);
-
-            internal bool IsHeaderCell(int row, int column) =>
-                _hasHeader && row == _firstRow && column >= _firstColumn && column <= _lastColumn;
-
-            internal bool TryResolve(int row, int column, out StructuredTableCellVisual? visual) {
-                visual = null;
-                if (_palette == null || row < _firstRow || row > _lastRow || column < _firstColumn || column > _lastColumn) {
-                    return false;
-                }
-
-                bool header = _hasHeader && row == _firstRow;
-                bool totals = _hasTotals && row == _lastRow;
-                int bodyRow = row - _firstRow - (_hasHeader ? 1 : 0);
-                int tableColumn = column - _firstColumn;
-                string? fill = header ? _palette.HeaderFill : _palette.BodyFill;
-                if (!header && !totals) {
-                    if (_showRowStripes && bodyRow >= 0 && bodyRow % 2 == 0) {
-                        fill = _palette.StripeFill ?? fill;
-                    }
-                    if (_showColumnStripes && tableColumn % 2 == 0) {
-                        fill = _palette.StripeFill ?? fill;
-                    }
-                }
-
-                bool emphasizedColumn =
-                    _showFirstColumn && column == _firstColumn ||
-                    _showLastColumn && column == _lastColumn;
-                bool top = true, bottom = true, left = true, right = true;
-                switch (_palette.BorderLayout) {
-                    case ExcelTableStyleBorderLayout.Horizontal:
-                        left = right = false;
-                        break;
-                    case ExcelTableStyleBorderLayout.OutlineHorizontal:
-                        left = right = false;
-                        top = row == _firstRow || totals;
-                        bottom = row == _lastRow || header;
-                        break;
-                    case ExcelTableStyleBorderLayout.Box:
-                        top = row == _firstRow || totals;
-                        bottom = row == _lastRow || header;
-                        left = column == _firstColumn;
-                        right = column == _lastColumn;
-                        break;
-                    case ExcelTableStyleBorderLayout.None:
-                        top = bottom = left = right = false;
-                        break;
-                }
-
-                if (_rightToLeft) (left, right) = (right, left);
-                visual = new StructuredTableCellVisual(
-                    fill,
-                    header ? _palette.HeaderText : _palette.BodyText,
-                    header ? _palette.HeaderBold : emphasizedColumn || totals,
-                    top || bottom || left || right ? _palette.Border : null,
-                    top, right, bottom, left);
-                return true;
-            }
-        }
-
-        private sealed class StructuredTableCellVisual {
-            internal StructuredTableCellVisual(string? fill, string? text, bool bold, string? border,
-                bool borderTop = true, bool borderRight = true, bool borderBottom = true, bool borderLeft = true) {
-                Fill = fill;
-                Text = text;
-                Bold = bold;
-                Border = border;
-                BorderTop = borderTop;
-                BorderRight = borderRight;
-                BorderBottom = borderBottom;
-                BorderLeft = borderLeft;
-            }
-
-            internal bool BorderTop { get; }
-            internal bool BorderRight { get; }
-            internal bool BorderBottom { get; }
-            internal bool BorderLeft { get; }
-
-            internal string? Fill { get; }
-            internal string? Text { get; }
-            internal bool Bold { get; }
-            internal string? Border { get; }
         }
     }
 }

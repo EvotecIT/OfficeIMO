@@ -104,7 +104,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 // The index reads the decompressed payload, so the package itself is no longer needed.
                 _snapshot = payload;
                 snapshot.Dispose();
-            } else if (format == ArchiveFormatKind.Ar && limits.OpenDebAsPackage && DebPackage.HasSignature(snapshot, token)) {
+            } else if (format == ArchiveFormatKind.Ar && limits.OpenPackagesAsInstalledFiles && DebPackage.HasSignature(snapshot, token)) {
                 Kind = ArchiveFormatKind.Deb;
                 var deb = new DebPackage(snapshot, limits, token);
                 _tar = deb.OpenData(token);
@@ -113,7 +113,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 Entries = ReadTarInventory(_tar, _tar.Codec, sourceName, boundDeclaredTarMembers, token);
             } else if (format == ArchiveFormatKind.Xar) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredMembers: false, token);
-                if (limits.OpenPkgAsPackage && InstallerPackage.IsPackage(_package)) {
+                if (limits.OpenPackagesAsInstalledFiles && InstallerPackage.IsPackage(_package)) {
                     Kind = ArchiveFormatKind.Pkg;
                     _package = InstallerPackage.Open(_package, limits, boundDeclaredTarMembers, token, out Stream payload);
                     // The index reads the decompressed payloads, so the package itself is no longer needed.

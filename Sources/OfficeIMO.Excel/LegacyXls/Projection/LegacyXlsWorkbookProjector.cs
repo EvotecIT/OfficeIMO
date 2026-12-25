@@ -352,6 +352,30 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return index;
             }
 
+            // Every cell of an array formula repeats its text. Only the array itself gets the formula, with its range.
+            var arrayFormulas = new List<(string Range, string Formula)>();
+            var arrayCells = new HashSet<(int Row, int Column)>();
+            if (legacySheet.ArrayFormulaRecords.Count != 0) {
+                var formulas = new Dictionary<(int Row, int Column), string>();
+                foreach (LegacyXlsCell cell in legacySheet.Cells) {
+                    if (cell.IsFormula && !string.IsNullOrWhiteSpace(cell.FormulaText)) formulas[(cell.Row, cell.Column)] = cell.FormulaText!;
+                }
+                foreach (LegacyXlsArrayFormulaRecord array in legacySheet.ArrayFormulaRecords) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!formulas.TryGetValue((array.FirstRow, array.FirstColumn), out string? formula) || !ShouldProjectFormula(workbook, formula)) continue;
+                    // A file stores every cell of an array. A range with more cells than the worksheet has is damaged.
+                    if ((array.LastRow - array.FirstRow + 1L) * (array.LastColumn - array.FirstColumn + 1L) > legacySheet.Cells.Count) {
+                        arrayFormulas.Add((ExcelA1.CellReference(array.FirstRow, array.FirstColumn), formula));
+                        arrayCells.Add((array.FirstRow, array.FirstColumn));
+                        continue;
+                    }
+                    arrayFormulas.Add((array.Range, formula));
+                    for (int row = array.FirstRow; row <= array.LastRow; row++) {
+                        for (int column = array.FirstColumn; column <= array.LastColumn; column++) arrayCells.Add((row, column));
+                    }
+                }
+            }
+
             sheet.Batch(currentSheet => {
                 foreach (LegacyXlsCell cell in legacySheet.Cells) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -373,6 +397,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                     if (cell.IsFormula &&
                         !string.IsNullOrWhiteSpace(cell.FormulaText) &&
+                        !arrayCells.Contains((cell.Row, cell.Column)) &&
                         ShouldProjectFormula(workbook, cell.FormulaText!)) {
                         currentSheet.CellFormula(cell.Row, cell.Column, cell.FormulaText!);
                     }
@@ -380,17 +405,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     ApplyCellFormat(currentSheet, cell, ProjectStyle(cell.StyleIndex));
                 }
 
-                foreach (LegacyXlsArrayFormulaRecord arrayFormula in legacySheet.ArrayFormulaRecords) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    LegacyXlsCell? formulaCell = legacySheet.Cells.FirstOrDefault(cell =>
-                        cell.Row == arrayFormula.FirstRow
-                        && cell.Column == arrayFormula.FirstColumn
-                        && cell.IsFormula
-                        && !string.IsNullOrWhiteSpace(cell.FormulaText)
-                        && ShouldProjectFormula(workbook, cell.FormulaText!));
-                    if (formulaCell != null) {
-                        currentSheet.SetLegacyArrayFormula(arrayFormula.Range, formulaCell.FormulaText!);
-                    }
+                foreach ((string range, string formula) in arrayFormulas) {
+                    currentSheet.SetLegacyArrayFormula(range, formula, cancellationToken);
                 }
 
                 foreach (LegacyXlsDataTable dataTable in legacySheet.DataTables) {

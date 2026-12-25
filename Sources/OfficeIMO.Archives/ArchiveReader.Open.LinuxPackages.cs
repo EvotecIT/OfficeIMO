@@ -6,7 +6,7 @@ public sealed partial class ArchiveReader {
     /// <summary>Reads the metadata of an RPM or Debian binary package: identity, dependencies, scripts, and configuration
     /// files. Files are neither decompressed nor listed; open the package for those.</summary>
     /// <remarks>Scripts are returned as data and never run. OpenPGP signatures are never verified. A Debian
-    /// package needs no option here; <see cref="ArchiveReaderOptions.OpenDebAsPackage"/> only affects opening.</remarks>
+    /// package needs no option here; <see cref="ArchiveReaderOptions.OpenPackagesAsInstalledFiles"/> only affects opening.</remarks>
     /// <exception cref="OfficeLimitExceededException">A configured limit is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The package is malformed or its header does not match its digest.</exception>
     /// <exception cref="NotSupportedException">The input is not an RPM or Debian binary package, or uses an unsupported version.</exception>

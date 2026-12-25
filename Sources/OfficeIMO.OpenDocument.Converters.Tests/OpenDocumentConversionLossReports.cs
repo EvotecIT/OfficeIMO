@@ -286,6 +286,22 @@ public sealed class OpenDocumentConversionLossReportTests {
     }
 
     [Fact]
+    public void AnInlinePictureControlKeepsItsPictureInOdt() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-odt-picture-control-" + Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(path, OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.FromRgb(12, 34, 56))));
+        try {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph("Logo: ").AddPictureControl(path, tag: "Logo");
+
+            OdtParagraph paragraph = Assert.Single(source.ToOdt().Paragraphs);
+
+            Assert.EndsWith(".png", Assert.Single(paragraph.Images).Path, StringComparison.OrdinalIgnoreCase);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void WordAutomaticColorsAndTiffImagesDoNotAbortConversion() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Automatic color").RunColorValue = "auto";

@@ -80,6 +80,76 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
     }
 
+    private bool ContainsZeroSizeText(IElement element, HtmlRenderBoxStyle style, double width) {
+        foreach (INode node in element.ChildNodes) {
+            if (node is IText text) {
+                if (HasZeroSizeText(text.Data, style)) return true;
+            } else if (node is IElement child && !ShouldSkipElement(child)) {
+                HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, style);
+                if (IsInFlowInline(childStyle) && ContainsZeroSizeText(child, childStyle, width)) return true;
+            }
+        }
+        return HasGeneratedText(HtmlPseudoElementKind.Before) || HasGeneratedText(HtmlPseudoElementKind.After);
+
+        bool HasGeneratedText(HtmlPseudoElementKind kind) => _generatedContent.TryGet(element, kind, out string generated)
+            && _styleResolver.TryResolvePseudo(element, kind, width, style, out HtmlRenderBoxStyle generatedStyle)
+            && IsInFlowInline(generatedStyle) && HasZeroSizeText(generated, generatedStyle);
+        // Non-breaking and preserved spaces aren't collapsed, so they make a line as well.
+        static bool HasZeroSizeText(string text, HtmlRenderBoxStyle textStyle) => textStyle.Font.Size <= 0D
+            && (textStyle.PreserveWhitespace ? text : text.Trim(' ', '\t', '\r', '\n', '\f')).Length > 0;
+        static bool IsInFlowInline(HtmlRenderBoxStyle inline) => inline.Display == "inline" && inline.FloatSide == "none"
+            && inline.Position is not ("absolute" or "fixed");
+    }
+
+    // The margins of empty blocks at the start of a box join the margin of the first block with content.
+    // On return the index names that block, or the first child that keeps its place when there is none.
+    private HtmlCollapsedMargin CollapseLeadingChildMargins(IList<HtmlRenderFlowBlock> children, ref int index) {
+        int start = index;
+        var group = new HtmlCollapsedMargin(0D);
+        double emptyAdvance = 0D;
+        for (; index < children.Count && children[index].HasCollapsibleMargins
+            && (index == start || !StartsPageMarginGroup(children[index - 1], children[index])); index++) {
+            HtmlRenderFlowBlock child = children[index];
+            group = group.Combine(child.CollapsibleMarginTopGroup);
+            if (child.OwnerElement != null) RemoveNormalFlowTopMargin(child.OwnerElement, atStart: index > start);
+            if (!child.CollapsesThrough) {
+                children[index] = child.AdjustLeadingFlowSpace(group.Value - emptyAdvance)
+                    .WithCollapsibleMargins(0D, child.CollapsibleMarginBottom, child.OwnerElement!, bottomGroup: child.CollapsibleMarginBottomGroup);
+                break;
+            }
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
+            emptyAdvance += child.NormalFlowAdvance;
+            children[index] = WithoutMargins(child, top: 0D);
+        }
+        return group;
+    }
+
+    private HtmlCollapsedMargin CollapseTrailingChildMargins(IList<HtmlRenderFlowBlock> children, int start) {
+        int index = children.Count - 1;
+        while (index > start && children[index].CollapsesThrough && children[index - 1].HasCollapsibleMargins
+            && !StartsPageMarginGroup(children[index - 1], children[index])) index--;
+
+        var group = new HtmlCollapsedMargin(0D);
+        for (; index < children.Count; index++) {
+            HtmlRenderFlowBlock child = children[index];
+            if (child.CollapsesThrough) {
+                group = group.Combine(child.CollapsibleMarginTopGroup);
+                children[index] = WithoutMargins(child, group.Value);
+            } else {
+                children[index] = child.AdjustTrailingFlowSpace(child.CollapsibleMarginBottom)
+                    .WithCollapsibleMargins(child.CollapsibleMarginTop, 0D, child.OwnerElement!, topGroup: child.CollapsibleMarginTopGroup);
+            }
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
+        }
+        return group;
+    }
+
+    // Positioned content of an empty block stays at the given distance, although the block takes no room itself.
+    private static HtmlRenderFlowBlock WithoutMargins(HtmlRenderFlowBlock empty, double top) {
+        HtmlRenderFlowBlock placed = empty.AdjustLeadingFlowSpace(empty.CollapsibleMarginTop - top);
+        return placed.AdjustTrailingFlowSpace(placed.NormalFlowAdvance).WithCollapsibleMargins(0D, 0D, empty.OwnerElement!, collapsesThrough: true);
+    }
+
     private static bool CanCollapseThroughEmptyBlock(
         HtmlRenderBoxStyle style,
         bool usesBlockFormatting,
@@ -87,16 +157,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> contentVisuals,
         double contentHeight,
         bool hasInFlowLineBoxes) {
-        if (style.Display != "block" || style.OverflowX != "visible" || style.OverflowY != "visible") return false;
+        if (style.Display != "block" && style.Display != "list-item" || style.OverflowX != "visible" || style.OverflowY != "visible") return false;
         if (style.BorderTopWidth > 0D || style.BorderBottomWidth > 0D || style.PaddingTop > 0D || style.PaddingBottom > 0D) return false;
         if (style.ExplicitHeight.HasValue || style.AspectRatio.HasValue || style.MinHeight.HasValue && style.MinHeight.Value > 0D) return false;
         if (usesBlockFormatting) return children.Count == 0 || children.All(child => child.CollapsesThrough);
-        return !hasInFlowLineBoxes && contentVisuals.Count == 0 && contentHeight <= 0.0001D;
+        return !hasInFlowLineBoxes && !contentVisuals.Any(ContainsInFlowPaint) && contentHeight <= 0.0001D;
     }
 
     private static bool CanUseZeroHeightForMarginCollapse(HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, double contentHeight) =>
         contentHeight <= 0.0001D
-        && style.Display == "block"
+        && (style.Display == "block" || style.Display == "list-item")
         && parentStyle.Display != "flex"
         && parentStyle.Display != "inline-flex"
         && parentStyle.Display != "grid"

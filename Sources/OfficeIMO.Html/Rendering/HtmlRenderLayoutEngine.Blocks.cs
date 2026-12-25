@@ -199,18 +199,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         while (firstFlowChild < children.Count && IsFloatOnlyBlock(children[firstFlowChild])) firstFlowChild++;
         if (!usesVerticalBlockFormatting && firstFlowChild < children.Count && CanCollapseParentMargin(style, top: true)
             && children[firstFlowChild].HasCollapsibleMargins) {
-            HtmlRenderFlowBlock first = children[firstFlowChild];
-            double childMargin = first.CollapsibleMarginTop;
+            HtmlCollapsedMargin childGroup = CollapseLeadingChildMargins(children, ref firstFlowChild);
+            double childMargin = childGroup.Value;
             collapsedChildTopMargin = childMargin;
             style = style.Clone();
-            collapsedTopGroup = collapsedTopGroup.Combine(first.CollapsibleMarginTopGroup);
+            collapsedTopGroup = collapsedTopGroup.Combine(childGroup);
             childMarginOverlap = style.MarginTop + childMargin - collapsedTopGroup.Value;
             style.MarginTop = collapsedTopGroup.Value;
-            children[firstFlowChild] = first
-                .AdjustLeadingFlowSpace(childMargin)
-                .WithCollapsibleMargins(0D, first.CollapsibleMarginBottom, first.OwnerElement!,
-                    bottomGroup: first.CollapsibleMarginBottomGroup);
-            if (first.OwnerElement != null) RemoveNormalFlowTopMargin(first.OwnerElement);
         }
         if (!ownsFloatContext && Math.Abs(childMarginOverlap - marginOverlap) > 0.0001D) {
             _marginOverlaps[element] = childMarginOverlap;
@@ -222,17 +217,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 emittedFloats.Add(exclusion.Shift(0D, -childMarginOverlap));
             }
         }
-        if (!usesVerticalBlockFormatting && children.Count > 0 && CanCollapseParentMargin(style, top: false) && children[children.Count - 1].HasCollapsibleMargins) {
-            int lastIndex = children.Count - 1;
-            HtmlRenderFlowBlock last = children[lastIndex];
-            double childMargin = last.CollapsibleMarginBottom;
+        if (!usesVerticalBlockFormatting && children.Count > firstFlowChild && CanCollapseParentMargin(style, top: false) && children[children.Count - 1].HasCollapsibleMargins) {
             style = style.Clone();
-            collapsedBottomGroup = collapsedBottomGroup.Combine(last.CollapsibleMarginBottomGroup);
+            collapsedBottomGroup = collapsedBottomGroup.Combine(CollapseTrailingChildMargins(children, firstFlowChild));
             style.MarginBottom = collapsedBottomGroup.Value;
-            children[lastIndex] = last
-                .AdjustTrailingFlowSpace(childMargin)
-                .WithCollapsibleMargins(last.CollapsibleMarginTop, 0D, last.OwnerElement!,
-                    topGroup: last.CollapsibleMarginTopGroup);
         }
         if (!usesVerticalBlockFormatting && children.Count > 0
             && (style.Display == "flow-root" || style.OverflowX is "auto" or "hidden" or "scroll"
@@ -442,9 +430,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             forcedBreaks.Clear(); forcedBreaks.AddRange(projectedContent.ForcedBreaks);
         }
 
-        if (contentHeight <= 0D && style.ExplicitHeight == null && style.BackgroundColor == null && !style.HasBorderLayout) {
-            contentHeight = tag == "div" || tag == "section" || tag == "article" || tag == "center" || tag == "hr" ? 0D : style.LineHeight;
-        }
+        // Text of size zero isn't laid out, but its line still has a height. A block without a line has none.
+        if (contentHeight <= 0D && inlineLayout != null && ContainsZeroSizeText(element, style, contentWidth)) contentHeight = style.LineHeight;
 
         bool hasZeroHeightOrdinaryContent = contentHeight == 0D
             && (inlineLayout != null && inlineLayout.Height == 0D && inlineLayout.HasInFlowLineBoxes == true

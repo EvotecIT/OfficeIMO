@@ -41,6 +41,9 @@ permissions:
   contents: read
 
 env:
+  # A stalled download ends after a minute, and the checkout tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   BUILD_CONFIGURATION: Release
   SHOWCASE_PATH: Sources/OfficeIMO.Examples/bin/Release/net10.0/Documents/Visio Showcase
 

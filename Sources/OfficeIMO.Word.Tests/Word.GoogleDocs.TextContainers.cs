@@ -32,6 +32,16 @@ public sealed class GoogleDocsTextContainerTests {
         Assert.Equal(1, Assert.Single(batch.Segments).TableCount);
     }
 
+    [Fact]
+    public void GoogleDocsBatch_KeepsThePictureOfAnInlinePictureControl() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Logo: ").AddPictureControl(Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png"), tag: "Logo");
+
+        GoogleDocsParagraph paragraph = Assert.Single(document.BuildGoogleDocsBatch().Requests.OfType<GoogleDocsInsertParagraphRequest>()).Paragraph;
+
+        Assert.Equal("image/png", Assert.Single(paragraph.Runs, run => run.InlineImage != null).InlineImage!.ContentType);
+    }
+
     /// <summary>Cells are written from the last to the first, and each new note is matched to its text by position.</summary>
     [Fact]
     public void TableContentBatch_ListsTheNotesInTheOrderTheyAreCreated() {

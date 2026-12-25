@@ -592,33 +592,15 @@ OfficeIMO.Workflows.OfficeWorkflowOperation.AddWatermark = 16 -> OfficeIMO.Workf
 OfficeIMO.Workflows.OfficeWorkflowOperation.CropPages = 17 -> OfficeIMO.Workflows.OfficeWorkflowOperation
 OfficeIMO.Workflows.OfficeWorkflowRequest.PageCrop.get -> OfficeIMO.Pdf.PdfPageAttributeEdit?
 OfficeIMO.Workflows.OfficeWorkflowRequest.PageCrop.set -> void
-OfficeIMO.Workflows.OfficeWorkflowRequest.PageNumbers.get -> OfficeIMO.Workflows.PdfPageNumberOptions?
+OfficeIMO.Workflows.OfficeWorkflowRequest.PageNumbers.get -> OfficeIMO.Pdf.PdfPageNumberOptions?
 OfficeIMO.Workflows.OfficeWorkflowRequest.PageNumbers.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRequest.Watermark.get -> OfficeIMO.Pdf.PdfWatermarkOptions?
 OfficeIMO.Workflows.OfficeWorkflowRequest.Watermark.set -> void
-OfficeIMO.Workflows.PdfPageNumberOptions
-OfficeIMO.Workflows.PdfPageNumberOptions.Alignment.get -> OfficeIMO.OfficeAlignment
-OfficeIMO.Workflows.PdfPageNumberOptions.Alignment.set -> void
-OfficeIMO.Workflows.PdfPageNumberOptions.AtTop.get -> bool
-OfficeIMO.Workflows.PdfPageNumberOptions.AtTop.set -> void
-OfficeIMO.Workflows.PdfPageNumberOptions.FontSize.get -> double
-OfficeIMO.Workflows.PdfPageNumberOptions.FontSize.set -> void
-OfficeIMO.Workflows.PdfPageNumberOptions.PdfPageNumberOptions() -> void
-OfficeIMO.Workflows.PdfPageNumberOptions.StartNumber.get -> int
-OfficeIMO.Workflows.PdfPageNumberOptions.StartNumber.set -> void
-OfficeIMO.Workflows.PdfPageNumberOptions.Text.get -> string!
-OfficeIMO.Workflows.PdfPageNumberOptions.Text.set -> void
-OfficeIMO.Workflows.PdfPageNumberOptionsFluent
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageCrop(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfPageAttributeEdit? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
-static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageNumbers(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Workflows.PdfPageNumberOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
-static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageNumbers(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Workflows.PdfPageNumberOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageNumbers(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfPageNumberOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageNumbers(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfPageNumberOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Watermark(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfWatermarkOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Watermark(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfWatermarkOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
-static OfficeIMO.Workflows.PdfPageNumberOptionsFluent.Alignment(this OfficeIMO.Workflows.PdfPageNumberOptions! pdfPageNumberOptions, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Workflows.PdfPageNumberOptions!
-static OfficeIMO.Workflows.PdfPageNumberOptionsFluent.AtTop(this OfficeIMO.Workflows.PdfPageNumberOptions! pdfPageNumberOptions, bool value = true) -> OfficeIMO.Workflows.PdfPageNumberOptions!
-static OfficeIMO.Workflows.PdfPageNumberOptionsFluent.FontSize(this OfficeIMO.Workflows.PdfPageNumberOptions! pdfPageNumberOptions, double value) -> OfficeIMO.Workflows.PdfPageNumberOptions!
-static OfficeIMO.Workflows.PdfPageNumberOptionsFluent.StartNumber(this OfficeIMO.Workflows.PdfPageNumberOptions! pdfPageNumberOptions, int value) -> OfficeIMO.Workflows.PdfPageNumberOptions!
-static OfficeIMO.Workflows.PdfPageNumberOptionsFluent.Text(this OfficeIMO.Workflows.PdfPageNumberOptions! pdfPageNumberOptions, string! value) -> OfficeIMO.Workflows.PdfPageNumberOptions!
 OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.get -> OfficeIMO.Pdf.PdfOptimizationOptions?
 OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.set -> void
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfOptimizationOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!

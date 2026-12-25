@@ -218,6 +218,20 @@ namespace OfficeIMO.Tests {
                 input.ParentElement.InnerHtml);
         }
 
+        [Theory]
+        [InlineData(WordContentControlExportPolicy.FormControls)]
+        [InlineData(WordContentControlExportPolicy.VisibleContent)]
+        public void WordToHtml_KeepsThePictureOfAnInlinePictureControl(WordContentControlExportPolicy policy) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Logo: ").AddPictureControl(Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png"), tag: "Logo");
+
+            IDocument parsed = HtmlDocumentParser.ParseDocument(document.ToHtml(new WordHtmlExportOptions { ContentControlPolicy = policy }));
+
+            IElement image = Assert.Single(parsed.QuerySelectorAll("img"));
+            Assert.StartsWith("data:image/png;base64,", image.GetAttribute("src"), StringComparison.Ordinal);
+            Assert.Contains("Logo:", image.Closest("p")!.TextContent);
+        }
+
         [Fact]
         public void WordToHtml_PreservesPictureControlSharingInlineContainerWithEquation() {
             string imagePath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
