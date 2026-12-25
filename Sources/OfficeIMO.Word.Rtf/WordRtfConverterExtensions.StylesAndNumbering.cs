@@ -384,11 +384,11 @@ public static partial class WordRtfConverterExtensions {
         if (source.TopBorder.HasAnyValue || source.LeftBorder.HasAnyValue || source.BottomBorder.HasAnyValue || source.RightBorder.HasAnyValue) {
             OfficeXmlNode borders = paragraph.AddOrdered(WordXml.W, "pBdr", WPPrView.Order);
             // Word replaces a whole side, so a side that states only its colour or width takes the rest from the parent style.
-            RtfParagraph effective = document.GetParagraphFormatting(new RtfParagraph { StyleId = source.Id });
-            AppendBorder("top", source.TopBorder, effective.TopBorder);
-            AppendBorder("left", source.LeftBorder, effective.LeftBorder);
-            AppendBorder("bottom", source.BottomBorder, effective.BottomBorder);
-            AppendBorder("right", source.RightBorder, effective.RightBorder);
+            RtfParagraph? effective = source.Kind == RtfStyleKind.Paragraph ? document.GetParagraphFormatting(new RtfParagraph { StyleId = source.Id }) : null;
+            AppendBorder("top", source.TopBorder, effective?.TopBorder ?? source.TopBorder);
+            AppendBorder("left", source.LeftBorder, effective?.LeftBorder ?? source.LeftBorder);
+            AppendBorder("bottom", source.BottomBorder, effective?.BottomBorder ?? source.BottomBorder);
+            AppendBorder("right", source.RightBorder, effective?.RightBorder ?? source.RightBorder);
             if (!borders.HasChildren()) borders.Remove();
 
             void AppendBorder(string side, RtfParagraphBorder authored, RtfParagraphBorder border) {

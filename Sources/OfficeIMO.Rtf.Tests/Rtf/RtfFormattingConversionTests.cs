@@ -132,14 +132,19 @@ public class RtfFormattingConversionTests {
     [InlineData("", 30D)]
     [InlineData(@"\htmautsp", 20D)]
     public void SpaceBetweenParagraphsFollowsTheDocumentSetting(string setting, double expected) {
-        double Gap(string control, int after, int before) {
+        double Gap(string control, string after, string before) {
             using var pdf = UglyToad.PdfPig.PdfDocument.Open(RtfDocument.Parse(
-                @"{\rtf1\ansi" + control + $@"\pard\sa{after}\fs24 A\par\pard\sb{before} B\par}}").ToPdf(PortableOptions()).ToBytes());
+                @"{\rtf1\ansi" + control + $@"\pard{after}\fs24 A\par\pard{before} B\par}}").ToPdf(PortableOptions()).ToBytes());
             double Baseline(string text) => Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == text).StartBaseLine.Y;
             return Baseline("A") - Baseline("B");
         }
 
-        Assert.Equal(expected, Gap(setting, 400, 200) - Gap(setting, 0, 0), 1);
+        Assert.Equal(expected, Gap(setting, @"\sa400", @"\sb200") - Gap(setting, @"\sa0", @"\sb0"), 1);
+        Assert.Equal(expected, Gap(setting, @"\sa400", @"\sect\sbknone\pard\sb200") - Gap(setting, @"\sa0", @"\sect\sbknone\pard\sb0"), 1);
+        // Automatic spacing counts as well when only the larger distance stays.
+        double automatic = Gap(setting, @"\saauto1", @"\sb0") - Gap(setting, @"\sa0", @"\sb0");
+        Assert.InRange(automatic, 1D, 9D);
+        Assert.Equal(setting.Length == 0 ? automatic + 10D : 10D, Gap(setting, @"\saauto1", @"\sb200") - Gap(setting, @"\sa0", @"\sb0"), 1);
         using WordDocument word = WordDocument.Create();
         Assert.Contains(@"\htmautsp", word.ToRtf().ToRtf(), StringComparison.Ordinal);
     }
@@ -187,9 +192,21 @@ public class RtfFormattingConversionTests {
         Assert.Equal(RtfTableCellMerge.Continue, table.Rows[1].Cells[2].VerticalMerge);
     }
 
+    [Fact]
+    public void BreaksPartTheFrameOfMatchingParagraphs() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\pard\brdrt\brdrs\brdrw10\brdrb\brdrs\brdrw10 A\par B\page\par C\par}");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
+
+        // A and B share one frame above the break; C has its own below it.
+        Assert.All(pdf.GetPages(), page => Assert.Equal(2, page.Paths.Count(path => path.IsStroked)));
+        Assert.Equal(2, pdf.NumberOfPages);
+    }
+
     [Theory]
     [InlineData(@"\trowd\trleft9360\cellx10080\intbl X\cell\row\pard\par")]
     [InlineData(@"\cols2\colno1\colw3000\colsr480\colno2\colw6400\pard X\par")]
+    [InlineData(@"\cols2\colno1\colw3000\colsr480\colno2\colw5880\pard\li3600 X\par")]
     public void GeometryWiderThanThePageStillExportsToPdf(string body) {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw12240\paperh15840\margl1440\margr1440" + body + "}");
 

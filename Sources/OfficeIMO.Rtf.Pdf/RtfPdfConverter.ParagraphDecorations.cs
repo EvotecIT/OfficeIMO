@@ -13,7 +13,7 @@ internal static partial class RtfPdfConverter {
         OfficeAlignment align = RtfPdfMapping.ToPdfAlign(paragraph.Alignment);
         RtfParagraph? before = previous is RtfParagraph previousParagraph ? document.GetParagraphFormatting(previousParagraph) : null;
         RtfParagraph? after = next is RtfParagraph nextParagraph ? document.GetParagraphFormatting(nextParagraph) : null;
-        ApplyAdjacentSpacing(document, paragraph, before, after, style);
+        ApplyAdjacentSpacing(document, paragraph, previous as RtfParagraph, next as RtfParagraph, style, pageOptions);
 
         OfficeColor? background = GetParagraphBackground(document, paragraph);
         bool hasBorder = HasVisibleBorder(paragraph);
@@ -62,7 +62,10 @@ internal static partial class RtfPdfConverter {
     }
 
     /// <summary>Settles the space towards the neighbouring paragraphs, which the PDF engine adds up.</summary>
-    private static void ApplyAdjacentSpacing(RtfDocument document, RtfParagraph paragraph, RtfParagraph? previous, RtfParagraph? next, PdfCore.PdfParagraphStyle style) {
+    private static void ApplyAdjacentSpacing(RtfDocument document, RtfParagraph paragraph, RtfParagraph? above, RtfParagraph? below, PdfCore.PdfParagraphStyle style,
+        PdfCore.PdfCreateOptions pageOptions) {
+        RtfParagraph? previous = above == null ? null : document.GetParagraphFormatting(above);
+        RtfParagraph? next = below == null ? null : document.GetParagraphFormatting(below);
         // Paragraphs of one style drop the space between them when they ask for it.
         bool contextual = paragraph.ContextualSpacing == true;
         if (contextual && next != null && SameStyle(paragraph, next)) style.SpacingAfter = OfficeLength.Zero;
@@ -71,12 +74,22 @@ internal static partial class RtfPdfConverter {
             style.SpacingBefore = OfficeLength.Zero;
         } else if (document.Settings.CollapsesParagraphSpacing == true && style.SpacingBefore is { } before && !paragraph.PageBreakBefore) {
             // The larger of the two distances counts, and the previous paragraph already left its own.
-            double left = previous.ContextualSpacing == true && SameStyle(paragraph, previous) ? 0D : Math.Max(0, previous.SpaceAfterTwips ?? 0) / 20D;
+            double left = previous.ContextualSpacing == true && SameStyle(paragraph, previous) ? 0D : GetSpacingAfter(document, above!, pageOptions);
             style.SpacingBefore = OfficeLength.Points(Math.Max(0D, before.ToPoints() - left));
         }
 
         static bool SameStyle(RtfParagraph first, RtfParagraph second) => (first.StyleId ?? 0) == (second.StyleId ?? 0);
     }
+
+    private static double GetSpacingAfter(RtfDocument document, RtfParagraph source, PdfCore.PdfCreateOptions pageOptions) {
+        PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, source, Array.Empty<PdfCore.PdfTextRun>(), pageOptions);
+        return style.SpacingAfter?.ToPoints() ?? PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions);
+    }
+
+    /// <summary>Whether a page break, column break or picture follows the last text, so the next paragraph starts apart from it.</summary>
+    private static bool EndsApart(IRtfBlock? block) => block is RtfParagraph paragraph && paragraph.Inlines.Reverse()
+        .FirstOrDefault(static inline => inline is not (RtfBookmarkMarker or RtfRun { Text.Length: 0 })) is RtfImage or
+            RtfBreak { Kind: RtfBreakKind.Page or RtfBreakKind.SoftPage or RtfBreakKind.Column };
 
     private static OfficeColor? GetParagraphBackground(RtfDocument document, RtfParagraph paragraph) => RtfPdfMapping.ToPdfShading(document,
         paragraph.BackgroundColorIndex, paragraph.ShadingForegroundColorIndex, paragraph.ShadingPatternPercent);

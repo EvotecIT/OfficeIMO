@@ -14,6 +14,7 @@ internal static partial class RtfPdfConverter {
         global::OfficeIMO.OfficeAlignment align = RtfPdfMapping.ToPdfAlign(document.GetParagraphFormatting(paragraph).Alignment);
         List<PdfCore.PdfTextRun> pendingRuns = new List<PdfCore.PdfTextRun>();
         bool emitted = false;
+        IRtfBlock? above = EndsApart(previous) ? null : previous;
         AppendListMarker(document, paragraph, pendingRuns, state, options);
 
         foreach (IRtfInline inline in paragraph.Inlines) {
@@ -71,14 +72,16 @@ internal static partial class RtfPdfConverter {
         }
 
         if (pendingRuns.Count > 0 || !emitted) {
-            Flush();
+            Flush(next);
         }
 
-        void Flush() {
+        // Only the first piece of a paragraph parted by breaks or pictures meets the paragraph above, only the last one the paragraph below.
+        void Flush(IRtfBlock? below = null) {
             var snapshot = new List<PdfCore.PdfTextRun>(pendingRuns);
             EnsureParagraphLineBoxStrut(document, paragraph, snapshot, state);
             pendingRuns.Clear();
-            AddParagraph(document, paragraph, pdf, snapshot, state.FontOptions, options, previous, next);
+            AddParagraph(document, paragraph, pdf, snapshot, state.FontOptions, options, above, below);
+            above = null;
         }
     }
 

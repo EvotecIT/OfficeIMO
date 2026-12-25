@@ -39,7 +39,7 @@ internal static partial class RtfPdfConverter {
     }
 
     private static void RenderSectionBlocks(RtfDocument document, RtfSection section, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state,
-        PdfCore.PdfCreateOptions pageOptions) {
+        PdfCore.PdfCreateOptions pageOptions, int sectionIndex) {
         // A section terminator owns an implicit paragraph even when an
         // authored model has no explicit body blocks. Active body paragraph
         // controls cross section boundaries; the first uses normal parsed
@@ -49,7 +49,8 @@ internal static partial class RtfPdfConverter {
             : section.Blocks;
         int count = section.ColumnCount ?? Math.Max(1, section.Columns.Count);
         if (count <= 1) {
-            RenderBlocks(document, blocks, pdf, options, state);
+            RenderBlocks(document, blocks, pdf, options, state, GetBlockAcrossContinuousBreak(document, sectionIndex, -1),
+                GetBlockAcrossContinuousBreak(document, sectionIndex, 1));
             return;
         }
         IReadOnlyList<PdfCore.PdfFlowColumn>? definitions = GetColumnDefinitions(section, count);
@@ -80,6 +81,15 @@ internal static partial class RtfPdfConverter {
                 state.InColumns = false;
             }
         }, columns);
+    }
+
+    /// <summary>The neighbouring block in the section before or after, when both sections share one flow.</summary>
+    private static IRtfBlock? GetBlockAcrossContinuousBreak(RtfDocument document, int sectionIndex, int step) {
+        int other = sectionIndex + step;
+        if (other < 0 || other >= document.Sections.Count || StartsNewPdfPage(document.Sections[Math.Max(sectionIndex, other)].BreakKind)) return null;
+        RtfSection section = document.Sections[other];
+        if ((section.ColumnCount ?? Math.Max(1, section.Columns.Count)) > 1 || section.Blocks.Count == 0) return null;
+        return section.Blocks[step > 0 ? 0 : section.Blocks.Count - 1];
     }
 
     private static IReadOnlyList<PdfCore.PdfFlowColumn>? GetColumnDefinitions(RtfSection section, int count) {

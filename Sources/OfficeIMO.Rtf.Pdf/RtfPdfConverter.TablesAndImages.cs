@@ -116,8 +116,7 @@ internal static partial class RtfPdfConverter {
         List<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions options, RtfParagraph? previous, RtfParagraph? next) {
         RtfParagraph formatting = document.GetParagraphFormatting(paragraph);
         PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, paragraph, runs, options);
-        ApplyAdjacentSpacing(document, formatting, previous == null ? null : document.GetParagraphFormatting(previous),
-            next == null ? null : document.GetParagraphFormatting(next), style);
+        ApplyAdjacentSpacing(document, formatting, previous, next, style, options);
         return new PdfCore.PdfTableCellParagraph(
             runs,
             spacingAfter: global::OfficeIMO.OfficeLength.Points(style?.SpacingAfter?.ToPoints() ?? 0D),

@@ -86,6 +86,8 @@ internal static class RtfPdfMapping {
             markerTabWidth = -firstLinePoints;
         }
         pdfStyle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLinePoints);
+        // Indents wider than a narrow column or cell shrink instead of leaving no room for text.
+        pdfStyle.FitIndentsToFrame = true;
 
         if (spaceBefore.HasValue && spaceBefore.Value >= 0) {
             pdfStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(TwipsToPoints(spaceBefore.Value));
@@ -243,7 +245,7 @@ internal static class RtfPdfMapping {
                 rowHasRenderableCells = true;
                 var key = (pdfRowIndex, placement.Column);
                 global::OfficeIMO.OfficeColor? fill = cell.BackgroundColorIndex.HasValue || cell.ShadingPatternPercent.HasValue
-                    ? ToPdfShading(document, cell.BackgroundColorIndex, cell.ShadingForegroundColorIndex, cell.ShadingPatternPercent)
+                    ? ToPdfShading(document, cell.BackgroundColorIndex ?? row.BackgroundColorIndex, cell.ShadingForegroundColorIndex, cell.ShadingPatternPercent)
                     : ToPdfShading(document, row.BackgroundColorIndex, row.ShadingForegroundColorIndex, row.ShadingPatternPercent);
                 if (fill.HasValue) {
                     fills[key] = fill.Value;
