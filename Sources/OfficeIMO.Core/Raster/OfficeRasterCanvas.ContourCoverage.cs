@@ -89,6 +89,7 @@ internal sealed partial class OfficeRasterCanvas {
         _transformedTextBudget.ChargePaintPixels((long)(right - left + 1) * (bottom - top + 1));
         int tileLength = Math.Min(right - left + 1, MaximumContourCoverageTileWidth);
         bool singleTile = right - left + 1 == tileLength;
+        bool singleNonZeroShape = fillRule == OfficeFillRule.NonZero && unionContours == null && intersectionClips == null;
         OfficeColor? solid = paint.Target is SolidContourPaint solidPaint ? solidPaint.Color : null;
 #if NET8_0_OR_GREATER
         double[] coverage = ArrayPool<double>.Shared.Rent(tileLength);
@@ -135,7 +136,7 @@ internal sealed partial class OfficeRasterCanvas {
                     int firstNew = activeCount;
                     while (nextEdge < edgeCount && edgeLows[nextEdge] <= sample) {
                         ContourCrossing[] grown = workspace.ActiveCrossings(activeCount + 1);
-                        grown[activeCount++] = new ContourCrossing(0D, edgeOrder[nextEdge++]);
+                        grown[activeCount++] = new ContourCrossing(0D, edgeOrder[nextEdge++], 0);
                     }
                     activeCount = UpdateActiveCrossings(edges, workspace.Active, activeCount, firstNew, sample,
                         workspace.AddedCrossings(activeCount - firstNew));
@@ -162,13 +163,13 @@ internal sealed partial class OfficeRasterCanvas {
                             uniformRow = false;
                             for (int scanline = 0; scanline < scanlineCount; scanline++) {
                                 AccumulateContourIntervals(workspace.RowCrossingBuffer, 0, rowCrossingCount, edges, fillRule,
-                                    left, right, workspace.Scanlines[scanline].Weight, coverage, null, null);
+                                    left, right, workspace.Scanlines[scanline].Weight, coverage, null, null, singleNonZeroShape);
                             }
                             scanlineCount = 0;
                         }
                         if (singleTile) {
                             AccumulateContourIntervals(crossings, 0, activeCount, edges, fillRule,
-                                left, right, high - low, coverage, intersectionClips, clipWindings);
+                                left, right, high - low, coverage, intersectionClips, clipWindings, singleNonZeroShape);
                         } else {
                             workspace.AddScanline(ref scanlineCount, high - low, rowCrossingCount, activeCount);
                             ContourCrossing[] rowCrossings = workspace.RowCrossings(rowCrossingCount + activeCount);
@@ -189,7 +190,7 @@ internal sealed partial class OfficeRasterCanvas {
                         for (int scanline = 0; scanline < scanlineCount; scanline++) {
                             (double weight, int start, int length) = workspace.Scanlines[scanline];
                             AccumulateContourIntervals(workspace.RowCrossingBuffer, start, length, edges, fillRule, tileLeft, tileRight, weight, coverage,
-                                intersectionClips, clipWindings);
+                                intersectionClips, clipWindings, singleNonZeroShape);
                         }
                     }
                     PaintCoverageRow(y, tileLeft, tileRight, coverage, solid, paint);
@@ -357,7 +358,7 @@ internal sealed partial class OfficeRasterCanvas {
             ref readonly ContourEdge edge = ref edges[edgeIndex];
             if (edge.High <= sample) continue;
             double x = edge.StartX + (sample - edge.StartY) * edge.DeltaX / edge.DeltaY;
-            target[count++] = new ContourCrossing(x, edgeIndex);
+            target[count++] = new ContourCrossing(x, edgeIndex, edge.WindingDelta);
             if (x < previous) ordered = false;
             previous = x;
         }
@@ -488,9 +489,14 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     private static void AccumulateContourIntervals(ContourCrossing[] crossings, int startIndex, int count, ContourEdge[] edges, OfficeFillRule rule,
-        int left, int right, double weight, double[] coverage, IReadOnlyList<ClipContourSource>? intersectionClips, int[]? clipWindings) {
+        int left, int right, double weight, double[] coverage, IReadOnlyList<ClipContourSource>? intersectionClips, int[]? clipWindings,
+        bool singleNonZeroShape) {
         if (intersectionClips != null) {
             AccumulateClipIntersection(crossings, startIndex, count, edges, intersectionClips, clipWindings!, left, right, weight, coverage);
+            return;
+        }
+        if (singleNonZeroShape) {
+            AccumulateNonZeroIntervals(crossings.AsSpan(startIndex, count), left, right, weight, coverage);
             return;
         }
         int winding = 0, secondWinding = 0, index = startIndex;
@@ -507,6 +513,27 @@ internal sealed partial class OfficeRasterCanvas {
                 else winding += delta;
                 index++;
             } while (index < endIndex && Math.Abs(crossings[index].X - x) <= ContourCrossingTolerance);
+            previous = x;
+        }
+    }
+
+    // The common case of one shape filled by the non-zero rule: the crossings carry all it needs, already in order.
+    private static void AccumulateNonZeroIntervals(ReadOnlySpan<ContourCrossing> crossings, int left, int right, double weight, double[] coverage) {
+        double limit = right + 1D, previous = 0D;
+        int winding = 0, index = 0;
+        while (index < crossings.Length) {
+            double x = crossings[index].X;
+            if (winding != 0 && x > previous) {
+                double start = previous < left ? left : previous, end = x > limit ? limit : x;
+                int pixel = (int)start;
+                // Most intervals of small text start and end inside one pixel.
+                if (end > start && end <= pixel + 1D) coverage[pixel - left] += (end - start) * weight;
+                else AccumulateInterval(start, end, left, weight, coverage);
+            }
+            do {
+                winding += crossings[index].WindingDelta;
+                index++;
+            } while (index < crossings.Length && crossings[index].X - x <= ContourCrossingTolerance);
             previous = x;
         }
     }
@@ -529,7 +556,7 @@ internal sealed partial class OfficeRasterCanvas {
         ContourEdge[] edges, OfficeFillRule rule, int left, int right, double[] coverage) {
         (double Weight, int Start, int Count)[] scanlines = workspace.Scanlines;
         if (scanlineCount == 1) {
-            AccumulateContourIntervals(workspace.RowCrossingBuffer, 0, crossingCount, edges, rule, left, right, scanlines[0].Weight, coverage, null, null);
+            AccumulateContourIntervals(workspace.RowCrossingBuffer, 0, crossingCount, edges, rule, left, right, scanlines[0].Weight, coverage, null, null, false);
             return;
         }
         int intervalCount = CollectContourIntervals(workspace, crossingCount, edges, rule, left, right);
@@ -590,15 +617,16 @@ internal sealed partial class OfficeRasterCanvas {
     /// <summary>Adds the area of one horizontal interval, weighted by its sub-scanline height, to the covered pixels.</summary>
     private static void AccumulateInterval(double start, double end, int left, double weight, double[] coverage) {
         if (!(end > start)) return;
-        int pixel = (int)Math.Floor(start);
+        // Intervals are clipped to the canvas, so a cast rounds down.
+        int pixel = (int)start;
         // Glyph edges and stroke pieces mostly leave intervals inside one pixel.
         if (end <= pixel + 1D) {
             coverage[pixel - left] += (end - start) * weight;
             return;
         }
-        int last = (int)Math.Ceiling(end) - 1;
+        int whole = (int)end, last = end > whole ? whole : whole - 1;
         // Pixels wholly inside the interval add exactly (pixel + 1 - pixel) * weight, which is the weight itself.
-        int innerFirst = (int)Math.Ceiling(start), innerLast = (int)Math.Floor(end) - 1;
+        int innerFirst = start > pixel ? pixel + 1 : pixel, innerLast = whole - 1;
         for (; pixel <= last && pixel < innerFirst; pixel++) {
             coverage[pixel - left] += (Math.Min(end, pixel + 1D) - Math.Max(start, pixel)) * weight;
         }
@@ -631,9 +659,11 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     private readonly struct ContourCrossing {
-        internal ContourCrossing(double x, int edge) { X = x; Edge = edge; }
+        internal ContourCrossing(double x, int edge, int windingDelta) { X = x; Edge = edge; WindingDelta = windingDelta; }
         internal double X { get; }
         internal int Edge { get; }
+        /// <summary>Direction of the crossed edge, set once the position is computed.</summary>
+        internal int WindingDelta { get; }
     }
 
     private sealed class ContourCrossingComparer : IComparer<ContourCrossing> {
