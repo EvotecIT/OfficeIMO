@@ -53,6 +53,7 @@ internal static partial class RtfPdfConverter {
                     break;
                 case RtfImage image:
                     if (pendingRuns.Count > 0) Flush();
+                    above = null;
                     emitted = true;
                     RenderImage(image, pdf, options, align);
                     break;
@@ -72,7 +73,7 @@ internal static partial class RtfPdfConverter {
         }
 
         if (pendingRuns.Count > 0 || !emitted) {
-            Flush(next);
+            Flush(StartsWithPicture(document, next) ? null : next);
         }
 
         // Only the first piece of a paragraph parted by breaks or pictures meets the paragraph above, only the last one the paragraph below.

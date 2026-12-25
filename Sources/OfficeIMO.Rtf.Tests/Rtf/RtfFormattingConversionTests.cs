@@ -193,14 +193,27 @@ public class RtfFormattingConversionTests {
     }
 
     [Fact]
-    public void BreaksPartTheFrameOfMatchingParagraphs() {
-        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\pard\brdrt\brdrs\brdrw10\brdrb\brdrs\brdrw10 A\par B\page\par C\par}");
+    public void StyleBordersThatStateOnlyAColourKeepTheLineOfTheirParent() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}{\stylesheet{\s1\brdrt\brdrs\brdrw20\brdrcf1 Base;}{\s2\sbasedon1 Child;}}\pard\s2 Text\par}");
+        document.Styles.Single(style => style.Id == 2).TopBorder.ColorIndex = 2;
+
+        using WordDocument word = document.ToWord();
+
+        W.TopBorder top = Assert.Single(WordPartXml.Styles(word).Descendants<W.Style>(), style => style.StyleName?.Val?.Value == "Child").Descendants<W.TopBorder>().Single();
+        Assert.Equal((W.BorderValues.Single, 8U, "0000FF"), (top.Val!.Value, top.Size!.Value, top.Color!.Value));
+    }
+
+    [Theory]
+    [InlineData(@"\sect\sbknone\sect\sbknone C", 1)]
+    [InlineData(@"\page\par C", 2)]
+    [InlineData(@"\par{\pict\pngblip\picwgoal300\pichgoal300 PNG} C", 2)]
+    public void OnlyNeighboursInTheTextShareAFrame(string between, int frames) {
+        string picture = BitConverter.ToString(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")).Replace("-", string.Empty);
+        RtfDocument document = RtfDocument.Parse((@"{\rtf1\ansi\pard\brdrt\brdrs\brdrw10\brdrb\brdrs\brdrw10 A\par B" + between + @"\par}").Replace("PNG", picture));
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
 
-        // A and B share one frame above the break; C has its own below it.
-        Assert.All(pdf.GetPages(), page => Assert.Equal(2, page.Paths.Count(path => path.IsStroked)));
-        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(2 * frames, pdf.GetPages().Sum(page => page.Paths.Count(path => path.IsStroked)));
     }
 
     [Theory]

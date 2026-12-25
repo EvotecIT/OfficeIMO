@@ -91,6 +91,10 @@ internal static partial class RtfPdfConverter {
         .FirstOrDefault(static inline => inline is not (RtfBookmarkMarker or RtfRun { Text.Length: 0 })) is RtfImage or
             RtfBreak { Kind: RtfBreakKind.Page or RtfBreakKind.SoftPage or RtfBreakKind.Column };
 
+    private static bool StartsWithPicture(RtfDocument document, IRtfBlock? block) => block is RtfParagraph { ListText: null } paragraph &&
+        paragraph.Inlines.FirstOrDefault(static inline => inline is not (RtfBookmarkMarker or RtfRun { Text.Length: 0 })) is RtfImage &&
+        document.GetParagraphFormatting(paragraph).ListId == null;
+
     private static OfficeColor? GetParagraphBackground(RtfDocument document, RtfParagraph paragraph) => RtfPdfMapping.ToPdfShading(document,
         paragraph.BackgroundColorIndex, paragraph.ShadingForegroundColorIndex, paragraph.ShadingPatternPercent);
 

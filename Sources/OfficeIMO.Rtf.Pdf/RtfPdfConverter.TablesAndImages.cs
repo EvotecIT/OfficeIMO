@@ -117,9 +117,11 @@ internal static partial class RtfPdfConverter {
         RtfParagraph formatting = document.GetParagraphFormatting(paragraph);
         PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, paragraph, runs, options);
         ApplyAdjacentSpacing(document, formatting, previous, next, style, options);
+        // Automatic spacing separates paragraphs but adds nothing below the last one of a cell.
+        double spacingAfter = style.SpacingAfter?.ToPoints() ?? (next == null ? 0D : PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, options));
         return new PdfCore.PdfTableCellParagraph(
             runs,
-            spacingAfter: global::OfficeIMO.OfficeLength.Points(style?.SpacingAfter?.ToPoints() ?? 0D),
+            spacingAfter: global::OfficeIMO.OfficeLength.Points(spacingAfter),
             alignment: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
             spacingBefore: global::OfficeIMO.OfficeLength.Points(style?.SpacingBefore.GetValueOrDefault().ToPoints() ?? 0D),
             leftIndent: global::OfficeIMO.OfficeLength.Points(style?.IndentStart.ToPoints() ?? 0D),

@@ -49,8 +49,8 @@ internal static partial class RtfPdfConverter {
             : section.Blocks;
         int count = section.ColumnCount ?? Math.Max(1, section.Columns.Count);
         if (count <= 1) {
-            RenderBlocks(document, blocks, pdf, options, state, GetBlockAcrossContinuousBreak(document, sectionIndex, -1),
-                GetBlockAcrossContinuousBreak(document, sectionIndex, 1));
+            RenderBlocks(document, blocks, pdf, options, state, GetBlockAcrossContinuousBreak(document, sectionIndex, -1, state),
+                GetBlockAcrossContinuousBreak(document, sectionIndex, 1, state));
             return;
         }
         IReadOnlyList<PdfCore.PdfFlowColumn>? definitions = GetColumnDefinitions(section, count);
@@ -84,11 +84,14 @@ internal static partial class RtfPdfConverter {
     }
 
     /// <summary>The neighbouring block in the section before or after, when both sections share one flow.</summary>
-    private static IRtfBlock? GetBlockAcrossContinuousBreak(RtfDocument document, int sectionIndex, int step) {
+    private static IRtfBlock? GetBlockAcrossContinuousBreak(RtfDocument document, int sectionIndex, int step, PdfRenderState state) {
         int other = sectionIndex + step;
         if (other < 0 || other >= document.Sections.Count || StartsNewPdfPage(document.Sections[Math.Max(sectionIndex, other)].BreakKind)) return null;
         RtfSection section = document.Sections[other];
-        if ((section.ColumnCount ?? Math.Max(1, section.Columns.Count)) > 1 || section.Blocks.Count == 0) return null;
+        if ((section.ColumnCount ?? Math.Max(1, section.Columns.Count)) > 1) return null;
+        // An empty section shows the empty paragraph that ends it, formatted like the paragraph before it.
+        if (section.Blocks.Count == 0) return step < 0 ? state.PreviousBodyParagraph
+            : state.CreateImplicitBodyParagraph(document, document.Sections[sectionIndex].Blocks.OfType<RtfParagraph>().LastOrDefault());
         return section.Blocks[step > 0 ? 0 : section.Blocks.Count - 1];
     }
 

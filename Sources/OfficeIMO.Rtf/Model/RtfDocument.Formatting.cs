@@ -190,10 +190,11 @@ public sealed partial class RtfDocument {
     }
 
     private static void InheritBorder(RtfParagraphBorder target, RtfParagraphBorder source) {
-        if (target.HasAnyValue || !source.HasAnyValue) return;
+        // A side that names its line stands on its own; one that states only a width, distance or colour changes the inherited line.
+        if (target.DirectStyle.HasValue || !source.HasAnyValue) return;
         target.DirectStyle = source.DirectStyle;
-        target.Width = source.Width;
-        target.Space = source.Space;
-        target.ColorIndex = source.ColorIndex;
+        target.Width ??= source.Width;
+        target.Space ??= source.Space;
+        target.ColorIndex ??= source.ColorIndex;
     }
 }
