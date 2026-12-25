@@ -70,6 +70,102 @@ public sealed class EmailLenientReadingTests {
             new EmailLoadOptions { MaxDecodedPropertyBytes = length - 1 }));
     }
 
+    private const string OpenMixed = "Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\n";
+    private const string AttachmentTail = "Content-Transfer-Encoding: base64\r\n\r\nSGVsbG8=\r\n--x--\r\n";
+
+    [Theory]
+    // A name does not make the only text of a message, or one form of it, an attachment.
+    [InlineData("Content-Type: text/html; name=mail.html\r\n\r\n<b>H</b>", "html=<b>H</b>")]
+    [InlineData("Content-Type: text/plain\r\nContent-Disposition: attachment; filename=a.txt\r\n\r\nT", "a.txt=T")]
+    [InlineData("Content-Type: multipart/alternative; boundary=x; name=mail\r\n\r\n--x\r\nContent-Type: text/plain; name=a.txt\r\n\r\nT\r\n" +
+        "--x\r\nContent-Type: text/html\r\nContent-Disposition: inline; filename=a.html\r\n\r\n<b>H</b>\r\n--x--\r\n", "text=T|html=<b>H</b>")]
+    [InlineData("Content-Type: multipart/signed; boundary=y\r\n\r\n--y\r\nContent-Type: text/plain; name=a.txt\r\n\r\nT\r\n--y--\r\n", "text=T")]
+    [InlineData(OpenMixed + "Content-Type: text/plain\r\n\r\nT\r\n--x\r\nContent-Type: text/plain; name=a.txt\r\n\r\nA\r\n--x--\r\n", "text=T|a.txt=A")]
+    // Line endings that a gateway mixed, or that were converted twice.
+    [InlineData("Subject: Mixed\n\r\nT", "subject=Mixed|text=T")]
+    [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\n\r\nSGVsbG8=\r\n--x--\r\n", "a.pdf=Hello")]
+    [InlineData("Subject: Doubled\r\r\n folded\r\r\n\r\r\none\r\r\ntwo\r\r\n", "subject=Doubled folded|text=one\r\ntwo\r\n")]
+    [InlineData("Subject: Q\r\r\nContent-Transfer-Encoding: quoted-printable\r\r\n\r\r\na=0D=0D=0Ab=\r\r\nc\r\r\nd=0D", "subject=Q|text=a\r\r\nbc\r\nd\r")]
+    // Comments are allowed between tokens. Missing separators, quoted types and unclosed quotes are not, but their meaning is clear.
+    [InlineData("Content-Type: (a) text / html (b); charset=(c) iso-8859-2\r\n\r\n\u00b1", "html=\u0105")]
+    [InlineData("Content-Type: \"text/html\" charset='iso-8859-2'\r\n\r\n\u00b1", "html=\u0105")]
+    [InlineData("Content-Type: text; charset=iso-8859-2(c)\r\n\r\n\u00b1", "text=\u0105")]
+    [InlineData("Content-Type: multipart/mixed, boundary=\"x\r\n\r\n--x\r\n\r\nT\r\n--x--\r\n", "text=T")]
+    [InlineData(OpenMixed + "Content-Type: application/pdf\r\nContent-Disposition: attachment filename=\"a \"b\" c.pdf\"; size=5\r\n" + AttachmentTail, "a \"b\" c.pdf=Hello")]
+    [InlineData(OpenMixed + "Content-Type: application/pdf; name=report (1), final.pdf\r\n" + AttachmentTail, "report (1), final.pdf=Hello")]
+    [InlineData(OpenMixed + "Content-Type: application/pdf; name=\"=?utf-8?Q?a=22;_b.pdf?=\"\r\n" + AttachmentTail, "a\"; b.pdf=Hello")]
+    [InlineData("Content-Transfer-Encoding: \"base-64\"; x\r\n\r\nSGVsbG8=", "text=Hello")]
+    [InlineData("Content-Transfer-Encoding: (note) quoted-printable\r\n\r\na=20b= \r\nc=", "text=a bc")]
+    // RFC 2045 section 6.8 asks decoders to ignore other characters.
+    [InlineData("Content-Transfer-Encoding: base64\r\n\r\nSGVs!bG8gd29ybGQ=", "text=Hello world")]
+    [InlineData("Content-Transfer-Encoding: base64\r\n\r\nSGVsbG8=\r\nd29ybGQ=", "text=Helloworld")]
+    [InlineData("Content-Transfer-Encoding: base64\r\n\r\nSGVsbA=", "text=Hell")]
+    [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVs!bG8gd29ybGQ=\r\n--x--\r\n", "a.pdf=Hello world")]
+    // Text that names no usable charset, or names it in another place.
+    [InlineData("Content-Type: text/html\r\n\r\n<meta http-equiv=Content-Type content='text/html; charset=windows-1251'>\u00cf", "html=<meta http-equiv=Content-Type content='text/html; charset=windows-1251'>\u041f")]
+    [InlineData("Content-Type: text/html\r\n\r\n<meta charset=windows-1251>\u00c4\u0085", "html=<meta charset=windows-1251>\u0105")]
+    [InlineData("Content-Type: text/plain; charset=cp-1250\r\n\r\n\u00b9", "text=\u0105")]
+    [InlineData("Content-Type: text/plain; charset=iso8859-11\r\n\r\n\u00a1", "text=\u0e01")]
+    [InlineData("Content-Type: text/plain; charset=x-nonexistent\r\n\r\ncaf\u00e9", "text=caf\u00e9")]
+    [InlineData("Content-Type: text/plain; charset=unknown-8bit\r\n\r\n\u00c4\u0085", "text=\u0105")]
+    [InlineData("Content-Type: text/plain; charset=utf-16\r\nContent-Transfer-Encoding: base64\r\n\r\n/v8AQQEF", "text=A\u0105")]
+    [InlineData("Content-Type: text/html\r\n\r\n<!-- <meta charset=koi8-r> --><p title='<meta charset=koi8-r>'><meta name=note content='charset=koi8-r'>caf\u00e9",
+        "html=<!-- <meta charset=koi8-r> --><p title='<meta charset=koi8-r>'><meta name=note content='charset=koi8-r'>caf\u00e9")]
+    // Raw 8-bit text is decoded for each field, so one field does not damage another.
+    [InlineData("Subject: Zo\u00c3\u00ab\r\nComments: caf\u00e9\r\n\r\nT", "subject=Zo\u00eb|comments=caf\u00e9|text=T")]
+    [InlineData("Subject: caf\u00e9\r\n\r\nT", "subject=caf\u00e9|text=T")]
+    [InlineData("Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/plain; charset=iso-8859-2\r\n\r\nT\r\n" +
+        "--x\r\nContent-Type: application/pdf; name=\"\u00b1.pdf\"\r\n" + AttachmentTail, "text=T|\u0105.pdf=Hello")]
+    // One message saved with its mailbox separator, and the space that RFC 822 allowed before a colon.
+    [InlineData("From a@example.test Mon Mar  2 10:00:00 2026\r\nSubject: One\r\n\r\nT\r\n\r\nFrom here on", "subject=One|text=T\r\n\r\nFrom here on")]
+    [InlineData("From a@example.test Mon Mar  2 10:00:00 2026\r\nSubject: One\r\n\r\nT\r\n\r\nFrom 10:00 on 3 March 2026 we are closed.\r\n" +
+        "From b@example.test:\r\nNote: moved\r\n", "subject=One|text=T\r\n\r\nFrom 10:00 on 3 March 2026 we are closed.\r\nFrom b@example.test:\r\nNote: moved\r\n")]
+    [InlineData("From : a@example.test\r\nSubject : One\r\n\r\nT", "subject=One|text=T")]
+    public void SlightlyWrongMessagesAreReadInFull(string eml, string expected) {
+        byte[] source = eml.Select(character => (byte)character).ToArray();
+        var ambiguous = new List<string>();
+        foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
+            using EmailDocument document = EmailDocument.Load(new MemoryStream(source), new EmailLoadOptions { ContentStorage = storage });
+            var content = new List<string>();
+            if (document.Subject != null) content.Add("subject=" + document.Subject);
+            content.AddRange(document.Headers.Where(header => header.Name == "Comments").Select(header => "comments=" + header.Value));
+            if (!string.IsNullOrEmpty(document.Body.Text)) content.Add("text=" + document.Body.Text);
+            if (document.Body.Html != null) content.Add("html=" + document.Body.Html);
+            content.AddRange(document.Attachments.Select(item => item.FileName + "=" + Encoding.ASCII.GetString(Read(item))));
+
+            Assert.Equal(expected, string.Join("|", content));
+            ambiguous.Add(string.Join("|", document.Attachments.Select(item => item.MimeDecodingWasAmbiguous)));
+        }
+        Assert.Equal(ambiguous[0], ambiguous[1]);
+    }
+
+    [Theory]
+    [InlineData("text/plain; name=\"a \\\"b\\\" c.txt\"; charset=\"utf-8\" (note)", false)]
+    [InlineData("text/plain; name=\"a \"b\" c.txt\"", true)]
+    [InlineData("text/plain; name=a b.txt", true)]
+    [InlineData("text/plain; charset='utf-8'", true)]
+    [InlineData("text/plain; charset=utf-8, format=flowed", true)]
+    public void ARepairedFieldIsReported(string contentType, bool reported) {
+        using EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes("Content-Type: " + contentType + "\r\n\r\nT"));
+
+        Assert.Equal(reported, result.Diagnostics.Any(item => item.Code == MimeValueParser.SyntaxRecoveredDiagnosticCode));
+    }
+
+    [Theory]
+    [Trait("Category", "Performance")]
+    [InlineData("(", "\"", "")]
+    [InlineData("a", "\"(", ")")]
+    [InlineData("a", "\",(", ")")]
+    public void ManyCommentsAndQuotesDoNotStallTheReader(string type, string open, string close) {
+        string Repeat(string text) => string.Concat(Enumerable.Repeat(text, 300_000));
+        string value = "text/plain; " + Repeat(type) + "; name=\"" + Repeat(open) + Repeat(close);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        MimeValueParser.Parse(value, "text/plain", new List<EmailDiagnostic>(), "part");
+
+        // The work must grow with the length, not with its square, which would take minutes.
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 20);
+    }
+
     [Theory]
     [InlineData(EmailReadContentStorage.Memory)]
     [InlineData(EmailReadContentStorage.TemporaryFiles)]
@@ -179,7 +275,7 @@ public sealed class EmailLenientReadingTests {
     [InlineData("html", "message", EmailReadContentStorage.TemporaryFiles)]
     public void SavingAnUndecodedBodyKeepsItsSourceOrReportsTheLossUntilItIsReplaced(string kind, string container,
         EmailReadContentStorage storage) {
-        const string payload = "SGVsbG8*gd29ybGQ=\r\n--=_OfficeIMO_mixed_\r\n";
+        const string payload = "S*GVsbG8*gd2*9ybG*Q=\r\n--=_OfficeIMO_mixed_\r\n";
         string encoded = "Content-Type: text/" + kind + "; charset=windows-1250\r\nContent-Transfer-Encoding: base64\r\n\r\n" + payload;
         string opening = "\r\n\r\n--x\r\n";
         string eml = "Subject: Damaged\r\n" + container switch {
@@ -229,7 +325,7 @@ public sealed class EmailLenientReadingTests {
     [InlineData("html")]
     [InlineData("rtf")]
     public void CopyingAnUndecodedBodyIntoAnotherMessageIsReportedUntilItIsReplaced(string kind) {
-        const string payload = "SGVsbG8*gd29ybGQ=";
+        const string payload = "S*GVsbG8*gd2*9ybG*Q=";
         using EmailDocument document = Load("From: a@example.test\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/" + kind +
             "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n" + Attachment("bad.bin", "base64", payload) + "--x--\r\n", out _);
         string location = "body/" + (kind == "plain" ? "text" : kind);
@@ -265,9 +361,9 @@ public sealed class EmailLenientReadingTests {
 
     [Fact]
     public void SavingAnUndecodedBodyWithoutAFinalLineBreakDoesNotAddOne() {
-        using EmailDocument document = Load("Subject: Damaged\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8*gd29ybGQ=", out _);
+        using EmailDocument document = Load("Subject: Damaged\r\nContent-Transfer-Encoding: base64\r\n\r\nS*GVsbG8*gd2*9ybG*Q=", out _);
         document.Subject = "Changed";
-        Assert.EndsWith("\r\n\r\nSGVsbG8*gd29ybGQ=", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+        Assert.EndsWith("\r\n\r\nS*GVsbG8*gd2*9ybG*Q=", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
 
         var mailbox = new EmailMailbox();
         mailbox.AddMessage(new EmailMailboxEntry(document));

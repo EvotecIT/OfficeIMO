@@ -241,6 +241,139 @@ public sealed class EmailMimeWriterTests {
         Assert.Equal(signature, roundTrip.Headers.Single(header => header.Name == "DKIM-Signature").RawValue);
     }
 
+    [Theory]
+    [InlineData("List-Unsubscribe", "<https://news.example.test/unsubscribe?user=0123456789abcdef0123456789abcdef>, <mailto:leave@example.test>")]
+    [InlineData("X-Report-Id", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")]
+    [InlineData("Comments", "A long remark that  keeps two spaces, and is folded at a single one when the line becomes too long")]
+    [InlineData("Resent-To", "Zo\u00eb <zoe@example.test>, Bob <bob@example.test>")]
+    [InlineData("List-Id", "Zo\u00eb <news.example.test>")]
+    [InlineData("Return-Path", "<jos\u00e9@example.test>")]
+    [InlineData("Resent-Sender", "<jos\u00e9@example.test>")]
+    public void AddedHeadersKeepTheirSyntax(string name, string value) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddHeader(name, value);
+
+        byte[] bytes = document.ToBytes();
+        string field = Regex.Match(Encoding.UTF8.GetString(bytes), "^" + name + ": [^\r]*(\r\n [^\r]*)*", RegexOptions.Multiline).Value;
+
+        // Encoded words are allowed for the names in an address list, but not for its structure or in an identifier.
+        Assert.Equal(Regex.Replace(value, "<[^>]*>", "").Any(character => character > 126), field.Contains("=?", StringComparison.Ordinal));
+        foreach (Match special in Regex.Matches(value, "<[^>]*>")) Assert.Contains(special.Value, field, StringComparison.Ordinal);
+        Assert.Equal(value, EmailDocument.Load(bytes).Headers.Single(header => header.Name == name).Value);
+    }
+
+    [Theory]
+    [InlineData("=?utf-8?B?SGVsbG8=?=")]
+    [InlineData("0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 =?utf-8?B?SGVsbG8=?=")]
+    public void TextThatLooksLikeAnEncodedWordIsNotDecoded(string text) {
+        var document = EmailDocument.Create().Subject(text);
+        document.AddHeader("Comments", text);
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("a@example.test", text)));
+        document.AddAttachment(new EmailAttachment { FileName = text, Content = new byte[] { 1 }, Length = 1 });
+
+        using EmailDocument reloaded = EmailDocument.Load(document.ToBytes());
+
+        Assert.Equal(new[] { text, text, text, text }, new[] { reloaded.Subject, reloaded.Recipients[0].Address.DisplayName,
+            reloaded.Attachments[0].FileName, reloaded.Headers.Single(header => header.Name == "Comments").Value });
+    }
+
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(1000, true)]
+    public void AValueThatCannotBeFoldedIsReported(int length, bool reported) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddHeader("List-Unsubscribe", "<https://example.test/" + new string('a', length) + ">, <mailto:" + new string('b', 500) + "@example.test>");
+
+        new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport report);
+
+        Assert.Equal(reported, report.NativeDiagnostics.Any(item => item.Code == "EMAIL_HEADER_LINE_TOO_LONG"));
+    }
+
+    [Theory]
+    [InlineData(EmailRecipientKind.To, false, "a@example.test, b@example.test", true)]
+    [InlineData(EmailRecipientKind.Bcc, true, "a@example.test, b@example.test", true)]
+    [InlineData(EmailRecipientKind.Bcc, false, "a@example.test, b@example.test", false)]
+    [InlineData(EmailRecipientKind.To, false, "undisclosed-recipients:;", false)]
+    public void OnlyWrittenAddressesAreReported(EmailRecipientKind kind, bool includeBcc, string raw, bool reported) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddRecipient(new EmailRecipient(kind, new EmailAddress(null, null, raw)));
+
+        byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions { IncludeBccHeader = includeBcc }).ToBytes(document,
+            EmailFileFormat.Eml, out EmailSaveReport report);
+
+        Assert.Equal(reported, Encoding.ASCII.GetString(bytes).Contains(": \"" + raw + "\"\r\n", StringComparison.Ordinal));
+        Assert.Equal(reported ? OfficeDiagnosticSeverity.Warning : (OfficeDiagnosticSeverity?)null,
+            report.NativeDiagnostics.SingleOrDefault(item => item.Code == "EMAIL_ADDRESS_SYNTAX_INVALID")?.Severity);
+    }
+
+    [Theory]
+    [InlineData("v@example.test, evil@example.test", null, "\"v@example.test, evil\"@example.test", OfficeDiagnosticSeverity.Warning)]
+    [InlineData("v@example.test>, <evil@example.test", "V", "V <\"v@example.test>, <evil\"@example.test>", OfficeDiagnosticSeverity.Warning)]
+    [InlineData("v@example.test (", null, "\"v@example.test (\"", OfficeDiagnosticSeverity.Warning)]
+    [InlineData(null, "Only Name", "Only Name:;", OfficeDiagnosticSeverity.Information)]
+    [InlineData("V <v@example.test>", null, "V <v@example.test>", null)]
+    [InlineData("\"a, b\"@example.test", null, "\"a, b\"@example.test", null)]
+    [InlineData("v\0\u0001@example.test", null, "v@example.test", null)]
+    [InlineData("/O=EXAMPLE/CN=ROOM (NORTH)", "Room", "Room </O=EXAMPLE/CN=ROOM (NORTH)>", null)]
+    public void OneAddressNeverAddsRecipients(string? address, string? name, string expected, OfficeDiagnosticSeverity? reported) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress(address, name)));
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("last@example.test")));
+
+        byte[] bytes = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport report);
+
+        Assert.Contains("To: " + expected + ",\r\n last@example.test\r\n", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
+        Assert.Equal(address == null ? 1 : 2, EmailDocument.Load(bytes).Recipients.Count);
+        Assert.Equal(reported, report.NativeDiagnostics.SingleOrDefault(item => item.Code == "EMAIL_ADDRESS_SYNTAX_INVALID")?.Severity);
+    }
+
+    [Theory]
+    [InlineData("text/csv; charset=windows-1250", "r.csv", "text/csv; charset=\"windows-1250\"; name=\"r.csv\"")]
+    [InlineData(null, "r.PDF", "application/pdf; name=\"r.PDF\"")]
+    [InlineData("", "r.doc", "application/msword; name=\"r.doc\"")]
+    [InlineData("not a type", "r.unknown", "application/octet-stream; name=\"r.unknown\"")]
+    public void AttachmentsAreWrittenWithAValidContentType(string? contentType, string fileName, string expected) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddAttachment(new EmailAttachment { FileName = fileName, ContentType = contentType, Content = new byte[] { 0xB9 }, Length = 1 });
+
+        Assert.Contains("\r\nContent-Type: " + expected + "\r\n", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Subject: Inner\n\nHello", "message/rfc822", "7bit", "Subject: Inner\r\n\r\nHello")]
+    [InlineData("Subject: Inner\r\n\r\nZo\u00eb\r\n", "message/rfc822", "8bit", "Subject: Inner\r\n\r\nZo\u00eb\r\n")]
+    [InlineData("Subject: Inner\r\n\r\nbinary\0", "application/octet-stream", "base64", null)]
+    public void AttachedMessageBytesAreNeverEncodedAsAMessage(string content, string contentType, string encoding, string? stored) {
+        byte[] bytes = Encoding.UTF8.GetBytes(content);
+        var document = EmailDocument.Create().Subject("Outer");
+        document.Body.Text = "body";
+        document.AddAttachment(new EmailAttachment { FileName = "inner.eml", ContentType = "message/rfc822", Content = bytes, Length = bytes.Length });
+
+        byte[] written = document.ToBytes();
+
+        // RFC 2046 section 5.2.1 allows only 7bit, 8bit and binary for message/rfc822.
+        Assert.Contains("Content-Type: " + contentType + "; name=\"inner.eml\"\r\nContent-Disposition: attachment; filename=\"inner.eml\"\r\n" +
+            "Content-Transfer-Encoding: " + encoding + "\r\n\r\n" + (stored ?? Convert.ToBase64String(bytes)) + "\r\n--",
+            Encoding.UTF8.GetString(written), StringComparison.Ordinal);
+        using EmailDocument reloaded = EmailDocument.Load(written);
+        EmailAttachment attachment = Assert.Single(reloaded.Attachments);
+        if (stored == null) Assert.Equal(bytes, attachment.Content);
+        else Assert.Equal("Inner", attachment.EmbeddedDocument!.Subject);
+    }
+
+    [Fact]
+    public void AttachmentDatesDescriptionAndLanguageSurviveARewrite() {
+        const string headers = "Content-Disposition: attachment; filename=\"scan.jpg\";\r\n creation-date=\"Mon, 02 Mar 2026 10:00:00 +0100\";\r\n" +
+            " modification-date=\"Tue, 03 Mar 2026 11:00:00 +0000\"\r\nContent-Description: Signed page\r\nContent-Language: pl\r\n";
+        using EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: s\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: image/jpeg\r\n" + headers + "\r\ndata\r\n--x--\r\n"));
+        document.Subject = "Changed";
+
+        Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.FromHours(1)), document.Attachments[0].CreatedDate);
+        Assert.Equal(new DateTimeOffset(2026, 3, 3, 11, 0, 0, TimeSpan.Zero), document.Attachments[0].ModifiedDate);
+        Assert.Contains(headers, Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FoldsLongRecipientListsWithoutChangingRecipients() {
         var document = EmailDocument.Create().Subject("recipient folding");
@@ -430,6 +563,9 @@ public sealed class EmailMimeWriterTests {
             StringComparison.Ordinal);
         Assert.False(writeResult.HasErrors);
         Assert.Equal(rtf, readResult.Document.Body.Rtf);
+        // Many mail programs show nothing for a message that has only RTF.
+        Assert.Equal("RTF-only body \u00e9", readResult.Document.Body.Text!.Trim());
+        Assert.Null(document.Body.Text);
     }
 
     [Fact]

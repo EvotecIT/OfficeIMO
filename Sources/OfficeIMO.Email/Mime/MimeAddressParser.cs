@@ -63,7 +63,7 @@ internal static class MimeAddressParser {
     private static EmailAddress? ParseAngleAddress(string raw, int less, Func<string, string> decodeDisplayName) {
         int start = less + 1;
         while (start < raw.Length && raw[start] == '<') start++;
-        int greater = raw.IndexOf('>', start);
+        int greater = raw.IndexOf('>', SkipQuotedLocalPart(raw, start));
         string address = NormalizeAddress(greater < 0 ? raw.Substring(start) : raw.Substring(start, greater - start));
         if (greater < 0 && !IsStrictAddress(address)) return null;
         string display = decodeDisplayName(raw.Substring(0, less));
@@ -313,10 +313,20 @@ internal static class MimeAddressParser {
     private static int SkipAngleAddress(string value, int start) {
         int position = start;
         while (position < value.Length && value[position] == '<') position++;
-        int end = value.IndexOfAny(new[] { '<', '>' }, position);
+        int end = value.IndexOfAny(new[] { '<', '>' }, SkipQuotedLocalPart(value, position));
         if (end < 0 || value[end] == '<') return start;
         while (end < value.Length && value[end] == '>') end++;
         return end;
+    }
+
+    // Brackets and commas inside the quotes of <"a, b"@example.com> belong to the address.
+    private static int SkipQuotedLocalPart(string value, int start) {
+        if (start >= value.Length || value[start] != '"') return start;
+        for (int index = start + 1; index < value.Length; index++) {
+            if (value[index] == '\\') index++;
+            else if (value[index] == '"') return index + 1 < value.Length && value[index + 1] == '@' ? index + 1 : start;
+        }
+        return start;
     }
 
     private static bool IsGroupLabel(StringBuilder value) {

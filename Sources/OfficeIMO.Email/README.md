@@ -207,7 +207,7 @@ to check the source before and after durable queries. Directory sessions are liv
 
 The package supports:
 
-- EML and MIME messages, including multipart bodies, encoded headers, inline resources, attachments, and embedded messages
+- EML and MIME messages, including multipart bodies, encoded headers, inline resources, attachments, and embedded messages; messages that break small MIME rules are read in full and the repair is reported
 - Outlook MSG and OFT files with standard and named MAPI properties, legacy code pages, recipients, embedded messages, linked attachments, and OLE/custom-storage attachments
 - MS-OXRTFCP compressed and uncompressed RTF bodies, including bounded expansion and checksum validation
 - Outlook messages, appointments, contacts, tasks, journals, and sticky notes with typed read/write models

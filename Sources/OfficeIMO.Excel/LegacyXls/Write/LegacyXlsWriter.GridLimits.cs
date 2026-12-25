@@ -3,8 +3,8 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
-        private const int Biff8MaxRows = 65536;
-        private const int Biff8MaxColumns = 256;
+        internal const int Biff8MaxRows = 65536;
+        internal const int Biff8MaxColumns = 256;
 
         private static Exception CreateOutsideGridException() =>
             OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");

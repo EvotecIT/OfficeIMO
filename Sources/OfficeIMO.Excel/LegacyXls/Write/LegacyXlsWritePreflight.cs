@@ -155,10 +155,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             InspectWorksheetCells(sheet, sharedStrings, fontTable);
 
-            if (HasChildWithChildren(worksheet, "tableParts", "tablePart") || worksheetPart.FirstPartOfKind(ExcelPartKind.Table).Exists) {
-                Omit(sheet, Codes.Table, "tables");
-            }
-
             OfficeXmlNode sheetProtection = worksheet.Child(Main, "sheetProtection");
             if (sheetProtection.Exists && !IsSupportedSheetProtection(sheetProtection, out string? sheetProtectionReason)) {
                 Omit(sheet, Codes.SheetProtection, sheetProtectionReason ?? "worksheet protection permission exceptions");
@@ -289,6 +285,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal const string CellMarkup = "xls-write-cell-markup";
             internal const string RichText = "xls-write-rich-text";
             internal const string Table = "xls-write-table";
+            internal const string DynamicArray = "xls-write-dynamic-array";
             internal const string SheetProtection = "xls-write-sheet-protection";
             internal const string ProtectedRange = "xls-write-protected-range";
             internal const string IgnoredError = "xls-write-ignored-error";
@@ -359,7 +356,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 yield return "slicers or timelines";
             }
 
-            if (HasPart(workbookPart, ExcelPartKind.CellMetadata)
+            if (HasMetadataBesideDynamicArrays(workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata))
                 || HasPartWithRelationship(workbookPart, CustomDataPropertiesRelationship)
                 || HasPart(workbookPart, ExcelPartKind.CustomXmlMappings)
                 || HasPartWithRelationship(workbookPart, FeaturePropertyBagsRelationship)) {
@@ -689,6 +686,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
         }
+
+        /// <summary>Whether cell metadata says more than which formulas are dynamic arrays; those are written as array formulas.</summary>
+        private static bool HasMetadataBesideDynamicArrays(ExcelPartRef metadata) =>
+            metadata.Exists && metadata.Root.Child(Main, "metadataTypes").Children(Main, "metadataType").ToList()
+                .Any(type => !string.Equals(type.Attribute("name"), ExcelCellMetadataIndex.DynamicArrayType, StringComparison.OrdinalIgnoreCase));
 
         private static bool HasPart(ExcelPartRef container, ExcelPartKind kind) => container.FirstPartOfKind(kind).Exists;
 

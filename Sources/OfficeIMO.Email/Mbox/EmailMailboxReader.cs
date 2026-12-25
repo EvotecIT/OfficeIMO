@@ -110,7 +110,8 @@ public sealed class EmailMailboxReader {
             cancellationToken.ThrowIfCancellationRequested();
             Envelope envelope = envelopes[index];
             int end = envelope.BodyEnd >= 0 ? envelope.BodyEnd
-                : index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length;
+                : MboxFraming.TrimSeparatingLine(data, envelope.MessageStart,
+                    index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length);
             byte[] messageBytes = MsgBinary.Slice(data, envelope.MessageStart, end - envelope.MessageStart);
             MboxVariant variant = MboxFraming.ResolveVariant(_options.Variant, messageBytes,
                 envelope.BodyEnd >= 0 && envelope.HasUnescapedSeparator, cancellationToken);
@@ -188,15 +189,9 @@ public sealed class EmailMailboxReader {
         int separator = remainder.IndexOf(' ');
         sender = separator < 0 ? remainder : remainder.Substring(0, separator);
         string dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
-        const DateTimeStyles dateStyles = DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal;
-        DateTimeOffset parsed;
-        if (DateTimeOffset.TryParseExact(dateText, "ddd MMM dd HH:mm:ss yyyy",
-                CultureInfo.InvariantCulture, dateStyles, out parsed) ||
-            DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture, dateStyles, out parsed)) {
-            date = parsed;
-        } else {
-            date = null;
-        }
+        date = MimeDateParser.TryParse(dateText, out DateTimeOffset parsed, out _) ||
+            DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out parsed) ? parsed : null;
     }
 
     internal static MboxVariant DetectVariant(byte[] message, CancellationToken cancellationToken) {

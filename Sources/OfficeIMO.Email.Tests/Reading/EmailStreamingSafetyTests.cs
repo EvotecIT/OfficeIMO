@@ -22,7 +22,7 @@ public sealed class EmailStreamingSafetyTests {
 
     [Fact]
     public void InvalidBase64AfterAFullBlockPreservesTheEntireUndecodedPayload() {
-        string encoded = new string('A', 90000) + "!AAA";
+        string encoded = new string('A', 90000) + "!AA AA";
         using EmailReadResult result = new EmailDocumentReader().ReadDocument(new MemoryStream(Base64Artifact(encoded)), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "late-invalid.eml");
         using Stream input = Assert.Single(result.Document.Attachments).OpenContentStream();
         using var reader = new StreamReader(input, Encoding.ASCII);

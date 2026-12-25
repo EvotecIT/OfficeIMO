@@ -29,6 +29,8 @@ public static class WordMarkdownExtractionExtensions {
         if (filled != null) document = filled;
         markdownOptions = WordMarkdownExportOptions.CreateEffective(markdownOptions);
         List<WordMarkdownConversionDiagnostic> diagnostics = WordMarkdownConverterExtensions.CollectDiagnostics(markdownOptions);
+        using WordDocument? visible = WordToMarkdownConverter.LeaveOutHiddenText(document, markdownOptions);
+        if (visible != null) document = visible;
         chunking ??= new WordMarkdownChunkingOptions();
 
         if (chunking.MaxChars < 256) chunking.MaxChars = 256;
@@ -135,6 +137,7 @@ public static class WordMarkdownExtractionExtensions {
                 current.ToString().TrimEnd(),
                 warnings.Count > 0 ? warnings.ToArray() : null);
         }
+        WordToMarkdownConverter.ReportOmittedComments(document, markdownOptions);
         OfficeConversionReport report = WordMarkdownConverterExtensions.CreateReport(new WordMarkdownConversionReport(diagnostics), "Word", "Markdown", timer.Elapsed);
         markdownOptions.OnReport?.Invoke(report);
         if (markdownOptions.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
@@ -157,8 +160,9 @@ public static class WordMarkdownExtractionExtensions {
             UpdateHeadingStack(headingStack, level, SafePlainTextFromParagraph(heading, markdownOptions, converter));
         }
 
-        // Text boxes, equations, tables and the other elements with content of their own go through the document converter.
-        if (el is not WordParagraph p || p.IsTextBox || p._document.EquationOccurrences(p.Node()).Count > 0) {
+        // Text boxes, equations, charts, SmartArt, tables and the other elements with content of their own go through the document converter.
+        if (el is not WordParagraph p || p.IsTextBox || p._document.EquationOccurrences(p.Node()).Count > 0 ||
+            (!convertedParagraphs.Contains(p.Node()) && WordGraphicText.IsIn(p))) {
             return converter.RenderElement(el, convertedParagraphs, markdownOptions, cancellationToken);
         }
 

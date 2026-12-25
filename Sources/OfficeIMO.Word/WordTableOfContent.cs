@@ -76,6 +76,33 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Whether this table also lists TC entry fields or paragraphs without a heading style, which the headings don't hold.
+        /// Reads what a refresh would list, without changing the document.
+        /// </summary>
+        internal bool ListsMoreThanHeadings {
+            get {
+                if (ContentNode.IsNone) return false;
+                string instruction = GetTocInstruction();
+                IReadOnlyDictionary<string, int> customStyleLevels = GetTocCustomStyleLevels(instruction);
+                TocSourceOptions sourceOptions = GetTocSourceOptions(instruction, customStyleLevels);
+                Dictionary<string, OfficeXmlNode> styles = ReadTocStyles();
+                (int minLevel, int maxLevel) = GetConfiguredLevels();
+                string? entryType = GetTocEntryTypeFilter(instruction);
+                OfficeXmlNode body = WordFieldInventory.BodyNode(_document);
+                HashSet<OfficeXmlNode>? scope = GetTocBookmarkScope(instruction) is { } name ? FindScopedHeadingParagraphs(body, name) : null;
+                foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(body)) {
+                    if (!paragraph.Is(TocNamespace, "p") || scope?.Contains(paragraph) == false) continue;
+                    if (sourceOptions.IncludeTocEntryFields && EnumerateTocEntryInstructions(paragraph).Any(code => TryReadTocEntry(code, entryType, out _, out _))) return true;
+                    if (GetHeadingLevel(paragraph, customStyleLevels, sourceOptions, styles) is { } entry &&
+                        (!entry.ApplyLevelRange || (entry.Level >= minLevel && entry.Level <= maxLevel)) &&
+                        (WordParagraph.Wrap(_document, paragraph).Style is not { } style || WordHeadingStyleMapper.GetLevelForHeadingStyle(style) == 0) &&
+                        !string.IsNullOrWhiteSpace(GetParagraphText(paragraph))) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Reads instructions from their simple field or complex field begin marker.
         /// A complex instruction can span several runs and is complete at its separator or end.
         /// </summary>
