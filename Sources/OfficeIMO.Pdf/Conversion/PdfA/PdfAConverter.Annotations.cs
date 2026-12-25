@@ -20,9 +20,10 @@ internal sealed partial class PdfAConverter {
     };
 
     /// <summary>
-    /// PDF/A-4 adds the PDF 2.0 Projection type and, outside PDF/A-4f, forbids FileAttachment annotations (ISO 19005-4, 6.3.1).
+    /// PDF/A-1 allows the types PDF 1.4 defines except attachments, sound and movies. PDF/A-4 adds the PDF 2.0 Projection type and, outside PDF/A-4f, forbids FileAttachment annotations (ISO 19005-4, 6.3.1).
     /// </summary>
     private bool IsForbiddenAnnotationType(string subtype) {
+        if (_part == 1) return !AnnotationTypesPart1.Contains(subtype);
         if (ForbiddenAnnotationTypes.Contains(subtype)) return true;
         if (_part == 4) {
             if (subtype == "Projection") return false;
@@ -80,21 +81,22 @@ internal sealed partial class PdfAConverter {
                     annotation, OfficeConversionLossKind.Omission);
             }
             AddViolation(PdfAConversionRefusalReason.ForbiddenAnnotation, described,
-                "A " + (subtype.Length == 0 ? "untyped" : subtype) + " annotation draws on the page, and " + PdfAConversionReport.ToProfileName(_options.Profile) +
+                "A " + (subtype.Length == 0 ? "untyped" : subtype) + " annotation draws on the page, and " + _options.Profile.DisplayName() +
                 " forbids this annotation type" + (subtype == "FileAttachment" ? "; choose PDF/A-4f or PDF/A-3 to keep attachments." : "."), annotation);
             return true;
         }
 
-        if (subtype == "Popup") {
+        if (_part == 1) CheckAnnotationOpacity(annotation, described);
+        if (subtype == "Popup" && _part != 1) {
             if (annotation.Items.ContainsKey("F") && ((flags & PrintFlag) == 0 || (flags & (InvisibleFlag | HiddenFlag | NoViewFlag | ToggleNoViewFlag)) != 0) &&
                 Change(PdfAConversionChangeKind.AnnotationFlagsUpdated, described, "Removed pop-up window flags that PDF/A does not allow; the pop-up still opens from its parent.", annotation)) {
                 annotation.Items.Remove("F");
             }
-        } else if (hidden) {
+        } else if (hidden && subtype != "Popup") {
             return !Change(PdfAConversionChangeKind.AnnotationRemoved, described,
                 "Removed a hidden annotation. PDF/A forbids hidden annotations, and showing it would change the page.", annotation, OfficeConversionLossKind.Omission);
         } else {
-            int fixedFlags = (flags | PrintFlag) & ~(InvisibleFlag | ToggleNoViewFlag);
+            int fixedFlags = (flags | PrintFlag) & ~(InvisibleFlag | ToggleNoViewFlag | HiddenFlag | NoViewFlag);
             if ((!annotation.Items.ContainsKey("F") || fixedFlags != flags) &&
                 Change(PdfAConversionChangeKind.AnnotationFlagsUpdated, described,
                     (flags & PrintFlag) == 0 ? "Set the Print flag, as PDF/A requires; the annotation now prints as it displays." : "Cleared annotation flags PDF/A forbids.",

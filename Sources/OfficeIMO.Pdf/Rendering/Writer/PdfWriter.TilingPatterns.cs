@@ -19,7 +19,7 @@ internal static partial class PdfWriter {
     // containing Form/CTM, including nested transformed SVG viewports.
     private static int AddTilingPatternForm(IList<byte[]> objects, PageEffectGroup effect, string tileContent,
         List<(string Name, int Id)> fonts, List<(string Name, int Id)> xobjects,
-        List<(string Name, int Id)> graphicsStates, List<(string Name, int Id)> shadings) {
+        List<(string Name, int Id)> graphicsStates, List<(string Name, int Id)> shadings, bool transparencyGroup) {
         PageTilingPattern capture = effect.TilingPattern!;
         OfficeDrawingTilingPattern pattern = capture.Pattern;
         double width = pattern.InnerTile.Width, height = pattern.InnerTile.Height;
@@ -49,9 +49,13 @@ internal static partial class PdfWriter {
         string formEntries = "/Type /XObject /Subtype /Form /FormType 1 /BBox [" +
             PdfNumberFormatter.Precise(effect.BoundsLeft) + " " + PdfNumberFormatter.Precise(effect.BoundsBottom) + " " +
             PdfNumberFormatter.Precise(effect.BoundsRight) + " " + PdfNumberFormatter.Precise(effect.BoundsTop) + "]" +
-            " /Group << /S /Transparency /I true /K false" + (effect.IsOpacityData ? " /CS /DeviceRGB" : string.Empty) + " >> /Resources << /Pattern << /Pt " + patternId + " 0 R >> >>";
+            (transparencyGroup ? " /Group << /S /Transparency /I true /K false" + (effect.IsOpacityData ? " /CS /DeviceRGB" : string.Empty) + " >>" : string.Empty) + " /Resources << /Pattern << /Pt " + patternId + " 0 R >> >>";
         return AddFlateStreamObject(objects, Encoding.ASCII.GetBytes(buffer.ToString()), formEntries);
     }
+
+    /// <summary>A form that is painted opaque and unmasked needs no group, which standards without transparency forbid.</summary>
+    private static bool NeedsTransparencyGroup(PageEffectGroup effect, PdfCreateOptions options) =>
+        !options.WritesOpaqueArtwork || effect.IsOpacityData || effect.SoftMask != null || !string.IsNullOrEmpty(effect.GraphicsStateName);
 
     private static double NonRepeatingPatternStep(double minimum, double maximum, double origin, double size) =>
         2D * (Math.Max(Math.Abs(minimum - origin), Math.Abs(maximum - origin)) + size + 1D);

@@ -384,6 +384,35 @@ public class PdfXGroundworkTests {
     }
 
     [Fact]
+    public void PdfX3KeepsImagesInIccBasedRgbWithoutTransparency() {
+        var raster = new OfficeRasterImage(2, 1);
+        raster.SetPixel(0, 0, OfficeColor.FromRgba(20, 40, 60, 96));
+        PdfCreateOptions options = new PdfCreateOptions()
+            .ConfigurePdfXGroundwork(PdfComplianceProfile.PdfX3, IccMabTestProfiles.CreateCmykLab8Bidirectional(), "FOGRA39");
+
+        byte[] pdf = PdfDocument.Create(options).Image(OfficePngWriter.Encode(raster), 12, 12).ToBytes();
+        PdfPrintProductionColorEvidence evidence = PdfReadDocument.Open(pdf).InspectPrintProductionColors();
+
+        Assert.False(evidence.HasDeviceRgbUsage);
+        Assert.False(evidence.HasTransparency);
+        Assert.Equal(0, evidence.DeviceCmykImageCount);
+        Assert.True(evidence.IsComplete);
+        Assert.Contains("/ICCBased", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PdfX6StoresIdentificationInXmpOnlyAsPdf20() {
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions()
+                .ConfigurePdfXGroundwork(PdfComplianceProfile.PdfX6, IccMabTestProfiles.CreateCmykLab8Bidirectional(), "FOGRA51"))
+            .ToBytes();
+        PdfReadDocument document = PdfReadDocument.Open(pdf);
+
+        Assert.StartsWith("%PDF-2.0", Encoding.ASCII.GetString(pdf, 0, 8), StringComparison.Ordinal);
+        Assert.Equal("PDF/X-6", PdfInspector.Inspect(pdf).XmpMetadata!.PdfXVersion);
+        Assert.False(document.TrailerRaw.Contains("/Info", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void PdfXRasterConversionDoesNotDependOnVectorConversion() {
         var options = new PdfCreateOptions()
             .ConfigurePdfXGroundwork(
@@ -646,6 +675,23 @@ public class PdfXGroundworkTests {
 
         Assert.True(evidence.IsComplete);
         Assert.Equal(1, evidence.DeviceCmykShadingCount);
+    }
+
+    [Fact]
+    public void PrintProductionInspectorReadsShadingsWithManyColorSteps() {
+        const int steps = 600;
+        string step = "<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 1 1 1] /N 1 >> ";
+        string bounds = string.Join(" ", Enumerable.Range(1, steps - 1)
+            .Select(index => (index / (double)steps).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        byte[] pdf = BuildInspectionPdf(
+            "/Sh1 sh",
+            resources: "/Shading << /Sh1 5 0 R >>",
+            extraObjects:
+                "5 0 obj\n<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [0 0 100 0] /Function << /FunctionType 3 /Domain [0 1] /Functions [" +
+                string.Concat(Enumerable.Repeat(step, steps)) + "] /Bounds [" + bounds + "] /Encode [" +
+                string.Concat(Enumerable.Repeat("0 1 ", steps)) + "] >> >>\nendobj\n");
+
+        Assert.True(PdfReadDocument.Open(pdf).InspectPrintProductionColors().IsComplete);
     }
 
     [Theory]
@@ -1037,7 +1083,9 @@ public class PdfXGroundworkTests {
 
     [Theory]
     [InlineData(PdfComplianceProfile.PdfX1A2003)]
+    [InlineData(PdfComplianceProfile.PdfX3)]
     [InlineData(PdfComplianceProfile.PdfX4)]
+    [InlineData(PdfComplianceProfile.PdfX6)]
     public void PdfXFormalGenerationReturnsOnlyAnInternallyReadyExactArtifact(PdfComplianceProfile profile) {
         string? fontPath = profile == PdfComplianceProfile.PdfX1A2003
             ? PdfComplianceTestFonts.FindBundledTrueTypeFont()

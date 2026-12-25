@@ -50,6 +50,7 @@ internal sealed partial class PdfAConverter {
     }
 
     private void CheckExtGState(PdfDictionary state, PdfDictionary? resources, string location, int depth) {
+        if (_part == 1) CheckOpaqueGraphicsState(state, location);
         if (state.Items.TryGetValue("TR", out PdfObject? transfer)) {
             if (NameOf(Resolve(transfer)) == "Identity") {
                 if (Change(PdfAConversionChangeKind.GraphicsStateUpdated, location, "Removed the identity transfer function, which has no effect and PDF/A forbids.", state)) {
@@ -188,9 +189,9 @@ internal sealed partial class PdfAConverter {
                 break;
             case "DeviceN":
                 NoteColorants(array, "DeviceN", location);
-                if (_part != 4 && array.Items.Count > 1 && Resolve(array.Items[1]) is PdfArray colorants && colorants.Items.Count > 32 && firstCheck) {
+                if (_part != 4 && array.Items.Count > 1 && Resolve(array.Items[1]) is PdfArray colorants && colorants.Items.Count > MaximumColorants && firstCheck) {
                     AddViolation(PdfAConversionRefusalReason.ImplementationLimitExceeded, location,
-                        "A DeviceN colour space has " + colorants.Items.Count.ToString(CultureInfo.InvariantCulture) + " colourants; PDF/A allows 32.", array);
+                        "A DeviceN colour space has " + colorants.Items.Count.ToString(CultureInfo.InvariantCulture) + " colourants; this PDF/A part allows " + MaximumColorants.ToString(CultureInfo.InvariantCulture) + ".", array);
                 }
                 if (array.Items.Count > 2) CheckColorSpace(array.Items[2], resources, location, owner, recordUse);
                 if (array.Items.Count > 4 && ResolveDictionary(array.Items[4]) is PdfDictionary attributes) {
@@ -206,12 +207,22 @@ internal sealed partial class PdfAConverter {
         }
     }
 
+    private int MaximumColorants => _part == 1 ? 8 : 32;
+
+    /// <summary>PDF/A-1 predates ICC version 4 profiles.</summary>
+    private bool TryReadIccProfile(byte[] data, out PdfAIccProfile header, out string? error) {
+        if (!PdfAIccProfile.TryRead(data, out header, out error)) return false;
+        if (_part != 1 || header.MajorVersion <= 2) return true;
+        error = "PDF/A-1 allows only ICC version 2 profiles";
+        return false;
+    }
+
     private void CheckIccBased(PdfStream profile, string location) {
         if (!StreamDecoder.TryDecode(profile, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects)) {
             AddViolation(PdfAConversionRefusalReason.InvalidIccProfile, location, "The ICC profile stream cannot be decoded.", profile);
             return;
         }
-        if (!PdfAIccProfile.TryRead(data, out PdfAIccProfile header, out string? error)) {
+        if (!TryReadIccProfile(data, out PdfAIccProfile header, out string? error)) {
             AddViolation(PdfAConversionRefusalReason.InvalidIccProfile, location, "The ICC profile is not valid for PDF/A: " + error + ".", profile);
             return;
         }
@@ -283,6 +294,7 @@ internal sealed partial class PdfAConverter {
         if (_part != 4 && dictionary.Items.TryGetValue("Intent", out PdfObject? intent) && NameOf(Resolve(intent)) is string intentName && !RenderingIntents.Contains(intentName)) {
             AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location, "The image rendering intent /" + intentName + " is not one PDF/A allows.", image);
         }
+        if (_part == 1) CheckImageOpacity(image, location);
         if (Resolve(dictionary.Items.TryGetValue("SMask", out PdfObject? softMask) ? softMask : null) is PdfStream mask) CheckImage(mask, resources, location + " soft mask", isSoftMask: true);
     }
 
@@ -308,7 +320,7 @@ internal sealed partial class PdfAConverter {
         }
         if (_painted && !isMask && ReadNumber(image, "BitsPerComponent") is double bits && !IsAllowedSampleSize(bits)) {
             AddViolation(PdfAConversionRefusalReason.InlineImageNotCompliant, location,
-                "An inline image has a sample size PDF does not define; PDF/A allows 1, 2, 4, 8 and 16 bits.", owner);
+                "An inline image has a sample size this PDF/A part does not allow; it allows " + AllowedSampleSizes + " bits.", owner);
         }
         IEnumerable<PdfObject> filters = filter is PdfArray filterArray ? filterArray.Items : filter is null ? Array.Empty<PdfObject>() : new[] { filter };
         foreach (PdfObject item in filters) {
@@ -326,6 +338,10 @@ internal sealed partial class PdfAConverter {
     }
 
     private void CheckTransparencyGroup(PdfDictionary owner, string location, PdfObject ownerObject, PdfDictionary? resources) {
+        if (_part == 1) {
+            RemoveTransparencyGroup(owner, location, ownerObject);
+            return;
+        }
         if (ResolveDictionary(owner.Items.TryGetValue("Group", out PdfObject? group) ? group : null) is not PdfDictionary groupDictionary) return;
         if (groupDictionary.Items.TryGetValue("CS", out PdfObject? space)) {
             CheckColorSpace(space, resources, location + " transparency group", ownerObject);
@@ -372,9 +388,9 @@ internal sealed partial class PdfAConverter {
         } else if (profiles.Count == 1) {
             if (profiles[0] is not PdfStream profileStream ||
                 !StreamDecoder.TryDecode(profileStream, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] profileData, _objects) ||
-                !PdfAIccProfile.TryRead(profileData, out PdfAIccProfile header, out string? error) || !header.IsOutputDevice) {
+                !TryReadIccProfile(profileData, out PdfAIccProfile header, out _) || !header.IsOutputDevice) {
                 AddViolation(PdfAConversionRefusalReason.InvalidIccProfile, "catalog output intent",
-                    "The existing output intent profile is not a valid output or display ICC profile.", profiles[0]);
+                    "The existing output intent profile is not a valid output or display ICC profile" + (_part == 1 ? " of version 2, which PDF/A-1 requires." : "."), profiles[0]);
                 return;
             }
             components = header.Components;

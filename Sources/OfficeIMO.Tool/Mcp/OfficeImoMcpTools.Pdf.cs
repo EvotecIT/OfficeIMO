@@ -266,7 +266,7 @@ internal sealed partial class OfficeImoMcpTools {
     public Task<CallToolResult> ConvertToPdfAAsync(
         [Description("Local source PDF within allowed roots.")] string path,
         [Description("Separate destination .pdf within allowed roots.")] string outputPath,
-        [Description("2b, 2u, 3b, 3u, 4, or 4f.")] string profile = "2b",
+        [Description("1b, 2b, 2u, 3b, 3u, 4, or 4f.")] string profile = "2b",
         [Description("remove or refuse: what happens to embedded files that PDF/A-2 and PDF/A-4 cannot carry.")] string attachments = "remove",
         [Description("Font faces for fonts the source does not embed, as family=path or family:bold|italic|bold-italic=path. Each family needs a regular face.")] string[]? fonts = null,
         [Description("installed-fonts or none: whether fonts installed on the server may also be embedded.")] string fontSubstitution = "installed-fonts",

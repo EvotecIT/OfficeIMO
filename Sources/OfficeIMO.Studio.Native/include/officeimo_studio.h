@@ -478,7 +478,7 @@ int32_t officeimo_document_write_json(officeimo_document document, const char *r
  *     status is "valid" (intact and from a trusted certificate), "intact" (unchanged since signing, certificate not
  *     trusted), "invalid", "unknown" or "unchecked"; certificate and timestamp are "valid", "invalid", "unknown" or
  *     "notChecked".
- *   "standard": "pdfa2b", "pdfa2u", "pdfa2a", "pdfa3b", "pdfa3u", "pdfa3a", "pdfa4", "pdfua1", "pdfua2", "pdfx1a" or "pdfx4"
+ *   "standard": "pdfa1b", "pdfa1a", "pdfa2b", "pdfa2u", "pdfa2a", "pdfa3b", "pdfa3u", "pdfa3a", "pdfa4", "pdfua1", "pdfua2", "pdfx1a", "pdfx3", "pdfx4" or "pdfx6"
  *     -> "standard": { "name", "isReady", "requirements": [ { "id", "name", "status", "detail" } ] }, status "met",
  *     "missing" or "unsupported".
  *   "health": true -> "health": { "fileSize", "pages", "version", "canRead", "canRewrite", "isEncrypted", "isSigned",

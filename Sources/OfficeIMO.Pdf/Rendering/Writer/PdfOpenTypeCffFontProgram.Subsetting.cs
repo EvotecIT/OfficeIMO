@@ -34,7 +34,8 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     /// True to prefer a compact CID-keyed bare CFF program (<c>CIDFontType0C</c>) holding only the used glyphs,
     /// falling back to the OpenType wrapper when the charstrings cannot be proven complete.
     /// </param>
-    internal PdfOpenTypeCffCompactFontFile BuildCompactOpenTypeFontFilePlan(bool allowCidKeyedCff = false) {
+    /// <param name="requireBareCff">True to use the bare program even when it is not smaller, for files below PDF 1.6.</param>
+    internal PdfOpenTypeCffCompactFontFile BuildCompactOpenTypeFontFilePlan(bool allowCidKeyedCff = false, bool requireBareCff = false) {
         if (SubsettingForbidden) return BuildWholeOpenTypeFontFilePlan();
         var tables = new List<SubsetTable>();
         IReadOnlyList<int> usedGlyphIds = GetUsedGlyphIds();
@@ -42,7 +43,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         if (allowCidKeyedCff && _tables.TryGetValue("CFF ", out TableRecord cffTable)) {
             byte[] cff = CopyTableData(cffTable);
             PdfCffCharStringSubset? cidSubset = PdfCffCidSubsetter.TryCreate(cff, usedGlyphIds, GlyphCount);
-            if (cidSubset != null && cidSubset.Data.Length < cff.Length) {
+            if (cidSubset != null && (requireBareCff || cidSubset.Data.Length < cff.Length)) {
                 string[] sourceTables = _tables.Keys.OrderBy(tag => tag, StringComparer.Ordinal).ToArray();
                 string[] droppedTables = sourceTables.Where(tag => !string.Equals(tag, "CFF ", StringComparison.Ordinal)).ToArray();
                 return new PdfOpenTypeCffCompactFontFile(

@@ -3157,3 +3157,7 @@ static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.RenderingOptions(this OfficeIMO.
 OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.get -> bool
 OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.set -> void
 static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.TextBesideImage(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, bool value = true) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!
+OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B = 16 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfComplianceProfile.PdfA1A = 17 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfComplianceProfile.PdfX3 = 18 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfComplianceProfile.PdfX6 = 19 -> OfficeIMO.Pdf.PdfComplianceProfile

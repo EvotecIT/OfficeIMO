@@ -64,13 +64,16 @@ public sealed partial class PdfCreateOptions {
         set => _convertRasterImagesToPdfXPrintCondition = value;
     }
 
-    /// <summary>Flattens raster alpha against <see cref="PdfXTransparencyBackground"/> during CMYK conversion.</summary>
+    /// <summary>
+    /// Flattens raster alpha against <see cref="PdfXTransparencyBackground"/>. Fully transparent pixels stay unpainted.
+    /// PDF/A-1 output always does this.
+    /// </summary>
     public bool FlattenRasterTransparencyForPdfX {
         get => _flattenRasterTransparencyForPdfX;
         set => _flattenRasterTransparencyForPdfX = value;
     }
 
-    /// <summary>Background used when raster transparency is flattened for PDF/X-1a.</summary>
+    /// <summary>Background used when raster transparency is flattened for PDF/X-1a, PDF/X-3 and PDF/A-1.</summary>
     public global::OfficeIMO.OfficeColor PdfXTransparencyBackground {
         get => _pdfXTransparencyBackground;
         set => _pdfXTransparencyBackground = value;
@@ -102,6 +105,12 @@ public sealed partial class PdfCreateOptions {
         get => _printProductionPageBoxes;
         set => _printProductionPageBoxes = value;
     }
+
+    /// <summary>True when the declared standard has no transparency, so the writer must produce opaque artwork.</summary>
+    internal bool WritesOpaqueArtwork => _flattenRasterTransparencyForPdfX || _pdfAIdentification?.Part == 1;
+
+    /// <summary>True when the declared standard is PDF/X-3, where RGB images carry an ICC profile.</summary>
+    internal bool WritesIccBasedRgbImages => _pdfXIdentification?.Version == PdfComplianceProfile.PdfX3.PdfXVersion();
 
     internal PdfPrintProductionPageBoxes? PrintProductionPageBoxesSnapshot => _printProductionPageBoxes;
 
@@ -138,7 +147,8 @@ public sealed partial class PdfCreateOptions {
     /// without selecting a formal compliance profile.
     /// </summary>
     /// <remarks>
-    /// Generated vector, text, and supported raster colors use the supplied print-condition transform. This method
+    /// Generated vector, text, and supported raster colors use the supplied print-condition transform. PDF/X-3 keeps raster
+    /// images in ICC-based color unless <see cref="ConvertRasterImagesToPdfXPrintCondition"/> is turned on afterwards. This method
     /// intentionally leaves <see cref="ComplianceProfile"/> unchanged; use <see cref="ConfigurePdfX"/> to require
     /// generated-policy and exact-artifact validation before bytes are returned.
     /// </remarks>
@@ -147,19 +157,15 @@ public sealed partial class PdfCreateOptions {
         byte[] cmykIccProfile,
         string outputConditionIdentifier,
         PdfTrappingStatus trappingStatus = PdfTrappingStatus.Unknown) {
-        if (profile != PdfComplianceProfile.PdfX1A2003 && profile != PdfComplianceProfile.PdfX4) {
-            throw new ArgumentOutOfRangeException(nameof(profile), "PDF/X groundwork profile must be PdfX1A2003 or PdfX4.");
+        if (!profile.IsPdfX()) {
+            throw new ArgumentOutOfRangeException(nameof(profile), "PDF/X groundwork profile must be PdfX1A2003, PdfX3, PdfX4 or PdfX6.");
         }
 
         Guard.TrappingStatus(trappingStatus, nameof(trappingStatus));
-        FileVersion = profile == PdfComplianceProfile.PdfX1A2003
-            ? PdfFileVersion.Pdf14
-            : PdfFileVersion.Pdf16;
+        FileVersion = profile.FileVersion()!.Value;
         IncludeXmpMetadata = true;
         Encryption = null;
-        PdfXIdentification = profile == PdfComplianceProfile.PdfX1A2003
-            ? OfficeIMO.Pdf.PdfXIdentification.PdfX1A2003()
-            : OfficeIMO.Pdf.PdfXIdentification.PdfX4();
+        PdfXIdentification = new PdfXIdentification(profile.PdfXVersion()!, profile.PdfXConformance());
         if (_pdfXProductionMetadata == null) {
             _pdfXProductionMetadata = OfficeIMO.Pdf.PdfXProductionMetadata.CreateNow();
             _useAutomaticPdfXProductionMetadata = true;
@@ -167,8 +173,8 @@ public sealed partial class PdfCreateOptions {
         SetPdfXOutputIntent(cmykIccProfile, outputConditionIdentifier);
         TrappingStatus = trappingStatus;
         ConvertVectorColorsToPdfXPrintCondition = true;
-        ConvertRasterImagesToPdfXPrintCondition = true;
-        FlattenRasterTransparencyForPdfX = profile == PdfComplianceProfile.PdfX1A2003;
+        ConvertRasterImagesToPdfXPrintCondition = profile != PdfComplianceProfile.PdfX3;
+        FlattenRasterTransparencyForPdfX = profile.ForbidsTransparency();
         PdfXTransparencyBackground = global::OfficeIMO.OfficeColor.White;
         PdfXRenderingIntent = OfficeIccRenderingIntent.RelativeColorimetric;
         BlackPreservationMode = PdfBlackPreservationMode.NeutralAxis;

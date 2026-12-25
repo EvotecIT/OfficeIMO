@@ -177,7 +177,7 @@ public sealed partial class OfficeWorkflowRunner {
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("PDF/A conversion supports only the Faithful output profile.", nameof(request));
             if (pdfAConversion is not null && (!IsPdfAProfile(pdfAConversion.Profile) || !Enum.IsDefined(typeof(OfficeIMO.Pdf.PdfAAttachmentPolicy), pdfAConversion.Attachments)))
-                throw new ArgumentException("Choose a PDF/A-2b, 2u, 3b, 3u, 4 or 4f profile and a defined attachment policy.", nameof(request));
+                throw new ArgumentException("Choose a PDF/A-1b, 2b, 2u, 3b, 3u, 4 or 4f profile and a defined attachment policy.", nameof(request));
         }
         if (request.PdfOptimization is not null) {
             if (request.Operation != OfficeWorkflowOperation.Optimize)
@@ -245,7 +245,7 @@ public sealed partial class OfficeWorkflowRunner {
             request.PdfOptimization?.Clone());
     }
 
-    private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or
+    private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B or OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or
         OfficeIMO.Pdf.PdfComplianceProfile.PdfA2U or OfficeIMO.Pdf.PdfComplianceProfile.PdfA3B or OfficeIMO.Pdf.PdfComplianceProfile.PdfA3U or
         OfficeIMO.Pdf.PdfComplianceProfile.PdfA4 or OfficeIMO.Pdf.PdfComplianceProfile.PdfA4F;
 

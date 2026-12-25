@@ -7,6 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfAConversionTests {
     [Theory]
+    [InlineData(PdfComplianceProfile.PdfA1B, "1b")]
     [InlineData(PdfComplianceProfile.PdfA2B, "2b")]
     [InlineData(PdfComplianceProfile.PdfA2U, "2u")]
     [InlineData(PdfComplianceProfile.PdfA3B, "3b")]
@@ -42,10 +43,10 @@ public class PdfAConversionTests {
         Assert.False(catalog.Items.ContainsKey("OpenAction"));
         Assert.False(catalog.Items.ContainsKey("AA"));
         Assert.False(catalog.Items.ContainsKey("NeedsRendering"));
-        Assert.StartsWith("%PDF-1.7", Encoding.ASCII.GetString(converted, 0, 8), StringComparison.Ordinal);
+        Assert.StartsWith(flavour[0] == '1' ? "%PDF-1.4" : "%PDF-1.7", Encoding.ASCII.GetString(converted, 0, 8), StringComparison.Ordinal);
         PdfDocumentInfo info = PdfInspector.Inspect(converted);
         Assert.True(info.HasOutputIntents);
-        Assert.Equal(profile is PdfComplianceProfile.PdfA2B or PdfComplianceProfile.PdfA2U ? 2 : 3, info.XmpMetadata!.PdfAPart);
+        Assert.Equal(flavour[0] - '0', info.XmpMetadata!.PdfAPart);
         PdfDictionary page = output.Pages[0].PageDictionary;
         Assert.False(page.Items.ContainsKey("AA"));
         var annotations = (PdfArray)PdfObjectLookup.Resolve(output.Objects, page.Items["Annots"])!;
@@ -59,6 +60,7 @@ public class PdfAConversionTests {
     }
 
     [Theory]
+    [InlineData(PdfComplianceProfile.PdfA1B, "1b")]
     [InlineData(PdfComplianceProfile.PdfA2B, "2b")]
     [InlineData(PdfComplianceProfile.PdfA3U, "3u")]
     public void ConvertToPdfA_EmbedsAnInstalledSubstituteForAStandardFont(PdfComplianceProfile profile, string flavour) {
@@ -92,6 +94,32 @@ public class PdfAConversionTests {
 
         AssertRendersSame(source, converted);
         AssertVeraPdfPasses(converted, flavour);
+    }
+
+    [Theory]
+    [InlineData("/ca 1 /BM /Normal", "/ON [5 0 R]", null)]
+    [InlineData("/ca 0.5", "/ON [5 0 R]", "graphics state GS1")]
+    [InlineData("/BM /Multiply", "/ON [5 0 R]", "graphics state GS1")]
+    [InlineData("/ca 1", "/OFF [5 0 R]", "catalog")]
+    public void ConvertToPdfA_WritesPdfA1OnlyWhenThePageNeedsNoTransparencyOrHiddenLayer(string state, string layers, string? refusedAt) {
+        byte[] source = RawPdf.Build(
+            content: "/OC /L1 BDC /GS1 gs 1 0 0 rg 20 20 80 80 re f EMC\n",
+            resources: "/ExtGState << /GS1 << /Type /ExtGState " + state + " >> >> /Properties << /L1 5 0 R >>",
+            pageEntries: "/Group << /S /Transparency /CS /DeviceRGB >>",
+            catalogEntries: "/OCProperties << /OCGs [5 0 R] /D << " + layers + " >> >>",
+            extraObjects: new[] { "<< /Type /OCG /Name (Layer) >>" });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
+
+        if (refusedAt != null) {
+            Assert.False(result.Succeeded);
+            Assert.Contains(result.Report.Violations, violation => violation.Location.Contains(refusedAt, StringComparison.Ordinal));
+            return;
+        }
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        byte[] converted = result.ToBytes();
+        AssertRendersSame(source, converted);
+        AssertVeraPdfPasses(converted, "1b");
     }
 
     [Fact]
