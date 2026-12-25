@@ -111,8 +111,9 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeXmlNode size = slide.OwnerDocument is { } document
             ? document.PresentationPartRef.Root.Child(Pml, "sldSz")
             : default;
-        widthEmus = size.Int32Attribute("cx") ?? widthEmus;
-        heightEmus = size.Int32Attribute("cy") ?? heightEmus;
+        // A size that is missing or not positive draws nothing, so the default slide size applies.
+        if (size.Int32Attribute("cx") is > 0 and int cx) widthEmus = cx;
+        if (size.Int32Attribute("cy") is > 0 and int cy) heightEmus = cy;
 
         return (PowerPointUnits.ToPoints(widthEmus), PowerPointUnits.ToPoints(heightEmus));
     }

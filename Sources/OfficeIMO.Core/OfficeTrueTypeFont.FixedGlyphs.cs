@@ -57,6 +57,8 @@ public sealed partial class OfficeTrueTypeFont {
         originY = top * scale;
         return advance * scale;
     }
+    /// <summary>The number of glyphs in the font.</summary>
+    internal int GlyphCount => _numGlyphs;
     /// <summary>Reads the native horizontal advance for an already resolved glyph index.</summary>
     internal double FixedGlyphAdvance(int glyphId, double fontSize) {
         ArgumentOutOfRangeException.ThrowIfNegative(glyphId);

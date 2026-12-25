@@ -5,6 +5,8 @@ using System.Runtime.CompilerServices;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    private static readonly char[] MathWhitespace = { ' ', '\t', '\n', '\r' };
+
     private string ResolveMathTokenPaint(IElement token, IElement root, HtmlRenderBoxStyle rootStyle, double containingWidth) {
         // Resolve each token through the same cascade as HTML text. The MathML model
         // remains logical: its native source supplement never contains presentation glyph aliases.
@@ -21,7 +23,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderBoxStyle style = Resolve(child);
             return string.Concat(child.ChildNodes.Select(item => Paint(item, style)));
         }
-        return Paint(token, rootStyle);
+        // MathML token text collapses white space, so a source line break is a space and not a glyph.
+        return string.Join(" ", Paint(token, rootStyle).Split(MathWhitespace, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private sealed class MathTokenIdentityComparer : IEqualityComparer<OfficeMathExpression> {

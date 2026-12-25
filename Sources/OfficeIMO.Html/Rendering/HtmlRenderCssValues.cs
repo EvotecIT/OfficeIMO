@@ -41,6 +41,12 @@ internal static class HtmlRenderCssValues {
         return result > 0D;
     }
 
+    // Far above what the output formats limit on their own, and low enough that sums of lengths stay finite.
+    private const double MaximumLayoutLength = 1e12D;
+
+    /// <summary>Limits a length that the layout adds to others.</summary>
+    internal static double LayoutLength(double value) => Math.Max(-MaximumLayoutLength, Math.Min(MaximumLayoutLength, value));
+
     internal static bool TryLength(string? value, double reference, double fontSize, double rootFontSize, out double result, double characterAdvance = double.NaN) {
         return TryLength(value, reference, fontSize, rootFontSize, double.NaN, double.NaN, out result, characterAdvance);
     }

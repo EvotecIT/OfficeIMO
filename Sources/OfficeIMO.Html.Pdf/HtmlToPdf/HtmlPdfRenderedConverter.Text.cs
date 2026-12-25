@@ -100,6 +100,8 @@ internal static partial class HtmlPdfRenderedConverter {
             | (visual.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
         string logicalPdfText = OmitUnavailablePrivateUseGlyphs(visual, webFonts, conversionReport, requestedStyle, cancellationToken);
         if (logicalPdfText.Length == 0) return;
+        // A font size below the smallest length draws nothing.
+        if (global::OfficeIMO.OfficeLength.Points(visual.Font.Size * PointsPerCssPixel) <= global::OfficeIMO.OfficeLength.Zero) return;
         PdfCore.PdfTextRun[] CreatePdfRuns(string runText) {
             RunPlanPart[] parts = PlanPdfRuns(runText, visual, requestedStyle, webFonts);
             var runs = new PdfCore.PdfTextRun[parts.Length];

@@ -85,6 +85,7 @@ internal static class FuzzTargets {
         Reader("vcard", "source.vcf", 64 * 1024, ".vcf"),
         Reader("icalendar", "source.ics", 64 * 1024, ".ics"),
         new("tnef", "EmailDocument.Load on TNEF (winmail.dat)", [".tnef"], LoadEmail, SeedGenerator.Tnef),
+        .. ConversionTargets.All,
     ];
 
     public static FuzzTarget? Find(string name) =>
@@ -146,7 +147,7 @@ internal static class FuzzTargets {
         if (!accepted) throw new InvalidDataException("The input was refused.");
     }
 
-    private static string Text(byte[] bytes) => Encoding.UTF8.GetString(bytes);
+    internal static string Text(byte[] bytes) => Encoding.UTF8.GetString(bytes);
 
     private static void LoadWord(byte[] bytes) {
         using WordDocument document = WordDocument.Load(new MemoryStream(bytes));

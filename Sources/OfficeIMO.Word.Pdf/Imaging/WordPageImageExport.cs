@@ -121,7 +121,8 @@ internal static class WordPageImageExport {
         WordDocument document, WordPdfExportOptions layout, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(layout, cancellationToken);
-        PdfCore.PdfReadDocument pages = PdfCore.PdfReadDocument.Open(conversion.ToBytes(cancellationToken),
+        PdfCore.PdfReadDocument pages = PdfCore.PdfReadDocument.Open(
+            PdfCore.PdfConversionEvidence.RunPages(conversion, "Word", () => conversion.ToBytes(cancellationToken)),
             options: null, cancellationToken: cancellationToken);
         return (pages, conversion);
     }

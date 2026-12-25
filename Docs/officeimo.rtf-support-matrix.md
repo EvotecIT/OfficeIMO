@@ -124,6 +124,8 @@ The raw `Settings.NoteMode` retains a declared `\fet` value separately from note
 | RTF to PDF | Paragraph frames become ordinary flow with `ParagraphFrameFlattened` for projected paragraphs. |
 | Word to RTF | Paragraph frames become ordinary flow with `WordRtfParagraphFramesFlattened`. |
 | Word to RTF | Tab-stop clears are omitted with `WordRtfTabClearsOmitted`; active tab stops map separately. |
+| Word to RTF | Tab stops to the left of the paragraph margin are omitted with `WordRtfNegativeTabsOmitted`. |
+| RTF to Word | Page sizes, margins, line numbering, note numbers and default tabs outside the range Word stores are ignored, so Word's defaults apply. |
 | RTF to Word | Missing, mixed, negative or unrepresentable row half-gaps use zero table margins with `RtfWordTableCellGapFlattened`; explicit row/cell padding still applies. |
 | Word to RTF | Nonzero spacing between separated cells is omitted with `WordRtfTableCellSpacingOmitted`; it is not an RTF half-gap. |
 

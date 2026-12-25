@@ -83,9 +83,9 @@ public static partial class WordRtfConverterExtensions {
 
     private static void CopyTabStops(WordParagraph source, RtfParagraph destination) {
         foreach (WordTabStop tabStop in source.TabStops) {
-            // RTF has no corresponding clear-stop declaration in this model;
-            // conversion diagnostics report the unsupported source control.
-            if (tabStop.Alignment == WordTabAlignment.Clear) continue;
+            // This RTF model has no clear-stop declaration and no stops left of the margin;
+            // conversion diagnostics report both.
+            if (tabStop.Alignment == WordTabAlignment.Clear || tabStop.Position < OfficeLength.Zero) continue;
             destination.AddTabStop(tabStop.Position, ToRtfTabAlignment(tabStop.Alignment.ToOpenXmlToken()), ToRtfTabLeader(tabStop.Leader.ToOpenXmlToken()));
         }
     }

@@ -431,9 +431,11 @@ internal static partial class HtmlCssBoxStrokeParser {
             case "medium": width = 3D; return true;
             case "thick": width = 5D; return true;
         }
-        return !value.EndsWith("%", StringComparison.Ordinal)
-            && HtmlRenderCssValues.TryLength(value, reference, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out width, characterAdvance, uprightVerticalText)
-            && width >= 0D;
+        if (value.EndsWith("%", StringComparison.Ordinal)
+            || !HtmlRenderCssValues.TryLength(value, reference, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out width, characterAdvance, uprightVerticalText)
+            || !(width >= 0D)) return false;
+        width = HtmlRenderCssValues.LayoutLength(width);
+        return true;
     }
 
     private static bool TryStrokeStyle(string value, out string style) {

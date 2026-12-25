@@ -19,12 +19,14 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
+    private static bool IsStorableTabWidth(OfficeLength width) => width.ToTwips() is >= 0 and <= short.MaxValue;
+
     private static void ApplyDocumentSettings(RtfDocument source, WordDocument destination) {
         if (source.Settings.DefaultFontId is int fontId && TryGetFontName(source, fontId, out string? fontName)) {
             destination.Settings.FontFamily = fontName;
         }
 
-        if (source.Settings.DefaultTabWidth is { } tabWidth) {
+        if (source.Settings.DefaultTabWidth is { } tabWidth && IsStorableTabWidth(tabWidth)) {
             destination.Settings.DefaultTabStop = tabWidth;
         }
 

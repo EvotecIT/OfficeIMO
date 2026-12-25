@@ -59,7 +59,7 @@ public sealed class Jbig2DecoderTests {
     public void SmallImageCannotUseTheWorkOfALargeOne() {
         // Each generic region covers 4 megapixels on a 16-pixel page and takes a few bytes to describe.
         var stream = new List<byte> { 0, 0, 0, 0, 48, 0, 1, 0, 0, 0, 19, 0, 0, 0, 16, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-        for (byte number = 1; number <= 2; number++) {
+        for (byte number = 1; number <= 4; number++) {
             stream.AddRange(new byte[] { 0, 0, 0, number, 38, 0, 1, 0, 0, 0, 28 });
             stream.AddRange(new byte[] { 0, 0, 8, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
             stream.AddRange(new byte[] { 3, 0xFF, 0xFD, 0xFF, 2, 0xFE, 0xFE, 0xFE, 0, 0 });
@@ -67,6 +67,7 @@ public sealed class Jbig2DecoderTests {
         byte[] data = stream.ToArray();
         var exception = Assert.Throws<InvalidDataException>(() => Jbig2Decoder.Decode(data, null, 16, 16, 64 * 1024 * 1024, CancellationToken.None));
         Assert.Contains("work budget", exception.Message, StringComparison.Ordinal);
+        // The same regions are layers of a full page.
         Assert.NotEmpty(Jbig2Decoder.Decode(data, null, 2048, 2048, 64 * 1024 * 1024, CancellationToken.None));
     }
 

@@ -81,7 +81,9 @@ public static class MhtmlImageConversionExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(conversion, cancellationToken);
         using (converted.Value) {
-            converted.Value.CreateImageExportOperation(image).ExportEach(result => {
+            PdfReadDocument pages = PdfConversionEvidence.RunPages(converted, "MHTML",
+                () => converted.Value.GetReadSnapshot(cancellationToken: cancellationToken).Document);
+            pages.CreateImageExportOperation(image).ExportEach(result => {
                 var diagnostics = PdfImageExportEngine.MapConversionDiagnostics(converted).Concat(result.Diagnostics).ToArray();
                 consumer(image.EnsureAccepted(result.WithDiagnostics(diagnostics)));
             }, cancellationToken);

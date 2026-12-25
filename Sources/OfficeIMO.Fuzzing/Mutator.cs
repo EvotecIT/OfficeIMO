@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 
@@ -7,6 +8,9 @@ namespace OfficeIMO.Fuzzing;
 internal sealed class Mutator {
     private static readonly byte[] Interesting8 = [0, 1, 0x7F, 0x80, 0xFF, 0x10, 0x20, 0x40, 0x64];
     private static readonly int[] Interesting32 = [0, 1, -1, 0x7FFF, 0x8000, 0xFFFF, 0x10000, 0x7FFFFFFF, unchecked((int)0x80000000), 0x40000000, 1024, 4096];
+
+    private static readonly string[] InterestingNumbers = ["0", "-1", "1", "255", "65535", "65536", "1048576", "2147483647", "2147483648", "4294967295",
+        "-2147483648", "9223372036854775807", "99999999999999999999", "0.0000001", "1e308", "NaN"];
 
     private readonly Random _random;
     private readonly int _maxLength;
@@ -33,7 +37,7 @@ internal sealed class Mutator {
     }
 
     private void MutateOnce(List<byte> data, IReadOnlyList<byte[]> corpus) {
-        int choice = _random.Next(14);
+        int choice = _random.Next(16);
         if (data.Count == 0 && choice < 9) choice = 9;
         switch (choice) {
             case 0: { int at = _random.Next(data.Count); data[at] ^= (byte)(1 << _random.Next(8)); break; }
@@ -106,6 +110,11 @@ internal sealed class Mutator {
                 data.AddRange(other.Skip(from).Take(_maxLength));
                 break;
             }
+            case 13:
+            case 14: { // write another number over a decimal one, such as an XML attribute or a CSS length
+                if (!ReplaceNumber(data)) goto case 9;
+                break;
+            }
             default: { // truncate
                 if (data.Count > 1) {
                     int keep = _random.Next(1, data.Count);
@@ -114,6 +123,20 @@ internal sealed class Mutator {
                 break;
             }
         }
+    }
+
+    private bool ReplaceNumber(List<byte> data) {
+        if (data.Count == 0) return false;
+        int start = _random.Next(data.Count), end = Math.Min(data.Count, start + 512);
+        while (start < end && !char.IsAsciiDigit((char)data[start])) start++;
+        if (start == end) return false;
+        int length = 1;
+        while (start + length < data.Count && length < 20 && char.IsAsciiDigit((char)data[start + length])) length++;
+        string number = _random.Next(4) == 0 ? _random.Next(100_000).ToString(CultureInfo.InvariantCulture)
+            : InterestingNumbers[_random.Next(InterestingNumbers.Length)];
+        data.RemoveRange(start, length);
+        data.InsertRange(start, Encoding.ASCII.GetBytes(number));
+        return true;
     }
 
     /// <summary>Opens the package, mutates one part's bytes and stores every part uncompressed with a correct CRC.</summary>

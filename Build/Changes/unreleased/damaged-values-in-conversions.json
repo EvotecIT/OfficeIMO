@@ -1,0 +1,30 @@
+{
+  "kind": "fixed",
+  "pr": 4847,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.AngleSharp",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Jupyter",
+    "OfficeIMO.Latex",
+    "OfficeIMO.Markdown.Pdf",
+    "OfficeIMO.Markup",
+    "OfficeIMO.Mhtml.Pdf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Xps"
+  ],
+  "description": "Converting damaged or unusual files no longer stops on a single value that the target format cannot store. Control characters in HTML, RTF and Markdown text, impossible page sizes, margins, borders, font sizes and tab stops, list items outside a list, element names and language tags that EPUB does not allow, and links with control characters or unusual host names are dropped, limited or replaced. Damaged DOCX, XLSX and PPTX content found while drawing images or converting is reported as `OfficeInvalidFileException`. Notebooks with invalid UTF-8 text are rejected while loading, and an escaped half of a surrogate pair reads as a replacement character. PDF pages with several full-page JBIG2 layers decode again within the work limit."
+}
