@@ -182,12 +182,12 @@ public sealed class PdfTextSearchOptions : global::OfficeIMO.OfficeTextSearchOpt
     /// <summary>
     /// Which parts of the document to search. The default is the page text only. Replacing text works on page text, so it rejects other sources.
     /// </summary>
-    public PdfTextSearchSource Sources {
+    public PdfTextSearchSources Sources {
         get => _sources;
-        set => _sources = value != 0 && (value & ~(PdfTextSearchSource.PageText | PdfTextSearchSource.AnnotationText | PdfTextSearchSource.FormFieldValues)) == 0
+        set => _sources = value != 0 && (value & ~(PdfTextSearchSources.PageText | PdfTextSearchSources.AnnotationText | PdfTextSearchSources.FormFieldValues)) == 0
             ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "Choose at least one known text source.");
     }
-    private PdfTextSearchSource _sources = PdfTextSearchSource.PageText;
+    private PdfTextSearchSources _sources = PdfTextSearchSources.PageText;
 
     internal PdfTextSearchOptions Snapshot() => global::OfficeIMO.OfficeTextSearch.IsRegularExpression(this)
         ? throw new NotSupportedException("PDF text search matches literal text only; OfficeTextMatchMode.RegularExpression is not supported here.")
@@ -207,13 +207,13 @@ public sealed class PdfTextMatch {
     internal PdfTextMatch(PdfReadPage page, int pageNumber, string text, PdfAnnotation annotation)
         : this(page, pageNumber, text, annotation.X1, annotation.Y1, annotation.X2, annotation.Y2,
             annotation.EffectiveFontSize ?? 0D, annotation.EffectiveTextColor ?? global::OfficeIMO.OfficeColor.Black) {
-        Source = PdfTextSearchSource.AnnotationText;
+        Source = PdfTextSearchSources.AnnotationText;
         Annotation = annotation;
     }
 
     internal PdfTextMatch(PdfReadPage? page, int pageNumber, string text, PdfFormField field, PdfFormWidget? widget)
         : this(page, pageNumber, text, widget?.X1 ?? 0D, widget?.Y1 ?? 0D, widget?.X2 ?? 0D, widget?.Y2 ?? 0D, 0D, global::OfficeIMO.OfficeColor.Black) {
-        Source = PdfTextSearchSource.FormFieldValues;
+        Source = PdfTextSearchSources.FormFieldValues;
         FormField = field;
     }
 
@@ -230,7 +230,7 @@ public sealed class PdfTextMatch {
     }
 
     /// <summary>The part of the document that holds the text.</summary>
-    public PdfTextSearchSource Source { get; } = PdfTextSearchSource.PageText;
+    public PdfTextSearchSources Source { get; } = PdfTextSearchSources.PageText;
     /// <summary>The annotation that holds the text, or null for other sources.</summary>
     public PdfAnnotation? Annotation { get; }
     /// <summary>The form field that holds the text, or null for other sources.</summary>

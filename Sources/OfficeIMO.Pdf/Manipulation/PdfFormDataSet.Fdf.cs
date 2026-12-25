@@ -21,7 +21,7 @@ public sealed partial class PdfFormDataSet {
     /// <remarks>Annotations, scripts, page templates and field attributes other than the value are ignored, and a field without a value is left out.</remarks>
     /// <param name="fdf">The complete FDF file.</param>
     /// <param name="maxFields">Maximum number of fields, including the parents of nested fields.</param>
-    /// <param name="maxValueCharacters">Maximum total length of the field names and values.</param>
+    /// <param name="maxValueCharacters">Maximum total length of the values.</param>
     /// <param name="maxDocumentBytes">Maximum size of the file.</param>
     /// <exception cref="OfficeInvalidFileException">The bytes are not a readable FDF file.</exception>
     /// <exception cref="NotSupportedException">The file is encrypted, or its text uses an encoding other than PDFDocEncoding, UTF-8 or UTF-16.</exception>
@@ -43,8 +43,12 @@ public sealed partial class PdfFormDataSet {
 
         (Dictionary<int, PdfIndirectObject> objects, string trailer) = PdfSyntax.ParseObjects(fdf, null, out _, out _, cancellationToken);
         if (PdfSyntax.ContainsAnyPdfName(trailer, "Encrypt")) throw new NotSupportedException("Encrypted FDF files are not supported.");
-        PdfDictionary? data = objects.Values
-            .Select(static item => item.Value).OfType<PdfDictionary>()
+        // Older revisions can leave other catalogs behind, so they are only searched when the trailer does not lead to one.
+        IEnumerable<PdfDictionary> catalogs = PdfSyntax.TryGetTrailerRootReference(trailer, out PdfReference root, cancellationToken)
+            && PdfObjectLookup.Resolve(objects, root) is PdfDictionary current
+                ? new[] { current }
+                : objects.Values.Select(static item => item.Value).OfType<PdfDictionary>();
+        PdfDictionary? data = catalogs
             .Select(catalog => catalog.Items.TryGetValue("FDF", out PdfObject? value) ? PdfObjectLookup.Resolve(objects, value) as PdfDictionary : null)
             .FirstOrDefault(static item => item is not null);
         if (data is null) throw InvalidFdf("The file has no readable FDF dictionary.");
@@ -97,6 +101,7 @@ public sealed partial class PdfFormDataSet {
         private readonly CancellationToken _cancellationToken;
         private int _read;
         private long _characters;
+        private long _nameCharacters;
 
         internal FdfReader(Dictionary<int, PdfIndirectObject> objects, DataLimits limits, string? encoding, CancellationToken cancellationToken) {
             _objects = objects; _limits = limits; _encoding = encoding; _cancellationToken = cancellationToken;
@@ -113,10 +118,10 @@ public sealed partial class PdfFormDataSet {
                 if (++_read > _limits.Fields) throw _limits.FieldsExceeded("FDF field count limit exceeded.");
                 string? partialName = field.Items.TryGetValue("T", out PdfObject? title) ? ReadText(title) : null;
                 string? name = string.IsNullOrEmpty(partialName) ? parentName : parentName is null ? partialName : parentName + "." + partialName;
-                Count(name?.Length ?? 0);
+                CountName(ref _nameCharacters, name?.Length ?? 0, _limits, "FDF");
                 if (field.Items.TryGetValue("V", out PdfObject? stored) && PdfObjectLookup.Resolve(_objects, stored) is { } resolved && resolved is not PdfNull) {
                     if (string.IsNullOrWhiteSpace(name)) throw InvalidFdf("An FDF field with a value has no name.");
-                    string[] values = resolved is PdfArray array ? array.Items.Select(ReadText).ToArray() : new[] { ReadText(resolved) };
+                    string[] values = resolved is PdfArray array ? array.Items.Select(ReadValue).ToArray() : new[] { ReadValue(resolved) };
                     // An empty array is a list box with nothing selected.
                     Fields.Add(new PdfFormDataField(name!, values.Length == 0 ? new[] { string.Empty } : values, resolved is PdfName));
                 }
@@ -124,18 +129,21 @@ public sealed partial class PdfFormDataSet {
             }
         }
 
-        private string ReadText(PdfObject value) {
-            string text = PdfObjectLookup.Resolve(_objects, value) switch {
-                PdfStringObj item => Decode(item.RawBytes),
-                PdfName name => name.Name,
-                PdfNumber number => PdfSyntaxEscaper.Number(number.Value),
-                PdfBoolean boolean => boolean.Value ? "true" : "false",
-                PdfStream stream => Decode(StreamDecoder.Decode(stream, _objects, Math.Max(1, _limits.Document), _cancellationToken)),
-                _ => throw InvalidFdf("An FDF field has a value that is not text, a name or a number.")
-            };
-            Count(text.Length);
+        private string ReadValue(PdfObject value) {
+            string text = ReadText(value);
+            _characters += text.Length;
+            if (_characters > _limits.ValueCharacters) throw _limits.ValuesExceeded("FDF value character limit exceeded.");
             return text;
         }
+
+        private string ReadText(PdfObject value) => PdfObjectLookup.Resolve(_objects, value) switch {
+            PdfStringObj item => Decode(item.RawBytes),
+            PdfName name => name.Name,
+            PdfNumber number => PdfSyntaxEscaper.Number(number.Value),
+            PdfBoolean boolean => boolean.Value ? "true" : "false",
+            PdfStream stream => Decode(StreamDecoder.Decode(stream, _objects, Math.Max(1, _limits.Document), _cancellationToken)),
+            _ => throw InvalidFdf("An FDF field has a value that is not text, a name or a number.")
+        };
 
         private string Decode(byte[] bytes) {
             bool hasByteOrderMark = bytes.Length >= 2 && (bytes[0] == 0xFE && bytes[1] == 0xFF || bytes[0] == 0xFF && bytes[1] == 0xFE) ||
@@ -148,11 +156,6 @@ public sealed partial class PdfFormDataSet {
             if (string.Equals(_encoding, "utf-8", StringComparison.OrdinalIgnoreCase) || string.Equals(_encoding, "utf_8", StringComparison.OrdinalIgnoreCase))
                 return Encoding.UTF8.GetString(bytes);
             throw new NotSupportedException("FDF text in the " + _encoding + " encoding is not supported.");
-        }
-
-        private void Count(int characters) {
-            _characters += characters;
-            if (_characters > _limits.ValueCharacters) throw _limits.ValuesExceeded("FDF value character limit exceeded.");
         }
     }
 }

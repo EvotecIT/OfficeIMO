@@ -32,7 +32,7 @@ public class PdfMarkupAnnotationTextTests {
         Assert.Null(page.GetMarkupText(page.Annotations[3]));
 
         // Search uses the same covered text, and a match in the contents is reported once.
-        var search = new PdfTextSearchOptions { Sources = PdfTextSearchSource.AnnotationText };
+        var search = new PdfTextSearchOptions { Sources = PdfTextSearchSources.AnnotationText };
         using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf, writable: false));
         Assert.Equal(new[] { "Highlight", "Squiggly" }, document.TextEditor.Find("bravo", search).Select(static match => match.Annotation!.Subtype));
         Assert.Equal("Highlight", Assert.Single(document.TextEditor.Find("check this", search)).Annotation!.Subtype);

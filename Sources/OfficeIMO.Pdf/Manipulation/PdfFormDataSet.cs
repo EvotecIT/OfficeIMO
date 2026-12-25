@@ -185,19 +185,20 @@ public sealed partial class PdfFormDataSet {
         var document = new System.Xml.XmlDocument { XmlResolver = null };
         document.Load(reader);
         var fields = new List<PdfFormDataField>();
-        long characters = 0;
+        long characters = 0, nameCharacters = 0;
         int read = 0;
         foreach (System.Xml.XmlNode node in document.GetElementsByTagName("field", "*")) {
             if (++read > limits.Fields) throw limits.FieldsExceeded("XFDF field count limit exceeded.");
             string name = GetXfdfFieldName(node);
-            Count(name.Length);
+            CountName(ref nameCharacters, name.Length, limits, "XFDF");
             var values = new List<string>();
             bool hasChildFields = false;
             foreach (System.Xml.XmlNode child in node.ChildNodes) {
                 if (child.LocalName == "field") hasChildFields = true;
                 if (child.LocalName != "value") continue;
                 string value = child.InnerText;
-                Count(value.Length);
+                characters += value.Length;
+                if (characters > limits.ValueCharacters) throw limits.ValuesExceeded("XFDF value character limit exceeded.");
                 values.Add(value);
             }
             if (values.Count == 0) {
@@ -208,11 +209,12 @@ public sealed partial class PdfFormDataSet {
             fields.Add(new PdfFormDataField(name, values));
         }
         return new PdfFormDataSet(fields);
+    }
 
-        void Count(int added) {
-            characters += added;
-            if (characters > limits.ValueCharacters) throw limits.ValuesExceeded("XFDF value character limit exceeded.");
-        }
+    /// <summary>Limits full field names to the document size, because each nested field repeats the names of its parents.</summary>
+    private static void CountName(ref long total, int added, DataLimits limits, string format) {
+        total += added;
+        if (total > limits.Document) throw limits.DocumentExceeded(format + " field names exceed the document size limit.");
     }
 
     /// <summary>Joins the name of a field with the names of the fields it is nested in.</summary>

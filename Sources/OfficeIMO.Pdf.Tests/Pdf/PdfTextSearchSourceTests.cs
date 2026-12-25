@@ -4,21 +4,21 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfTextSearchSourceTests {
-    private const PdfTextSearchSource All = PdfTextSearchSource.PageText | PdfTextSearchSource.AnnotationText | PdfTextSearchSource.FormFieldValues;
+    private const PdfTextSearchSources All = PdfTextSearchSources.PageText | PdfTextSearchSources.AnnotationText | PdfTextSearchSources.FormFieldValues;
 
     [Fact]
     public void FindSaysWhichPartOfAnIndependentFileHoldsEachMatch() {
         using PdfDocument form = PdfDocument.Load(Corpus("qpdf-form-utf8-appearances.pdf"));
-        Assert.Empty(form.TextEditor.Find("Salad", new PdfTextSearchOptions { MatchCase = true, Sources = PdfTextSearchSource.PageText }).Where(static match => match.Source != PdfTextSearchSource.PageText));
-        PdfTextMatch note = Assert.Single(form.TextEditor.Find("salad", new PdfTextSearchOptions { Sources = PdfTextSearchSource.AnnotationText }));
-        Assert.Equal((PdfTextSearchSource.AnnotationText, "Text", 1), (note.Source, note.Annotation!.Subtype, note.PageNumber));
+        Assert.Empty(form.TextEditor.Find("Salad", new PdfTextSearchOptions { MatchCase = true, Sources = PdfTextSearchSources.PageText }).Where(static match => match.Source != PdfTextSearchSources.PageText));
+        PdfTextMatch note = Assert.Single(form.TextEditor.Find("salad", new PdfTextSearchOptions { Sources = PdfTextSearchSources.AnnotationText }));
+        Assert.Equal((PdfTextSearchSources.AnnotationText, "Text", 1), (note.Source, note.Annotation!.Subtype, note.PageNumber));
         Assert.Null(note.FormField);
-        PdfTextMatch value = Assert.Single(form.TextEditor.Find("abcde", new PdfTextSearchOptions { Sources = PdfTextSearchSource.FormFieldValues }));
-        Assert.Equal((PdfTextSearchSource.FormFieldValues, "text", 1), (value.Source, value.FormField!.Name, value.PageNumber));
+        PdfTextMatch value = Assert.Single(form.TextEditor.Find("abcde", new PdfTextSearchOptions { Sources = PdfTextSearchSources.FormFieldValues }));
+        Assert.Equal((PdfTextSearchSources.FormFieldValues, "text", 1), (value.Source, value.FormField!.Name, value.PageNumber));
         Assert.True(value.Width > 0D && value.VisualBounds.TopRight.X > value.VisualBounds.TopLeft.X);
 
         using PdfDocument highlighted = PdfDocument.Load(Corpus("pdf20-utf8-annotation.pdf"));
-        Assert.Equal("Highlight", Assert.Single(highlighted.TextEditor.Find("\u0E44\u0E2E\u0E44\u0E25\u0E15\u0E4C", new PdfTextSearchOptions { Sources = PdfTextSearchSource.AnnotationText })).Annotation!.Subtype);
+        Assert.Equal("Highlight", Assert.Single(highlighted.TextEditor.Find("\u0E44\u0E2E\u0E44\u0E25\u0E15\u0E4C", new PdfTextSearchOptions { Sources = PdfTextSearchSources.AnnotationText })).Annotation!.Subtype);
     }
 
     [Fact]
@@ -29,8 +29,8 @@ public class PdfTextSearchSourceTests {
 
         IReadOnlyList<PdfTextMatch> matches = document.TextEditor.Find("4711", options);
 
-        Assert.Equal(new[] { PdfTextSearchSource.PageText, PdfTextSearchSource.AnnotationText, PdfTextSearchSource.FormFieldValues }, matches.Select(static match => match.Source));
-        Assert.Equal(PdfTextSearchSource.PageText, Assert.Single(document.TextEditor.Find("4711")).Source);
+        Assert.Equal(new[] { PdfTextSearchSources.PageText, PdfTextSearchSources.AnnotationText, PdfTextSearchSources.FormFieldValues }, matches.Select(static match => match.Source));
+        Assert.Equal(PdfTextSearchSources.PageText, Assert.Single(document.TextEditor.Find("4711")).Source);
         Assert.Throws<NotSupportedException>(() => document.TextEditor.ReplaceAll("4711", "0000", options));
         Assert.Throws<NotSupportedException>(() => document.TextEditor.Replace(matches[2], "0000"));
     }

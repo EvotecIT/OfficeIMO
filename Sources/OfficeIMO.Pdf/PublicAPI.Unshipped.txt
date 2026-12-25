@@ -3176,14 +3176,14 @@ OfficeIMO.Pdf.PdfReadOnlyFieldHandling.Reject = 2 -> OfficeIMO.Pdf.PdfReadOnlyFi
 OfficeIMO.Pdf.PdfReadOnlyFieldHandling.Skip = 1 -> OfficeIMO.Pdf.PdfReadOnlyFieldHandling
 OfficeIMO.Pdf.PdfTextMatch.Annotation.get -> OfficeIMO.Pdf.PdfAnnotation?
 OfficeIMO.Pdf.PdfTextMatch.FormField.get -> OfficeIMO.Pdf.PdfFormField?
-OfficeIMO.Pdf.PdfTextMatch.Source.get -> OfficeIMO.Pdf.PdfTextSearchSource
-OfficeIMO.Pdf.PdfTextSearchOptions.Sources.get -> OfficeIMO.Pdf.PdfTextSearchSource
+OfficeIMO.Pdf.PdfTextMatch.Source.get -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchOptions.Sources.get -> OfficeIMO.Pdf.PdfTextSearchSources
 OfficeIMO.Pdf.PdfTextSearchOptions.Sources.set -> void
-OfficeIMO.Pdf.PdfTextSearchSource
-OfficeIMO.Pdf.PdfTextSearchSource.AnnotationText = 2 -> OfficeIMO.Pdf.PdfTextSearchSource
-OfficeIMO.Pdf.PdfTextSearchSource.FormFieldValues = 4 -> OfficeIMO.Pdf.PdfTextSearchSource
-OfficeIMO.Pdf.PdfTextSearchSource.PageText = 1 -> OfficeIMO.Pdf.PdfTextSearchSource
+OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchSources.AnnotationText = 2 -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchSources.FormFieldValues = 4 -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchSources.PageText = 1 -> OfficeIMO.Pdf.PdfTextSearchSources
 static OfficeIMO.Pdf.PdfFormDataSet.ParseFdf(byte[]! fdf, int maxFields = 100000, int maxValueCharacters = 4000000, int maxDocumentBytes = 32000004) -> OfficeIMO.Pdf.PdfFormDataSet!
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.ReadOnlyFields(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, OfficeIMO.Pdf.PdfReadOnlyFieldHandling value) -> OfficeIMO.Pdf.PdfFormFillerOptions!
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.SkipUnknownFields(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, bool value = true) -> OfficeIMO.Pdf.PdfFormFillerOptions!
-static OfficeIMO.Pdf.PdfTextSearchOptionsFluent.Sources(this OfficeIMO.Pdf.PdfTextSearchOptions! pdfTextSearchOptions, OfficeIMO.Pdf.PdfTextSearchSource value) -> OfficeIMO.Pdf.PdfTextSearchOptions!
+static OfficeIMO.Pdf.PdfTextSearchOptionsFluent.Sources(this OfficeIMO.Pdf.PdfTextSearchOptions! pdfTextSearchOptions, OfficeIMO.Pdf.PdfTextSearchSources value) -> OfficeIMO.Pdf.PdfTextSearchOptions!

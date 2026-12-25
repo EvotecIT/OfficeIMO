@@ -14,7 +14,7 @@ internal static partial class PdfTextEditor {
         // A field shown in several places has one value, so it is reported once, where it is first shown.
         var fieldsByPage = new Dictionary<int, List<(PdfFormField Field, PdfFormWidget Widget)>>();
         var unplaced = new List<PdfFormField>();
-        if ((options.Sources & PdfTextSearchSource.FormFieldValues) != 0) {
+        if ((options.Sources & PdfTextSearchSources.FormFieldValues) != 0) {
             foreach (PdfFormField field in document.FormFields) {
                 PdfFormWidget? widget = null;
                 foreach (int page in pages) {
@@ -33,7 +33,7 @@ internal static partial class PdfTextEditor {
         }
 
         var matches = new List<PdfTextMatch>();
-        if ((options.Sources & PdfTextSearchSource.PageText) != 0) {
+        if ((options.Sources & PdfTextSearchSources.PageText) != 0) {
             _ = FindHits(pdf, text, options, readOptions, document: document, cancellationToken: cancellationToken,
                 pageSearched: (searched, count, hits) => SearchPage(searched, count, hits.Select(static hit => hit.Match)));
         } else {
@@ -47,7 +47,7 @@ internal static partial class PdfTextEditor {
             foreach (PdfTextMatch match in pageText) Add(match);
             int pageNumber = pages[searched - 1];
             PdfReadPage page = document.Pages[pageNumber - 1];
-            if ((options.Sources & PdfTextSearchSource.AnnotationText) != 0) {
+            if ((options.Sources & PdfTextSearchSources.AnnotationText) != 0) {
                 IReadOnlyList<PdfPageInteractionRegion>? regions = null;
                 foreach (PdfAnnotation annotation in page.GetAnnotations()) {
                     // A field's widget is covered by its value, and a pop-up only shows the note it belongs to.
@@ -106,7 +106,7 @@ internal static partial class PdfTextEditor {
         }
     }
 
-    private static bool SearchesOtherSources(PdfTextSearchOptions? options) => options is not null && options.Sources != PdfTextSearchSource.PageText;
+    private static bool SearchesOtherSources(PdfTextSearchOptions? options) => options is not null && options.Sources != PdfTextSearchSources.PageText;
 
     private static void RequirePageTextSource(PdfTextSearchOptions? options) {
         if (SearchesOtherSources(options))
@@ -114,8 +114,8 @@ internal static partial class PdfTextEditor {
     }
 
     private static void RequirePageTextMatch(PdfTextMatch match) {
-        if (match.Source != PdfTextSearchSource.PageText)
-            throw new NotSupportedException("The match is in " + (match.Source == PdfTextSearchSource.FormFieldValues ? "a form field value" : "an annotation")
+        if (match.Source != PdfTextSearchSources.PageText)
+            throw new NotSupportedException("The match is in " + (match.Source == PdfTextSearchSources.FormFieldValues ? "a form field value" : "an annotation")
                 + ", which a page text edit cannot change. Use PdfDocument.Forms or PdfDocument.Annotations instead.");
     }
 }

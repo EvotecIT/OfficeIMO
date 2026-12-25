@@ -102,6 +102,7 @@ public class PdfFormDataTests {
 
         Assert.Equal(new[] { "Customer.Name=Ada", "Customer.Address.City=Paris" }, Describe(parsed));
         Assert.Equal(Describe(parsed), Describe(PdfFormDataSet.ParseXfdf(parsed.ToXfdf())));
+        Assert.Equal(2, PdfFormDataSet.ParseXfdf(xfdf, maxValueCharacters: 8).Fields.Count);
         Assert.DoesNotContain("Customer.Name", parsed.ToXfdf(), StringComparison.Ordinal);
     }
 
@@ -117,6 +118,9 @@ public class PdfFormDataTests {
         Assert.Equal(new[] { "Customer.Agree=Yes please", "Customer.Name=\u0141", "Regions=EU|APAC", "Note=(a)\u00E9" }, Describe(parsed));
         Assert.Equal(Describe(parsed), Describe(PdfFormDataSet.ParseFdf(parsed.ToFdf())));
         Assert.Contains("/V/Yes#20please", Encoding.ASCII.GetString(parsed.ToFdf()), StringComparison.Ordinal);
+        // The value limit counts values only, and an unused catalog before the current one does not matter.
+        const string revised = "%FDF-1.2\n1 0 obj\n<</FDF<</Fields[<</T(A)/V(old)>>]>>>>\nendobj\n2 0 obj\n<</FDF<</Fields[<</T(Name)/V(B)>>]>>>>\nendobj\ntrailer\n<</Root 2 0 R>>\n%%EOF\n";
+        Assert.Equal(new[] { "Name=B" }, Describe(PdfFormDataSet.ParseFdf(Encoding.ASCII.GetBytes(revised), maxValueCharacters: 1)));
         Assert.Equal("maxFields", Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfFormDataSet.ParseFdf(Encoding.ASCII.GetBytes(fdf), maxFields: 2)).LimitName);
         Assert.Throws<OfficeIMO.OfficeInvalidFileException>(() => PdfFormDataSet.ParseFdf(PdfDocument.Create().TextField("A").ToBytes()));
     }
@@ -207,7 +211,7 @@ public class PdfFormDataTests {
         string[] values = info.FormFields.Where(static field => field.Name!.StartsWith("Text Box 1", StringComparison.Ordinal)).Select(static field => field.Value!).ToArray();
         Assert.Equal(flatten ? Array.Empty<string>() : new[] { "First", "Second" }, values);
         Assert.Equal(new[] { 1, info.PageCount / 2 + 1 }, new[] { "First", "Second" }.Select(value => Assert.Single(merged.TextEditor.Find(value,
-            new PdfTextSearchOptions { MatchCase = true, Sources = flatten ? PdfTextSearchSource.PageText : PdfTextSearchSource.FormFieldValues })).PageNumber));
+            new PdfTextSearchOptions { MatchCase = true, Sources = flatten ? PdfTextSearchSources.PageText : PdfTextSearchSources.FormFieldValues })).PageNumber));
 
         Assert.Contains("Record 1", Assert.Throws<InvalidOperationException>(() => template.Forms.MergeRecords(records, options)).Message, StringComparison.Ordinal);
     }
