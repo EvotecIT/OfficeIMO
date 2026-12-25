@@ -145,4 +145,17 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(Enumerable.Range(1, 9).Select(line => "S" + line), rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene)
             .OfType<HtmlRenderText>().Where(text => text.Text.StartsWith("S", StringComparison.Ordinal)).OrderBy(text => text.Y).Select(text => text.Text)));
     }
+
+    /// <summary>A column break in one flex item splits the row where the item beside it can split too.</summary>
+    [Fact]
+    public void HtmlPagedContainers_BreakColumnsInsideAFlexRow() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<!DOCTYPE html><style>@page{size:400px 200px;margin:0}body,p{margin:0;font:16px/20px Arial}</style>"
+            + "<div style='columns:2;column-gap:0;height:100px;column-fill:auto'><div style='display:flex'><div><p>A</p><p>B</p></div><div><p>C</p><p style='break-before:column'>D</p></div></div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        HtmlRenderText[] texts = EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>().ToArray();
+        Assert.Equal("A C|B D", string.Join("|", texts.GroupBy(text => text.X >= 200D).OrderBy(column => column.Key)
+            .Select(column => string.Join(" ", column.OrderBy(text => text.X).Select(text => text.Text)))));
+    }
 }
