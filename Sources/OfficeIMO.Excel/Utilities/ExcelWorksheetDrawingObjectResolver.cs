@@ -298,6 +298,16 @@ namespace OfficeIMO.Excel.Utilities {
             };
         }
 
+        /// <summary>Gives a shape whose form cannot be drawn the fill and outline that can be read.</summary>
+        internal static void ReadColors(ExcelWorksheetDrawingObjectInfo shape, ExcelPartRef workbookPart, ExcelPartRef drawingPart) {
+            OfficeXmlNode properties = shape.Source.Child(Xdr, "spPr");
+            if (TryGetFill(properties, workbookPart, drawingPart, out string? fill, out _, out _, out _)) shape.FillColorArgb = fill;
+            if (TryGetStroke(properties, workbookPart, out string? stroke, out double width, out _, out _, out _, out _)) {
+                shape.StrokeColorArgb = stroke;
+                shape.StrokeWidth = width;
+            }
+        }
+
         private static ExcelWorksheetDrawingObjectInfo CreateUnsupportedInfo(OfficeXmlNode element, AnchorPosition position, int order, string? unsupportedReason) {
             string kind = GetDrawingElementDisplayName(element);
             string name = GetDrawingName(element, "unnamed " + kind);
@@ -1032,11 +1042,11 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal double RotationDegrees { get; }
 
-        internal string? FillColorArgb { get; }
+        internal string? FillColorArgb { get; set; }
 
-        internal string? StrokeColorArgb { get; }
+        internal string? StrokeColorArgb { get; set; }
 
-        internal double StrokeWidth { get; }
+        internal double StrokeWidth { get; set; }
 
         internal OfficeStrokeDashStyle StrokeDashStyle { get; }
 

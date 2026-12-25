@@ -20,6 +20,9 @@ public static partial class ExcelOdsConverterExtensions {
                 // Comments become Excel comments; charts and formulas are reported as embedded objects.
                 if (!item.Source.AncestorsAndSelf(OdfNamespaces.Office + "annotation").Any() && item.Label is not ("Chart" or "Formula")) omittedTexts++;
             } else if (texts.Count > 0 && texts[texts.Count - 1].Shape == shape) {
+                // Empty paragraphs are not listed as text, but they keep the lines of a shape apart.
+                texts[texts.Count - 1].Lines.AddRange(item.Source.ElementsBeforeSelf().Reverse()
+                    .TakeWhile(static element => OdfTextTraversal.IsParagraph(element) && OdfTextCodec.Read(element).Length == 0).Select(static _ => string.Empty));
                 texts[texts.Count - 1].Lines.Add(item.Text);
             } else {
                 texts.Add((shape, item.Row, item.Column, new List<string> { item.Text }));

@@ -83,14 +83,18 @@ public static partial class ExcelOdsConverterExtensions {
             OfficeTextVerticalAlignment.Bottom => "bottom",
             _ => "top"
         };
-        string graphic = GetSharedStyle(styles, FormattableString.Invariant($"g|{fill}|{stroke}|{shape.StrokeWidth}|{vertical}"), () => {
+        string graphic = GetSharedStyle(styles, FormattableString.Invariant($"g|{shape.FillColorArgb}|{shape.StrokeColorArgb}|{shape.StrokeWidth}|{vertical}"), () => {
             OdfStyle style = target.Styles.CreateAutomatic(OdfStyleFamily.Graphic, "ofGr");
             void Set(XName name, string value) => style.SetProperty(OdfNamespaces.Style + "graphic-properties", name, value);
             Set(OdfNamespaces.Draw + "fill", fill == null ? "none" : "solid");
-            if (fill != null) Set(OdfNamespaces.Draw + "fill-color", OdfColor.Format(fill)!);
+            if (fill != null) {
+                Set(OdfNamespaces.Draw + "fill-color", OdfColor.Format(fill)!);
+                if (ReadOpacity(shape.FillColorArgb) is { } opacity) Set(OdfNamespaces.Draw + "opacity", opacity);
+            }
             Set(OdfNamespaces.Draw + "stroke", stroke == null ? "none" : "solid");
             if (stroke != null) {
                 Set(OdfNamespaces.Svg + "stroke-color", OdfColor.Format(stroke)!);
+                if (ReadOpacity(shape.StrokeColorArgb) is { } opacity) Set(OdfNamespaces.Svg + "stroke-opacity", opacity);
                 if (shape.StrokeWidth > 0) Set(OdfNamespaces.Svg + "stroke-width", OdfLength.From(OfficeLength.Pixels(shape.StrokeWidth)).ToString());
             }
             Set(OdfNamespaces.Draw + "textarea-vertical-align", vertical);
@@ -130,6 +134,10 @@ public static partial class ExcelOdsConverterExtensions {
         if (!styles.TryGetValue(key, out string? name)) styles.Add(key, name = create());
         return name;
     }
+
+    /// <summary>The opacity of a translucent color, or null for a solid one.</summary>
+    private static string? ReadOpacity(string? argb) => argb?.Length == 8 && byte.TryParse(argb.Substring(0, 2), NumberStyles.HexNumber,
+        CultureInfo.InvariantCulture, out byte alpha) && alpha < 255 ? OdfOpacity.Format(alpha / 255D) : null;
 
     // The color text starts with the opacity, which ODS keeps apart from the color.
     private static OfficeColor? ReadVisibleColor(string? argb) => argb?.Length == 8 && !argb.StartsWith("00", StringComparison.Ordinal) &&

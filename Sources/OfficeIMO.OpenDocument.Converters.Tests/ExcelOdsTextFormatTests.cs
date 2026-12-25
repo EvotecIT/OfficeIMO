@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
@@ -36,7 +38,7 @@ public sealed class ExcelOdsTextFormatTests {
         ExcelSheetPageSetup setup = sheet.PageSetup;
         setup.Header.Left.Text = "&\"Arial,Bold\"R&&D &A";
         setup.Footer.Center.Text = "Page &[Page] of &N\nPrinted &D &T";
-        setup.Footer.Right.Text = "&Z&F&G";
+        setup.Footer.Right.Text = "&Z&F&[Picture]";
         setup.DifferentFirstPage = true;
         setup.FirstPageFooter.Center.Text = "Cover";
 
@@ -51,7 +53,7 @@ public sealed class ExcelOdsTextFormatTests {
         Assert.Equal("Two", reopened.Sheets[1].Cell(0, 0).Text);
         Assert.Empty(back.Sheets[0].PageSetup.Footer.Center.Text);
         ExcelSheet target = back.Sheets[1];
-        Assert.Equal(new[] { "First\nSecond", "Placed\nBelow" }, target.Shapes.Select(shape => shape.Text.Replace("\r\n", "\n")).OrderBy(text => text));
+        Assert.Equal(new[] { "First\nSecond", "Placed\n\nBelow" }, target.Shapes.Select(shape => shape.Text.Replace("\r\n", "\n")).OrderBy(text => text));
         ExcelShape note = target.Shapes.Single(shape => shape.Name == "Note");
         Assert.Contains(target.GetPlacedShapeTexts(), item => (item.Shape.Name, item.Shape.Row, item.Shape.Column, item.Shape.OffsetXPixels) == ("Note", 4, 2, 6));
         Assert.Equal(90D, note.Width.ToPoints(), 1);
@@ -63,5 +65,34 @@ public sealed class ExcelOdsTextFormatTests {
         Assert.Equal("Cover", copied.FirstPageFooter.Center.Text);
         OdfConversionMapping omitted = Assert.Single(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal(("headers-footers", 1), (omitted.Feature, omitted.Count));
+    }
+
+    [Fact]
+    public void AShapeWithItsOwnGeometryKeepsItsTranslucentColors() {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Data").AddShape(2, 2, new ExcelShapeOptions {
+            Text = "Freeform", Fill = OfficeColor.FromRgba(255, 0, 0, 51), StrokeColor = OfficeColor.FromRgba(0, 0, 255, 102)
+        });
+        var package = new MemoryStream();
+        byte[] bytes = source.ToBytes();
+        package.Write(bytes, 0, bytes.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            string changed = Regex.Replace(xml, "<((?:\\w+:)?)prstGeom([^>]*?) prst=\"\\w+\"([^>]*)>.*?</\\1prstGeom>", "<$1custGeom$2$3><$1pathLst/></$1custGeom>", RegexOptions.Singleline);
+            Assert.NotEqual(xml, changed);
+            string name = entry.FullName;
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+            writer.Write(changed);
+        }
+        package.Position = 0;
+
+        using ExcelDocument loaded = ExcelDocument.Load(package);
+        string style = Assert.Single(loaded.ToOds().Styles.Automatic, item => item.Family == OdfStyleFamily.Graphic).Element.ToString();
+        Assert.Contains("fill-color=\"#FF0000\"", style, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(":opacity=\"20%\"", style);
+        Assert.Contains("stroke-opacity=\"40%\"", style);
     }
 }
