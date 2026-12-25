@@ -6,5 +6,5 @@
     "OfficeIMO.Reader.Email",
     "OfficeIMO.Tool"
   ],
-  "description": "Read the mail of HCL Notes and Domino databases (NSF) without Notes. EmailStoreSession opens unencrypted databases with file version 43 or 52, returns headers, text, HTML and attachments, and exports them to EML, MSG or PST. All messages are in one folder; encrypted content, LZ1 attachments and attachments kept outside the database are reported."
+  "description": "`EmailStoreSession` reads the mail of unencrypted HCL Notes and Domino databases (NSF, file versions 43 and 52) without Notes, with headers, text, HTML and attachments, and exports it to EML, MSG or PST. All messages are in one folder; encrypted content, LZ1 attachments and attachments kept outside the database are reported."
 }

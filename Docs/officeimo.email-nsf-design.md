@@ -40,6 +40,7 @@ The on-disk structure (ODS) number is a 32-bit value directly after the 6-byte f
 | Superblock | Confirmed | Up to four copies; the highest write count wins. The body is CX-compressed and can contain several segments |
 | Bucket descriptor block | Confirmed | Two copies; lists the RRV buckets and the field names with their types |
 | RRV buckets | Confirmed | Map a note ID to a file page, or to a bucket and slot |
+| Object header | Confirmed | Holds the class of the owning note and the kind of object, but not the object's identifier, so only the size and checksum can show that an index entry leads to the wrong file |
 | Current RRV bucket | Confirmed | The copy in the superblock body is authoritative; the one in the file can be stale. Ignoring this loses the newest documents |
 | Buckets and sector nibbles | Confirmed | One nibble in each 512-byte block is replaced by a marker and has to be restored before anything in the bucket is read |
 | Note header and item table | Confirmed | The record repeats its own note ID, which makes a wrong lookup detectable |
@@ -69,9 +70,9 @@ The on-disk structure (ODS) number is a 32-bit value directly after the 6-byte f
 | Message part | Source in the note |
 | --- | --- |
 | Which notes are mail | Document class, not deleted, not in the trash, `Form` is `Memo`, `Reply` or another mail form, or the note has MIME parts |
-| Sender | `From`, `Principal`, `INetFrom` |
-| Recipients | `SendTo`, `CopyTo`, `BlindCopyTo` and their `INet…` counterparts |
-| Dates | `PostedDate`, `DeliveredDate`; otherwise the note's creation time |
+| Sender | `From` header field, or `From`, `Principal`, `INetFrom` |
+| Recipients | Header fields; for each kind they lack `SendTo`, `CopyTo`, `BlindCopyTo`, `ReplyTo` and their `INet…` counterparts |
+| Dates | `Date` header field, `PostedDate`, `DeliveredDate`. A message without them, such as a draft, has no date; the note's creation time is only in `MessageMetadata.CreatedDate` |
 | Subject and Message-ID | `Subject`, `$MessageID` |
 | Body | MIME parts when present, otherwise the rich-text `Body` items in item order |
 | Attachments | `$FILE` items; a MIME part can name the file that holds its content |
@@ -87,10 +88,11 @@ Many addresses are Notes names such as `CN=Jane Doe/O=Example`. Without the Domi
 
 ### Limits on untrusted input
 
-- Records are read through the seekable source with a bounded bucket cache. The database is never loaded as a whole, and building the index has a read budget in proportion to the file size.
+- Records are read through the seekable source with a bounded bucket cache. The database is never loaded as a whole, and opening it has a read budget in proportion to the file size.
+- Entries that refer to the same bytes cannot multiply them: bucket map pages and field names have to fit into the space they are stored in, all decoded values of a message share one limit, and a stored file belongs to one MIME part.
 - Offsets, counts and sizes are checked before anything is allocated. Decompression stops at the declared size, and a declared size that the compressed bytes cannot produce is refused.
-- The item, property, attachment and message limits of `EmailStoreReaderOptions` apply.
-- A note, value object or attachment is accepted only when its identity, size or checksum matches. Anything else is counted and reported, and an incomplete message is marked in its `ContentAvailability`.
+- The item, property, attachment and message limits of `EmailStoreReaderOptions` apply. MIME attachments, files and pictures count together.
+- A note or value object is accepted only when its identity and size match, and an attachment only when its size and, where there is one, its checksum match. Anything else is counted and reported, and an incomplete message is marked in its `ContentAvailability`.
 
 ## What has been checked
 
@@ -99,6 +101,7 @@ Many addresses are Notes names such as `CN=Jane Doe/O=Example`. Without the Domi
 | Senders' signatures | The text, HTML and attachments of three messages, one with a rebuilt Base64 attachment and one with two, have the body hash in their DKIM signatures |
 | Completeness | Every note and object of the three databases is found, and all item sizes add up. All 47 messages have a sender, a date and a body |
 | Attachments | Huffman results match the stored sum and size |
+| Pictures | The declared size of all 1,592 pictures in the three databases matches their stored segments. Older bitmap and metafile formats are not read and are reported |
 | Rich text | The words of 60 pages match the Markdown that HCL publishes for the same documents, in both directions, apart from headings the Notes form adds and typed list numbers |
 | Damage | Truncated and altered copies end with an error or a diagnostic within the limits |
 

@@ -23,8 +23,10 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
             ? "Mailbox" : Path.GetFileNameWithoutExtension(sourceName) ?? "Mailbox";
         var source = new NsfSource(stream);
         SourceLength = source.Length;
-        _database = new NsfDatabase(source, _diagnostics.Add, cancellationToken);
-        using (source.BeginIndexing()) IndexMessages(cancellationToken);
+        using (source.BeginIndexing()) {
+            _database = new NsfDatabase(source, _diagnostics.Add, cancellationToken);
+            IndexMessages(cancellationToken);
+        }
         _messageIdentifiers = new HashSet<uint>(_messages);
         Folders = new[] { new EmailStoreFolderInfo(FolderId, null, DisplayName, _messages.Count, 0) };
     }

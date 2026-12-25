@@ -73,7 +73,9 @@ internal sealed class NsfTestDatabase {
         var record = new byte[headerLength + stored.Length];
         record[0] = (byte)(hash == null ? 0x07 : 0x1B);
         UInt32(record, 2, (uint)record.Length);
-        UInt32(record, 6, identifier);
+        // The class of the note and the kind of object. Unlike a note, an object does not repeat its identifier.
+        UInt16(record, 6, 1);
+        record[10] = 0x81;
         if (hash != null) Encoding.ASCII.GetBytes(hash).CopyTo(record, 24);
         stored.CopyTo(record, headerLength);
         _records.Add(record);
@@ -247,6 +249,27 @@ internal sealed class NsfTestDatabase {
         record[5] = (byte)fontFlags;
         text.CopyTo(record, 8);
         return record;
+    }
+
+    /// <summary>Creates the records of a picture. Without a declared length only the graphic record of an older format is written.</summary>
+    internal static byte[] Picture(byte[] content, int? declaredLength) {
+        var graphic = new byte[28];
+        graphic[0] = 0x99;
+        UInt32(graphic, 2, 28);
+        if (declaredLength == null) return graphic;
+        var header = new byte[28];
+        header[0] = 0x7D;
+        UInt32(header, 2, 28);
+        UInt16(header, 6, 1);
+        UInt32(header, 12, (uint)declaredLength.Value);
+        UInt32(header, 16, 1);
+        var segment = new byte[10 + content.Length + content.Length % 2];
+        segment[0] = 0x7C;
+        UInt32(segment, 2, (uint)(10 + content.Length));
+        UInt16(segment, 6, content.Length);
+        UInt16(segment, 8, content.Length);
+        content.CopyTo(segment, 10);
+        return Join(new[] { graphic, header, segment });
     }
 
     internal static readonly byte[] Paragraph = { 0x81, 0x02 };

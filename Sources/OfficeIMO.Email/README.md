@@ -861,7 +861,8 @@ foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
     EmailStoreItemSummary summary = source.ReadSummary(reference);
     Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
 }
-source.SaveAsMessages("Exported EML");
+EmailStoreExportReport report = source.SaveAsMessages("Exported EML");
+Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
 foreach (EmailStoreDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
 ```
 

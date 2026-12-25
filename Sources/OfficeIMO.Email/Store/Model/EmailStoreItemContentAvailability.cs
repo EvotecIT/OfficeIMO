@@ -78,7 +78,8 @@ public sealed class EmailStoreItemContentAvailability {
                         emptyIsComplete: true, ref available, ref unavailable, ref indeterminate);
                     break;
                 case EmailStoreItemReadParts.AttachmentMetadata:
-                    if (HasMissingDeclaredEmlxAttachments(document, isPartialEmlx)) indeterminate |= part;
+                    if (HasMissingDeclaredEmlxAttachments(document, isPartialEmlx) ||
+                        TryGetBooleanProperty(document, "Nsf:AttachmentsIncomplete") == true) indeterminate |= part;
                     else available |= part;
                     break;
                 case EmailStoreItemReadParts.AttachmentContent:

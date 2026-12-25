@@ -29,6 +29,7 @@ internal sealed class NsfNote {
     private const int FlagEncrypted = 0x0010;
     private const int FlagPlaceholder = 0x0100;
     private const int FlagCompressed = 0x8000;
+    private const int MaximumArrayLength = 0x7FFFFFC7;
 
     private readonly NsfDatabase _database;
     private readonly NsfRecord _record;
@@ -37,6 +38,8 @@ internal sealed class NsfNote {
     private List<NsfItemEntry>? _items;
     private byte[]? _nonSummary;
     private bool _isNonSummaryInline;
+    private readonly HashSet<int> _decodedItems = new HashSet<int>();
+    private long _decodedBytes;
 
     private NsfNote(NsfDatabase database, NsfRecord record, uint identifier, byte[] header, uint length) {
         _database = database;
@@ -86,7 +89,7 @@ internal sealed class NsfNote {
             int flags = NsfSource.UInt16(table, entry + 2);
             int length = NsfSource.UInt16(table, entry + 4);
             bool isSummary = (flags & FlagSummary) != 0;
-            items.Add(new NsfItemEntry(_database.Fields[field], flags, length, isSummary ? summaryOffset : nonSummaryOffset));
+            items.Add(new NsfItemEntry(index, _database.Fields[field], flags, length, isSummary ? summaryOffset : nonSummaryOffset));
             if (isSummary) summaryOffset += length;
             else nonSummaryOffset += length;
         }
@@ -108,7 +111,13 @@ internal sealed class NsfNote {
     /// <summary>Total size of the values stored apart from the note's fields.</summary>
     internal long NonSummaryLength { get; private set; }
 
+    /// <summary>Reads one value.</summary>
+    /// <param name="item">Entry of this note.</param>
+    /// <param name="maximumDecodedBytes">Most bytes all values read from this note may have together.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
     internal NsfValue ReadValue(NsfItemEntry item, long maximumDecodedBytes, CancellationToken cancellationToken) {
+        bool isCompressed = (item.Flags & FlagCompressed) != 0 && !item.IsEncrypted;
+        if (!isCompressed) CountDecoded(item, item.Length, maximumDecodedBytes);
         byte[] bytes;
         if (item.IsSummary) {
             bytes = _record.Read(item.Offset, item.Length, cancellationToken);
@@ -123,20 +132,31 @@ internal sealed class NsfNote {
             type = NsfSource.UInt16(bytes, 0);
             start = 2;
         }
-        if ((item.Flags & FlagCompressed) != 0 && !item.IsEncrypted) {
+        if (isCompressed) {
             if (bytes.Length - start < 4) throw NsfSource.Invalid("A compressed value is truncated.");
             // The declared size counts the type word as well.
             long size = NsfSource.UInt32(bytes, start) - (long)start;
-            if (size > maximumDecodedBytes)
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), size, maximumDecodedBytes);
             if (size < 0) throw NsfSource.Invalid("A compressed value has an invalid size.");
+            CountDecoded(item, size, maximumDecodedBytes);
             bytes = NsfCompression.DecodeCx(bytes, start + 4, bytes.Length - start - 4, (int)Math.Min(size, int.MaxValue));
             start = 0;
         }
         return new NsfValue(type, bytes, start);
     }
 
+    // Values are read again when a field is needed twice. Only the first time counts.
+    private void CountDecoded(NsfItemEntry item, long length, long maximumDecodedBytes) {
+        if (_decodedItems.Contains(item.Index)) return;
+        if (length > maximumDecodedBytes - _decodedBytes) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+                _decodedBytes + length, maximumDecodedBytes);
+        }
+        _decodedItems.Add(item.Index);
+        _decodedBytes += length;
+    }
+
     private byte[] ReadNonSummary(long maximumDecodedBytes, CancellationToken cancellationToken) {
+        maximumDecodedBytes = Math.Min(maximumDecodedBytes, MaximumArrayLength);
         if (NonSummaryLength > maximumDecodedBytes) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                 NonSummaryLength, maximumDecodedBytes);
@@ -153,12 +173,14 @@ internal sealed class NsfNote {
 
     /// <summary>One entry of the item table.</summary>
     internal readonly struct NsfItemEntry {
-        internal NsfItemEntry(NsfFieldName field, int flags, int length, long offset) {
+        internal NsfItemEntry(int index, NsfFieldName field, int flags, int length, long offset) {
+            Index = index;
             Field = field;
             Flags = flags;
             Length = length;
             Offset = offset;
         }
+        internal int Index { get; }
         internal NsfFieldName Field { get; }
         internal string Name => Field.Name;
         internal int Flags { get; }

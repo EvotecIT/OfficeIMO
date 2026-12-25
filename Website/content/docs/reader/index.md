@@ -64,7 +64,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | XPS | Reader.Xps | xps, oxps | ✓ |
 | DjVu | Reader.DjVu | djvu, djv | ✓ |
 | Email, calendars, contacts | Reader.Email | eml, msg, oft, tnef, mbox, ics, vcf +5 more | ✓ |
-| Mailbox stores | Reader.Email | pst, ost, olm, emlx, dbx, nsf, oab | ✓ |
+| Mailbox stores | Reader.Email | pst, ost, olm, emlx, dbx, nsf³, oab | ✓ |
 | MHTML | Reader.Email | mht, mhtml | ✓ |
 | HTML | Reader.Html | html, htm, xhtml | ✓ |
 | EPUB | Reader.Epub | epub | ✓ |
@@ -90,7 +90,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | OCR enrichment | Reader.Ocr | Adds recognized text to other handlers' candidates | |
 | HTTP input | Reader.Web | `reader.CreateWebReader(...)` with your `HttpClient` | |
 
-¹ Turn off with `IncludeLegacyWord` or `IncludeLegacySpreadsheet`. ² `Reader.All` leaves sibling-section reads from a `.onetoc2` off. The [Reader API reference](/api/reader/) lists every extension each handler claims.
+¹ Turn off with `IncludeLegacyWord` or `IncludeLegacySpreadsheet`. ² `Reader.All` leaves sibling-section reads from a `.onetoc2` off. ³ Available in the release after 4.0.1. The [Reader API reference](/api/reader/) lists every extension each handler claims.
 `OfficeIMO.Reader.All` deliberately leaves out OCR engines, process adapters, network clients and hosted providers. Detection still uses content signatures, so a known format with a wrong extension can be routed when the host enables content-first detection.
 
 ## Choose the result you need

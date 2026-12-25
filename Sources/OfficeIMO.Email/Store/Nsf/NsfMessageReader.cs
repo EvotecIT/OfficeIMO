@@ -3,6 +3,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Turns one mail note into the shared message model.</summary>
 internal sealed class NsfMessageReader {
     private const string BodyField = "Body";
+    private const int MaximumFormLength = ushort.MaxValue;
     private const long MaximumMemoryMessageLength = 16L * 1024 * 1024;
 
     // These documents have senders or participants as well, but they are not messages.
@@ -19,6 +20,8 @@ internal sealed class NsfMessageReader {
     private readonly Action<EmailStoreDiagnostic> _report;
     private readonly CancellationToken _cancellationToken;
     private int _unavailableParts;
+    // True when content is missing that can include attachments the document does not list.
+    private bool _attachmentsIncomplete;
 
     internal NsfMessageReader(NsfDatabase database, EmailStoreReaderOptions options, string location,
         Action<EmailStoreDiagnostic> report, CancellationToken cancellationToken) {
@@ -34,7 +37,14 @@ internal sealed class NsfMessageReader {
         note.LoadItems(cancellationToken);
         if (note.IsHidden || note.Items.Any(item => item.Is("$Name"))) return false;
         if (note.Items.Any(item => item.Is(BodyField) && item.Field.Type == NsfItemType.MimePart)) return true;
-        string form = new NsfFields(note, int.MaxValue, cancellationToken).Text("Form") ?? string.Empty;
+        // This runs for every document, so it never loads the content that is stored apart from the fields.
+        string form;
+        try {
+            form = new NsfFields(note, MaximumFormLength, cancellationToken)
+                .Texts(note.Items.Where(item => item.IsSummary && item.Is("Form")).Take(1)).FirstOrDefault()?.Trim() ?? string.Empty;
+        } catch (OfficeLimitExceededException) {
+            throw NsfSource.Invalid("The form name of a note has an invalid size.");
+        }
         if (MailForms.Contains(form)) return true;
         return !OtherForms.Contains(form) && note.Items.Any(item => item.Is("From")) &&
             note.Items.Any(item => item.Is("SendTo") || item.Is("PostedDate") || item.Is("DeliveredDate"));
@@ -42,7 +52,7 @@ internal sealed class NsfMessageReader {
 
     internal EmailStoreItemSummary ReadSummary(NsfNote note) {
         var fields = CreateFields(note, _options.MaxDecodedPropertyBytesPerItem);
-        List<NsfValue> parts = ReadMimeParts(note, fields);
+        List<NsfValue> parts = ReadMimeParts(note, fields, out _);
         var document = new EmailDocument { MessageClass = "IPM.Note" };
         if (parts.Count > 0) {
             using var headers = new MemoryStream();
@@ -60,7 +70,14 @@ internal sealed class NsfMessageReader {
             CopyDiagnostics(diagnostics);
         }
         ApplyFields(document, note, fields);
-        bool hasAttachments = ReadAttachments(fields).Any(attachment => !attachment.IsMessageText);
+        bool? hasAttachments = ReadAttachments(fields, out bool isComplete).Any(attachment => !attachment.IsMessageText);
+        try {
+            if (hasAttachments == false && parts.Any(NsfMimeWriter.IsAttachment)) hasAttachments = true;
+            if (hasAttachments == false && !isComplete) hasAttachments = null;
+        } catch (InvalidDataException) {
+            // Reading the message reports the damaged part.
+            hasAttachments = null;
+        }
         return new EmailStoreItemSummary(document, hasAttachments, isRead: null, isHeaderOnly: false);
     }
 
@@ -71,49 +88,79 @@ internal sealed class NsfMessageReader {
         bool includeAttachments = options.Includes(EmailStoreItemReadParts.AttachmentContent);
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
         var fields = CreateFields(note, maximumDecodedBytes);
-        List<NsfAttachment> attachments = ReadAttachments(fields);
-        List<NsfValue> parts = ReadMimeParts(note, fields);
+        List<NsfAttachment> attachments = ReadAttachments(fields, out bool isComplete);
+        if (!isComplete) ReportUnavailable("The description of a file is damaged.", attachmentsIncomplete: true);
+        List<NsfValue> parts = ReadMimeParts(note, fields, out bool hasOtherContent);
+        ReportEncryption(note, hasMimeParts: parts.Count > 0);
 
         EmailReadResult? result = null;
+        EmailReadResult? files = null;
+        IReadOnlyList<NsfRichTextImage> pictures = Array.Empty<NsfRichTextImage>();
         try {
             if (parts.Count > 0) {
                 result = ReadMimeMessage(note, fields, parts, attachments, options, maximumDecodedBytes);
+                if (hasOtherContent) ReportOtherContent();
             } else {
                 result = new EmailReadResult(new EmailDocument { Format = EmailFileFormat.Unknown }, Array.Empty<EmailDiagnostic>(), 0);
-                ReadRichText(result.Document, note, fields, maximumDecodedBytes);
+                pictures = ReadRichText(result.Document, fields, maximumDecodedBytes);
             }
             EmailDocument document = result.Document;
-            resources.Adopt(result);
             ApplyFields(document, note, fields);
-            AddAttachments(document, attachments, includeAttachments, options.PreferStreamingAttachmentContent, resources);
+            CheckAttachmentLimits(document, pictures, attachments);
+            if (includeAttachments && options.PreferStreamingAttachmentContent && pictures.Count + attachments.Count > 0) {
+                // The session keeps the files. Until it does, disposing this result deletes them.
+                files = CreateFileOwner(out EmailReadWorkspace workspace);
+                AddAttachments(document, pictures, attachments, includeContent: true, workspace);
+            } else {
+                AddAttachments(document, pictures, attachments, includeAttachments, workspace: null);
+            }
             ReportNoteState(note, fields);
 
             document.Properties["EmailStore:Format"] = EmailStoreFormat.Nsf.ToString();
             document.Properties["EmailStore:FolderId"] = folderId;
             document.Properties["EmailStore:ItemId"] = itemId;
             if (_unavailableParts > 0) document.Properties["Nsf:UnavailablePartCount"] = _unavailableParts;
+            if (_attachmentsIncomplete) document.Properties["Nsf:AttachmentsIncomplete"] = true;
 
             EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
             if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbedded) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
-            return new EmailStoreItem(itemId, folderId, document, loadedParts: loaded, format: EmailStoreFormat.Nsf);
+            var item = new EmailStoreItem(itemId, folderId, document, loadedParts: loaded, format: EmailStoreFormat.Nsf);
+            resources.Adopt(result, files);
+            return item;
         } finally {
             result?.Dispose();
+            files?.Dispose();
         }
     }
 
-    private void AddAttachments(EmailDocument document, List<NsfAttachment> attachments, bool includeContent, bool prefersFiles,
-        EmailStoreReadResources resources) {
-        if (!includeContent || !prefersFiles || attachments.Count == 0) {
-            foreach (NsfAttachment attachment in attachments) document.AttachmentList.Add(CreateAttachment(attachment, includeContent, null));
-            return;
+    private static EmailReadResult CreateFileOwner(out EmailReadWorkspace workspace) {
+        workspace = new EmailReadWorkspace();
+        return new EmailReadResult(new EmailDocument(), Array.Empty<EmailDiagnostic>(), 0, workspace);
+    }
+
+    private void AddAttachments(EmailDocument document, IReadOnlyList<NsfRichTextImage> pictures, List<NsfAttachment> attachments,
+        bool includeContent, EmailReadWorkspace? workspace) {
+        foreach (NsfRichTextImage picture in pictures) document.AttachmentList.Add(CreatePicture(picture, includeContent, workspace));
+        foreach (NsfAttachment attachment in attachments) document.AttachmentList.Add(CreateAttachment(attachment, includeContent, workspace));
+    }
+
+    /// <summary>Applies the limits to MIME attachments, pictures and files together, before their content is copied.</summary>
+    private void CheckAttachmentLimits(EmailDocument document, IReadOnlyList<NsfRichTextImage> pictures, List<NsfAttachment> attachments) {
+        int count = document.Attachments.Count + pictures.Count + attachments.Count;
+        if (count > _options.MaxAttachmentsPerItem) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), count, _options.MaxAttachmentsPerItem);
         }
-        var workspace = new EmailReadWorkspace();
-        // The session keeps the files. Until it does, disposing the result deletes them.
-        using var stored = new EmailReadResult(new EmailDocument(), Array.Empty<EmailDiagnostic>(), 0, workspace);
-        foreach (NsfAttachment attachment in attachments) stored.Document.AttachmentList.Add(CreateAttachment(attachment, true, workspace));
-        document.AttachmentList.AddRange(stored.Document.AttachmentList);
-        resources.Adopt(stored);
+        long total = EmailStoreAttachmentBudget.AddDocument(document, 0, _options.MaxTotalAttachmentBytes);
+        foreach (long length in pictures.Select(picture => (long)picture.Content.Length).Concat(attachments.Select(file => file.Length))) {
+            if (length > _options.MaxAttachmentBytes) {
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, _options.MaxAttachmentBytes);
+            }
+            total += length;
+        }
+        if (total > _options.MaxTotalAttachmentBytes) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), total, _options.MaxTotalAttachmentBytes);
+        }
     }
 
     private NsfFields CreateFields(NsfNote note, long maximumDecodedBytes) {
@@ -125,20 +172,33 @@ internal sealed class NsfMessageReader {
         return new NsfFields(note, maximumDecodedBytes, _cancellationToken);
     }
 
-    private static List<NsfValue> ReadMimeParts(NsfNote note, NsfFields fields) {
+    /// <param name="note">Note with the parts.</param>
+    /// <param name="fields">Values of the note.</param>
+    /// <param name="hasOtherContent">True when readable body items have another format than MIME.</param>
+    private static List<NsfValue> ReadMimeParts(NsfNote note, NsfFields fields, out bool hasOtherContent) {
+        hasOtherContent = false;
         var parts = new List<NsfValue>();
         foreach (NsfNote.NsfItemEntry item in note.Items) {
             if (!item.Is(BodyField) || item.IsEncrypted) continue;
             NsfValue value = fields.Read(item);
             if (value.Type == NsfItemType.MimePart) parts.Add(value);
+            else if (!item.IsPlaceholder && value.Length > 0) hasOtherContent = true;
         }
         return parts;
     }
 
-    private List<NsfAttachment> ReadAttachments(NsfFields fields) {
+    private List<NsfAttachment> ReadAttachments(NsfFields fields, out bool isComplete) {
+        isComplete = true;
         var attachments = new List<NsfAttachment>();
         foreach (NsfNote.NsfItemEntry item in fields.Named("$FILE")) {
-            NsfAttachment? attachment = NsfAttachment.Read(_database, fields.Read(item), item.IsEncrypted);
+            if (item.IsPlaceholder) continue;
+            NsfAttachment? attachment;
+            try {
+                attachment = NsfAttachment.Read(_database, fields.Read(item), item.IsEncrypted);
+            } catch (InvalidDataException) {
+                isComplete = false;
+                continue;
+            }
             if (attachment == null) continue;
             attachments.Add(attachment);
             if (attachments.Count > _options.MaxAttachmentsPerItem) {
@@ -183,58 +243,85 @@ internal sealed class NsfMessageReader {
         }
     }
 
-    private void ReadRichText(EmailDocument document, NsfNote note, NsfFields fields, long maximumDecodedBytes) {
-        bool isEncrypted = note.Items.Any(item => item.IsEncrypted && item.Is(BodyField) || item.Is("$SealData"));
-        if (isEncrypted) {
-            _unavailableParts++;
-            _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_MESSAGE_ENCRYPTED",
-                "The message body is encrypted for its recipients and is not available without the Notes ID file.",
-                OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
-                EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
-                "Open the message in Notes with the recipient's ID and save it without encryption."));
-        }
+    private void ReportEncryption(NsfNote note, bool hasMimeParts) {
+        if (!note.Items.Any(item => item.IsEncrypted && item.Is(BodyField) || !hasMimeParts && item.Is("$SealData"))) return;
+        _unavailableParts++;
+        _attachmentsIncomplete = true;
+        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_MESSAGE_ENCRYPTED",
+            "The message body is encrypted for its recipients and is not available without the Notes ID file.",
+            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
+            EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
+            "Open the message in Notes with the recipient's ID and save it without encryption."));
+    }
 
+    private void ReportOtherContent() =>
+        ReportUnavailable("A part of the message body is stored in another format and was left out.", attachmentsIncomplete: true);
+
+    /// <summary>Reads the body and returns the pictures inside it.</summary>
+    private IReadOnlyList<NsfRichTextImage> ReadRichText(EmailDocument document, NsfFields fields, long maximumDecodedBytes) {
         var body = new NsfRichText(maximumDecodedBytes);
         bool hasRichText = false;
+        bool hasText = false;
+        bool hasOtherContent = false;
         foreach (NsfNote.NsfItemEntry item in fields.Named(BodyField)) {
             if (item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = fields.Read(item);
-            if (value.Type != NsfItemType.Composite) continue;
+            if (value.Type != NsfItemType.Composite) {
+                if (value.Type is NsfItemType.Text or NsfItemType.TextList or NsfItemType.Rfc822Text) hasText = true;
+                else if (value.Length > 0) hasOtherContent = true;
+                continue;
+            }
             body.Append(value, _cancellationToken);
             hasRichText = true;
         }
+        if (hasOtherContent || hasRichText && hasText) ReportOtherContent();
         if (!hasRichText) {
             List<string> text = fields.Texts(BodyField);
             if (text.Count > 0) document.Body.Text = string.Join("\r\n", text).Replace("\r\n", "\n").Replace("\n", "\r\n");
-            return;
+            return Array.Empty<NsfRichTextImage>();
         }
 
         document.Body.Text = body.GetText();
         document.Body.Html = body.GetHtml();
-        foreach (NsfRichTextImage image in body.Images) {
-            document.AttachmentList.Add(new EmailAttachment {
-                FileName = image.FileName,
-                ContentType = image.ContentType,
-                ContentId = image.ContentId,
-                IsInline = true,
-                IsMimeRelated = true,
-                Length = image.Content.Length,
-                Content = image.Content
-            });
-        }
         string left = body.HasDocumentLinks ? "Links to other Notes documents and some formatting were left out."
             : "Some formatting was left out.";
         _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_RICH_TEXT_SIMPLIFIED",
             "The Notes rich text was converted to plain text and basic HTML. " + left,
             OfficeDiagnosticSeverity.Information, _location));
         if (body.HasUnknownCharacters) ReportUnknownCharacters();
+        if (body.UnsupportedImageCount > 0) {
+            ReportUnavailable(body.UnsupportedImageCount.ToString(CultureInfo.InvariantCulture) +
+                " pictures have a format that cannot be read and were left out.", attachmentsIncomplete: true);
+        }
         if (body.IsDamaged) {
             _unavailableParts++;
+            _attachmentsIncomplete = true;
             _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_RICH_TEXT_DAMAGED",
                 "A part of the rich text has an invalid structure and was left out.", OfficeDiagnosticSeverity.Warning,
                 _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
                 EmailDataLossRisk.Confirmed, null));
         }
+        return body.Images;
+    }
+
+    private static EmailAttachment CreatePicture(NsfRichTextImage picture, bool includeContent, EmailReadWorkspace? workspace) {
+        var attachment = new EmailAttachment {
+            FileName = picture.FileName,
+            ContentType = picture.ContentType,
+            ContentId = picture.ContentId,
+            IsInline = true,
+            IsMimeRelated = true,
+            Length = picture.Content.Length
+        };
+        if (!includeContent) return attachment;
+        if (workspace == null) {
+            attachment.Content = picture.Content;
+        } else {
+            string path = workspace.CreateContentPath();
+            File.WriteAllBytes(path, picture.Content);
+            attachment.ContentSource = workspace.RegisterContent(path, path, picture.Content.Length);
+        }
+        return attachment;
     }
 
     private EmailAttachment CreateAttachment(NsfAttachment source, bool includeContent, EmailReadWorkspace? workspace) {
@@ -245,6 +332,7 @@ internal sealed class NsfMessageReader {
             ModifiedDate = source.Modified,
             IsHidden = source.IsMessageText
         };
+        if (source.HasUnknownCharacters) ReportUnknownCharacters();
         if (!includeContent) return attachment;
         string? failure;
         if (workspace != null) {
@@ -280,12 +368,10 @@ internal sealed class NsfMessageReader {
             if (principal != null && author != null && !string.Equals(principal.RawValue, author.RawValue, StringComparison.OrdinalIgnoreCase))
                 document.Sender ??= author;
         }
-        if (document.RecipientList.Count == 0) {
-            AddRecipients(document, fields, "SendTo", "INetSendTo", EmailRecipientKind.To);
-            AddRecipients(document, fields, "CopyTo", "INetCopyTo", EmailRecipientKind.Cc);
-            AddRecipients(document, fields, "BlindCopyTo", "INetBlindCopyTo", EmailRecipientKind.Bcc);
-            AddRecipients(document, fields, "ReplyTo", "INetReplyTo", EmailRecipientKind.ReplyTo);
-        }
+        AddMissingRecipients(document, fields, "SendTo", "INetSendTo", EmailRecipientKind.To);
+        AddMissingRecipients(document, fields, "CopyTo", "INetCopyTo", EmailRecipientKind.Cc);
+        AddMissingRecipients(document, fields, "BlindCopyTo", "INetBlindCopyTo", EmailRecipientKind.Bcc);
+        AddMissingRecipients(document, fields, "ReplyTo", "INetReplyTo", EmailRecipientKind.ReplyTo);
 
         EmailMessageMetadata metadata = document.MessageMetadata;
         metadata.CreatedDate ??= fields.Time("$Created");
@@ -300,15 +386,22 @@ internal sealed class NsfMessageReader {
         };
         // Drafts have neither been sent nor delivered.
         metadata.IsDraft = !fields.Has("PostedDate") && !fields.Has("DeliveredDate");
+        var categories = new HashSet<string>(metadata.Categories, StringComparer.OrdinalIgnoreCase);
         foreach (string category in fields.Texts("Categories")) {
-            if (!string.IsNullOrWhiteSpace(category) && !metadata.Categories.Contains(category, StringComparer.OrdinalIgnoreCase))
-                metadata.Categories.Add(category);
+            if (!string.IsNullOrWhiteSpace(category) && categories.Add(category)) metadata.Categories.Add(category);
         }
         if (fields.HasUnknownCharacters) ReportUnknownCharacters();
+        if (!fields.HasDamagedValues) return;
+        _unavailableParts++;
+        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_FIELD_DAMAGED",
+            "A field of the message is damaged. A header field, recipient or other value can be missing.",
+            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
+            EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed, null));
     }
 
-    private static void AddRecipients(EmailDocument document, NsfFields fields, string name, string internetName,
+    private static void AddMissingRecipients(EmailDocument document, NsfFields fields, string name, string internetName,
         EmailRecipientKind kind) {
+        if (document.RecipientList.Any(recipient => recipient.Kind == kind)) return;
         foreach (EmailAddress address in Addresses(fields, name, internetName))
             document.RecipientList.Add(new EmailRecipient(kind, address));
     }
@@ -317,6 +410,10 @@ internal sealed class NsfMessageReader {
     private static IEnumerable<EmailAddress> Addresses(NsfFields fields, string name, string internetName) {
         List<string> values = fields.Texts(name).Where(value => !string.IsNullOrWhiteSpace(value)).ToList();
         List<string> internet = fields.Texts(internetName);
+        if (values.Count == 0) {
+            foreach (string value in internet) if (value.IndexOf('@') > 0) yield return CreateAddress(value.Trim(), null);
+            yield break;
+        }
         for (int index = 0; index < values.Count; index++) {
             string value = values[index].Trim();
             string? address = internet.Count == values.Count ? internet[index].Trim() : null;
@@ -356,6 +453,7 @@ internal sealed class NsfMessageReader {
     private void ReportNoteState(NsfNote note, NsfFields fields) {
         if (!note.IsTruncated && !fields.Has("$DocBytesTruncated")) return;
         _unavailableParts++;
+        _attachmentsIncomplete = true;
         _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_MESSAGE_TRUNCATED",
             "Notes replicated only a part of this message. Attachments or a part of the body are missing in the database.",
             OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
@@ -363,8 +461,9 @@ internal sealed class NsfMessageReader {
             "Replicate the complete message in Notes and read the database again."));
     }
 
-    private void ReportUnavailable(string reason) {
+    private void ReportUnavailable(string reason, bool attachmentsIncomplete = false) {
         _unavailableParts++;
+        _attachmentsIncomplete |= attachmentsIncomplete;
         _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_CONTENT_UNAVAILABLE", reason, OfficeDiagnosticSeverity.Warning,
             _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
             EmailDataLossRisk.Confirmed, null));

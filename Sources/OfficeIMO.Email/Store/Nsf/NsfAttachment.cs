@@ -20,7 +20,7 @@ internal sealed class NsfAttachment {
     private readonly int _compression;
     private readonly bool _isEncrypted;
 
-    private NsfAttachment(NsfDatabase database, byte[] bytes, int start, string name, bool isEncrypted) {
+    private NsfAttachment(NsfDatabase database, byte[] bytes, int start, string name, bool hasUnknownCharacters, bool isEncrypted) {
         _database = database;
         _isEncrypted = isEncrypted;
         _objectIdentifier = NsfSource.UInt32(bytes, start + 2);
@@ -31,9 +31,11 @@ internal sealed class NsfAttachment {
         Created = NsfText.DecodeTime(bytes, start + 20);
         Modified = NsfText.DecodeTime(bytes, start + 28);
         Name = name;
+        HasUnknownCharacters = hasUnknownCharacters;
     }
 
     internal string Name { get; }
+    internal bool HasUnknownCharacters { get; }
     internal long Length { get; }
     internal DateTimeOffset? Created { get; }
     internal DateTimeOffset? Modified { get; }
@@ -46,12 +48,14 @@ internal sealed class NsfAttachment {
 
     /// <summary>Reads a <c>$FILE</c> value. Values that describe another kind of object return null.</summary>
     internal static NsfAttachment? Read(NsfDatabase database, NsfValue value, bool isEncrypted) {
-        if (value.Type != NsfItemType.Object || value.Length < DescriptorLength ||
-            (NsfSource.UInt16(value.Bytes, value.Start) & ObjectTypeMask) != 0) return null;
+        if (value.Type != NsfItemType.Object || value.Length < 2) throw NsfSource.Invalid("An attachment has no valid description.");
+        if ((NsfSource.UInt16(value.Bytes, value.Start) & ObjectTypeMask) != 0) return null;
+        if (value.Length < DescriptorLength) throw NsfSource.Invalid("The description of an attachment is truncated.");
         int nameLength = NsfSource.UInt16(value.Bytes, value.Start + 6);
         if (nameLength > value.Length - DescriptorLength) throw NsfSource.Invalid("An attachment name is truncated.");
-        string name = NsfText.Decode(value.Bytes, value.Start + DescriptorLength, nameLength).TrimEnd('\n');
-        return new NsfAttachment(database, value.Bytes, value.Start, name, isEncrypted);
+        bool hasUnknownCharacters = false;
+        string name = NsfText.Decode(value.Bytes, value.Start + DescriptorLength, nameLength, ref hasUnknownCharacters).TrimEnd('\n');
+        return new NsfAttachment(database, value.Bytes, value.Start, name, hasUnknownCharacters, isEncrypted);
     }
 
     /// <summary>Writes the original bytes, or returns why they are not available.</summary>
@@ -63,8 +67,10 @@ internal sealed class NsfAttachment {
         try {
             NsfRecord? record = _database.OpenRecord(_objectIdentifier, cancellationToken);
             if (record == null || !record.IsInFile) return "is not stored in the database; it can be in an external attachment store";
-            byte[] header = record.Read(0, LongHeaderLength, cancellationToken);
-            int headerLength = header[1] != 0 ? 0 : header[0] == 0x07 ? ShortHeaderLength : header[0] == 0x1B ? LongHeaderLength : 0;
+            // The header names the class of the note and the kind of object, but not the object's identifier.
+            byte[] header = record.Read(0, (int)Math.Max(ShortHeaderLength, Math.Min(LongHeaderLength, record.Length)), cancellationToken);
+            int headerLength = header[1] != 0 ? 0 : header[0] == 0x07 ? ShortHeaderLength
+                : header[0] == 0x1B && header.Length == LongHeaderLength ? LongHeaderLength : 0;
             long stored = NsfSource.UInt32(header, 2) - (long)headerLength;
             if (headerLength == 0 || stored <= 0 || headerLength + stored > record.Length) return "has a damaged object record";
             long offset = record.Offset + headerLength;

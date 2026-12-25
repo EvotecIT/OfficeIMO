@@ -6,11 +6,14 @@ internal sealed class NsfFields {
     private const int Rfc822KindMask = 7;
     private const int Rfc822Date = 1;
     private const int Rfc822List = 0x10;
+    // The four kinds of recipients have two lists each, and one list holds at most 65,535 values.
+    private const int MaximumListValues = 8 * ushort.MaxValue;
 
     private readonly NsfNote _note;
     private readonly long _maximumDecodedBytes;
     private readonly CancellationToken _cancellationToken;
     private bool _hasUnknownCharacters;
+    private int _listValues;
 
     internal NsfFields(NsfNote note, long maximumDecodedBytes, CancellationToken cancellationToken) {
         _note = note;
@@ -20,6 +23,11 @@ internal sealed class NsfFields {
 
     /// <summary>True when a text value had a character without a known mapping.</summary>
     internal bool HasUnknownCharacters => _hasUnknownCharacters;
+
+    /// <summary>True when a stored value was incomplete, so a part of it is missing.</summary>
+    internal bool HasDamagedValues { get; private set; }
+
+    internal void ReportDamagedValue() => HasDamagedValues = true;
 
     internal IEnumerable<NsfNote.NsfItemEntry> Named(string name) {
         foreach (NsfNote.NsfItemEntry item in _note.Items) if (item.Is(name)) yield return item;
@@ -35,9 +43,11 @@ internal sealed class NsfFields {
         return value?.Trim();
     }
 
-    internal List<string> Texts(string name) {
+    internal List<string> Texts(string name) => Texts(Named(name));
+
+    internal List<string> Texts(IEnumerable<NsfNote.NsfItemEntry> items) {
         var result = new List<string>();
-        foreach (NsfNote.NsfItemEntry item in Named(name)) {
+        foreach (NsfNote.NsfItemEntry item in items) {
             if (item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = Read(item);
             byte[] bytes = value.Bytes;
@@ -49,7 +59,11 @@ internal sealed class NsfFields {
                     AddList(bytes, value.Start, value.Length, result);
                     break;
                 case NsfItemType.Rfc822Text:
-                    if (!TryReadHeader(value, out NsfHeaderField field) || field.Kind == Rfc822Date) break;
+                    if (!TryReadHeader(value, out NsfHeaderField field)) {
+                        ReportDamagedValue();
+                        break;
+                    }
+                    if (field.Kind == Rfc822Date) break;
                     if (field.IsList) AddList(bytes, field.ValueOffset, field.ValueLength, result);
                     else result.Add(NsfText.Decode(bytes, field.ValueOffset, field.ValueLength, ref _hasUnknownCharacters));
                     break;
@@ -62,6 +76,7 @@ internal sealed class NsfFields {
         foreach (NsfNote.NsfItemEntry item in Named(name)) {
             if (item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = Read(item);
+            if (value.Type == NsfItemType.Time && value.Length > 0 && value.Length < 8) ReportDamagedValue();
             if (value.Type == NsfItemType.Time && value.Length >= 8) return NsfText.DecodeTime(value.Bytes, value.Start);
             if (value.Type == NsfItemType.Rfc822Text && TryReadHeader(value, out NsfHeaderField field) &&
                 field.Kind == Rfc822Date && field.ValueLength >= 8) return NsfText.DecodeTime(value.Bytes, field.ValueOffset);
@@ -86,13 +101,21 @@ internal sealed class NsfFields {
     }
 
     private void AddList(byte[] bytes, int start, int length, List<string> result) {
-        if (length < 2) return;
-        int count = NsfSource.UInt16(bytes, start);
+        if (length == 0) return;
+        int count = length < 2 ? 0 : NsfSource.UInt16(bytes, start);
         long offset = start + 2L + 2L * count;
         int end = start + length;
-        for (int index = 0; index < count && offset <= end; index++) {
+        if (offset > end) {
+            ReportDamagedValue();
+            return;
+        }
+        if ((_listValues += count) > MaximumListValues) throw NsfSource.Invalid("A message has too many list values.");
+        for (int index = 0; index < count; index++) {
             int size = NsfSource.UInt16(bytes, start + 2 + 2 * index);
-            if (offset + size > end) return;
+            if (offset + size > end) {
+                ReportDamagedValue();
+                return;
+            }
             result.Add(NsfText.Decode(bytes, (int)offset, size, ref _hasUnknownCharacters));
             offset += size;
         }

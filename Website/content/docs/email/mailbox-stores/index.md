@@ -110,7 +110,10 @@ using OfficeIMO.Email.Store;
 using EmailStoreSession session = EmailStoreSession.Open("jdoe.nsf");
 EmailStoreExportReport report = session.SaveAsMessages("Exported EML");
 
-Console.WriteLine($"{report.Entries.Count} messages");
+Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Succeeded)) {
+    Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
+}
 foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) {
     Console.WriteLine(diagnostic.Message);
 }

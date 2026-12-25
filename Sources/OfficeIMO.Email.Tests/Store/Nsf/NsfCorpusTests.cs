@@ -49,6 +49,7 @@ public sealed class NsfCorpusTests {
             Assert.NotNull(item.Document.Date);
             Assert.Equal(item.Document.Date, summary.SentAt);
             Assert.Equal(item.Document.Subject, summary.Subject);
+            Assert.Equal(item.Document.Attachments.Count > 0, summary.HasAttachments);
             Assert.False(string.IsNullOrEmpty(item.Document.Body.Text ?? item.Document.Body.Html));
             Assert.All(item.Document.Attachments, attachment => Assert.Equal(attachment.Length, attachment.Content!.Length));
             Assert.False(item.ContentAvailability.IsPotentiallyPartial);

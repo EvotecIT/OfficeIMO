@@ -3,7 +3,8 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Finds and reads notes and attachment objects of an unencrypted NSF database.</summary>
 /// <remarks>
 /// All positions count 256-byte pages. A note identifier leads through a record relocation vector (RRV) bucket to a page
-/// of the file or to a slot of a shared bucket. Every record repeats its identifier, so a wrong lookup is never returned.
+/// of the file or to a slot of a shared bucket. Every note repeats its identifier, so a wrong lookup is never returned.
+/// Objects, such as the content of an attachment, have no identifier in their header.
 /// </remarks>
 internal sealed class NsfDatabase {
     private const int FileHeaderLength = 1024;
@@ -28,6 +29,8 @@ internal sealed class NsfDatabase {
     private const int BucketHeaderLength = 66;
     private const int MaximumBucketLength = 64 * 1024;
     private const int MaximumCachedBuckets = 128;
+    // Items refer to their field with a 16-bit number.
+    private const int MaximumFieldCount = 65536;
     private const uint SlotFlag = 0x80000000;
 
     private readonly NsfSource _source;
@@ -172,6 +175,9 @@ internal sealed class NsfDatabase {
         if (summaryPages < 1 || summaryPages > body.Length / SummaryDescriptorLength ||
             nonSummaryPages > body.Length / NonSummaryDescriptorLength)
             throw NsfSource.Invalid("The bucket map declares an invalid size.");
+        // The last page of both maps is in the superblock. All others are pages of their own in the file.
+        if (summaryPages - 1 + Math.Max(0, nonSummaryPages - 1) > _source.Length / MapPageLength)
+            throw NsfSource.Invalid("The bucket map has more pages than the file can hold.");
 
         _summaryBuckets.Clear();
         _nonSummaryBuckets.Clear();
@@ -251,6 +257,7 @@ internal sealed class NsfDatabase {
         long fieldOffset = rrvCount * rrvDescriptorLength;
         long nameOffset = fieldOffset + fieldCount * fieldDescriptorLength + 4 * Math.Max(1L, NsfSource.UInt32(header, 30));
         if (nameOffset > body.Length) throw NsfSource.Invalid("The bucket descriptor block ends early.");
+        if (fieldCount > MaximumFieldCount) throw NsfSource.Invalid("It declares too many fields.");
 
         _rrvBuckets.Clear();
         _fields.Clear();
@@ -268,11 +275,14 @@ internal sealed class NsfDatabase {
         if (_rrvBuckets.Count > 0 && _rrvBuckets[_rrvBuckets.Count - 1].FirstIdentifier > uint.MaxValue - span)
             throw NsfSource.Invalid("A note index bucket has an invalid identifier.");
 
+        long remainingNames = body.Length - nameOffset;
         for (int index = 0; index < fieldCount; index++) {
             int offset = (int)fieldOffset + index * fieldDescriptorLength;
             long start = nameOffset + NsfSource.UInt32(body, offset);
             int length = NsfSource.UInt16(body, offset + 4);
             if (start + length > body.Length) throw NsfSource.Invalid("A field name lies outside the bucket descriptor block.");
+            // Every name is stored once, so together they cannot be longer than the space they are stored in.
+            if ((remainingNames -= length) < 0) throw NsfSource.Invalid("Its field names overlap.");
             // The type is stored with its class in the high byte, as in the item values.
             int type = body[offset + 7] << 8 | body[offset + 6];
             _fields.Add(new NsfFieldName(NsfText.Decode(body, (int)start, length), type));
@@ -281,7 +291,8 @@ internal sealed class NsfDatabase {
 
     private bool HasReadableIndex(CancellationToken cancellationToken) {
         for (int index = 0; index < _rrvBuckets.Count; index++) {
-            if (IsRrvBucket(ReadRrvBucket(index, cancellationToken))) return true;
+            byte[]? bucket = ReadRrvBucket(index, cancellationToken);
+            if (bucket != null && IsRrvBucket(bucket)) return true;
         }
         return _rrvBuckets.Count == 0;
     }
@@ -301,18 +312,19 @@ internal sealed class NsfDatabase {
 
     private byte[]? TryLoadRrvBucket(int index, CancellationToken cancellationToken) {
         if (_loadedRrvIndex == index) return _loadedRrvBucket;
-        byte[] bucket = ReadRrvBucket(index, cancellationToken);
-        if (!IsRrvBucket(bucket) || NsfSource.UInt32(bucket, 6) != _rrvBuckets[index].FirstIdentifier) return null;
+        byte[]? bucket = ReadRrvBucket(index, cancellationToken);
+        if (bucket == null || !IsRrvBucket(bucket) || NsfSource.UInt32(bucket, 6) != _rrvBuckets[index].FirstIdentifier) return null;
         _loadedRrvBucket = bucket;
         _loadedRrvIndex = index;
         return bucket;
     }
 
-    private byte[] ReadRrvBucket(int index, CancellationToken cancellationToken) {
+    private byte[]? ReadRrvBucket(int index, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         RrvDescriptor descriptor = _rrvBuckets[index];
         return NsfSource.UInt32(_currentRrvBucket, 6) == descriptor.FirstIdentifier
             ? _currentRrvBucket
-            : (long)descriptor.Page << PageShift > _source.Length - _rrvBucketLength ? new byte[_rrvBucketLength]
+            : (long)descriptor.Page << PageShift > _source.Length - _rrvBucketLength ? null
             : _source.Read((long)descriptor.Page << PageShift, _rrvBucketLength, cancellationToken);
     }
 
@@ -335,7 +347,7 @@ internal sealed class NsfDatabase {
         int offset = NsfSource.UInt16(bucket, (int)entry);
         int length = NsfSource.UInt16(bucket, (int)entry + 2);
         if (offset < BucketHeaderLength || offset + length > entry) throw NsfSource.Invalid("A bucket slot is damaged.");
-        return new NsfRecord(bucket, offset, length);
+        return new NsfRecord(_source, bucket, offset, length);
     }
 
     private byte[] LoadBucket(uint page, CancellationToken cancellationToken) {
@@ -384,7 +396,7 @@ internal readonly struct NsfFieldName {
 
 /// <summary>A stored record, either in the file or in a loaded bucket.</summary>
 internal sealed class NsfRecord {
-    private readonly NsfSource? _source;
+    private readonly NsfSource _source;
     private readonly byte[]? _bucket;
 
     internal NsfRecord(NsfSource source, long offset) {
@@ -393,7 +405,8 @@ internal sealed class NsfRecord {
         Length = source.Length - offset;
     }
 
-    internal NsfRecord(byte[] bucket, int offset, int length) {
+    internal NsfRecord(NsfSource source, byte[] bucket, int offset, int length) {
+        _source = source;
         _bucket = bucket;
         Offset = offset;
         Length = length;
@@ -405,13 +418,14 @@ internal sealed class NsfRecord {
     /// <summary>Bytes the record can occupy at most.</summary>
     internal long Length { get; }
 
-    internal bool IsInFile => _source != null;
+    internal bool IsInFile => _bucket == null;
 
     internal byte[] Read(long offset, int count, CancellationToken cancellationToken) {
         if (offset < 0 || count < 0 || offset > Length - count) throw NsfSource.Invalid("A record ends before its declared size.");
-        if (_source != null) return _source.Read(Offset + offset, count, cancellationToken);
+        if (_bucket == null) return _source.Read(Offset + offset, count, cancellationToken);
+        _source.Charge(count);
         var result = new byte[count];
-        Buffer.BlockCopy(_bucket!, (int)(Offset + offset), result, 0, count);
+        Buffer.BlockCopy(_bucket, (int)(Offset + offset), result, 0, count);
         return result;
     }
 }

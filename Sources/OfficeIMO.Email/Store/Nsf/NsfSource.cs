@@ -17,7 +17,7 @@ internal sealed class NsfSource {
 
     internal long Length { get; }
 
-    /// <summary>Bounds the bytes read until the returned scope ends to a multiple of the file size.</summary>
+    /// <summary>Bounds the bytes used until the returned scope ends to a multiple of the file size.</summary>
     /// <remarks>Entries of a damaged index can all point at the same large record.</remarks>
     internal IDisposable BeginIndexing() {
         _indexingBytes = Length > (long.MaxValue - IndexingAllowance) / IndexingPasses
@@ -35,8 +35,7 @@ internal sealed class NsfSource {
     internal void Read(long offset, byte[] buffer, int count, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (offset < 0 || offset > Length - count) throw Invalid("A record lies outside the file.");
-        if (_indexingBytes != long.MaxValue && (_indexingBytes -= count) < 0)
-            throw Invalid("The note index refers to the same data too often.");
+        Charge(count);
         _stream.Position = offset;
         int total = 0;
         while (total < count) {
@@ -44,6 +43,12 @@ internal sealed class NsfSource {
             if (read == 0) throw Invalid("A record ends before its declared size.");
             total += read;
         }
+    }
+
+    /// <summary>Counts bytes that are used again without reading the file.</summary>
+    internal void Charge(int count) {
+        if (_indexingBytes != long.MaxValue && (_indexingBytes -= count) < 0)
+            throw Invalid("The note index refers to the same data too often.");
     }
 
     internal static ushort UInt16(byte[] bytes, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset, 2));

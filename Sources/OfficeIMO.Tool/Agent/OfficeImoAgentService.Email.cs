@@ -73,6 +73,7 @@ internal sealed partial class OfficeImoAgentService {
             source.Path,
             CreateEmailStoreOptions(),
             cancellationToken);
+        ValidateReadStateFilter(session, isRead);
         int requested = checked(cursor + take + 1);
         var emailQuery = new EmailStoreQuery(
             folderId: FolderScope(folderId),
@@ -112,6 +113,12 @@ internal sealed partial class OfficeImoAgentService {
             ScanLimitReached = report.StoppedAtItemLimit,
             Results = hits
         };
+    }
+
+    // Without this, a filter that no message can match would look like an empty mailbox.
+    private static void ValidateReadStateFilter(EmailStoreSession session, bool? isRead) {
+        if (isRead.HasValue && session.Format == EmailStoreFormat.Nsf)
+            throw new AgentUsageException("The read-state filter is not available for NSF databases, because their read state is not read.");
     }
 
     private static AgentFetchResult FetchEmailStoreItem(

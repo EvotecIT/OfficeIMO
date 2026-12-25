@@ -8,6 +8,7 @@ internal sealed class NsfRichText {
     private const int ParagraphStyleReference = 0x0183;
     private const int TextRun = 0xFF85;
     private const int DocumentLink = 0xFF91;
+    private const int Graphic = 0x0099;
     private const int ImageHeader = 0x007D;
     private const int ImageSegment = 0x007C;
     private const int TableBegin = 0x01A3;
@@ -36,6 +37,8 @@ internal sealed class NsfRichText {
     private readonly Stack<bool> _hotspots = new Stack<bool>();
     private readonly List<NsfRichTextImage> _images = new List<NsfRichTextImage>();
     private MemoryStream? _image;
+    private long _imageLength;
+    private bool _graphicPending;
     private int _styleFlags;
     private int _listNumber;
     private bool _inParagraph;
@@ -52,7 +55,9 @@ internal sealed class NsfRichText {
     internal bool HasUnknownCharacters => _hasUnknownCharacters;
     /// <summary>True when links to other Notes documents were left out.</summary>
     internal bool HasDocumentLinks { get; private set; }
-    /// <summary>True when a record had an invalid size, so the rest of its item could not be read.</summary>
+    /// <summary>Pictures in formats other than GIF, JPEG, PNG and BMP files, which are left out.</summary>
+    internal int UnsupportedImageCount { get; private set; }
+    /// <summary>True when a record had an invalid size or a picture was incomplete, so content is missing.</summary>
     internal bool IsDamaged { get; private set; }
 
     /// <summary>Appends one item. Long bodies continue in further items of the same name.</summary>
@@ -77,6 +82,8 @@ internal sealed class NsfRichText {
 
     internal string GetText() {
         FinishImage();
+        if (_graphicPending) UnsupportedImageCount++;
+        _graphicPending = false;
         return _text.ToString().TrimEnd('\r', '\n');
     }
 
@@ -89,6 +96,9 @@ internal sealed class NsfRichText {
 
     private void AppendRecord(int type, byte[] bytes, int offset, int length) {
         if (type != ImageSegment) FinishImage();
+        // A picture starts with a graphic record. Without an image header its format is older than image files in Notes.
+        if (_graphicPending && type != ImageHeader) UnsupportedImageCount++;
+        _graphicPending = type == Graphic;
         switch (type) {
             case Paragraph:
                 StartParagraph();
@@ -112,11 +122,14 @@ internal sealed class NsfRichText {
                 break;
             case ImageHeader:
                 _image = new MemoryStream();
+                _imageLength = length >= 10 ? NsfSource.UInt32(bytes, offset + 6) : 0;
                 break;
             case ImageSegment:
                 if (_image != null && length > 4) {
                     int count = Math.Min(NsfSource.UInt16(bytes, offset), length - 4);
                     _image.Write(bytes, offset + 4, count);
+                } else {
+                    IsDamaged = true;
                 }
                 break;
             case TableBegin:
@@ -264,8 +277,10 @@ internal sealed class NsfRichText {
     private void FinishImage() {
         MemoryStream? image = _image;
         _image = null;
+        if (image == null) return;
+        if (image.Length != _imageLength) IsDamaged = true;
         // Notes also writes headers without a picture.
-        if (image == null || image.Length == 0) return;
+        if (image.Length == 0) return;
         byte[] content = image.ToArray();
         (string type, string extension) = content.Length > 3 && content[0] == 0xFF && content[1] == 0xD8 ? ("image/jpeg", ".jpg")
             : content.Length > 3 && content[0] == 'G' && content[1] == 'I' && content[2] == 'F' ? ("image/gif", ".gif")

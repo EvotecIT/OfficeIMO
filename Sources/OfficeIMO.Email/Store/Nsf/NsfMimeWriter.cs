@@ -12,14 +12,19 @@ internal sealed class NsfMimeWriter {
     private static readonly byte[] LineBreak = { (byte)'\r', (byte)'\n' };
 
     private readonly NsfFields _fields;
-    private readonly IReadOnlyList<NsfAttachment> _attachments;
+    private readonly Dictionary<string, Queue<NsfAttachment>> _attachments =
+        new Dictionary<string, Queue<NsfAttachment>>(StringComparer.OrdinalIgnoreCase);
     private readonly LimitedOutput _output;
     private readonly CancellationToken _cancellationToken;
 
     internal NsfMimeWriter(NsfFields fields, IReadOnlyList<NsfAttachment> attachments, Stream output, long maximumLength,
         CancellationToken cancellationToken) {
         _fields = fields;
-        _attachments = attachments;
+        foreach (NsfAttachment attachment in attachments) {
+            if (!_attachments.TryGetValue(attachment.Name, out Queue<NsfAttachment>? named))
+                _attachments.Add(attachment.Name, named = new Queue<NsfAttachment>());
+            named.Enqueue(attachment);
+        }
         _output = new LimitedOutput(output, maximumLength);
         _cancellationToken = cancellationToken;
     }
@@ -38,7 +43,8 @@ internal sealed class NsfMimeWriter {
             if (item.Field.Type is NsfItemType.MimePart or NsfItemType.Composite or NsfItemType.Object) continue;
             NsfValue value = _fields.Read(item);
             if (value.Type != NsfItemType.Rfc822Text) continue;
-            if (!NsfFields.TryReadHeader(value, out NsfHeaderField field)) throw NsfSource.Invalid("A header field is damaged.");
+            if (!NsfFields.TryReadHeader(value, out NsfHeaderField field)) _fields.ReportDamagedValue();
+            // A damaged field has no positions and is left out as well.
             if (field.OriginalLength == 0) continue;
             _output.Write(value.Bytes, field.OriginalOffset, field.OriginalLength);
             // Notes keeps date fields without their line end.
@@ -48,60 +54,78 @@ internal sealed class NsfMimeWriter {
         if (!written) WriteText("MIME-Version: 1.0\r\n");
     }
 
+    // Without a file name these parts are the body or an event or contact of the message.
+    private static readonly HashSet<string> MessageContentTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "text/plain", "text/html", "text/rtf", "text/calendar", "text/vcard", "text/x-vcard", "text/directory"
+    };
+
+    /// <summary>Tells whether the header of a part makes it an attachment.</summary>
+    internal static bool IsAttachment(NsfValue part) {
+        var layout = new PartLayout(part);
+        if (layout.Type != PartBody && layout.Type != PartRetrieveInformation) return false;
+        MimeValue type = ReadHeader(part.Bytes, layout, "Content-Type", "text/plain");
+        MimeValue disposition = ReadHeader(part.Bytes, layout, "Content-Disposition", string.Empty);
+        return string.Equals(disposition.Value, "attachment", StringComparison.OrdinalIgnoreCase) ||
+            !string.IsNullOrWhiteSpace(disposition.GetParameter("filename") ?? type.GetParameter("name")) ||
+            !MessageContentTypes.Contains(type.Value) &&
+            !type.Value.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static MimeValue ReadHeader(byte[] bytes, PartLayout layout, string header, string defaultValue) {
+        string? value = null;
+        foreach ((string name, string text) in SplitHeaders(Latin1.GetString(bytes, layout.Headers, layout.HeadersLength))) {
+            if (!string.Equals(name, header, StringComparison.OrdinalIgnoreCase)) continue;
+            value = text.Substring(text.IndexOf(':') + 1).Replace("\r", string.Empty).Replace("\n", string.Empty).Trim();
+            break;
+        }
+        return MimeValueParser.Parse(value, defaultValue, new List<EmailDiagnostic>(), string.Empty);
+    }
+
     /// <summary>Writes the parts, or only the headers that belong to the message itself.</summary>
     internal void WriteParts(IReadOnlyList<NsfValue> parts, bool headersOnly) {
         for (int index = 0; index < parts.Count; index++) {
             _cancellationToken.ThrowIfCancellationRequested();
             NsfValue part = parts[index];
             byte[] bytes = part.Bytes;
-            int start = part.Start;
-            if (part.Length < PartHeaderLength || NsfSource.UInt16(bytes, start) != 2) throw NsfSource.Invalid("A MIME part is damaged.");
-            uint flags = NsfSource.UInt32(bytes, start + 2);
-            int type = bytes[start + 6];
-            int length = NsfSource.UInt16(bytes, start + 8);
-            int boundaryLength = NsfSource.UInt16(bytes, start + 10);
-            int headersLength = NsfSource.UInt16(bytes, start + 12);
-            if (length > part.Length - PartHeaderLength || boundaryLength + headersLength > length)
-                throw NsfSource.Invalid("A MIME part is damaged.");
-            int boundary = start + PartHeaderLength;
-            int headers = boundary + boundaryLength;
+            var layout = new PartLayout(part);
+            int headers = layout.Headers;
+            int headersLength = layout.HeadersLength;
             int data = headers + headersLength;
-            int dataLength = length - boundaryLength - headersLength;
+            int boundaryLength = headers - layout.Boundary;
 
-            _output.Write(bytes, boundary, boundaryLength);
+            _output.Write(bytes, layout.Boundary, boundaryLength);
             // The first part continues the header of the message, which ends with an empty line.
             if (index == 0 && boundaryLength == 0 && headersLength == 0) _output.Write(LineBreak, 0, 2);
             if (headersOnly) {
                 _output.Write(bytes, headers, headersLength);
                 return;
             }
-            if (type == PartRetrieveInformation) {
+            if (layout.Type == PartRetrieveInformation) {
                 _output.Write(bytes, headers, headersLength);
                 UnavailableParts.Add("A MIME part is stored outside the message.");
-            } else if ((flags & FlagStoredAsFile) != 0) {
-                WriteFile(bytes, headers, headersLength, NsfText.Decode(bytes, data, dataLength).TrimEnd('\n'));
-            } else if (type == PartBody && IsBinary(bytes, headers, headersLength)) {
+            } else if ((layout.Flags & FlagStoredAsFile) != 0) {
+                WriteFile(bytes, headers, headersLength, NsfText.Decode(bytes, data, layout.DataLength).TrimEnd('\n'));
+            } else if (layout.Type == PartBody && IsBinary(bytes, headers, headersLength)) {
                 // Notes decodes named inline parts. Encoding them again keeps their bytes away from the part delimiters.
                 WriteEncodedHeaders(bytes, headers, headersLength);
                 using var encoded = new Base64Output(_output);
-                encoded.Write(bytes, data, dataLength);
+                encoded.Write(bytes, data, layout.DataLength);
                 encoded.Complete();
             } else {
-                _output.Write(bytes, headers, headersLength + dataLength);
+                _output.Write(bytes, headers, headersLength + layout.DataLength);
             }
         }
     }
 
     private void WriteFile(byte[] bytes, int headers, int headersLength, string name) {
-        // Files with the same name belong to the parts in the same order.
-        NsfAttachment? file = _attachments
-            .Where(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(candidate => UsedAttachments.Contains(candidate)).FirstOrDefault();
-        if (file == null) {
+        // Files with the same name belong to the parts in the same order. Each is used once, so parts of a damaged
+        // message cannot repeat the same large file.
+        if (!_attachments.TryGetValue(name, out Queue<NsfAttachment>? named) || named.Count == 0) {
             _output.Write(bytes, headers, headersLength);
             UnavailableParts.Add("The file of a MIME part is missing: " + name);
             return;
         }
+        NsfAttachment file = named.Dequeue();
         UsedAttachments.Add(file);
         long start = _output.Position;
         string? failure;
@@ -156,6 +180,30 @@ internal sealed class NsfMimeWriter {
     private void WriteText(string value) {
         byte[] bytes = Latin1.GetBytes(value);
         _output.Write(bytes, 0, bytes.Length);
+    }
+
+    /// <summary>Checked positions of the boundary, header fields and content of a stored part.</summary>
+    private readonly struct PartLayout {
+        internal PartLayout(NsfValue part) {
+            byte[] bytes = part.Bytes;
+            int start = part.Start;
+            if (part.Length < PartHeaderLength || NsfSource.UInt16(bytes, start) != 2) throw NsfSource.Invalid("A MIME part is damaged.");
+            Flags = NsfSource.UInt32(bytes, start + 2);
+            Type = bytes[start + 6];
+            int length = NsfSource.UInt16(bytes, start + 8);
+            int boundaryLength = NsfSource.UInt16(bytes, start + 10);
+            HeadersLength = NsfSource.UInt16(bytes, start + 12);
+            DataLength = length - boundaryLength - HeadersLength;
+            if (length > part.Length - PartHeaderLength || DataLength < 0) throw NsfSource.Invalid("A MIME part is damaged.");
+            Boundary = start + PartHeaderLength;
+            Headers = Boundary + boundaryLength;
+        }
+        internal uint Flags { get; }
+        internal int Type { get; }
+        internal int Boundary { get; }
+        internal int Headers { get; }
+        internal int HeadersLength { get; }
+        internal int DataLength { get; }
     }
 
     private abstract class OutputStream : Stream {

@@ -13,7 +13,7 @@ public sealed class NsfStoreReaderTests {
     [Fact]
     public void ReadsInternetMailWithACompressedAttachmentFromASharedBucket() {
         byte[] database = CreateMimeDatabase(inBucket: true);
-        using var input = new MemoryStream(database);
+        using var input = new MemoryStream((byte[])database.Clone());
         input.Position = 5;
         Assert.Equal(EmailStoreFormat.Nsf, EmailStoreReader.DetectFormat(input, "renamed.bin"));
 
@@ -123,8 +123,204 @@ public sealed class NsfStoreReaderTests {
         Assert.Equal("plan.txt", unavailable.FileName);
         Assert.Null(unavailable.Content);
         Assert.True(item.ContentAvailability.IsPotentiallyPartial);
-        Assert.Contains(EmailStoreItemReadParts.AttachmentContent.ToString(), item.ContentAvailability.IndeterminateParts.ToString());
+        Assert.True(item.ContentAvailability.IndeterminateParts.HasFlag(EmailStoreItemReadParts.AttachmentContent));
+        Assert.True(item.ContentAvailability.AvailableParts.HasFlag(EmailStoreItemReadParts.AttachmentMetadata));
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE");
+    }
+
+    [Fact]
+    public void AddsRecipientsAndAttachmentsThatTheInternetMessageLacks() {
+        byte[] file = Encoding.ASCII.GetBytes("original bytes");
+        var builder = new NsfTestDatabase();
+        Item attachment = builder.AddFile("plan.txt", file, file.Length);
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            Header("PostedDate", "Date", "Mon, 2 Mar 2026 11:15:30 +0100"), TextList("BlindCopyTo", "Hidden <hidden@example.com>"),
+            MimePart(1, string.Empty, "Content-Type: multipart/mixed; boundary=part\r\n\r\n", string.Empty),
+            MimePart(2, "--part\r\n", "Content-Type: text/plain\r\n\r\n", "Text\r\n"),
+            MimePart(2, "\r\n--part\r\n", "Content-Type: text/plain\r\nContent-Disposition: attachment;\r\n filename=notes.txt\r\n\r\n", "Notes"),
+            MimePart(1, "\r\n--part--\r\n", string.Empty, string.Empty),
+            attachment
+        });
+        byte[] database = builder.ToArray();
+
+        using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf",
+                   new EmailStoreReaderOptions { MaxItemCount = 1, MaxAttachmentsPerItem = 2 })) {
+            EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems()),
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
+            Assert.Equal(new[] { EmailRecipientKind.To, EmailRecipientKind.Bcc }, document.Recipients.Select(recipient => recipient.Kind));
+            Assert.Equal(new[] { "Notes", "original bytes" }, document.Attachments.Select(ReadText));
+        }
+        using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf",
+                   new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1 })) {
+            Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), Assert.Throws<OfficeLimitExceededException>(
+                () => session.ReadItem(Assert.Single(session.EnumerateItems()))).LimitName);
+        }
+    }
+
+    [Fact]
+    public void FindsAttachmentsStoredInsideAMimePart() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            MimePart(2, string.Empty, "Content-Type: image/png; name=dot.png\r\nContent-Transfer-Encoding: base64\r\n\r\n", "AAEC\r\n")
+        });
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            MimePart(2, string.Empty, "Content-Type: text/html\r\n\r\n", "<p>Text</p>")
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+
+        foreach (EmailStoreItemReference reference in session.EnumerateItems())
+            Assert.Equal(session.ReadItem(reference).Document.Attachments.Count > 0, session.ReadSummary(reference).HasAttachments);
+        Assert.Single(session.Search(new EmailStoreQuery(hasAttachments: true)).Results);
+    }
+
+    [Fact]
+    public void UsesEachStoredFileForOneMimePart() {
+        byte[] file = Encoding.ASCII.GetBytes("original bytes");
+        var builder = new NsfTestDatabase();
+        Item stored = builder.AddFile("plan.txt", file, file.Length);
+        const string headers = "Content-Type: text/plain; name=plan.txt\r\n\r\n";
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            MimePart(1, string.Empty, "Content-Type: multipart/mixed; boundary=part\r\n\r\n", string.Empty),
+            MimePart(2, "--part\r\n", headers, "plan.txt", isStoredAsFile: true),
+            MimePart(2, "\r\n--part\r\n", headers, "plan.txt", isStoredAsFile: true),
+            MimePart(1, "\r\n--part--\r\n", string.Empty, string.Empty),
+            new Item("Body", 0x0001, Encrypted, new byte[] { 1, 2, 3, 4 }),
+            stored
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
+
+        Assert.Equal(new[] { "original bytes", string.Empty }, item.Document.Attachments.Select(ReadText));
+        Assert.True(item.ContentAvailability.IsPotentiallyPartial);
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE");
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_MESSAGE_ENCRYPTED");
+    }
+
+    [Fact]
+    public void AppliesAttachmentOptionsAndLimitsToPictures() {
+        byte[] picture = { 0x89, (byte)'P', (byte)'N', (byte)'G', 5, 6 };
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("Subject", "Pictures"), Text("From", "CN=Jane Doe/O=Example"),
+            RichText(Paragraph, Picture(picture, picture.Length), Paragraph, Picture(picture, picture.Length))
+        });
+        byte[] database = builder.ToArray();
+
+        using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf")) {
+            EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+            EmailStoreItem complete = session.ReadItem(reference);
+            Assert.All(complete.Document.Attachments, attachment => Assert.Equal(picture, attachment.Content));
+            Assert.False(complete.ContentAvailability.IsPotentiallyPartial);
+
+            EmailDocument metadata = session.ReadItem(reference,
+                new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.AttachmentContent }).Document;
+            Assert.Equal(new[] { "picture1.png", "picture2.png" }, metadata.Attachments.Select(attachment => attachment.FileName));
+            Assert.All(metadata.Attachments, attachment => {
+                Assert.Equal(picture.Length, attachment.Length);
+                Assert.Null(attachment.Content);
+                Assert.Null(attachment.ContentSource);
+            });
+
+            EmailDocument streamed = session.ReadItem(reference, new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
+            Assert.All(streamed.Attachments, attachment => {
+                Assert.Null(attachment.Content);
+                using Stream content = attachment.OpenContentStream();
+                using var copy = new MemoryStream();
+                content.CopyTo(copy);
+                Assert.Equal(picture, copy.ToArray());
+            });
+        }
+        foreach ((EmailStoreReaderOptions options, string limit) in new[] {
+            (new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1 }, nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem)),
+            (new EmailStoreReaderOptions { MaxAttachmentBytes = 5 }, nameof(EmailStoreReaderOptions.MaxAttachmentBytes)),
+            (new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 11 }, nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes))
+        }) {
+            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf", options);
+            Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(
+                () => session.ReadItem(Assert.Single(session.EnumerateItems()))).LimitName);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE")]
+    [InlineData(100, "EMAIL_STORE_NSF_RICH_TEXT_DAMAGED")]
+    public void ReportsPicturesItCannotRestore(int? declaredLength, string code) {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"),
+            RichText(Paragraph, Picture(new byte[] { 1, 2, 3, 4 }, declaredLength), TextRun(Encoding.ASCII.GetBytes("Text")))
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
+
+        Assert.Equal("Text", item.Document.Body.Text);
+        Assert.True(item.ContentAvailability.IndeterminateParts.HasFlag(EmailStoreItemReadParts.AttachmentMetadata));
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == code);
+    }
+
+    [Fact]
+    public void LimitsTheDecodedBytesOfAllFieldsTogether() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("Subject", new string('s', 600)), Text("From", new string('f', 600))
+        });
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+
+        Assert.Equal(600, session.ReadItem(reference, new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 1300 }).Document.Subject!.Length);
+        foreach (long limit in new[] { 500, 1000 }) {
+            Assert.Throws<OfficeLimitExceededException>(
+                () => session.ReadItem(reference, new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = limit }));
+        }
+    }
+
+    [Fact]
+    public void ReportsATruncatedRecipientListAndAPartlyReplicatedMessage() {
+        var builder = new NsfTestDatabase();
+        Item recipients = TextList("SendTo", "ada@example.com", "grace@example.com");
+        recipients = recipients with { Value = recipients.Value.Take(recipients.Value.Length - 3).ToArray() };
+        builder.AddNote(new[] { Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), recipients });
+        builder.AddNote(Memo("Truncated"), status: 0x0010);
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
+
+        Assert.Equal("ada@example.com", Assert.Single(items[0].Document.Recipients).Address.Address);
+        Assert.True(items[0].ContentAvailability.IsPotentiallyPartial);
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
+        Assert.True(items[1].ContentAvailability.IndeterminateParts.HasFlag(EmailStoreItemReadParts.AttachmentMetadata));
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_MESSAGE_TRUNCATED");
+    }
+
+    // Both structures are small in the file but would expand to gigabytes when every entry refers to the same bytes.
+    [Theory]
+    [InlineData("pages", "more pages")]
+    [InlineData("names", "names overlap")]
+    public void RefusesAnIndexThatRepeatsTheSameData(string structure, string reason) {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Memo("Text"));
+        byte[] database = builder.ToArray();
+        if (structure == "pages") {
+            UInt32(database, 4 * 256 + 70, 500);
+        } else {
+            int block = 256 * (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(database.AsSpan(628));
+            int fields = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(database.AsSpan(block + 26));
+            for (int index = 0; index < fields; index++) {
+                UInt32(database, block + 78 + 10 * index, 0);
+                UInt16(database, block + 82 + 10 * index, 20);
+            }
+        }
+
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(new MemoryStream(database), "mail.nsf"));
+
+        Assert.Contains(reason, exception.Message);
     }
 
     [Fact]
@@ -174,9 +370,13 @@ public sealed class NsfStoreReaderTests {
 
     [Fact]
     public void FailsOnlyWithInvalidDataWhenInputIsTruncatedOrAltered() {
-        byte[] original = CreateMimeDatabase(inBucket: true);
+        var richText = new NsfTestDatabase();
+        richText.AddNote(Memo("Rich text").Append(TextList("SendTo", "ada@example.com", "grace@example.com"))
+            .Append(RichText(Paragraph, Picture(new byte[] { 1, 2, 3, 4 }, 4))), inBucket: true);
+        byte[][] originals = { CreateMimeDatabase(inBucket: true), richText.ToArray() };
         var random = new Random(20260302);
-        for (int round = 0; round < 400; round++) {
+        for (int round = 0; round < 800; round++) {
+            byte[] original = originals[round / 4 % 2];
             byte[] database = (byte[])original.Clone();
             if (round % 4 == 0) Array.Resize(ref database, random.Next(1, database.Length));
             else for (int change = 0; change < 1 + round % 3; change++) {
@@ -220,6 +420,12 @@ public sealed class NsfStoreReaderTests {
             file
         }, inBucket);
         return builder.ToArray();
+    }
+
+    private static string ReadText(EmailAttachment attachment) {
+        using Stream content = attachment.OpenContentStream();
+        using var reader = new StreamReader(content, Encoding.ASCII);
+        return reader.ReadToEnd();
     }
 
     private static string Sha1(byte[] bytes) {
