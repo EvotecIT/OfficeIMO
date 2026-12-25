@@ -249,7 +249,8 @@ internal static partial class PdfWriter {
 
                         blockHeight = measured.Value;
                     } else {
-                        blockHeight = MeasureNextBlockFirstVisualHeight(block, frameX, frameWidth, fontSize);
+                        blockHeight = MeasureNextBlockFirstVisualHeight(block, frameX, frameWidth, fontSize,
+                            allowTableFragments: StartsWithTableRowFragment(block));
                     }
 
                     if (floatingTables.Count > initialFloats || HasPictureExclusions ||
@@ -430,6 +431,16 @@ internal static partial class PdfWriter {
 
             return false;
         }
+
+        /// <summary>
+        /// Whether a table that asks for no whole body rows at its start comes first, so that a row that may break
+        /// across pages starts beside the block before it with the lines that fit.
+        /// </summary>
+        private bool StartsWithTableRowFragment(IPdfBlock block) => block switch {
+            TableBlock table => (table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light()).MinimumBodyRowsOnFirstPage == 0,
+            ContainerBlock container => container.Blocks.FirstOrDefault(nested => !IsNonVisualFlowMarker(nested)) is { } first && StartsWithTableRowFragment(first),
+            _ => false
+        };
 
         private double MeasureNextBlockFirstVisualHeight(IPdfBlock block, double frameX, double frameWidth, double fontSize,
             bool allowTableFragments = false, bool suppressParagraphSpacingBefore = false,

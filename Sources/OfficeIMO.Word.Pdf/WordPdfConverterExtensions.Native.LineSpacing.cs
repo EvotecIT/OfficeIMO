@@ -98,7 +98,8 @@ namespace OfficeIMO.Word.Pdf {
         // source font metrics. It is not an empty paragraph or a spacing run.
         private static bool IsNativeParagraphMetricBearingRun(WordParagraph run, WordParagraph paragraph, bool noteContent) =>
             !run.IsImage && !IsNativeHiddenTextRun(run, paragraph) &&
-            (!string.IsNullOrWhiteSpace(run.Text) || noteContent &&
+            // A no-break space is text of its own, so its font sizes the line like a letter's.
+            (run.Text?.Any(character => character == '\u00A0' || !char.IsWhiteSpace(character)) == true || noteContent &&
                 run.EffectiveRunContentNodes().Any(child => child.IsW("separator") || child.IsW("continuationSeparator")));
 
         // A paragraph mark or a large run on another line must not impose a

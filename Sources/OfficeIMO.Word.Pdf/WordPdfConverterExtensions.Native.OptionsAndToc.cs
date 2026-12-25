@@ -367,7 +367,8 @@ namespace OfficeIMO.Word.Pdf {
                 RegisterNativeHeaderFooterFonts(section.ResolveFirstFooter(), pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 RegisterNativeHeaderFooterFonts(section.ResolveEvenFooter(), pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
 
-                foreach (WordWatermark watermark in section.Watermarks) {
+                foreach (WordWatermark watermark in section.Watermarks.Concat(
+                             new[] { section.ResolveDefaultHeader(), section.ResolveFirstHeader(), section.ResolveEvenHeader() }.Select(ResolveNativeHeaderWatermark).OfType<WordWatermark>())) {
                     RegisterNativeFontCandidate(watermark.FontFamily, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 }
             }

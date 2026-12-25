@@ -16,14 +16,14 @@ namespace OfficeIMO.Word.Pdf {
         private static bool RenderNativeParagraphShapeGroups(INativePdfFlow pdf, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, global::OfficeIMO.OfficeAlignment align, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount, NativeObjectParagraphSpacing? paragraphSpacing,
             bool runningStory = false, WordSection? anchorSection = null,
-            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects = null) =>
+            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects = null, NativeGroupTextLayout? layOutText = null) =>
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, runs, options, style,
                 scene => RenderNativeFlowObject(pdf, paragraphSpacing,
                     flow => flow.Drawing(scene, align, spacingAfter: 0D)), ref imageCount, runningStory, anchorSection,
                 (canvas, width, height, margins) => RenderNativeFlowObject(pdf, paragraphSpacing,
                     flow => RenderNativeInlineGroupCanvas(flow, canvas, width, height, margins.Left.ToPoints(),
                         pdf.PageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints(), align, style)),
-                picture => RenderNativeImage(pdf, picture, align, options, "inline shape group fallback picture", paragraphSpacing: paragraphSpacing), inlineObjects);
+                picture => RenderNativeImage(pdf, picture, align, options, "inline shape group fallback picture", paragraphSpacing: paragraphSpacing), inlineObjects, layOutText);
 
         private static bool HasNativeRunningShapeGroupAnchor(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options) {
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
             // Keep cancellation, image limits and resource policy, while keeping
             // this read-only preparation's warnings out of the real operation.
             ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-                null, ref imageCount, runningStory: true);
+                null, ref imageCount, runningStory: true, layOutText: (_, _) => Array.Empty<PdfCore.IPdfBlock>());
             return style.AnchoredCanvas != null;
         }
 
@@ -43,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
             Action<OfficeDrawing>? renderFlowObject, ref int imageCount, bool runningStory = false, WordSection? anchorSection = null,
             Action<PdfCore.PdfPageCanvas, double, double, global::OfficeIMO.OfficeInsets>? renderFlowCanvas = null,
             Func<WordImage, bool>? renderFallbackPicture = null,
-            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects = null) {
+            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects = null, NativeGroupTextLayout? layOutText = null) {
             bool renderedFlowObject = false;
             foreach (NativeShapeGroupSource source in EnumerateNativeVisibleShapeGroups(paragraph, runs)) {
                 if (source.Legacy.Exists) {
@@ -61,19 +61,28 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
+                // A group in the line of text draws its boxes where its VML copy would.
+                bool inline = layout.Placement == WordDrawingPlacementKind.Inline;
+                bool placesInline = inline && !runningStory && renderFlowCanvas != null && IsNativePlainBodyParagraph(paragraph) &&
+                    paragraph.GetBodySection() is { } flowSection && !HasNativeMultipleColumns(flowSection);
+                var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, inline && !placesInline ? null : layOutText);
                 bool native = TryAddNativeGroup(scene, group, run, drawing, options, ref imageCount);
-                if (layout.Placement == WordDrawingPlacementKind.Inline) {
-                    if (native && renderFlowCanvas != null && (paragraph.GetBodySection() ?? anchorSection) is { } wideSection &&
+                if (inline) {
+                    if (native && scene.HasText) {
+                        var textCanvas = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
+                        scene.Paint(textCanvas);
+                        renderFlowCanvas!(textCanvas, scene.Width, scene.Height, GetNativeMargins(paragraph.GetBodySection()!, options));
+                        renderedFlowObject = true;
+                    } else if (native && renderFlowCanvas != null && (paragraph.GetBodySection() ?? anchorSection) is { } wideSection &&
                         scene.Width > GetNativeSectionTextWidth(wideSection, pageSize, options)) {
                         global::OfficeIMO.OfficeInsets wideMargins = GetNativeMargins(wideSection, options, (0D, 0D));
                         // Word lets a group wider than the text run past the margin at its own size.
                         var wideCanvas = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
-                        wideCanvas.Drawing(scene, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height));
+                        scene.Paint(wideCanvas);
                         renderFlowCanvas(wideCanvas, scene.Width, scene.Height, wideMargins);
                         renderedFlowObject = true;
                     } else if (native) {
-                        renderFlowObject?.Invoke(scene);
+                        renderFlowObject?.Invoke(scene.Drawing);
                         renderedFlowObject = true;
                     } else if (!runningStory && IsNativePlainBodyParagraph(paragraph) && paragraph.GetBodySection() is { } inlineSection &&
                         !HasNativeMultipleColumns(inlineSection) && GetNativeGroupVmlFallback(drawing) is { Exists: true } inlineFallback) {
@@ -102,8 +111,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (!TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out double x, out double y,
                         out bool paragraphRelative, out double? horizontalMarginOrigin, drawing.Child(Wp, "anchor"), allowInFrontOfText: runningStory, anchorSection) ||
                     !TryReadNativeRunningGroupExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion)) {
-                    if (native) {
-                        renderFlowObject?.Invoke(scene);
+                    if (native && !scene.HasText) {
+                        renderFlowObject?.Invoke(scene.Drawing);
                         renderedFlowObject = true;
                         WarnNativeGroup(options, "native-shape-group-flowed", "The shape group's anchor is outside the fixed-placement contract; it was placed in document flow.");
                     } else WarnNativeGroup(options, "native-shape-group-unsupported", "The shape group's geometry and anchor could not be mapped.");
@@ -118,7 +127,7 @@ namespace OfficeIMO.Word.Pdf {
                     x = y = 0D;
                 }
                 // The group may start above or left of the page; the translated child canvas accepts that signed origin.
-                if (native) canvas.Effect(OfficeTransform.Translate(x, y), 1D, target => target.Drawing(scene, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height)));
+                if (native) canvas.Effect(OfficeTransform.Translate(x, y), 1D, scene.Paint);
                 else {
                     OfficeXmlNode fallback = GetNativeGroupVmlFallback(drawing);
                     if (fallback.IsNone) {
@@ -397,7 +406,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Places a body group in front of the text, or keeps the text out of it as its wrapping asks.</summary>
         private static bool TryAddNativeBodyShapeGroup(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, OfficeXmlNode drawing,
-            WordDrawingLayoutInfo layout, OfficeDrawing? scene, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount) {
+            WordDrawingLayoutInfo layout, NativeGroupScene? scene, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount) {
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
             if (paragraph.GetBodySection() is not { } section || anchor.IsNone || drawing.Ancestor(W, "txbxContent").Exists) return false;
             bool wraps = layout.WrapKind != WordDrawingWrapKind.None;
@@ -409,7 +418,7 @@ namespace OfficeIMO.Word.Pdf {
             // The group paints in its own coordinates, from its top-left corner.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             if (scene != null) {
-                content.Drawing(scene, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height));
+                scene.Paint(content);
             } else {
                 OfficeXmlNode fallback = GetNativeGroupVmlFallback(drawing);
                 if (fallback.IsNone) return false;
@@ -508,7 +517,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>Draws a group from its own markup and counts its pictures against the paragraph's limit.</summary>
-        private static bool TryAddNativeGroup(OfficeDrawing scene, OfficeXmlNode group, WordParagraph run, OfficeXmlNode drawing,
+        private static bool TryAddNativeGroup(NativeGroupScene scene, OfficeXmlNode group, WordParagraph run, OfficeXmlNode drawing,
             WordPdfExportOptions? options, ref int imageCount) {
             int pictures = imageCount;
             var shapes = new List<WordShape>();
@@ -519,7 +528,7 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
-        private static bool TryAddNativeGroupChildren(OfficeDrawing scene, OfficeXmlNode group,
+        private static bool TryAddNativeGroupChildren(NativeGroupScene scene, OfficeXmlNode group,
             double left, double top, double width, double height, WordParagraph run, OfficeXmlNode drawing,
             IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, List<WordShape> shapes, int depth, ref int imageCount) {
             if (depth >= 32) throw new InvalidDataException("Word shape group nesting exceeds the PDF export limit of 32 levels.");
@@ -561,21 +570,24 @@ namespace OfficeIMO.Word.Pdf {
                     bool flipH = ParseBoolean(childTransform.Attr("flipH")) == true, flipV = ParseBoolean(childTransform.Attr("flipV")) == true;
                     if (picture) {
                         if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
-                        if (!TryAddNativeGroupPicture(scene, child, x, y, w, h, rotation, flipH, flipV, options)) return false;
+                        if (!TryAddNativeGroupPicture(scene.Drawing, child, x, y, w, h, rotation, flipH, flipV, options)) return false;
                         visible = true;
                         continue;
                     }
                     string? preset = properties.IsNone ? null : properties.Child(A, "prstGeom").Attr("prst");
                     OfficeShape? shape = preset == null ? CreateNativeCustomGeometryShape(properties, w, h, flipH, flipV)
                         : CreateNativeDrawingPresetShape(preset, w, h, flipH, flipV);
-                    if (shape == null || child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text)) return false;
+                    if (shape == null) return false;
                     // Paths painted differently from each other stay with the drawing's fallback.
                     if (preset == null && (OmitsNativeCustomPathPaint(properties, fill: true) == null || OmitsNativeCustomPathPaint(properties, fill: false) == null)) return false;
                     WordShape wordShape = WordConverterNodes.CreateGroupChildShape(run, drawing, child);
                     ApplyNativeShapeStyle(shape, wordShape, theme);
                     if (rotation != 0D) shape.Transform = OfficeTransform.RotateDegrees(rotation, w / 2D, h / 2D);
-                    scene.AddShape(shape, x, y);
+                    scene.Drawing.AddShape(shape, x, y);
                     shapes.Add(wordShape);
+                    if (child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text) &&
+                        (rotation != 0D || flipH || flipV || !scene.TryAddText(run._document, child, text.WChild("txbxContent"), x, y, w, h,
+                            GetNativePlacedTextBoxOutlineInset(shape)))) return false;
                 }
                 visible = true;
             }

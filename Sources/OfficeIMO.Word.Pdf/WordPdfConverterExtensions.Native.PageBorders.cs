@@ -4,9 +4,19 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static readonly string[] NativePageBorderSides = { "top", "left", "bottom", "right" };
 
+        /// <summary>
+        /// The page borders Word draws for a section. While changes are shown, a section that lost its borders in a tracked
+        /// change keeps drawing the ones it had.
+        /// </summary>
+        private static OfficeXmlNode GetNativePageBorders(WordSection section) {
+            OfficeXmlNode properties = section.Node(), borders = properties.WChild("pgBorders");
+            return borders.IsNone && CurrentNativeReviewMarkup != null
+                ? properties.WChild("sectPrChange").WChild("sectPr").WChild("pgBorders") : borders;
+        }
+
         /// <summary>Draws a section's page borders with the distances, sides and pages Word stores for them.</summary>
         private static void ConfigureNativePageBorders(PdfCore.PdfPageBuilder page, WordSection section) {
-            OfficeXmlNode borders = section.Node().WChild("pgBorders");
+            OfficeXmlNode borders = GetNativePageBorders(section);
             if (!HasNativePageBorders(borders)) return;
             bool fromText = borders.WAttr("offsetFrom") != "page";
             OfficeXmlNode settings = section._document.SettingsNode();
@@ -98,7 +108,7 @@ namespace OfficeIMO.Word.Pdf {
             string.Equals(DescribeNativePageBorders(first), DescribeNativePageBorders(second), StringComparison.Ordinal);
 
         private static string DescribeNativePageBorders(WordSection section) {
-            OfficeXmlNode borders = section.Node().WChild("pgBorders");
+            OfficeXmlNode borders = GetNativePageBorders(section);
             return !HasNativePageBorders(borders) ? string.Empty : borders.WAttr("offsetFrom") + "|" + borders.WAttr("display") + "|" +
                 string.Join("|", NativePageBorderSides.Select(side => borders.WChild(side)).Select(border => string.Join(",",
                     border.WVal(), border.WAttr("sz"), border.WAttr("space"), WordConverterNodes.ResolveBorderColorHex(border, section._document))));

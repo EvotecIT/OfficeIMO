@@ -118,4 +118,137 @@ public sealed partial class WordPdfWordLayoutTests {
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.GetPage(1).GetImages().Count());
     }
+
+    // The text boxes of a shape group are laid out like any other text box, paragraph by paragraph.
+    [Fact]
+    public void SaveAsPdf_TextBoxInAGroupKeepsItsParagraphs() {
+        string box = $"<wps:wsp><wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"{Emus(50D)}\" y=\"0\"/><a:ext cx=\"{Emus(150D)}\" cy=\"{Emus(100D)}\"/></a:xfrm>" +
+            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr><wps:txbx><w:txbxContent>" + Exact("ONE", 30D) + Exact("TWO", 30D, "<w:jc w:val=\"right\"/>") +
+            "</w:txbxContent></wps:txbx><wps:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\"/></wps:wsp>";
+        string size = $"cx=\"{Emus(200D)}\" cy=\"{Emus(100D)}\"";
+        string group = Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr>" + box + "</wpg:wgp></a:graphicData></a:graphic>", 200D, 100D);
+        using PdfPigDocument pdf = Render("<w:p><w:r>" + group + "</w:r></w:p>");
+        Assert.Equal(30D, Baseline(pdf, "ONE") - Baseline(pdf, "TWO"), 1);
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text);
+        Assert.Equal(36D + 50D, words["ONE"].Letters[0].StartBaseLine.X, 0);
+        Assert.Equal(36D + 200D, words["TWO"].Letters[2].EndBaseLine.X, 0);
+    }
+
+    // Word's page number gallery puts the framed number of a footer inside a content control.
+    [Fact]
+    public void SaveAsPdf_FramedParagraphInAContentControlStandsBesideTheText() {
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), footer:
+            "<w:sdt><w:sdtContent><w:p><w:pPr><w:framePr w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:xAlign=\"right\" w:y=\"1\"/></w:pPr><w:r><w:t>NUMBER</w:t></w:r></w:p></w:sdtContent></w:sdt>" +
+            "<w:p><w:r><w:t>FOOT</w:t></w:r></w:p>");
+        Assert.InRange(Baseline(pdf, "FOOT") - Baseline(pdf, "NUMBER"), -1D, 1D);
+        Assert.Equal(595.3D - 36D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER").Letters.Last().EndBaseLine.X, 0);
+    }
+
+    // Word still draws the page borders a tracked section change took away while it shows the markup.
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, true)]
+    [InlineData(WordPdfMarkupView.Final, false)]
+    public void SaveAsPdf_PageBordersRemovedByATrackedSectionChangeShowWithTheMarkup(WordPdfMarkupView view, bool drawn) {
+        string border = string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"24\" w:space=\"24\" w:color=\"0000FF\"/>"));
+        using WordDocument document = Load("<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:sectPrChange w:id=\"5\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:sectPr>" +
+            $"<w:pgBorders w:offsetFrom=\"page\">{border}</w:pgBorders></w:sectPr></w:sectPrChange></w:sectPr></w:pPr><w:r><w:t>FIRST</w:t></w:r></w:p>" + Exact("NEXT", 20D));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = view })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        bool BordersPage(int page) => pdf.GetPage(page).Paths.Select(path => path.GetBoundingRectangle()).Any(box => box is { Height: > 700D });
+        Assert.Equal(drawn, BordersPage(1));
+        Assert.False(BordersPage(2));
+    }
+
+    // A row that may break starts on the page of the heading before the table when some of its lines fit there.
+    [Fact]
+    public void SaveAsPdf_HeadingStaysWithTheFirstLinesOfARowThatBreaks() {
+        string lines = string.Concat(Enumerable.Range(1, 6).Select(index => Exact("L" + index, 20D)));
+        using PdfPigDocument pdf = Render(Exact("FILLER", 680D) + Exact("HEADING", 20D, "<w:keepNext/>") + Table(200D, Row(Cell(200D, lines))) + Exact("END", 20D));
+        Assert.Equal(new[] { "FILLER", "HEADING", "L1", "L2", "L3" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // Rows kept with the next one stay together in every layout mode, and the last of them stays with the text after the table.
+    [Theory]
+    [InlineData(14)]
+    [InlineData(15)]
+    public void SaveAsPdf_TableOfKeptRowsMovesWithTheTextAfterIt(int mode) {
+        using WordDocument document = Load(Exact("FILLER", 720D) + Table(200D, Row(Cell(200D, Exact("R1", 15D, "<w:keepNext/>"))) + Row(Cell(200D, Exact("R2", 15D, "<w:keepNext/>")))) + Exact("NEXT", 30D));
+        document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)mode;
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "R1", "R2", "NEXT" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
+    }
+
+    // Word stretches watermark text over its shape: one em is as tall as the shape and the text as wide. The watermark can
+    // stand in the choice of alternate content or lack Word's name for it, and a deleted one shows while the markup does.
+    [Theory]
+    [InlineData(0, "<w:r>{0}</w:r>")]
+    [InlineData(315, "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><mc:Choice Requires=\"v\">{0}</mc:Choice></mc:AlternateContent></w:r>")]
+    [InlineData(315, "<w:del w:id=\"7\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:r>{0}</w:r></w:del>")]
+    public void SaveAsPdf_WatermarkTextFillsItsShape(int degrees, string content) {
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p>" + string.Format(content, $"<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"{(degrees == 0 ? "_x0000_s1026" : "PowerPlusWaterMarkObject1")}\" type=\"#_x0000_t136\" " +
+            $"style=\"position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:{degrees};z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Arial&quot;;font-size:1pt\" string=\"DRAFT\"/></v:shape></w:pict>") + "</w:p>");
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.PointSize > 50D).ToList();
+        Assert.Equal("DRAFT", string.Concat(letters.Select(letter => letter.Value)));
+        double across = letters[4].EndBaseLine.X - letters[0].StartBaseLine.X, up = letters[4].EndBaseLine.Y - letters[0].StartBaseLine.Y;
+        Assert.Equal(400D, Math.Sqrt(across * across + up * up), 0);
+        Assert.Equal(degrees == 0 ? 0D : 45D, Math.Atan2(up, across) * 180D / Math.PI, 1);
+    }
+
+    // The spaces a line ends with don't take the size of the larger word that starts the next line.
+    [Fact]
+    public void SaveAsPdf_LargerWordOnTheNextLineLeavesTheLineAboveItsHeight() {
+        const string spacing = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>", next = "</w:p><w:p>" + spacing;
+        string word = new('W', 26);
+        double Advance(string between) {
+            using PdfPigDocument pdf = Render($"<w:p>{spacing}<w:r><w:rPr><w:sz w:val=\"20\"/></w:rPr><w:t xml:space=\"preserve\">TOP AND MORE TEXT BEFORE THE WORD  </w:t></w:r>{between}<w:r><w:rPr><w:sz w:val=\"40\"/></w:rPr><w:t>{word}</w:t></w:r></w:p>");
+            return Baseline(pdf, "TOP") - Baseline(pdf, word);
+        }
+        Assert.Equal(Advance(next), Advance(""), 0.2D);
+    }
+
+    // A no-break space sizes its line with its own font, not with the font of the paragraph mark.
+    [Fact]
+    public void SaveAsPdf_NoBreakSpaceSizesItsLineLikeALetter() {
+        static double Height(string text) {
+            static string Line(string text, string mark) => $"<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/><w:rPr><w:rFonts w:ascii=\"{mark}\" w:hAnsi=\"{mark}\"/></w:rPr></w:pPr>" +
+                $"<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>";
+            using PdfPigDocument pdf = Render(Line("TOP", "Arial") + Line(text, "Segoe UI") + Line("END", "Arial"));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "END");
+        }
+        Assert.Equal(Height("x"), Height("\u00A0"), 0.2D);
+    }
+
+    // A cover page draws its text boxes themselves, not the older copies kept beside them for readers without them.
+    [Fact]
+    public void SaveAsPdf_CoverPageDrawsItsTextBoxesInsteadOfTheirCopies() {
+        string box = AnchoredShape(7, 0, 100D, "FFFFFF", Exact("ONE", 30D) + Exact("TWO", 15D), "t");
+        using PdfPigDocument pdf = Render("<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" +
+            "<w:p><w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"wps\">" + box + "</mc:Choice><mc:Fallback><w:pict>" +
+            "<v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;margin-left:128pt;margin-top:78pt;width:200pt;height:100pt\"><v:textbox><w:txbxContent>" + Exact("COPY", 30D) +
+            "</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p></w:sdtContent></w:sdt>" + Exact("NEXT", 20D));
+        Assert.Equal(new[] { "ONE", "TWO" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(18D, Baseline(pdf, "ONE") - Baseline(pdf, "TWO"), 1);
+    }
+
+    // A document that counts its cover page as page zero shows 1 on the page after it.
+    [Fact]
+    public void SaveAsPdf_PageNumbersCanStartAtZero() {
+        using WordDocument document = Load("<w:p><w:r><w:t>COVER</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            footer: "<w:p><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>");
+        document.Sections[0].AddPageNumbering(0);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "0COVER", "1TEXT" }, pdf.GetPages().Select(page => page.Text));
+    }
+
+    // A text box in a tracked change keeps its fill and outline.
+    [Theory]
+    [InlineData("del")]
+    [InlineData("ins")]
+    public void SaveAsPdf_TextBoxInATrackedChangeKeepsItsFill(string change) {
+        using PdfPigDocument pdf = Render($"<w:p><w:{change} w:id=\"5\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:r>" +
+            AnchoredShape(7, 0, 100D, "00FF00", Exact("BOX", 30D), "t") + $"</w:r></w:{change}></w:p>");
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.GetBoundingRectangle() is { Width: > 100D, Height: > 90D });
+    }
 }
