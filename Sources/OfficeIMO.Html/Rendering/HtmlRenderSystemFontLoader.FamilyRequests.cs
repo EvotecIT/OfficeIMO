@@ -44,16 +44,11 @@ internal static partial class HtmlRenderSystemFontLoader {
             if (visibility.Blocked) continue;
             if (IsTextControl(element) || HasDirectDefaultFontText(element, computed, disclosures)
                 || element.NamespaceUri != "http://www.w3.org/1999/xhtml"
-                    && element.ChildNodes.OfType<IText>().Any(text => !string.IsNullOrWhiteSpace(text.Data))) {
-                Request(font.Families, font.Descriptor);
-                if (opened.BlockText is { } block) {
-                    if (block.FirstLineFont != null) Request(block.FirstLineFont.Families, block.FirstLineFont.Descriptor);
-                    if (block.FirstLetter != null) {
-                        // The letter inherits from the text it starts, as in layout.
-                        InheritedFont letter = Resolve(string.Empty, block.FirstLetter.InheritFrom(block.FirstLine ?? computed), block.FirstLineFont ?? font);
-                        Request(letter.Families, letter.Descriptor);
-                    }
-                }
+                    && element.ChildNodes.OfType<IText>().Any(text => !string.IsNullOrWhiteSpace(text.Data))
+                // A space inside an inline element, or preserved white space, is measured in its own style.
+                || (IsInline(element, computed) || computed.GetValue("white-space").Trim().StartsWith("pre", StringComparison.OrdinalIgnoreCase))
+                    && element.ChildNodes.OfType<IText>().Any(text => text.Data.Length > 0)) {
+                RequestText(font, computed, opened.BlockText);
             }
             foreach (HtmlPseudoElementKind kind in Pseudos) {
                 if (kind is HtmlPseudoElementKind.FirstLetter or HtmlPseudoElementKind.FirstLine) continue;
@@ -61,7 +56,8 @@ internal static partial class HtmlRenderSystemFontLoader {
                     || pseudo.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)
                     || !TryGetDefaultPseudoRequest(element, kind, pseudo, out _)) continue;
                 InheritedFont generated = Resolve(string.Empty, pseudo, font);
-                Request(generated.Families, generated.Descriptor);
+                BlockTextStyles? block = kind is HtmlPseudoElementKind.Before or HtmlPseudoElementKind.After ? opened.BlockText : null;
+                RequestText(generated, pseudo, block == null ? null : InheritBlockTextStyles(string.Empty, pseudo, block));
             }
         }
         if (pageRules != null && document.DocumentElement is IElement root
@@ -80,13 +76,26 @@ internal static partial class HtmlRenderSystemFontLoader {
                 HtmlRenderStyleResolver.ResolveFontFaceDescriptor(tag, style, inherited.Descriptor));
         }
 
+        // Text in a block's first line or first letter also needs the style it has there.
+        void RequestText(InheritedFont font, HtmlComputedStyle style, BlockTextStyles? block) {
+            Request(font.Families, font.Descriptor);
+            if (block?.FirstLineFont is { } line) Request(line.Families, line.Descriptor);
+            if (block?.FirstLetter == null) return;
+            // The letter inherits from the text it starts, as in layout.
+            InheritedFont letter = Resolve(string.Empty, block.FirstLetter.InheritFrom(block.FirstLine ?? style), block.FirstLineFont ?? font);
+            Request(letter.Families, letter.Descriptor);
+        }
+
+        BlockTextStyles InheritBlockTextStyles(string tag, HtmlComputedStyle style, BlockTextStyles block) {
+            if (block.FirstLine == null) return block;
+            HtmlComputedStyle line = style.InheritFrom(block.FirstLine);
+            return new BlockTextStyles { FirstLetter = block.FirstLetter, FirstLine = line, FirstLineFont = Resolve(tag, line, block.FirstLineFont!) };
+        }
+
         // A block starts its own first letter and first line. Inline elements inherit from ::first-line there.
         BlockTextStyles? ResolveBlockTextStyles(IElement element, string tag, HtmlComputedStyle computed, InheritedFont font, BlockTextStyles? parent) {
-            string display = computed.GetValue("display").Trim().ToLowerInvariant();
-            if (display is "inline" or "contents" || display.Length == 0 && !HtmlElementDisplay.IsDefaultBlockTag(element.TagName)) {
-                if (parent?.FirstLine == null) return parent;
-                HtmlComputedStyle line = computed.InheritFrom(parent.FirstLine);
-                return new BlockTextStyles { FirstLetter = parent.FirstLetter, FirstLine = line, FirstLineFont = Resolve(tag, line, parent.FirstLineFont!) };
+            if (IsInline(element, computed)) {
+                return parent == null ? null : InheritBlockTextStyles(tag, computed, parent);
             }
             bool hasLetter = styles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle letter);
             bool hasLine = styles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLine, out HtmlComputedStyle firstLine);
@@ -105,6 +114,11 @@ internal static partial class HtmlRenderSystemFontLoader {
                     && listed.Add((family.ToLowerInvariant(), descriptor))) styled.Add(descriptor);
             }
         }
+    }
+
+    private static bool IsInline(IElement element, HtmlComputedStyle computed) {
+        string display = computed.GetValue("display").Trim().ToLowerInvariant();
+        return (display.Length == 0 ? HtmlElementDisplay.GetDefaultValue(element) : display) is "inline" or "contents";
     }
 
     // Controls draw values, placeholders, option labels and default captions that are not text nodes.

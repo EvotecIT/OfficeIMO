@@ -143,11 +143,42 @@ public sealed class HtmlVariableFontWeightTests {
     [InlineData("p::first-line{font-stretch:75%}", 850, 75D)]
     [InlineData("p::first-line{font-stretch:75%}p::first-letter{font-weight:300}", 300, 75D)]
     public void FirstLetterAndFirstLineCombineWithTheInlineTextStyle(string css, int weight, double stretch) {
+        AssertFirstText(css, "<p><span style='font-weight:850'>Hello</span></p>", weight, stretch);
+        AssertFirstText(css + "p::before{content:'Hello';font-weight:850}", "<p></p>", weight, stretch);
+    }
+
+    private static void AssertFirstText(string css, string body, int weight, double stretch) {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 1000;font-stretch:75% 125%",
-            "<style>" + css + "</style><p><span style='font-weight:850'>Hello</span></p>"));
+            "<style>" + css + "</style>" + body));
         HtmlRenderText first = rendered.Pages[0].Visuals.OfType<HtmlRenderText>().First(text => text.Text.StartsWith("H", StringComparison.Ordinal));
         Assert.Equal(new OfficeFontFaceDescriptor(weight, stretch), first.FontDescriptor);
         Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor == first.FontDescriptor);
+    }
+
+    [Fact]
+    public void ItalicRuleAtTheExactWidthPreparesTheRequestedWeight() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(
+            new[] { "font-weight:100 900;font-stretch:75%", "font-weight:100 900;font-style:italic" }, "<p style='font-weight:850'>Upright</p>"));
+        Assert.True(rendered.Fonts.TryResolveFaceForText("U", "Variable", out OfficeFontFace? face, new OfficeFontFaceDescriptor(850)));
+        Assert.Equal((850, 100D), (face!.Descriptor.Weight, face.Descriptor.StretchPercent));
+    }
+
+    [Fact]
+    public void CondensedObliqueRulePreparesTheWeightOfCondensedText() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(
+            new[] { "font-weight:100 900", "font-weight:100 900;font-stretch:75%;font-style:oblique 10deg" },
+            "<p style='font-stretch:75%;font-weight:850'>Condensed</p>"));
+        Assert.True(rendered.Fonts.TryResolveFaceForText("C", "Variable", out OfficeFontFace? face, new OfficeFontFaceDescriptor(850, 75D)));
+        Assert.Equal((850, 75D), (face!.Descriptor.Weight, face.Descriptor.StretchPercent));
+    }
+
+    [Theory]
+    [InlineData("white-space:pre")]
+    [InlineData("")]
+    public void SpaceInAnInlineElementPreparesItsOwnWidth(string css) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-stretch:75% 125%",
+            "<p>A<span style='font-stretch:75%;" + css + "'> </span>B</p>"));
+        Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor.StretchPercent == 75D);
     }
 
     [Fact]

@@ -188,15 +188,18 @@ internal sealed class HtmlRenderFontFaceLoader {
     // that differ in weight or width all prepare it, because one can hold characters that another lacks.
     private static bool HasBestSlant(FontFaceRule rule, OfficeFontFaceDescriptor selected, OfficeFontFaceDescriptor requested,
         IEnumerable<FontFaceRule> sameCharacters) {
-        OfficeFontFaceDescriptor slant = SlantOf(selected);
         return sameCharacters.All(other => {
             if (ReferenceEquals(rule, other)) return true;
             OfficeFontFaceDescriptor alternative = other.Styles.Select(requested);
-            return other.Failed.Contains(alternative) || OfficeFontFaceCollection.CompareFaceDescriptors(SlantOf(alternative), slant, requested) >= 0;
+            // Width counts before slant, so a rule with a worse width cannot take the style over.
+            return other.Failed.Contains(alternative)
+                || Compare(alternative, selected, static (face, text) => new(text.Weight, face.StretchPercent, text.Slant, text.ObliqueAngleDegrees)) > 0
+                || Compare(alternative, selected, static (face, text) => new(text.Weight, text.StretchPercent, face.Slant, face.ObliqueAngleDegrees)) >= 0;
         });
 
-        OfficeFontFaceDescriptor SlantOf(OfficeFontFaceDescriptor descriptor) =>
-            new(requested.Weight, requested.StretchPercent, descriptor.Slant, descriptor.ObliqueAngleDegrees);
+        int Compare(OfficeFontFaceDescriptor left, OfficeFontFaceDescriptor right,
+            Func<OfficeFontFaceDescriptor, OfficeFontFaceDescriptor, OfficeFontFaceDescriptor> keepOne) =>
+            OfficeFontFaceCollection.CompareFaceDescriptors(keepOne(left, requested), keepOne(right, requested), requested);
     }
 
     private void Add(HtmlCssFontFaceDefinition definition) {
