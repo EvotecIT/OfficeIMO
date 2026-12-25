@@ -4,6 +4,7 @@ namespace OfficeIMO.Email.Tests;
 
 /// <summary>Meetings the way Outlook stores them in a calendar, turned into calendars and into messages about them.</summary>
 public sealed class OutlookMeetingItemTests {
+    private const string OmittedData = "EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED";
     private const string OrganizerName = "/o=Example/ou=Exchange Administrative Group/cn=Recipients/cn=ann";
     private static readonly DateTimeOffset Start = new DateTimeOffset(2027, 1, 7, 9, 0, 0, TimeSpan.Zero);
 
@@ -64,10 +65,30 @@ public sealed class OutlookMeetingItemTests {
     }
 
     [Theory]
+    [InlineData("'t Hooft", "'t Hooft")]
+    [InlineData("Hooft '", "Hooft '")]
+    [InlineData("''t Hooft'", "'t Hooft")]
+    [InlineData("'O'Brien'", "O'Brien")]
+    [InlineData("''Bob''", "Bob")]
+    [InlineData("'Bob' and 'Eve'", "'Bob' and 'Eve'")]
+    public void ApostropheOfANameIsPartOfIt(string name, string expected) {
+        EmailDocument imported = Import("ATTENDEE;CN=\"" + name + "\":mailto:bob@example.com\n");
+        Assert.Empty(imported.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }).NativeDiagnostics);
+
+        EmailDocument stored = Save(imported, EmailFileFormat.OutlookMsg);
+
+        Assert.Equal(expected, Assert.Single(stored.Recipients).Address.DisplayName);
+        Assert.Equal("bob@example.com", stored.Recipients[0].Address.Address);
+    }
+
+    [Theory]
     [InlineData("0123456789abcdef.0123456789_ABCDEF-0123456789+0123456789.x=0123456789.0123456789abcdef", true)]
     [InlineData("0123456789..0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", false)]
     [InlineData(".0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", false)]
     [InlineData("0123456789 abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", false)]
+    [InlineData("a 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde", false)]
+    [InlineData("a\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd\"", false)]
+    [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.", false)]
     public void AttendeeCanHaveALongAddress(string name, bool isValid) {
         string address = name + "@example.com";
         EmailDocument meeting = OwnMeeting(OrganizerName, 3, "ann@example.com");
@@ -115,18 +136,67 @@ public sealed class OutlookMeetingItemTests {
         EmailDocument update = EmailComposer.MeetingUpdate(series).Document;
         Assert.Equal(new[] { "Agenda", "Only today" }, Descriptions(update));
         // Outlook's format has the text of an occurrence only in an embedded item, which a message to attendees does not have.
-        Assert.Equal(new[] { "Agenda", "Agenda" }, Descriptions(Save(update, EmailFileFormat.OutlookMsg)));
-        Assert.Equal(new[] { "New", "New" }, Descriptions(EmailComposer.MeetingUpdate(series, "New").Document));
+        Assert.Contains("2027-01-14", Assert.Single(Losses(update), message => message.Contains("text of a changed occurrence")));
+        byte[] message = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(update, EmailFileFormat.OutlookMsg);
+        Assert.Equal(new[] { "Agenda", "Agenda" }, Descriptions(new EmailDocumentReader().ReadDocument(message).Document));
+        AssertNewTextIsForEveryOccurrence(series);
         Assert.Empty(Codes(EmailComposer.MeetingCancellation(series).Document));
         Assert.Empty(Codes(EmailComposer.MeetingResponse(series, new EmailAddress("bob@example.com"), OutlookMeetingCommunicationKind.ResponseAccepted).Document));
+    }
 
-        static string[] Descriptions(EmailDocument document) => EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VEVENT")
-            .Select(item => item.GetFirstProperty("DESCRIPTION")!.Value.Replace("\\n", string.Empty).Trim()).ToArray();
+    [Theory]
+    [InlineData("eml")]
+    [InlineData("ics")]
+    public void ChangedOccurrenceKeepsItsOwnTextInEveryLaterUpdate(string format) {
+        EmailDocument meeting = Load(Series(changedTextIsStored: true));
+        for (int version = 1; version < 4; version++) {
+            EmailCompositionResult update = EmailComposer.MeetingUpdate(meeting);
+            Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Code == OmittedData);
+            meeting = format == "eml" ? Save(update.Document, EmailFileFormat.Eml)
+                : Assert.Single(EmailPortableContentImport.FromCalendar(IcsDocument.Parse(EmailPortableContentExport.ToCalendar(update.Document).Document.ToIcs())).Value);
+            Assert.Equal(new[] { "Agenda", "Only today" }, Descriptions(meeting));
+        }
+        AssertNewTextIsForEveryOccurrence(meeting);
+        Assert.Single(Losses(meeting), message => message.Contains("changed occurrence"));
+        Assert.Single(Losses(EmailComposer.MeetingUpdate(meeting).Document), message => message.Contains("changed occurrence"));
+    }
+
+    [Theory]
+    [InlineData("RECURRENCE-ID:20270114T090000Z\nDTSTART:20270114T090000Z\nDTEND:20270114T100000Z\nDESCRIPTION:Only today\n", "Only today")]
+    [InlineData("RECURRENCE-ID:20270114T090000Z\nDTSTART:20270115T090000Z\nDTEND:20270115T100000Z\nDESCRIPTION:\n", "")]
+    [InlineData("RECURRENCE-ID:20270114T090000Z\nDTSTART:20270115T090000Z\nDTEND:20270115T100000Z\nX-ALT-DESC;FMTTYPE=text/html:<p>Only today</p>\n", "Only today")]
+    [InlineData("RECURRENCE-ID:20270114T090000Z\nDTSTART:20270115T090000Z\nDTEND:20270115T100000Z\n", "Agenda")]
+    public void OccurrenceOfACalendarSaysWhatIsDifferent(string lines, string expected) {
+        EmailDocument series = Import("DESCRIPTION:Agenda\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nDTSTAMP:20270101T080000Z\n" + lines);
+
+        EmailCompositionResult update = EmailComposer.MeetingUpdate(series);
+
+        Assert.Equal(new[] { "Agenda", expected }, Descriptions(update.Document));
+        Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Message.Contains("DESCRIPTION of"));
+    }
+
+    [Fact]
+    public void ChangedOccurrenceKeepsItsOwnTextWhenTheSeriesBecomesAllDay() {
+        EmailDocument update = EmailComposer.MeetingUpdate(Load(Series(changedTextIsStored: true))).Document;
+        update.Appointment!.IsAllDay = true;
+        Assert.Equal(new[] { "Agenda", "Only today" }, Descriptions(update));
+    }
+
+    [Fact]
+    public void ChangedOccurrenceThatRepeatsTheTextOfItsSeriesHasNoneOfItsOwn() {
+        EmailDocument series = Series(changedTextIsStored: true);
+        series.Attachments[0].EmbeddedDocument!.Body.Html = "<p>Agenda</p>";
+        EmailDocument update = EmailComposer.MeetingUpdate(Load(series)).Document;
+        Assert.DoesNotContain(Losses(update), message => message.Contains("changed occurrence"));
+        update.Body.Text = "New";
+        Assert.Equal(new[] { "New", "New" }, Descriptions(update));
     }
 
     [Fact]
     public void ChangedOccurrenceThatACalendarCannotDescribeIsReported() {
-        Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(Load(Series(changedTextIsStored: false))));
+        EmailDocument incomplete = Load(Series(changedTextIsStored: false));
+        Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(incomplete));
+        Assert.Contains(EmailComposer.MeetingUpdate(incomplete).Diagnostics, diagnostic => diagnostic.Code == OmittedData);
         EmailDocument cancelled = Series(changedTextIsStored: true);
         cancelled.Appointment!.Recurrence!.Exceptions[0].MeetingType = 7;
         Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(Load(cancelled)));
@@ -207,6 +277,18 @@ public sealed class OutlookMeetingItemTests {
     }
 
     private static ContentLineComponent Calendar(EmailDocument document) => Assert.Single(EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VEVENT"));
+
+    private static string[] Descriptions(EmailDocument document) => EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VEVENT")
+        .Select(item => item.GetFirstProperty("DESCRIPTION")!.Value.Replace("\\n", string.Empty).Trim()).ToArray();
+
+    private static void AssertNewTextIsForEveryOccurrence(EmailDocument series) {
+        EmailCompositionResult update = EmailComposer.MeetingUpdate(series, "New");
+        Assert.Equal(new[] { "New", "New" }, Descriptions(update.Document));
+        Assert.Contains("DESCRIPTION of a changed occurrence", Assert.Single(update.Diagnostics, diagnostic => diagnostic.Code == OmittedData).Message);
+    }
+
+    private static string[] Losses(EmailDocument document) => document.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }).NativeDiagnostics
+        .Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).Select(diagnostic => diagnostic.Message).ToArray();
 
     private static string[] Codes(EmailDocument document) => document.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.Eml }).NativeDiagnostics
         .Select(diagnostic => diagnostic.Code).Where(code => code.StartsWith("EMAIL_ICALENDAR", StringComparison.Ordinal)).ToArray();

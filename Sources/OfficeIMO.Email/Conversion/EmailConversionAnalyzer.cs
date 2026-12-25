@@ -173,6 +173,13 @@ internal static class EmailConversionAnalyzer {
                     " do not fit and are left out of the series."),
                 "appointment/recurrence");
         }
+        if (IcsCalendarCodec.FindSeparateDescriptions(document) is { Count: > 0 } described) {
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_OCCURRENCE_TEXT_NOT_REPRESENTED",
+                string.Concat("Outlook keeps the text of a changed occurrence in an item of its own, which a message about the series does not have. The occurrences of ",
+                    string.Join(", ", described.Select(exception => exception.OriginalStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+                    " get the text of the series."),
+                "appointment/recurrence");
+        }
     }
 
     /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content.</summary>

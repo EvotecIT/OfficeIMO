@@ -125,6 +125,8 @@ public sealed class OutlookRecurrenceIcsException {
     public int? BusyStatus { get; set; }
     /// <summary>Replacement all-day state.</summary>
     public bool? IsAllDay { get; set; }
+    /// <summary>Replacement description, which Outlook does not keep in the recurrence.</summary>
+    internal string? Description { get; set; }
 }
 
 /// <summary>Exported RRULE, exclusions, exceptions, and conversion evidence.</summary>

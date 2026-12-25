@@ -121,7 +121,7 @@ public sealed class OutlookRecurrenceException {
     /// <summary>Whether an embedded exception carries an exceptional body.</summary>
     public bool HasExceptionalBody { get => _hasExceptionalBody; set { _hasExceptionalBody = value; Changed(); } }
 
-    /// <summary>The text of this occurrence in a message made from its series, which does not have the embedded item with it.</summary>
+    /// <summary>The text of this occurrence when it was read from a calendar or is in a message made from its series. Outlook's own items have it in an embedded item.</summary>
     internal string? Description { get; set; }
 
     internal OutlookRecurrenceException Clone() => new OutlookRecurrenceException {

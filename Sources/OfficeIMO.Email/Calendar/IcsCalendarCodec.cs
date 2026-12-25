@@ -294,8 +294,10 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "DTEND", exception.End);
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
-            OutlookRecurrenceException? changed = appointment.Recurrence!.Exceptions.FirstOrDefault(value => value.OriginalStart == exception.OriginalStart.Value);
-            AppendText(output, "DESCRIPTION", changed != null && TryGetDescription(document, timeZone, changed, out string? description) ? description : document.Body.Text);
+            OutlookRecurrenceException? changed = appointment.Recurrence!.Exceptions.FirstOrDefault(value => IsOccurrence(value, exception.OriginalStart));
+            if (changed == null || !TryGetDescription(document, timeZone, changed, out string? description)) AppendText(output, "DESCRIPTION", document.Body.Text);
+            else if (string.IsNullOrWhiteSpace(description)) AppendLine(output, "DESCRIPTION:"); // This occurrence has no text.
+            else AppendText(output, "DESCRIPTION", description);
             WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
             else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);

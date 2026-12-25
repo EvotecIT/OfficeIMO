@@ -71,7 +71,8 @@ public static class OutlookRecurrenceIcsConverter {
                 ReminderDeltaMinutes = value.ReminderDeltaMinutes,
                 ReminderIsSet = value.ReminderIsSet,
                 BusyStatus = value.BusyStatus,
-                IsAllDay = value.IsAllDay
+                IsAllDay = value.IsAllDay,
+                Description = value.Description
             });
         }
         return new OutlookRecurrenceIcsImportResult(report.Succeeded ? recurrence : null, report);

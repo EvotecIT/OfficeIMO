@@ -1046,8 +1046,9 @@ before you save them. Nothing is sent.
   the old one, also in the location, where the name of a room stays.
 - Outlook often knows the organizer of a meeting only by an Exchange name. Loading the item finds the SMTP address in its list
   of people. The organizer isn't invited again.
-- A changed occurrence of a series keeps its own text in the calendar, in an update until you pass a new `text`. MSG updates
-  give every occurrence the text of the series.
+- A changed occurrence of a series keeps its own text in the calendar and in every update saved as EML or ICS. A new `text`
+  replaces it, and `EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED` says so. An MSG message gives every occurrence the text of the
+  series. `EMAIL_OUTLOOK_OCCURRENCE_TEXT_NOT_REPRESENTED` names the occurrences and blocks the save under the default policy.
 - Items that Outlook saves as MSG often have no meeting identifier, and attendees would take an update for a new meeting.
   `EMAIL_COMPOSITION_MEETING_IDENTIFIER_MISSING` reports it. Set `OutlookAppointment.Uid` to the `UID` of the invitation, which
   the ICS that Outlook saves also has.

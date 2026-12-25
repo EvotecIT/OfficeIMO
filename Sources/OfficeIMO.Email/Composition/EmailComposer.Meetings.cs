@@ -190,7 +190,7 @@ public static partial class EmailComposer {
         List<EmailDiagnostic> diagnostics, bool isUpdate) {
         SetMeetingIdentity(request, draft, diagnostics);
         OutlookAppointment meeting = draft.Appointment!;
-        IcsCalendarCodec.SeparateOccurrences(request, meeting, keepText: isUpdate && text == null);
+        bool losesOccurrenceText = IcsCalendarCodec.SeparateOccurrences(request, meeting, keepText: isUpdate && text == null);
         int sequence = Math.Max(0, meeting.Sequence ?? 0);
         meeting.Sequence = sequence == int.MaxValue ? sequence : sequence + 1;
         draft.From = EmailDocument.CopyAddress(request.From);
@@ -212,7 +212,7 @@ public static partial class EmailComposer {
         }
         // Nobody joins a meeting that is cancelled, so only an update needs the rest of the calendar.
         if (isUpdate) {
-            IReadOnlyList<string> omitted = IcsCalendarCodec.KeepMeetingLinks(request, calendar, text, draft);
+            IReadOnlyList<string> omitted = IcsCalendarCodec.KeepMeetingLinks(request, calendar, text, draft, losesOccurrenceText);
             if (omitted.Count > 0) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED",
                 "The update does not have this data of the request, for which an appointment has no field or which was in the replaced text: " + string.Join(", ", omitted) + ".",
                 OfficeDiagnosticSeverity.Warning, "calendar"));

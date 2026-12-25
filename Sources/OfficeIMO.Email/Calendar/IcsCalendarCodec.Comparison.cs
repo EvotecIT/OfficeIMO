@@ -492,7 +492,7 @@ internal static partial class IcsCalendarCodec {
             static string RemoveWhitespace(string value) => new string(value.Where(character => !char.IsWhiteSpace(character)).ToArray());
         }
 
-        private static string NormalizeText(string value) => value.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        internal static string NormalizeText(string value) => value.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
 
         private static string? GetMailbox(string? value) {
             if (string.IsNullOrWhiteSpace(value)) return null;

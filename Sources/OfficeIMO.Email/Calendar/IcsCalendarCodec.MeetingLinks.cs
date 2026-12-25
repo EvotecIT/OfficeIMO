@@ -133,7 +133,7 @@ internal static partial class IcsCalendarCodec {
     /// another link to join replaces the old one.
     /// </summary>
     /// <returns>What the update leaves out: names of calendar properties, and links that went with the old description.</returns>
-    internal static IReadOnlyList<string> KeepMeetingLinks(EmailDocument request, CalendarItem? item, string? newText, EmailDocument draft) {
+    internal static IReadOnlyList<string> KeepMeetingLinks(EmailDocument request, CalendarItem? item, string? newText, EmailDocument draft, bool losesOccurrenceText) {
         var links = new List<string>();
         var joinLinks = new List<string>();
         var kept = new HashSet<string>(StringComparer.Ordinal);
@@ -175,7 +175,9 @@ internal static partial class IcsCalendarCodec {
         }
         if (!isReplaced) draft.OnlineMeetingLink = declared;
 
-        var omitted = (request.MimeSemanticProjectionLosses ?? new List<string>()).Where(name => !kept.Contains(name.Split(';')[0])).ToList();
+        var omitted = (request.MimeSemanticProjectionLosses ?? new List<string>()).Where(name => !kept.Contains(name.Split(';')[0]) &&
+            (name != DescriptionOfOccurrence || !losesOccurrenceText && !KeepsOccurrenceDescriptions(item, draft))).ToList();
+        if (losesOccurrenceText) omitted.Add(DescriptionOfOccurrence);
         if (newText != null) {
             string held = GetReadableText(draft);
             omitted.AddRange(links.Concat(described).Distinct().Where(link => !CalendarComparison.IsLinkIn(held, link)));

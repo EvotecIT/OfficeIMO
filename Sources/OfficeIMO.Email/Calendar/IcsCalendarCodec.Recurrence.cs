@@ -90,7 +90,8 @@ internal static partial class IcsCalendarCodec {
     private static void DropUnchangedOccurrences(OutlookRecurrence recurrence) {
         foreach (OutlookRecurrenceException exception in recurrence.Exceptions.Where(exception => exception.Start == exception.OriginalStart &&
                      exception.End == exception.Start.Add(recurrence.Duration) && exception.Subject == null && exception.Location == null &&
-                     exception.BusyStatus == null && exception.IsAllDay == null && exception.ReminderIsSet == null && exception.ReminderDeltaMinutes == null).ToArray())
+                     exception.BusyStatus == null && exception.IsAllDay == null && exception.ReminderIsSet == null && exception.ReminderDeltaMinutes == null &&
+                     exception.Description == null).ToArray())
             recurrence.Exceptions.Remove(exception);
     }
 
@@ -260,7 +261,8 @@ internal static partial class IcsCalendarCodec {
                 BusyStatus = ownBusyStatus == busyStatus ? null : ownBusyStatus,
                 IsAllDay = isDate == series.IsDate ? null : isDate,
                 ReminderIsSet = hasReminder == (appointment.ReminderIsSet == true) ? null : hasReminder,
-                ReminderDeltaMinutes = reminderDelta == appointment.ReminderDeltaMinutes ? null : reminderDelta
+                ReminderDeltaMinutes = reminderDelta == appointment.ReminderDeltaMinutes ? null : reminderDelta,
+                Description = item.IsEvent ? GetOwnDescription(properties, item.Properties) : null
             });
         }
     }

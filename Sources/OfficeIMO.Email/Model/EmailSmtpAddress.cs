@@ -57,11 +57,13 @@ internal static class EmailSmtpAddress {
     /// refuse them. Returns how many characters to skip until the rest has the usual length.
     /// </summary>
     private static int GetExcessLength(string address) {
-        int excess = address.IndexOf('@') - MaxLocalLength;
+        int length = address.IndexOf('@'), excess = length - MaxLocalLength;
         if (excess <= 0) return 0;
-        for (int index = 0; index < excess; index++) {
+        // Only the length is unusual. The rest alone would not show that the whole name has another mistake.
+        for (int index = 0; index < length; index++) {
             char character = address[index];
-            if (character > 127 || !EmailScheme.IsAtom(character) && (character != '.' || index == 0 || address[index + 1] == '.')) return 0;
+            if (character > 127 || !EmailScheme.IsAtom(character) &&
+                (character != '.' || index == 0 || index == length - 1 || address[index + 1] == '.')) return 0;
         }
         // A name cannot start with a period, but this is not its start.
         return address[excess] == '.' ? excess + 1 : excess;
