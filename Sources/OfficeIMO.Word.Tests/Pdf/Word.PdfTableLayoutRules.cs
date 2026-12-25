@@ -35,6 +35,21 @@ public partial class Word {
         Assert.Equal(TableRuleY(pdf, "SECOND"), TableRuleY(pdf, "FIRST"), 2);
     }
 
+    [Theory]
+    [InlineData("<w:tcBorders><w:bottom w:val=\"single\" w:sz=\"48\"/></w:tcBorders>", "", 5D)]
+    [InlineData("", "<w:tcBorders><w:top w:val=\"single\" w:sz=\"48\"/></w:tcBorders>", 5D)]
+    [InlineData("", "<w:tcMar><w:top w:w=\"200\" w:type=\"dxa\"/></w:tcMar>", 10D)]
+    public void SaveAsPdf_TableRowsLeaveRoomForBordersAndMarginsInsideMergedCells(string first, string second, double growth) {
+        double Advance(string start, string continuation) {
+            using var pdf = OpenTableRulePdf(TableRuleTable(TableRuleBorders, new[] { 2000, 2000 },
+                TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("MERGED"), "<w:vMerge w:val=\"restart\"/>" + start), TableRuleCell(2000, TableRuleParagraph("UPPER"))),
+                TableRuleRow("", TableRuleCell(2000, TableRuleParagraph(""), "<w:vMerge/>" + continuation), TableRuleCell(2000, TableRuleParagraph("LOWER")))));
+            return TableRuleY(pdf, "UPPER") - TableRuleY(pdf, "LOWER");
+        }
+
+        Assert.Equal(growth, Advance(first, second) - Advance("", ""), 1);
+    }
+
     [Fact]
     public void SaveAsPdf_TableStyleWithoutBandSizeDrawsNoBands() {
         using var document = WordDocument.Create();
@@ -86,6 +101,19 @@ public partial class Word {
         Assert.Equal("BEFORE", Assert.Single(pdf.GetPage(1).GetWords()).Text);
         Assert.Equal("TALL0", pdf.GetPage(2).GetWords().First().Text);
         Assert.Equal("LAST", pdf.GetPage(3).GetWords().Last().Text);
+    }
+
+    [Fact]
+    public void SaveAsPdf_MergedCellTakesItsBottomBorderFromItsLastRow() {
+        const string noBottom = "<w:tcBorders><w:bottom w:val=\"nil\"/></w:tcBorders>";
+        const string thickBottom = "<w:tcBorders><w:bottom w:val=\"single\" w:sz=\"24\"/></w:tcBorders>";
+        using var pdf = OpenTableRulePdf(TableRuleTable("", new[] { 2000, 2000 },
+            TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("MERGED"), "<w:vMerge w:val=\"restart\"/>" + noBottom), TableRuleCell(2000, TableRuleParagraph("UPPER"))),
+            TableRuleRow("", TableRuleCell(2000, TableRuleParagraph(""), "<w:vMerge/>" + thickBottom), TableRuleCell(2000, TableRuleParagraph("LOWER")))));
+
+        var border = Assert.Single(pdf.GetPage(1).Paths, path => path.IsStroked);
+        Assert.Equal(3D, border.LineWidth, 2);
+        Assert.True(border.GetBoundingRectangle()!.Value.Top < TableRuleY(pdf, "LOWER"));
     }
 
     [Theory]

@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
             bool usesAutoFitLayout = ShouldUseNativeAutoFitTableLayout(
                 table.Node().WChild("tblPr"), tableStyleDefaults);
             var rows = new List<PdfCore.PdfTableCell[]>();
-            var directCellBorders = new Dictionary<(int Row, int Column), WordTableCellBorder>();
+            var directCellBorders = new Dictionary<(int Row, int Column), NativeDirectCellBorders>();
             var cellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
             var cellAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
             var cellVerticalAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
@@ -129,8 +129,9 @@ namespace OfficeIMO.Word.Pdf {
                             nativeDefaults, cellStyleDefaults, nativeFontMap)
                     });
 
-                    if (HasNativeDirectCellBorder(cell.Borders)) {
-                        directCellBorders[(rowIndex, logicalColumnIndex)] = cell.Borders;
+                    NativeDirectCellBorders cellBorders = GetNativeDirectCellBorders(layout, cell, rowIndex, logicalColumnIndex);
+                    if (HasNativeDirectCellBorder(cellBorders)) {
+                        directCellBorders[(rowIndex, logicalColumnIndex)] = cellBorders;
                     }
 
                     global::OfficeIMO.OfficeAlignment cellAlignment = GetNativeCellHorizontalAlignment(cell);
@@ -219,7 +220,7 @@ namespace OfficeIMO.Word.Pdf {
 
             ApplyNativeTablePercentageWidth(table, layout, style, contentWidth, tableStyleDefaults);
             ApplyNativeTableBorderFrame(table, layout, style, tableStyleDefaults);
-            ApplyNativeUnspacedTableRowMargins(table, layout, style);
+            ApplyNativeUnspacedTableRowMargins(table, layout, style, tableStyleDefaults);
             // An explicit PDF table style retains its presentation placement.
             // Source compatibility geometry applies to the Word-owned style path.
             if (!hasExplicitDefaultTableStyle || ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) != null)
