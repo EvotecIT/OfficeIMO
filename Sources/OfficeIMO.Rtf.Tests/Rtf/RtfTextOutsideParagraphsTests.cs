@@ -1,6 +1,7 @@
 using OfficeIMO.Html;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
+using OfficeIMO.Rtf.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -50,6 +51,12 @@ public sealed class RtfTextOutsideParagraphsTests {
         RtfImage image = Assert.Single(Assert.IsType<RtfParagraph>(Assert.Single(document.Blocks)).Inlines.OfType<RtfImage>());
         Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal("Company logo", image.AltText);
+
+        // The damaged picture is reported, and the rest of the document still converts.
+        OfficeConversionReport? report = null;
+        byte[] pdf = document.ToPdf(new RtfPdfExportOptions { OnReport = value => report = value }).ToBytes();
+        Assert.NotEmpty(pdf);
+        Assert.Contains(report!.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedImage);
     }
 
     [Fact]

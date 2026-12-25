@@ -14,13 +14,15 @@ internal static partial class RtfSemanticReader {
 
             // Word keeps the choices and settings of a form field inside its instruction.
             RtfGroup? formFieldDataGroup = group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == "ffdata") ?? FindFormField(instruction, 0);
-            string fieldInstruction = CollectInstruction(instruction, state).Trim();
+            string fieldInstruction = (formFieldDataGroup == null
+                ? CollectPlainText(instruction, state.AnsiCodePage, state.UnicodeSkipCount)
+                : CollectInstruction(instruction, state)).Trim();
             RtfFormFieldData? formFieldData = formFieldDataGroup == null ? null : ReadFormFieldData(formFieldDataGroup, state);
-            string? implicitText = GetImplicitResult(fieldInstruction, formFieldData);
-            if (result == null && string.IsNullOrEmpty(implicitText)) return false;
-
             RtfParagraph resultParagraph = result == null ? new RtfParagraph() : ReadInlineParagraph(result, state, depth);
-            if (!string.IsNullOrEmpty(implicitText) && resultParagraph.Inlines.All(static inline => inline is RtfRun run && string.IsNullOrWhiteSpace(run.Text))) {
+            string? implicitText = resultParagraph.Inlines.All(static inline => inline is RtfRun run && string.IsNullOrWhiteSpace(run.Text))
+                ? GetImplicitResult(fieldInstruction, formFieldData) : null;
+            if (result == null && string.IsNullOrEmpty(implicitText)) return false;
+            if (!string.IsNullOrEmpty(implicitText)) {
                 RtfParagraph savedParagraph = _currentParagraph;
                 _currentParagraph = resultParagraph;
                 AppendText(implicitText!, state.Clone());
@@ -66,7 +68,6 @@ internal static partial class RtfSemanticReader {
         }
 
         private static string CollectInstruction(RtfGroup instruction, CharacterState state) {
-            if (FindFormField(instruction, 0) == null) return CollectPlainText(instruction, state.AnsiCodePage, state.UnicodeSkipCount);
             var builder = new StringBuilder();
             AppendWithoutFormField(instruction, 0);
             return builder.ToString();

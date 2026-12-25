@@ -124,6 +124,7 @@ internal static class OdfTextOutsideBlocks {
                     } else if (spreadsheet && element.Name.LocalName is "table-cell" or "covered-table-cell") {
                         next = state.InCell(row, nextColumn);
                         nextColumn += OdsRepeatModel.Read(element, OdfNamespaces.Table + "number-columns-repeated");
+                        if (HoldsOnlyPlainParagraphs(element)) continue;
                     }
                 } else if (OdfTextTraversal.IsParagraph(element)) {
                     if (state.Region == Region.Outside && read?.Contains(element) != true) text = OdfTextCodec.Read(element);
@@ -150,6 +151,13 @@ internal static class OdfTextOutsideBlocks {
         } finally {
             while (pending.Count > 0) pending.Pop().Children.Dispose();
         }
+    }
+
+    /// <summary>Most cells: their text is read with the cell, so there is nothing else to look for.</summary>
+    private static bool HoldsOnlyPlainParagraphs(XElement cell) {
+        for (XNode? node = cell.FirstNode; node != null; node = node.NextNode)
+            if (node is XElement child && (child.HasElements || !OdfTextTraversal.IsParagraph(child))) return false;
+        return true;
     }
 
     /// <summary>Content that is no visible text of its own: deleted text, index templates, scripts and notes read elsewhere.</summary>
