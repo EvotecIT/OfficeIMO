@@ -104,6 +104,9 @@ internal sealed record OfficeChartPlotDetails {
 
     internal OfficeChartDateAxis? DateAxis { get; init; }
 
+    /// <summary>Whether the serial dates of the chart count from 1904 instead of 1900.</summary>
+    internal bool Date1904 { get; init; }
+
     internal OfficeChartCategoryLevels? CategoryLevels { get; init; }
 
     internal OfficeChartDataTable? DataTable { get; init; }

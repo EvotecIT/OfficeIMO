@@ -351,7 +351,19 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
-    // The hidden secondary axis comes first in the file and does not know dates, so it only agrees with days in a row.
+    [Fact]
+    public void Snapshot_IgnoresTheListStyleOfADataTable() {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true },
+            new C.TextProperties(new A.BodyProperties(), new A.ListStyle(new A.Level1ParagraphProperties { Alignment = A.TextAlignmentTypeValues.Left }), new A.Paragraph())), true));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        Assert.NotNull(snapshot!.Layout!.PlotDetails!.DataTable);
+    }
+
+    // The hidden secondary axis comes first in the file and does not know dates, so it only agrees with days in a row,
+    // whatever the order of the cached points.
     [Theory]
     [InlineData("45292", "45293", true)]
     [InlineData("45292", "45301", false)]
@@ -365,7 +377,7 @@ public sealed class WordChartProjectionQualificationTests {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             foreach (var categories in plot.Descendants<C.CategoryAxisData>())
                 categories.InnerXml = "<c:numRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val=\"2\"/>" +
-                    $"<c:pt idx=\"0\"><c:v>{first}</c:v></c:pt><c:pt idx=\"1\"><c:v>{second}</c:v></c:pt></c:numCache></c:numRef>";
+                    $"<c:pt idx=\"1\"><c:v>{second}</c:v></c:pt><c:pt idx=\"0\"><c:v>{first}</c:v></c:pt></c:numCache></c:numRef>";
             foreach (var text in space.Descendants<C.TextProperties>().ToList()) text.Remove();
             var axes = plot.Elements<C.CategoryAxis>().ToList();
             var primary = axes.Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Bottom);

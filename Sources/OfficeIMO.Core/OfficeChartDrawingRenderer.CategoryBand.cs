@@ -269,7 +269,8 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Beside a horizontal bar the names of its groups follow on as many lines as its slot holds.
     private static IReadOnlyList<string> GetJoinedNames(string label, int category, OfficeChartCategoryLevels levels, double slot, OfficeChartLayout layout) {
-        var lines = new List<string> { label };
+        var lines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(label)) lines.Add(label);
         foreach (IReadOnlyList<OfficeChartCategoryGroup> level in levels.Outer)
             if (level.FirstOrDefault(group => group.Start == category) is { } first) lines.Add(first.Name);
         int room = (int)Math.Max(1D, Math.Floor(slot / GetLabelLineHeight(layout)));

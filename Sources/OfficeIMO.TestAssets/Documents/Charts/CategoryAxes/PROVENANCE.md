@@ -3,7 +3,7 @@
 `generate.py` writes three packages with the same 116 charts, `category-axes.pptx` (one chart
 per slide), `category-axes.docx` (one chart per page) and `category-axes.xlsx` (one chart per
 worksheet), with the package writer of the `AutomaticColors` fixtures. Labels are 10 points.
-It also writes `axis-limits.pptx`, whose 48 charts are listed further below.
+It also writes `axis-limits.pptx`, whose 55 charts are listed further below.
 
 | Charts | Content |
 | --- | --- |
@@ -65,14 +65,16 @@ references. Their paths and text positions show that:
 | 42-43 | Trendlines through dates inside months and years |
 | 44-45 | Outlined areas, whole and cut at stored limits |
 | 46-48 | Data tables of a logarithmic axis, with turned text and with a list style |
+| 49-53 | Dates that count from 1904: months, limits, a data table, an ordinary axis and a crossing date |
+| 54-55 | Nested categories drawn as one beside bars, with more names than fit and with an empty first name |
 
 - Stored limits set the first and last slot. Lines and areas run on to the points beyond them
   and are cut at the edge of the plot. The value axis and the data table still count every point.
 - Trendlines are fitted to the serial dates, or to the start of each month or year on axes with
   such units. Forecasts count in units of the axis and lengthen
-  it, except beyond a stored limit.
+  it, except beyond a stored limit. Equations use the stored numbers, also when dates count from 1904.
 - Names drawn as one beside bars continue on the lines that fit the slot; the last one ends with an ellipsis
-  when more follow.
+  when more follow. A name left out for lack of room takes the names of its groups with it, an empty one does not.
 - Minor gridlines need a stored minor unit. Without one they fall on the label steps.
 - An area has no outline where a stored limit cuts it.
 - The table shows values that a logarithmic axis cannot plot. Its text ignores a list style. Turned text
@@ -80,6 +82,8 @@ references. Their paths and text positions show that:
 - Bars without a fill stay transparent when they are inverted, even with a stored colour.
 - Up/down bars, high-low lines and drop lines belong to the series of their own line group.
 - Series lines keep their slope and are cut at the edge of the plot.
+- PowerPoint draws an ordinary category axis with `c:auto` as a date axis when its numbers have a date
+  format (chart 52). It is not drawn that way yet.
 - With a stored minimum the value axis counts its steps from that minimum, which is not
   drawn that way yet.
 

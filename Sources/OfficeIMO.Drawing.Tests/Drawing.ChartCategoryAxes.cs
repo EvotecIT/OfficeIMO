@@ -23,6 +23,25 @@ public sealed class DrawingChartCategoryAxisTests {
 
     private static List<string> Texts(OfficeDrawing drawing) => drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
 
+    // Months of two dates that would lie in different ones four years earlier, stored limits and a crossing date.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DatesFrom1904DrawTheSameChart(bool months) {
+        Assert.Equal(Draw(0), Draw(1462));
+
+        List<string> Draw(int offset) {
+            var axis = new OfficeChartDateAxis(months ? OfficeChartDateUnit.Months : null, null, null, "m/d/yyyy") { Minimum = 45353 - offset, Maximum = 45420 - offset };
+            string[] dates = new[] { 45352, 45382, 45413 }.Select(day => (day - offset).ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+                new OfficeChartData(dates, new[] { new OfficeSeries("Values", new[] { 1D, 2D, 3D }) })) {
+                Layout = new OfficeChartLayout { VerticalAxisCrossesAt = 45390 - offset,
+                    PlotDetails = new OfficeChartPlotDetails { DateAxis = axis, Date1904 = offset != 0 } }
+            });
+            return Texts(drawing).Concat(drawing.Shapes.Select(shape => FormattableString.Invariant($"{shape.X:0.###} {shape.Y:0.###} {shape.Shape.Width:0.###} {shape.Shape.Height:0.###}"))).ToList();
+        }
+    }
+
     [Fact]
     public void ColumnsStandAtTheirDates() {
         var axis = new OfficeChartDateAxis(null, null, null, "m/d/yyyy");
@@ -128,7 +147,7 @@ public sealed class DrawingChartCategoryAxisTests {
         var first = new DateTime(1960, 1, 1);
         string[] categories = { Serial(first), Serial(first.AddMonths(months - 1)) };
         OfficeChartDrawingRenderer.DateSlots slots = OfficeChartDrawingRenderer.DateSlots.Create(
-            new OfficeChartDateAxis(OfficeChartDateUnit.Months, null, null, null), categories)!;
+            new OfficeChartDateAxis(OfficeChartDateUnit.Months, null, null, null), categories, date1904: false)!;
 
         Assert.Equal(months, slots.Count);
         Assert.Equal(step, slots.GetMajorSlots(538.6D / months, 10D)[1]);

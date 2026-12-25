@@ -47,7 +47,9 @@ public sealed class PowerPointChartPlotDetailsTests {
     }
 
     // The last date of a stored limit, of forecasts by day and by month, bars that stay transparent despite a stored colour,
-    // joined names beside bars, and table values that a logarithmic axis cannot plot.
+    // joined names beside bars, table values that a logarithmic axis cannot plot, and dates that count from 1904: months,
+    // stored limits with the equation of the stored numbers, a data table and the names of an ordinary axis;
+    // and a group whose first category has no name.
     [Theory]
     [InlineData(3, "3/8/2024", null)]
     [InlineData(19, "3/17/2024", null)]
@@ -55,6 +57,12 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData(27, "Q6", "#C00000")]
     [InlineData(35, ">North", null)]
     [InlineData(46, ">-5<", null)]
+    [InlineData(49, "Mar 2024", "Feb 20")]
+    [InlineData(50, "3/8/2024", "3/9/2024")]
+    [InlineData(50, "+ 552.9", "2020")]
+    [InlineData(51, "3/15/2024", "2020")]
+    [InlineData(52, "3/15/2024", "2020")]
+    [InlineData(55, ">2024<", null)]
     public void DateLimitsAndForecastsAreDrawnInStrictMode(int number, string expected, string? unexpected) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "CategoryAxes", "axis-limits");
 

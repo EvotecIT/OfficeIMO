@@ -340,4 +340,30 @@ LOGARITHMIC = g.axes().replace('<c:orientation val="minMax"/>', '<c:logBase val=
 add('Table under a logarithmic axis', bars([[20, 0, 300, -5, 40, 1000]], SIX), LOGARITHMIC + table())
 add('Table with turned text', bars([A, B], SIX), g.axes() + table_text('<a:bodyPr rot="-5400000" vert="horz"/>'))
 add('Table with a list style', bars([A, B], SIX), g.axes() + table_text(style='<a:lstStyle><a:lvl1pPr><a:defRPr sz="1400" b="1"/></a:lvl1pPr></a:lstStyle>'))
+
+
+# Charts that count their dates from 1904
+def add_1904(title, group, axes):
+    add(title, group, axes)
+    name, chart, *rest = g.SLIDES[-1]
+    g.SLIDES[-1] = (name, chart.replace('<c:date1904 val="0"/>', '<c:date1904 val="1"/>'), *rest)
+
+
+def since_1904(*days, code='m/d/yyyy'):
+    return dates([number - 1462 for number in days], code)
+
+
+MARCH_1904 = since_1904(*(march(n) for n in (1, 2, 3, 6, 10, 15)))
+add_1904('Both ends of March from 1904', bars([[3, 5, 4]], since_1904(march(1), march(31), day(2024, 5, 1))), date_axes(units='<c:baseTimeUnit val="months"/>', code='mmm yyyy', ticks='out'))
+add_1904('Trend between two days from 1904', trend('<c:trendlineType val="linear"/>', MARCH_1904), limited(date_axes(ticks='out'), march(3) - 1462, march(8) - 1462))
+add_1904('Table under dates from 1904', bars([A], MARCH_1904), date_axes() + table())
+add_1904('Names from 1904', bars([A], MARCH_1904), g.axes().replace('formatCode="General" sourceLinked="1"', 'formatCode="m/d/yyyy" sourceLinked="0"', 1))
+CROSSED = date_axes(ticks='out').rsplit('<c:crosses val="autoZero"/>', 1)
+add_1904('Value axis crossing at a day from 1904', lines([A], MARCH_1904), ('<c:crossesAt val="%d"/>' % (march(6) - 1462)).join(CROSSED))
+# Nested names drawn as one beside bars, when the first name of a group is left out or empty
+THIRDS = levels([str(2015 + index // 7) if index % 7 == 0 else None for index in range(28)], ['Q%d' % (index + 1) for index in range(28)])
+add('28 categories drawn as one in bars', bars([wave(28)], THIRDS, direction='bar'), level_axes('l', 'b', plain=1))
+UNNAMED = levels(['2023', None, None, '2024', None, None], ['Q1', 'Q2', 'Q3', None, 'Q2', 'Q3'])
+add('Group without a first name in bars', bars([A], UNNAMED, direction='bar'), level_axes('l', 'b', plain=1))
+
 g.build_presentation(HERE / 'axis-limits.pptx')

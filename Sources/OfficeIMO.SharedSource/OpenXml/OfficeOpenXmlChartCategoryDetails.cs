@@ -6,6 +6,8 @@ namespace OfficeIMO.OpenXml.Internal;
 
 /// <summary>Reads date axes, nested categories and data tables of charts.</summary>
 internal static class OfficeOpenXmlChartCategoryDetails {
+    private const int MaximumDates = 10000;
+
     internal static OfficeChartPlotDetails WithCategories(OfficeChartPlotDetails details, OfficeXmlNode plot, OfficeXmlNode scheme) {
         OfficeXmlNode axis = PrimaryCategoryAxis(plot);
         OfficeXmlNode categories = FirstCategories(plot);
@@ -14,7 +16,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
                 OfficeOpenXmlChartFidelityScope.Record("All points are placed on the primary category axis, although the secondary one places them differently.");
             details = details with { DateAxis = ReadDateAxis(axis) };
         }
-        return details with { CategoryLevels = ReadLevels(axis, categories), DataTable = ReadTable(plot.Child(NsC, "dTable"), scheme) };
+        return details with { Date1904 = Uses1904Dates(plot), CategoryLevels = ReadLevels(axis, categories), DataTable = ReadTable(plot.Child(NsC, "dTable"), scheme) };
     }
 
     // The first chart group with categories owns the primary axes, whatever their order in the file.
@@ -40,11 +42,13 @@ internal static class OfficeOpenXmlChartCategoryDetails {
             return axes.Select(axis => (axis.ChildVal(NsC, "baseTimeUnit"), axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(),
                 axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal())).Distinct().Skip(1).Any();
         // A date axis beside an ordinary one agrees with it only when its dates follow each other without gaps.
-        OfficeXmlNode reference = categories.Child(NsC, "numRef").Child(NsC, "numCache");
-        string[] dates = (reference.Exists ? reference : categories.Child(NsC, "numLit")).Children(NsC, "pt").ToList().Select(point => point.ChildText(NsC, "v") ?? string.Empty).ToArray();
-        return axes.Where(axis => axis.IsChart("dateAx")).Any(axis => OfficeChartDrawingRenderer.DateSlots.Create(ReadDateAxis(axis), dates) is { } slots &&
-            (slots.Count != dates.Length || slots.Slots.Where((slot, index) => slot != index).Any()));
+        IReadOnlyList<string> dates = OfficeOpenXmlChartCacheReader.ReadCachedStrings(categories, MaximumDates);
+        return axes.Where(axis => axis.IsChart("dateAx")).Any(axis => OfficeChartDrawingRenderer.DateSlots.Create(ReadDateAxis(axis), dates, Uses1904Dates(plot)) is { } slots &&
+            (slots.Count != dates.Count || slots.Slots.Where((slot, index) => slot != index).Any()));
     }
+
+    private static bool Uses1904Dates(OfficeXmlNode plot) =>
+        plot.Parent.Parent.Child(NsC, "date1904") is { IsNone: false } setting && setting.BoolVal() != false;
 
     private static OfficeChartDateAxis ReadDateAxis(OfficeXmlNode axis) => new(ReadUnit(axis, "baseTimeUnit"), axis.Child(NsC, "majorUnit").DoubleVal(),
         ReadUnit(axis, "majorTimeUnit"), ReadNumberFormat(axis)) {
@@ -100,7 +104,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
             OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the fill, line or effect that cannot be reproduced.");
         OfficeChartPointStyle? line = OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme);
         try {
-            OfficeOpenXmlChartTextReader.ReadNativeText(table.Parent.Parent, table, scheme);
+            OfficeOpenXmlChartTextReader.QualifyTextLayout(table.Child(NsC, "txPr"), ignoreListStyle: true);
         } catch (NotSupportedException) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
             OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the text layout that cannot be reproduced.");
         }

@@ -11,17 +11,21 @@ public static partial class OfficeChartDrawingRenderer {
     private const double LeastTwoMonthDistance = 1.9D;
     private const double LeastSlantedLabelDistance = 2.07D;
 
-    /// <summary>The slots of a date axis, one for every day, month or year between its limits. Dates beyond the limits lie outside of them.</summary>
+    /// <summary>
+    /// The slots of a date axis, one for every day, month or year between its limits. Dates beyond the limits lie outside of them.
+    /// Serial dates that go in or come out count from the first day of the chart's own date system.
+    /// </summary>
     internal sealed class DateSlots {
         private const double LastSerial = 2958465D;
         private readonly DateTime _first;
         private readonly OfficeChartDateUnit _unit;
         private readonly OfficeChartDateAxis _axis;
+        private readonly double _offset;
 
-        private DateSlots(OfficeChartDateAxis axis, OfficeChartDateUnit unit, DateTime first, DateTime[] dates, int count) {
-            _axis = axis; _unit = unit; _first = first; Count = count;
+        private DateSlots(OfficeChartDateAxis axis, OfficeChartDateUnit unit, DateTime first, DateTime[] dates, int count, double offset) {
+            _offset = offset; _axis = axis; _unit = unit; _first = first; Count = count;
             // Trendlines are fitted to the start of each month or year, where its points are drawn.
-            Serials = Array.ConvertAll(dates, date => StartOf(date, unit).ToOADate());
+            Serials = Array.ConvertAll(dates, date => ToSerial(StartOf(date, unit)));
             int[] slots = Array.ConvertAll(dates, date => GetSlot(first, date, unit));
             Slots = slots;
             Clips = slots.Any(slot => slot < 0 || slot >= count);
@@ -42,27 +46,30 @@ public static partial class OfficeChartDrawingRenderer {
         internal bool IsVisible(int category) => Slots[category] >= 0 && Slots[category] < Count;
 
         /// <summary>The serial dates at both ends of the axis.</summary>
-        internal (double Start, double End) Extent => (_first.ToOADate(), AddUnits(_first, Count, _unit).ToOADate());
+        internal (double Start, double End) Extent => (ToSerial(_first), ToSerial(AddUnits(_first, Count, _unit)));
 
         /// <summary>The categories by date, in which lines and areas join them.</summary>
         internal int[] Order { get; }
 
         /// <summary>Places categories that are serial dates; null when one of them is not.</summary>
-        internal static DateSlots? Create(OfficeChartDateAxis axis, IReadOnlyList<string> categories, double backward = 0D, double forward = 0D) {
+        internal static DateSlots? Create(OfficeChartDateAxis axis, IReadOnlyList<string> categories, bool date1904, double backward = 0D, double forward = 0D) {
+            double offset = date1904 ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.Date1904Offset : 0D;
             var dates = new DateTime[categories.Count];
             for (int index = 0; index < dates.Length; index++) {
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(categories[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double serial) ||
-                    !(serial >= 0D) || serial >= 2958466D) return null;
-                dates[index] = DateTime.FromOADate(Math.Floor(serial));
+                    !(serial + offset >= 0D) || serial + offset >= 2958466D) return null;
+                dates[index] = DateTime.FromOADate(Math.Floor(serial + offset));
             }
             if (dates.Length == 0) return null;
             OfficeChartDateUnit unit = axis.BaseUnit ?? GetBaseUnit(dates);
             // Forecasts lengthen the axis, but not beyond a stored limit.
-            DateTime first = ToDate(axis.Minimum) ?? AddUnits(dates.Min(), -backward, unit);
-            DateTime last = ToDate(axis.Maximum) ?? AddUnits(dates.Max(), forward, unit);
+            DateTime first = ToDate(axis.Minimum + offset) ?? AddUnits(dates.Min(), -backward, unit);
+            DateTime last = ToDate(axis.Maximum + offset) ?? AddUnits(dates.Max(), forward, unit);
             first = StartOf(first, unit);
-            return new DateSlots(axis, unit, first, dates, Math.Max(0, GetSlot(first, last, unit)) + 1);
+            return new DateSlots(axis, unit, first, dates, Math.Max(0, GetSlot(first, last, unit)) + 1, offset);
         }
+
+        private double ToSerial(DateTime date) => date.ToOADate() - _offset;
 
         private static DateTime StartOf(DateTime date, OfficeChartDateUnit unit) =>
             unit == OfficeChartDateUnit.Days ? date : new DateTime(date.Year, unit == OfficeChartDateUnit.Months ? date.Month : 1, 1);
@@ -81,11 +88,12 @@ public static partial class OfficeChartDrawingRenderer {
 
         /// <summary>Moves a serial date by steps of the axis, as the length of a forecast counts them.</summary>
         internal double Move(double serial, double units) => _unit == OfficeChartDateUnit.Days
-            ? serial + units : AddUnits(DateTime.FromOADate(serial), units, _unit).ToOADate();
+            ? serial + units : ToSerial(AddUnits(DateTime.FromOADate(serial + _offset), units, _unit));
 
         /// <summary>The slot of a serial date with the part of the month or year that has passed; not a number outside the calendar.</summary>
         internal double GetPosition(double serial) {
-            if (_unit == OfficeChartDateUnit.Days) return serial - _first.ToOADate();
+            if (_unit == OfficeChartDateUnit.Days) return serial - ToSerial(_first);
+            serial += _offset;
             if (!(serial >= 0D && serial < LastSerial + 1D)) return double.NaN;
             DateTime date = DateTime.FromOADate(serial);
             double passed = _unit == OfficeChartDateUnit.Months
@@ -108,8 +116,8 @@ public static partial class OfficeChartDrawingRenderer {
             _ => date.Year - first.Year
         };
 
-        internal double GetSlot(double serial) => serial >= 0D && serial < 2958466D
-            ? Math.Max(0, Math.Min(Count - 1, GetSlot(_first, DateTime.FromOADate(Math.Floor(serial)), _unit))) : 0D;
+        internal double GetSlot(double serial) => serial + _offset >= 0D && serial + _offset < 2958466D
+            ? Math.Max(0, Math.Min(Count - 1, GetSlot(_first, DateTime.FromOADate(Math.Floor(serial + _offset)), _unit))) : 0D;
 
         /// <summary>The slots that start a label step, up to and including the end of the axis.</summary>
         internal List<int> GetMajorSlots(double slotWidth, double fontSize) {
@@ -165,8 +173,8 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficeChartDateUnit.Months => _first.AddMonths(slot),
                 _ => _first.AddYears(slot)
             };
-            double serial = date.ToOADate();
-            return TryFormatDataLabelValue(serial, _axis.NumberFormat, out string? text) ? text! : serial.ToString("0", LabelCulture);
+            double serial = ToSerial(date);
+            return TryFormatDataLabelValue(serial, _axis.NumberFormat, out string? text, _offset != 0D) ? text! : serial.ToString("0", LabelCulture);
         }
     }
 
@@ -178,7 +186,7 @@ public static partial class OfficeChartDrawingRenderer {
             backward = Math.Max(backward, trendline.Backward);
             forward = Math.Max(forward, trendline.Forward);
         }
-        DateSlots? slots = DateSlots.Create(axis, snapshot.Data.Categories, backward, forward);
+        DateSlots? slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, backward, forward);
         // Every point keeps its own place when the categories are not dates.
         return layout with {
             CategoryAxisNumberFormat = slots == null ? layout.CategoryAxisNumberFormat : axis.NumberFormat ?? layout.CategoryAxisNumberFormat,

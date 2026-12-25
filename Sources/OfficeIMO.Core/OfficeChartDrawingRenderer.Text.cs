@@ -434,16 +434,16 @@ public static partial class OfficeChartDrawingRenderer {
 
         for (int i = 0; i < categories.Count; i += stride) {
             string label = FormatCategoryAxisLabel(categories[i], layout);
-            if (string.IsNullOrWhiteSpace(label)) {
+            IReadOnlyList<string>? joinedNames = joinedLevels == null ? null : GetJoinedNames(label, i, joinedLevels, slot, layout);
+            if (joinedNames == null ? string.IsNullOrWhiteSpace(label) : joinedNames.Count == 0) {
                 continue;
             }
 
             int categorySlot = GetHorizontalBarCategorySlotIndex(i, categories.Count, layout);
             double centerY = plotTop + slot * categorySlot + (onTickMarks ? 0D : slot / 2D);
             double labelHeight = GetAxisLabelBoxHeight(layout);
-            if (joinedLevels != null) {
-                IReadOnlyList<string> lines = GetJoinedNames(label, i, joinedLevels, slot, layout);
-                AddLabelLines(drawing, lines, labelLeft, centerY - (labelHeight + (lines.Count - 1) * GetLabelLineHeight(layout)) / 2D, labelWidth,
+            if (joinedNames != null) {
+                AddLabelLines(drawing, joinedNames, labelLeft, centerY - (labelHeight + (joinedNames.Count - 1) * GetLabelLineHeight(layout)) / 2D, labelWidth,
                     style.MutedTextColor, style, layout, alignment);
                 continue;
             }
@@ -729,7 +729,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(label, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double value))
             return label;
-        return TryFormatDataLabelValue(value, layout.CategoryAxisNumberFormat, out string? formatted)
+        return TryFormatDataLabelValue(value, layout.CategoryAxisNumberFormat, out string? formatted, layout.PlotDetails?.Date1904 == true)
             ? formatted!
             : label;
     }
@@ -792,7 +792,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Chart caches hold spreadsheet values, so labels use the spreadsheet cell formatter: sections and
     // conditions, colour and currency tags, fractions, exponents, and 1900-system dates and times.
-    private static bool TryFormatDataLabelValue(double value, string? numberFormat, out string? formatted) {
+    private static bool TryFormatDataLabelValue(double value, string? numberFormat, out string? formatted, bool date1904 = false) {
         formatted = null;
         if (string.IsNullOrWhiteSpace(numberFormat) ||
             string.Equals(numberFormat, "General", StringComparison.OrdinalIgnoreCase) ||
@@ -802,7 +802,7 @@ public static partial class OfficeChartDrawingRenderer {
             return false;
         }
 
-        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, LabelCulture);
+        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, LabelCulture, date1904);
         return formatted != null;
     }
 
