@@ -187,6 +187,28 @@ public partial class Word {
         Assert.Equal(plain.Height + 15D, spaced.Height, 0.05D);
     }
 
+    // Word marks a whole table when the formatting of the table, its columns or any of its rows or cells changed.
+    [Theory]
+    [InlineData("table")]
+    [InlineData("grid")]
+    [InlineData("exceptions")]
+    [InlineData("row")]
+    [InlineData("cell")]
+    [InlineData("none")]
+    public void SaveAsPdf_ChangeBarStandsBesideEveryLineOfATableWithChangedFormatting(string scenario) {
+        string Change(string part, string properties) => scenario == part ? "<w:" + properties + "Change w:id=\"5\" " + ReviewMarkupRevision + "><w:" + properties + "/></w:" + properties + "Change>" : "";
+        string Row(string text, bool changed) => "<w:tr><w:tblPrEx>" + (changed ? Change("exceptions", "tblPrEx") : "") + "</w:tblPrEx><w:trPr>" + (changed ? Change("row", "trPr") : "") + "</w:trPr><w:tc><w:tcPr>" +
+            (changed ? Change("cell", "tcPr") : "") + "</w:tcPr>" + BalloonParagraph(BalloonRun(text)) + BalloonParagraph(BalloonRun(text + "Next")) + "</w:tc></w:tr>";
+        string grid = scenario == "grid" ? "<w:tblGridChange w:id=\"5\"><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid></w:tblGridChange>" : "";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblPr>" + Change("table", "tblPr") + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/>" + grid + "</w:tblGrid>" +
+            Row("One", false) + Row("Two", true) + "</w:tbl>" + BalloonParagraph(BalloonRun("After")));
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        List<PdfRectangle> bars = ChangeBars(pdf.GetPage(1));
+        string[] lines = { "One", "OneNext", "Two", "TwoNext", "After" };
+        Assert.Equal(scenario == "none" ? Array.Empty<string>() : lines.Take(4), lines.Where(line => BalloonBaseline(pdf, line) is var y && bars.Any(bar => y > bar.Bottom && y < bar.Top)));
+    }
+
     [Fact]
     public void SaveAsPdf_ChangeBarReachesBelowChangedLinesThatStandSideBySide() {
         PdfRectangle Bar(bool both) {

@@ -158,6 +158,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<OfficeXmlNode, HashSet<OfficeXmlNode>> _fieldVisibleRuns = new();
             // The cells and text boxes that hold changed lines.
             private readonly Dictionary<OfficeXmlNode, int> _columns = new();
+            private readonly Dictionary<OfficeXmlNode, bool> _formattedTables = new();
             private readonly bool _facingPages;
             private bool _hasRevisions;
 
@@ -308,11 +309,10 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Changed text has a change bar beside each of its lines. A paragraph whose mark was inserted, deleted or formatted
-            // has one beside its last line, and changed paragraph or row formatting has one beside the first line.
+            // has one beside its last line, and changed paragraph formatting has one beside the first line.
             private void MarkRevisedLines(WordDocument document, OfficeXmlNode paragraph) {
                 OfficeXmlNode properties = paragraph.WChild("pPr");
-                OfficeXmlNode cell = paragraph.Parent.IsW("tc") && PreviousContent(paragraph) is { } before && (before.IsNone || before.IsW("tcPr")) ? paragraph.Parent : default;
-                bool first = properties.WChild("pPrChange").Exists || cell.Parent.WChild("trPr").WChild("trPrChange").Exists;
+                bool first = properties.WChild("pPrChange").Exists;
                 // The end of a cell can't be inserted or deleted without its row, so its last paragraph keeps the mark.
                 bool endsCell = paragraph.Parent.IsW("tc") && !paragraph.ElementsAfter().Any(next => next.IsW("p") || next.IsW("tbl") || next.IsW("sdt"));
                 bool last = properties.WChild("rPr").Elements().Any(change => !endsCell && IsNativeContentRevision(change) || change.IsW("rPrChange"));
@@ -694,7 +694,7 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            private static bool IsInRevision(OfficeXmlNode run) {
+            private bool IsInRevision(OfficeXmlNode run) {
                 for (OfficeXmlNode ancestor = run.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                     if (ancestor.IsW("p")) return IsInRevisedRow(ancestor);
                     if (ancestor.IsTrackedChangeContainer()) return true;
@@ -702,9 +702,20 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            // Every line of an inserted or deleted table row has a change bar.
-            private static bool IsInRevisedRow(OfficeXmlNode paragraph) =>
-                paragraph.Parent.IsW("tc") && paragraph.Ancestor(WordXml.W, "tr").WChild("trPr").Elements().Any(change => change.IsW("ins") || change.IsW("del"));
+            // Every line of an inserted or deleted table row has a change bar, and every line of a table with changed formatting:
+            // its own, that of its columns or that of any of its rows or cells.
+            private bool IsInRevisedRow(OfficeXmlNode paragraph) {
+                if (!paragraph.Parent.IsW("tc")) return false;
+                if (paragraph.Ancestor(WordXml.W, "tr").WChild("trPr").Elements().Any(change => change.IsW("ins") || change.IsW("del"))) return true;
+                OfficeXmlNode table = paragraph.Ancestor(WordXml.W, "tbl");
+                if (!_formattedTables.TryGetValue(table, out bool formatted)) _formattedTables[table] = formatted = HasFormattingRevision(table);
+                return formatted;
+            }
+
+            private static bool HasFormattingRevision(OfficeXmlNode table) =>
+                table.WChild("tblPr").WChild("tblPrChange").Exists || table.WChild("tblGrid").WChild("tblGridChange").Exists ||
+                table.WElements("tr").Any(row => row.WChild("trPr").WChild("trPrChange").Exists || row.WChild("tblPrEx").WChild("tblPrExChange").Exists ||
+                    row.WElements("tc").Any(cell => cell.WChild("tcPr").WChild("tcPrChange").Exists));
 
             private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.Parse(GetAuthorColor(comment.Author), OfficeColorSyntax.Hex);
 
