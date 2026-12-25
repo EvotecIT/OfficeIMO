@@ -118,7 +118,7 @@ internal static partial class PdfWriter {
                         row, 0, count, suppressCellObjects: false);
                     completesRow = !hasIndependentSpan && count == rows.LineCounts[row];
                     // No line before the last suits all cells, but each cell can still have a break of its own.
-                    if (count > 1 && count == rows.LineCounts[row] &&
+                    if (!rows.KeepsSharedBoundary && count > 1 && count == rows.LineCounts[row] &&
                         MeasureOwnCellFirstFragments(table, style, rows, cells, spanFlow, columns, widths, gap, row, fullHeight) is double own &&
                         own < height - 0.001D) {
                         completesRow = false;

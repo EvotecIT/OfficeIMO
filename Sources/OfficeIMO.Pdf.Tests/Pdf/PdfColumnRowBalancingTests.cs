@@ -161,6 +161,28 @@ public sealed class PdfColumnRowBalancingTests {
         AssertMarkers(pdf, "Spaced", 21);
     }
 
+    // The column has room for the header and for either cell's first paragraph, but the cells share no line end before the row's last.
+    [Fact]
+    public void Columns_HeaderMovesWithARowThatHasNoSharedBreak() {
+        static PdfTableCell Kept(string prefix, int first, int second) {
+            PdfTextRun Lines(int start, int count) => PdfTextRun.Create(string.Join("\n", Enumerable.Range(start, count).Select(index => $"{prefix}{index:D3}")));
+            PdfTableCellParagraph Keep(PdfTextRun run) => new(new[] { run }, fontSize: OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(OfficeLength.Points(20)), widowControl: true);
+            PdfTextRun top = Lines(1, first), bottom = Lines(first + 1, second);
+            return new PdfTableCell(new[] { top, bottom }, new[] { Keep(top), Keep(bottom) });
+        }
+        var style = TableStyle();
+        style.HeaderRowCount = 1; style.RepeatHeaderRowCount = 1;
+        style.HeaderFontSize = OfficeLength.Points(12); style.HeaderBold = false;
+        var rows = new[] { new[] { Cell("Left", 1), Cell("Right", 1) }, new[] { Kept("A", 3, 3), Kept("B", 2, 3) } };
+        byte[] bytes = PdfDocument.Create(Options()).Columns(content => {
+            content.Paragraph(p => p.AddText(string.Join("\n", Enumerable.Range(1, 11).Select(index => $"Filler{index:D3}"))), style: ParagraphStyle());
+            content.Table(rows, new PdfTableOptions { Style = style });
+        }, new PdfMultiColumnOptions { Gap = OfficeLength.Points(20), BalanceTableRowLines = true, BalanceLastPage = false }).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.InRange(X(pdf, 1, "A001"), 259.9, 260.1);
+        Assert.InRange(X(pdf, 1, "Left001"), 259.9, 260.1);
+    }
+
     private static byte[] Render(PdfTableCell[][] rows, PdfTableStyle style, bool balance = true) =>
         PdfDocument.Create(Options()).Columns(content => content.Table(rows, new PdfTableOptions { Style = style }),
             new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceTableRowLines = balance })
