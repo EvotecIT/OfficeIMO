@@ -97,11 +97,41 @@ public partial class Word {
         Assert.InRange(FitColumn(pdf, "i", "k") - word, -.2D, .2D);
     }
 
-    [Fact]
-    public void SaveAsPdf_AutomaticColumnsShareTheTableByTheWeightsOfTheCallersTableStyle() {
-        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
+    // The weights stand for the widths of the document's cells, also those of merged ones.
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("<w:tcW w:w=\"4000\" w:type=\"dxa\"/>", "")]
+    [InlineData("<w:tcW w:w=\"2500\" w:type=\"pct\"/>", "")]
+    [InlineData("<w:tcW w:w=\"4000\" w:type=\"dxa\"/>", "<w:tcW w:w=\"8000\" w:type=\"dxa\"/>")]
+    [InlineData("", "<w:tcW w:w=\"5000\" w:type=\"pct\"/>")]
+    public void SaveAsPdf_AutomaticColumnsShareTheTableByTheWeightsOfTheCallersTableStyle(string width, string mergedWidth) {
+        string merged = mergedWidth.Length == 0 ? "" : "<w:tr>" + FitCell("k", mergedWidth + "<w:gridSpan w:val=\"2\"/>") + "</w:tr>";
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", width) + FitCell("j", width) + "</w:tr>" + merged), "",
             tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidthWeights = new List<double> { 3D, 1D } });
         Assert.InRange(FitColumn(pdf, "i", "j"), 290D, 310D);
+    }
+
+    // A merged cell over the last two columns asks for more than they have. The three still share the table evenly.
+    [Fact]
+    public void SaveAsPdf_AutomaticMergedCellKeepsTheWeightsOfTheCallersTableStyle() {
+        string Width(int width) => "<w:tcW w:w=\"" + width + "\" w:type=\"dxa\"/>";
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(9000, new[] { 1000, 2000, 6000 }, "<w:tr>" + FitCell("i", Width(1000)) + FitCell("j", Width(2000)) + FitCell("k", Width(6000)) + "</w:tr><w:tr>" +
+            FitCell("m", Width(1000)) + FitCell("n", Width(8000) + "<w:gridSpan w:val=\"2\"/>") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidthWeights = new List<double> { 1D, 1D, 1D } });
+        Assert.Equal(150D, FitColumn(pdf, "i", "j"), 1D);
+        Assert.Equal(150D, FitColumn(pdf, "j", "k"), 1D);
+    }
+
+    // The cell margins of 10.8 points don't fit in a column that narrow, so they give way.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_AutomaticColumnKeepsAWidthOfTheCallerBelowItsCellMargins(bool set) {
+        var widths = new List<OfficeLength?> { OfficeLength.Points(8D) };
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = set ? widths : null, ColumnMaxWidths = set ? null : widths });
+        // The second column has its left margin of 5.4 points, the first has none.
+        Assert.Equal(8D + 5.4D, FitColumn(pdf, "i", "j"), .1D);
     }
 
     // The caller's style is the default for tables without a style of their own.

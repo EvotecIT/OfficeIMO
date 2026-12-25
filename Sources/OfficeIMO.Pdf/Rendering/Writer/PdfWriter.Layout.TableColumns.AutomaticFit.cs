@@ -60,8 +60,8 @@ internal static partial class PdfWriter {
 
         var widths = new double[columnCount];
         for (int column = 0; column < columnCount; column++)
-            // The padding check needs some text width even where a column holds no cell of its own.
-            widths[column] = Math.Max(columns[column].Padding + .1D, columns[column].Width) / AutomaticFitUnitsPerPoint;
+            // The padding check needs some text width even where a column holds no cell of its own. It drops the padding where the caller's limit leaves none.
+            widths[column] = Math.Min(columns[column].Maximum, Math.Max(columns[column].Padding + .1D, columns[column].Width)) / AutomaticFitUnitsPerPoint;
         ValidateTableCellTextWidths(table, style, columnCount, widths, 0D);
         return new TableColumnLayout { Widths = widths, Width = widths.Sum() };
     }
@@ -151,13 +151,15 @@ internal static partial class PdfWriter {
             columns[column].HasSetWidth = columns[column].HasAuthoredWidth = true;
             columns[column].Fraction = null;
         }
-        ShareAutomaticFitPreferences(columns, fit.ColumnWidthWeights);
-
-        AssignMergedAuthoredWidths(columns, merged);
+        System.Collections.Generic.IReadOnlyList<double>? weights = fit.ColumnWidthWeights is { Count: > 0 } given ? given : null;
+        // The caller's weights replace the widths that cells ask for, also those of merged cells.
+        if (weights != null) ShareAutomaticFitPreferences(columns, weights, merged: false);
+        else AssignMergedAuthoredWidths(columns, merged);
         foreach (AutomaticFitCell cell in merged) {
             GrowMergedMinimum(columns, cell);
             GrowMergedPreference(columns, cell);
         }
+        if (weights != null) ShareAutomaticFitPreferences(columns, weights, merged: true);
         double remaining = 1D;
         foreach (AutomaticFitColumn column in columns) {
             if (!column.Fraction.HasValue) continue;
@@ -169,16 +171,19 @@ internal static partial class PdfWriter {
         return columns;
     }
 
-    /// <summary>Divides what the columns without a width ask for by the weights that the caller's table style gives them.</summary>
-    private static void ShareAutomaticFitPreferences(AutomaticFitColumn[] columns, System.Collections.Generic.IReadOnlyList<double>? weights) {
-        if (weights == null) return;
+    /// <summary>Divides what the columns ask for by the weights that the caller's table style gives them, apart from those it sets a width for.</summary>
+    private static void ShareAutomaticFitPreferences(AutomaticFitColumn[] columns, System.Collections.Generic.IReadOnlyList<double> weights, bool merged) {
         double Weight(int column) => column < weights.Count ? weights[column] : 1D;
-        int[] open = Enumerable.Range(0, columns.Length).Where(column =>
-            !columns[column].HasAuthoredWidth && !columns[column].Fraction.HasValue).ToArray();
+        int[] open = Enumerable.Range(0, columns.Length).Where(column => !columns[column].HasSetWidth).ToArray();
         if (open.Length == 0) return;
-        // Wide enough for every column to hold its longest word at its share.
-        double unit = Math.Max(open.Sum(column => columns[column].Preferred) / open.Sum(Weight), open.Max(column => columns[column].Minimum / Weight(column)));
-        foreach (int column in open) columns[column].Preferred = Math.Min(columns[column].Maximum, unit * Weight(column));
+        // Wide enough for every column to hold its longest word at its share, and then what merged cells added to it.
+        double unit = merged ? open.Max(column => columns[column].Preferred / Weight(column))
+            : Math.Max(open.Sum(column => columns[column].Preferred) / open.Sum(Weight), open.Max(column => columns[column].Minimum / Weight(column)));
+        foreach (int column in open) {
+            columns[column].HasAuthoredWidth = false;
+            columns[column].Fraction = null;
+            columns[column].Preferred = Math.Min(columns[column].Maximum, unit * Weight(column));
+        }
     }
 
     private static double? GetAutomaticFitBound(System.Collections.Generic.IReadOnlyList<OfficeLength?>? widths, int column) =>
