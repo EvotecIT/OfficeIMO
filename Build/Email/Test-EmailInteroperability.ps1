@@ -10,7 +10,7 @@ caller-selected output directory. A requested lane must execute every named test
 [CmdletBinding()]
 param(
     [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'ScanPst', 'ScanPstLarge', 'Smime',
-        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox')]
+        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox', 'Zimbra')]
     [string[]] $Lane = @('Managed'),
     [ValidateSet('net10.0', 'net472')]
     [string] $Framework = 'net10.0',
@@ -74,6 +74,7 @@ $lanes = [ordered] @{
     NativeOutlookMailbox = @(
         $stores + 'NativeOutlookMailboxMigrationTests.ResumesClassicOutlookArchiveAndMimeKitReopensEveryMessageInItsThunderbirdFolder'
     )
+    Zimbra = @($stores + 'ExternalZimbraCorpusTests.ReadsPinnedServerExportsAndConvertsThemWithoutChangingTheSource')
     Smime = @($tests + 'ExternalOutlookSmimeCorpusTests.VerifiesAndDecryptsRealOutlookEmlAndMsgCorpusWhenAvailable')
     PrivateStores = @($stores + 'ExternalEmailStoreCorpusTests.ReadsBoundedPrivatePstAndOstCorpusWithoutTableTraversalFailures')
     PrivateStoreConversion = @($stores + 'ExternalEmailStoreCorpusTests.ConvertsBoundedPrivateStoresToTemporaryPstWithoutRetainingCorpusContent')

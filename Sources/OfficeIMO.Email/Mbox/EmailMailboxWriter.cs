@@ -1,7 +1,7 @@
 using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
-/// <summary>Writes mboxo or mboxrd mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
+/// <summary>Writes mboxo, mboxrd, mboxcl or mboxcl2 mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
 public sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
         new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxrd, MaxMessageCount = 1 });
@@ -224,6 +224,8 @@ public sealed class EmailMailboxWriter {
 
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
         byte[] escaped = Escape(NormalizeLineEndings(eml), _options.Variant);
+        bool declaresLength = MboxFraming.RequiresLength(_options.Variant);
+        if (declaresLength) escaped = DeclareLength(escaped);
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
@@ -236,13 +238,40 @@ public sealed class EmailMailboxWriter {
             if (leadingHeaders != null) output.Write(leadingHeaders, 0, leadingHeaders.Length);
             output.Write(escaped, 0, escaped.Length);
             if (needsLineEnding) output.WriteByte((byte)'\n');
-            if (leadingHeaders != null) output.WriteByte((byte)'\n');
+            // The blank line that ends an entry is not part of its declared length.
+            if (leadingHeaders != null || declaresLength) output.WriteByte((byte)'\n');
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }
     }
 
+    // Replaces any Content-Length the message carried with the size of the body as it is stored.
+    private static byte[] DeclareLength(byte[] message) {
+        using var output = new MemoryStream(checked(message.Length + 32));
+        int lineStart = 0;
+        bool skipFolded = false;
+        while (lineStart < message.Length && message[lineStart] != '\n') {
+            int lineEnd = lineStart;
+            while (lineEnd < message.Length && message[lineEnd] != '\n') lineEnd++;
+            bool folded = message[lineStart] == ' ' || message[lineStart] == '\t';
+            if (!folded) skipFolded = MboxFraming.TryFindFieldValue(message, lineStart, lineEnd, out _);
+            if (!skipFolded) {
+                output.Write(message, lineStart, lineEnd - lineStart);
+                output.WriteByte((byte)'\n');
+            }
+            lineStart = Math.Min(lineEnd + 1, message.Length);
+        }
+        int bodyStart = Math.Min(lineStart + 1, message.Length);
+        int length = message.Length - bodyStart;
+        byte[] field = Encoding.ASCII.GetBytes(string.Concat("Content-Length: ",
+            length.ToString(CultureInfo.InvariantCulture), "\n\n"));
+        output.Write(field, 0, field.Length);
+        output.Write(message, bodyStart, length);
+        return output.ToArray();
+    }
+
     private static byte[] Escape(byte[] message, MboxVariant variant) {
+        if (variant == MboxVariant.Mboxcl2) return message;
         using (MemoryStream output = new MemoryStream(message.Length)) {
             int lineStart = 0;
             while (lineStart < message.Length) {

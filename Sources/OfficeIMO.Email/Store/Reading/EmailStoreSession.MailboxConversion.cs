@@ -8,11 +8,12 @@ public sealed partial class EmailStoreSession {
     private const string MboxFolderFileName = "mbox";
 
     /// <summary>
-    /// Converts every folder of this store into an mbox tree or a Maildir tree. Messages stream one at a time through
-    /// the existing mbox and Maildir writers into a staging directory next to the destination, which is moved into
-    /// place only when the loss policy accepts the result. The source store is never modified.
+    /// Converts every folder of this store into an mbox tree, a Maildir tree or one Zimbra TGZ archive. Messages stream
+    /// one at a time into staged output next to the destination, which is moved into place only when the loss policy
+    /// accepts the result. The source store is never modified.
     /// </summary>
-    /// <param name="destinationDirectory">Directory to create. It must not exist yet, or must be empty.</param>
+    /// <param name="destinationDirectory">Directory to create, which must not exist yet or must be empty. For
+    /// <see cref="EmailStoreMailboxFormat.ZimbraTgz"/>, the archive file to create, which must not exist yet.</param>
     /// <param name="format">Destination layout.</param>
     /// <param name="options">Bounds and loss policy.</param>
     /// <param name="cancellationToken">Cancels the conversion and removes the staged output.</param>
@@ -31,6 +32,11 @@ public sealed partial class EmailStoreSession {
         var folders = new List<EmailStoreMailboxConversionFolder>();
         bool truncated = false;
 
+        bool writesFile = format == EmailStoreMailboxFormat.ZimbraTgz;
+        if (writesFile && (File.Exists(destination) || Directory.Exists(destination))) {
+            throw new IOException(string.Concat("Destination '", destination,
+                "' already exists. Mailbox conversion never replaces existing content."));
+        }
         if (File.Exists(destination) ||
             Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()) {
             throw new IOException(string.Concat("Destination '", destination,
@@ -45,13 +51,15 @@ public sealed partial class EmailStoreSession {
         string? refusal = null;
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         try {
-            Directory.CreateDirectory(staging);
+            if (!writesFile) Directory.CreateDirectory(staging);
             // One source validation at each end of the scan instead of one per message. Disposing the scope
             // validates the source again, so a source that changed during conversion is never published.
             using (BeginBulkRead(cancellationToken)) {
-                truncated = format == EmailStoreMailboxFormat.Mbox
-                    ? ConvertToMboxTree(staging, destination, effective, budget, folders, cancellationToken)
-                    : ConvertToMaildirTree(staging, destination, effective, budget, folders, diagnostics, cancellationToken);
+                truncated = format switch {
+                    EmailStoreMailboxFormat.Mbox => ConvertToMboxTree(staging, destination, effective, budget, folders, cancellationToken),
+                    EmailStoreMailboxFormat.ZimbraTgz => ConvertToZimbraArchive(staging, destination, effective, budget, folders, cancellationToken),
+                    _ => ConvertToMaildirTree(staging, destination, effective, budget, folders, diagnostics, cancellationToken)
+                };
             }
             budget.ThrowIfExceeded();
 
@@ -72,16 +80,23 @@ public sealed partial class EmailStoreSession {
                     "Every selected message failed, so no mailbox was committed.",
                     OfficeDiagnosticSeverity.Error, destination));
             } else {
-                if (Directory.Exists(destination)) Directory.Delete(destination);
-                OfficeFileCommit.MoveDirectory(staging, destination);
+                // The last progress callback can still cancel.
+                cancellationToken.ThrowIfCancellationRequested();
+                if (writesFile) {
+                    OfficeFileCommit.CommitTemporaryFile(staging, destination, OfficeFileCommit.ConflictPolicy.FailIfExists);
+                } else {
+                    if (Directory.Exists(destination)) Directory.Delete(destination);
+                    OfficeFileCommit.MoveDirectory(staging, destination);
+                }
                 committed = true;
                 effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, written + failed, written + failed,
                     destinationPath: destination, completedBytes: folders.Sum(static folder => folder.BytesWritten)));
             }
         } finally {
-            if (!committed && Directory.Exists(staging)) {
+            if (!committed && (Directory.Exists(staging) || File.Exists(staging))) {
                 try {
-                    Directory.Delete(staging, recursive: true);
+                    if (writesFile) File.Delete(staging);
+                    else Directory.Delete(staging, recursive: true);
                 } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
                         exception.Message, OfficeDiagnosticSeverity.Warning, staging));
