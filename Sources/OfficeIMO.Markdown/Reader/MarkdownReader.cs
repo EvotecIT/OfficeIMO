@@ -276,6 +276,7 @@ internal static partial class MarkdownReader {
         string[]? preparedLines = null) {
         var doc = MarkdownDocument.Create();
         doc.ReadWithCjkFriendlyEmphasis = options.CjkFriendlyEmphasis;
+        doc.ReadWithoutBareAddresses = !options.AutolinkUrls;
         state.CaptureSyntaxTree = syntaxNodes != null;
         syntaxTree = syntaxNodes != null ? BuildDocumentSyntaxTree(syntaxNodes, doc) : null;
         normalizedSourceText = string.Empty;

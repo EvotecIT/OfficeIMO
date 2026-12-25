@@ -31,7 +31,7 @@ internal static partial class MarkdownEscaper {
     public static string EscapeLiteralText(string? text) => EscapeMarkdownLineStarts(EncodeLiteralMarkdownText(text), escapeIndentation: true);
 
     internal static string EscapeRenderedLineStarts(string? text) => string.IsNullOrEmpty(text) ? string.Empty : EscapeMarkdownLineStarts(text!);
-    internal static string EscapeRenderedListItemLineStarts(string? text, bool escapeHtml = true) => string.IsNullOrEmpty(text) ? string.Empty : EscapeMarkdownLineStarts(text!, preserveDefinitionText: true, escapeHtml: escapeHtml);
+    internal static string EscapeRenderedListItemLineStarts(string? text, bool escapeHtml = true, bool? escapeFirstLineHtml = null) => string.IsNullOrEmpty(text) ? string.Empty : EscapeMarkdownLineStarts(text!, preserveDefinitionText: true, escapeHtml: escapeHtml, escapeFirstLineHtml: escapeFirstLineHtml);
     /// <summary>Escapes literal table-cell text, including character-reference-like ampersands.</summary>
     internal static string EscapeLiteralTableCellText(string? text) => EncodeLiteralMarkdownText(text);
     internal static string EscapeEmphasis(string? text) => EscapeTextForWriter(text);
@@ -45,7 +45,7 @@ internal static partial class MarkdownEscaper {
         EscapeMarkdownLineStarts(EncodeLiteralMarkdownText(text, additionalReserved: '~'));
     internal static string EscapeSuperscriptText(string? text) => Escape(text, ['\\', '[', ']', '(', ')', '|', '*', '_', '^']);
     internal static string EscapeSubscriptText(string? text) => Escape(text, ['\\', '[', ']', '(', ')', '|', '*', '_', '~']);
-    internal static string EscapeLinkText(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
+    internal static string EscapeLinkText(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true, keepAddresses: false);
     /// <summary>Escapes Markdown-reserved delimiters in a link destination; one with spaces is written in angle brackets.</summary>
     public static string EscapeLinkUrl(string? text) => EscapeLinkUrl(text, hasTitle: false);
     internal static string EscapeLinkUrl(string? text, bool hasTitle) {
@@ -73,7 +73,10 @@ internal static partial class MarkdownEscaper {
         }
         return sb?.ToString() ?? text;
     }
-    internal static string EscapeImageAlt(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
+    internal static string EscapeImageAlt(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true, keepAddresses: false);
+
+    /// <summary>Escapes alternative text that holds no markup, so what looks like a tag or a character reference stays text.</summary>
+    internal static string EscapePlainImageAlt(string? text) => EscapeConvertedText(EscapeImageAlt(text), isEscaped: true);
 
     /// <summary>Formats an optional Markdown link or image title using a non-colliding delimiter.</summary>
     public static string FormatOptionalTitle(string? title) {
@@ -93,17 +96,24 @@ internal static partial class MarkdownEscaper {
         return " \"" + EscapeTitleContent(t, '"') + "\"";
     }
 
-    private static string Escape(string? text, char[] reserved, bool escapeParenthesesOnlyWhenSyntax = false) {
+    private static string Escape(string? text, char[] reserved, bool escapeParenthesesOnlyWhenSyntax = false, bool keepAddresses = true) {
         if (string.IsNullOrEmpty(text)) return string.Empty;
         int first = text!.IndexOfAny(reserved);
         if (first < 0) return text;
 
         StringBuilder? sb = null;
+        int wordEnd = 0;
+        int addressStart = -1;
+        keepAddresses = keepAddresses && escapeParenthesesOnlyWhenSyntax && !IsInLinkLabel
+            && MarkdownRenderContext.WriteContext?.Document.ReadWithoutBareAddresses != true;
         for (int index = first; index < text.Length; index++) {
             char c = text[index];
+            if (c == '_' && keepAddresses && index >= wordEnd) {
+                addressStart = FindAddress(text, wordEnd, index, out wordEnd);
+            }
             bool escape = Array.IndexOf(reserved, c) >= 0
-                // An underscore inside a word cannot start or end emphasis.
-                && !(c == '_' && escapeParenthesesOnlyWhenSyntax && UnderscoreIsText(text, index))
+                // An underscore inside a word cannot start or end emphasis, and a backslash would change an address.
+                && !(c == '_' && escapeParenthesesOnlyWhenSyntax && (IsInsideWord(text, index) || (addressStart >= 0 && index > addressStart)))
                 && (!escapeParenthesesOnlyWhenSyntax || c is not ('(' or ')') || ParenthesisIsSyntax(text, index, c));
             if (escape) {
                 sb ??= new StringBuilder(text.Length + 4).Append(text, 0, index);
@@ -114,13 +124,22 @@ internal static partial class MarkdownEscaper {
         return sb?.ToString() ?? text;
     }
 
-    // Inside a word, or in an address, which a backslash would change.
-    private static bool UnderscoreIsText(string text, int index) {
-        if (index > 0 && index + 1 < text.Length && char.IsLetterOrDigit(text[index - 1]) && char.IsLetterOrDigit(text[index + 1])) return true;
+    // Set while the label of a link is written: it holds no other link, so an address in it is ordinary text.
+    [ThreadStatic]
+    internal static bool IsInLinkLabel;
+
+    private static bool IsInsideWord(string text, int index) =>
+        index > 0 && index + 1 < text.Length && char.IsLetterOrDigit(text[index - 1]) && char.IsLetterOrDigit(text[index + 1]);
+
+    // Where the address in the white-space delimited word around index starts, or -1.
+    private static int FindAddress(string text, int from, int index, out int end) {
         int start = index;
-        while (start > 0 && !char.IsWhiteSpace(text[start - 1])) start--;
-        return text.IndexOf("://", start, index - start, StringComparison.Ordinal) > start
-            || string.CompareOrdinal(text, start, "www.", 0, 4) == 0;
+        while (start > from && !char.IsWhiteSpace(text[start - 1])) start--;
+        end = index;
+        while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
+        if (string.CompareOrdinal(text, start, "www.", 0, 4) == 0) return start;
+        int separator = text.IndexOf("://", start, end - start, StringComparison.Ordinal);
+        return separator > start ? separator : -1;
     }
 
     // Brackets are always escaped, so a parenthesis inside literal text cannot open a link destination.
@@ -152,19 +171,20 @@ internal static partial class MarkdownEscaper {
             start = 0;
         }
 
-        if (text[start] == '=') return text;
+        // The line break ends an empty first line.
+        if (text[start] is '=' or '\n' or '\r') return text;
         int newline = text.IndexOf('\n');
         int position = FindBlockMarkerToEscape(newline < 0 ? text : text.Substring(0, newline).TrimEnd('\r'), start);
         return position < 0 ? text : text.Insert(position, "\\");
     }
 
-    private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false, bool escapeHtml = true) {
+    private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false, bool escapeHtml = true, bool? escapeFirstLineHtml = null) {
         if (string.IsNullOrEmpty(text)) {
             return string.Empty;
         }
 
         if (text.IndexOf('\n') < 0) {
-            return EscapeMarkdownLineStart(text, preserveDefinitionText, escapeIndentation, escapeHtml);
+            return EscapeMarkdownLineStart(text, preserveDefinitionText, escapeIndentation, escapeFirstLineHtml ?? escapeHtml);
         }
 
         StringBuilder sb = new StringBuilder(text.Length + 8);
@@ -174,7 +194,7 @@ internal static partial class MarkdownEscaper {
             int length = newlineIndex < 0 ? text.Length - start : newlineIndex - start;
             sb.Append(EscapeMarkdownLineStart(
                 text.Substring(start, length),
-                preserveDefinitionText, escapeIndentation, escapeHtml));
+                preserveDefinitionText, escapeIndentation, start == 0 ? escapeFirstLineHtml ?? escapeHtml : escapeHtml));
             if (newlineIndex < 0) {
                 break;
             }

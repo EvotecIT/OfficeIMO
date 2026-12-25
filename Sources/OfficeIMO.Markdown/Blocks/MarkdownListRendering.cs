@@ -251,7 +251,7 @@ internal static class MarkdownListRendering {
 
     private static void AppendItemMarkdown(StringBuilder sb, ListItem item, bool isLoose, string marker, string contentIndent) {
         sb.Append(marker).Append(' ');
-        string content = RenderItemMarkdown(item);
+        string content = NormalizeLineEndings(RenderItemMarkdown(item));
         IMarkdownBlock? previous = null;
         bool isFirst = true;
         if (item.IsTask) {
@@ -266,7 +266,7 @@ internal static class MarkdownListRendering {
 
         for (int index = 0; index < item.NestedBlockCount; index++) {
             var child = item.NestedBlocks[index];
-            string markdown = MarkdownBlockRenderDispatcher.RenderMarkdownAfter(previous, child);
+            string markdown = NormalizeLineEndings(MarkdownBlockRenderDispatcher.RenderMarkdownAfter(previous, child));
             if (string.IsNullOrWhiteSpace(markdown)) {
                 continue;
             }
@@ -302,16 +302,16 @@ internal static class MarkdownListRendering {
         }
     }
 
+    // Every line ending starts a line that has to be indented.
+    private static string NormalizeLineEndings(string text) =>
+        text.IndexOf('\r') < 0 ? text : text.Replace("\r\n", "\n").Replace('\r', '\n');
+
     private static void AppendIndentedLines(StringBuilder sb, string markdown, string indent, bool startsOnMarkerLine) {
         int start = 0;
         while (true) {
             int newline = markdown.IndexOf('\n', start);
             int end = newline < 0 ? markdown.Length : newline;
             int length = end - start;
-            if (length > 0 && newline >= 0 && markdown[end - 1] == '\r') {
-                length--;
-            }
-
             if (length > 0) {
                 if (!startsOnMarkerLine || start > 0) sb.Append(indent);
                 sb.Append(markdown, start, length);
@@ -377,8 +377,9 @@ internal static class MarkdownListRendering {
     private static string EscapeItemLineStarts(ListItem item) {
         // A tag or an address in angle brackets stays active; only text may need its bracket escaped.
         bool escapeHtml = HasAngleBracketText(item.Content);
+        bool escapeFirstLine = escapeHtml && item.Content.NodeAt(0) is MarkdownTextRun;
         for (int i = 0; !escapeHtml && i < item.AdditionalParagraphs.Count; i++) escapeHtml = HasAngleBracketText(item.AdditionalParagraphs[i]);
-        return MarkdownEscaper.EscapeRenderedListItemLineStarts(TrimIndentation(item), escapeHtml);
+        return MarkdownEscaper.EscapeRenderedListItemLineStarts(TrimIndentation(item), escapeHtml, escapeFirstLine);
     }
 
     // Text that starts with spaces would be code in the item.

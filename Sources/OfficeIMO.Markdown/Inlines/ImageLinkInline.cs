@@ -61,7 +61,7 @@ public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline,
 
         var title = MarkdownEscaper.FormatOptionalTitle(Title);
         var linkTitle = MarkdownEscaper.FormatOptionalTitle(LinkTitle);
-        return $"[![{MarkdownEscaper.EscapeImageAlt(PlainAltText)}]({MarkdownEscaper.EscapeLinkUrl(ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(Hyperlink)}{linkTitle})";
+        return $"[![{MarkdownEscaper.EscapePlainImageAlt(PlainAltText)}]({MarkdownEscaper.EscapeLinkUrl(ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(Hyperlink)}{linkTitle})";
     }
     internal string RenderHtml() {
         var o = HtmlRenderContext.Options;

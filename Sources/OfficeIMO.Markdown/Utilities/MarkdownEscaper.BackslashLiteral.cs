@@ -14,15 +14,29 @@ internal static partial class MarkdownEscaper {
     internal static string EscapeConvertedTextForWriter(string? text) => UsesBackslashLiteralText ? EscapeBackslashLiteralText(text) : EscapeConvertedText(text);
 
     /// <summary>Escapes text from another format: the usual punctuation, and marks that would read as a tag, a character reference, code, strikethrough, highlight, insertion or superscript.</summary>
-    private static string EscapeConvertedText(string? text) {
-        string escaped = EscapeText(text);
+    private static string EscapeConvertedText(string? text, bool isEscaped = false) {
+        string escaped = isEscaped ? text ?? string.Empty : EscapeText(text);
         if (escaped.IndexOfAny(ConvertedTextReserved) < 0) return escaped;
         var sb = new StringBuilder(escaped.Length + 8);
+        Dictionary<(char Marker, int Length), int>? closings = null;
         for (int index = 0; index < escaped.Length; index++) {
             char c = escaped[index];
+            if (c is '~' or '=' or '+' or '^') {
+                // A run is decided once, for all of its characters.
+                int end = index;
+                while (end < escaped.Length && escaped[end] == c) end++;
+                bool isPaired = OpensPair(escaped, index, end, closings ??= FindLastClosings(escaped));
+                for (; index < end; index++) {
+                    if (isPaired) sb.Append('\\');
+                    sb.Append(c);
+                }
+
+                index--;
+                continue;
+            }
+
             bool escape = c switch {
                 '`' => true,
-                '~' or '=' or '+' or '^' => IsPairedOpening(escaped, index),
                 '<' => index + 1 < escaped.Length && (escaped[index + 1] is '/' or '!' or '?' || char.IsLetter(escaped[index + 1])),
                 '&' => IsEntityLikeAmpersand(escaped, index),
                 _ => false
@@ -37,22 +51,24 @@ internal static partial class MarkdownEscaper {
     private static readonly char[] ConvertedTextReserved = ['`', '~', '<', '&', '=', '+', '^'];
 
     // A run such as "~~" is markup only when text follows it and a later run of the same character ends text.
-    private static bool IsPairedOpening(string text, int index) {
-        char marker = text[index];
-        int end = index;
-        while (end < text.Length && text[end] == marker) end++;
-        int start = index;
-        while (start > 0 && text[start - 1] == marker) start--;
+    private static bool OpensPair(string text, int start, int end, Dictionary<(char Marker, int Length), int> closings) {
+        char marker = text[start];
         if (end == text.Length || char.IsWhiteSpace(text[end]) || (marker is '=' or '+' && end - start < 2)) return false;
-        int length = end - start;
-        for (int i = end; i < text.Length; i++) {
-            if (text[i] != marker) continue;
-            int run = i;
-            while (i < text.Length && text[i] == marker) i++;
-            if (i - run == length && !char.IsWhiteSpace(text[run - 1])) return true;
+        return closings.TryGetValue((marker, end - start), out int last) && last >= end;
+    }
+
+    // Where the last run of each marker and length that directly follows text starts.
+    private static Dictionary<(char Marker, int Length), int> FindLastClosings(string text) {
+        var closings = new Dictionary<(char Marker, int Length), int>();
+        for (int index = 0; index < text.Length; index++) {
+            char marker = text[index];
+            if (marker is not ('~' or '=' or '+' or '^')) continue;
+            int start = index;
+            while (index + 1 < text.Length && text[index + 1] == marker) index++;
+            if (start > 0 && !char.IsWhiteSpace(text[start - 1])) closings[(marker, index + 1 - start)] = start;
         }
 
-        return false;
+        return closings;
     }
 
     /// <summary>

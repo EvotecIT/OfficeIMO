@@ -517,13 +517,15 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     private static void AppendEscaped(StringBuilder builder, string text, int start, int end) {
+        int tilde = text.IndexOf('~', start, end - start);
+        bool hasTildePair = tilde >= 0 && text.IndexOf('~') != text.LastIndexOf('~');
         for (int i = start; i < end; i++) {
             char ch = text[i];
             if (ch is '\r' or '\n') {
                 builder.Append(' ');
                 continue;
             }
-            if (IsMarkup(text, i)) builder.Append('\\');
+            if (IsMarkup(text, i, hasTildePair)) builder.Append('\\');
             builder.Append(ch);
         }
     }
@@ -607,8 +609,9 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         var builder = new StringBuilder(value.Length + 8);
+        bool hasTildePair = value.IndexOf('~') != value.LastIndexOf('~');
         for (int i = 0; i < value.Length; i++) {
-            if (IsMarkup(value, i)) builder.Append('\\');
+            if (IsMarkup(value, i, hasTildePair)) builder.Append('\\');
             builder.Append(value[i]);
         }
 
@@ -616,7 +619,7 @@ public static partial class PdfLogicalMarkdownExtensions {
         return builder.ToString();
     }
 
-    private static bool IsMarkup(string text, int index) {
+    private static bool IsMarkup(string text, int index, bool hasTildePair) {
         switch (text[index]) {
             case '\\' or '`' or '*' or '[' or ']' or '<' or '>':
                 return true;
@@ -624,7 +627,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 // Inside a word it is text, and an escape there would break an address.
                 return index == 0 || index + 1 == text.Length || !char.IsLetterOrDigit(text[index - 1]) || !char.IsLetterOrDigit(text[index + 1]);
             case '~':
-                return text.IndexOf('~') != text.LastIndexOf('~');
+                return hasTildePair;
             case '&':
                 int end = index + 1;
                 if (end < text.Length && text[end] == '#') end++;

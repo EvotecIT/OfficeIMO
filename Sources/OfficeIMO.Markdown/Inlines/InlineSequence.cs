@@ -198,6 +198,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         LinkInline? bareAddress = null;
         int bareAddressStart = 0;
         int bareAddressLength = 0;
+        var backticks = new OpenBacktickRuns(sequenceStart);
         for (int i = 0; i < NodeCount; i++) {
             MarkdownRenderContext.ThrowIfCancellationRequested();
             if (AutoSpacing && i > 0) {
@@ -230,7 +231,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                     if (node is MarkdownTextRun { IsEscapedCharacter: false } && i > 0 && start > 0 && sb[start - 1] == '\n') EscapeBlockMarkerAt(sb, start);
                     if (node is not MarkdownTextRun { IsEscapedCharacter: true }) DropUnneededLeadingParenthesisEscape(sb, start, i > 0 ? NodeAt(i - 1) : null);
                 } else {
-                    start = SeparateFromPrecedingText(sb, sequenceStart, start);
+                    start = SeparateFromPrecedingText(sb, sequenceStart, start, ref backticks);
                     if (node is LinkInline { IsWrittenAsBareAddress: true } link && i > 0 && NodeAt(i - 1) is DecodedHtmlEntityTextRun) {
                         sb.Length = start;
                         sb.Append(link.RenderDelimitedAddress());
@@ -242,7 +243,9 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                 }
 
                 if (bareAddress != null && start < sb.Length && (node is DecodedHtmlEntityTextRun || StartsWithEscapeInWord(sb, start))) {
-                    sb.Remove(bareAddressStart, bareAddressLength).Insert(bareAddressStart, bareAddress.RenderDelimitedAddress());
+                    string delimited = bareAddress.RenderDelimitedAddress();
+                    sb.Remove(bareAddressStart, bareAddressLength).Insert(bareAddressStart, delimited);
+                    backticks.MoveBy(bareAddressStart, delimited.Length - bareAddressLength);
                     bareAddress = null;
                 }
 
@@ -305,7 +308,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
 
     // Text before an inline can turn it into something else: "!" makes a link an image, and a lone backtick run
     // opens a code span at the delimiter of the next one. Returns where the inline starts afterwards.
-    private static int SeparateFromPrecedingText(StringBuilder sb, int sequenceStart, int start) {
+    private static int SeparateFromPrecedingText(StringBuilder sb, int sequenceStart, int start, ref OpenBacktickRuns backticks) {
         if (start >= sb.Length || start == sequenceStart) return start;
         if (sb[start] == '[' && sb[start - 1] == '!' && !IsEscaped(sb, start - 1, sequenceStart)) {
             sb.Insert(start - 1, '\\');
@@ -315,43 +318,64 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         if (sb[start] != '`') return start;
         int length = 1;
         while (start + length < sb.Length && sb[start + length] == '`') length++;
-        if (!HasLoneBacktickRun(sb, sequenceStart, start, length)) return start;
-        // Content between longer delimiters is unchanged; the length must not occur in the text or in the code.
-        int longest = 0;
-        for (int i = sequenceStart, run = 0; i < sb.Length; i++) {
-            run = sb[i] == '`' ? run + 1 : 0;
-            longest = Math.Max(longest, run);
-        }
+        backticks.ReadTo(sb, start);
+        if (!backticks.Contains(length)) return start;
 
-        string added = new string('`', longest + 1 - length);
-        sb.Append(added).Insert(start, added);
+        // Content between longer delimiters is unchanged; the length must not be open in the text or occur in the code.
+        int added = 1;
+        while (backticks.Contains(length + added) || HasBacktickRun(sb, start + length, sb.Length - length, length + added)) added++;
+        sb.Append('`', added).Insert(start, "`", added);
         return start;
     }
 
-    private static bool HasLoneBacktickRun(StringBuilder sb, int from, int to, int length) {
-        for (int i = from; i < to; i++) {
-            if (sb[i] == '\\') { i++; continue; }
-            if (sb[i] != '`') continue;
-            int open = i;
-            while (i < to && sb[i] == '`') i++;
-            int openLength = i - open;
-            int close = FindBacktickRun(sb, i, to, openLength);
-            if (close >= 0) i = close + openLength - 1;
-            else if (openLength == length) return true;
+    private static bool HasBacktickRun(StringBuilder sb, int from, int to, int length) {
+        for (int i = from, run = 0; i <= to; i++) {
+            if (i < to && sb[i] == '`') { run++; continue; }
+            if (run == length) return true;
+            run = 0;
         }
 
         return false;
     }
 
-    private static int FindBacktickRun(StringBuilder sb, int from, int to, int length) {
-        for (int i = from; i < to; i++) {
-            if (sb[i] != '`') continue;
-            int run = i;
-            while (i < to && sb[i] == '`') i++;
-            if (i - run == length) return run;
+    // The backtick runs in the text written so far that have no closing run yet. The text is read once, however
+    // many code spans follow it.
+    private struct OpenBacktickRuns {
+        private int _position;
+        private List<int>? _lengths;
+
+        internal OpenBacktickRuns(int position) {
+            _position = position;
+            _lengths = null;
         }
 
-        return -1;
+        internal readonly bool Contains(int length) => _lengths?.Contains(length) == true;
+
+        internal void MoveBy(int from, int distance) {
+            if (_position > from) _position += distance;
+        }
+
+        internal void ReadTo(StringBuilder sb, int end) {
+            int i = _position;
+            while (i < end) {
+                // A backslash escapes the next character, but not a run that closes an open one.
+                bool isEscaped = sb[i] == '\\';
+                if (isEscaped) i++;
+                int run = i;
+                while (i < end && sb[i] == '`') i++;
+                int length = i - run;
+                if (length == 0) {
+                    i++;
+                    continue;
+                }
+
+                int open = _lengths?.IndexOf(length) ?? -1;
+                if (open >= 0) _lengths!.RemoveRange(open, _lengths.Count - open);
+                else if (!isEscaped || --length > 0) (_lengths ??= new List<int>()).Add(length);
+            }
+
+            _position = Math.Max(_position, i);
+        }
     }
 
     private static bool IsEscaped(StringBuilder sb, int position, int from) {

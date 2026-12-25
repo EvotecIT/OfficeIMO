@@ -21,6 +21,8 @@ namespace OfficeIMO.Tests {
         [InlineData("<summary>S</summary>\n[x]: /right\n</details>\n")]
         [InlineData("<summary>S</summary>\n</details>\n[x]: /right\n")]
         [InlineData("<summary>\nS\n</summary>\n[x]: /right\n</details>\n")]
+        [InlineData("<summary>\n[x]: /wrong\n</summary>\n[x]: /right\n</details>\n")]
+        [InlineData("<summary>S</summary>\n\n<div>\n</details>\n\n<summary>\n[x]: /wrong\n</summary>\n\n[x]: /right\n")]
         public void Reader_Finds_Link_Definitions_Directly_After_A_Summary(string afterOpeningTag) {
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse("[x]\n\n<details>\n" + afterOpeningTag).ToHtml();
 

@@ -36,6 +36,7 @@ internal static partial class MarkdownReader {
         char quotedFenceChar = '\0';
         int quotedFenceLen = 0;
         bool inDetails = false;
+        bool hasSummaryEnd = true;
 
         for (int idx = 0; idx < lines.Length; idx++) {
             // Lines are checked in place; only quote, fence and definition candidates become strings.
@@ -77,19 +78,35 @@ internal static partial class MarkdownReader {
 
             // The content of an HTML block is literal, except for a details element, whose body is Markdown
             // and may follow its summary directly.
-            bool isDetailsTag = false;
-            if (first == '<') {
-                isDetailsTag = StartsAt("<details") || (inDetails && (StartsAt("<summary") || StartsAt("</summary")));
-                inDetails = (inDetails || StartsAt("<details"))
-                    && lineText.IndexOf("</details>", lineStart, lineEnd - lineStart, StringComparison.OrdinalIgnoreCase) < 0;
+            bool isDetailsTag = first == '<' && StartsAt("<details");
+            if (hasSummaryEnd && (isDetailsTag ? lines.LineContains(idx, "<summary") : inDetails && first == '<' && StartsAt("<summary"))) {
+                int summaryEnd = idx;
+                while (summaryEnd < lines.Length && !lines.LineContains(summaryEnd, "</summary>")) summaryEnd++;
+                hasSummaryEnd = summaryEnd < lines.Length;
+                if (hasSummaryEnd) {
+                    idx = summaryEnd;
+                    inDetails = !lines.LineContains(idx, "</details>");
+                    openParagraph.Clear();
+                    continue;
+                }
             }
+
+            inDetails = (inDetails || isDetailsTag) && !lines.LineContains(idx, "</details>");
 
             if (first == '<'
                 && (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[idx], options)
                     || (HtmlBlockParser.IsHtmlBlockStart(lines[idx], options) && !openParagraph.IsOpen()))
                 && !isDetailsTag
                 && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount)) {
-                idx += htmlLineCount - 1;
+                int htmlEnd = idx + htmlLineCount - 1;
+                while (idx < htmlEnd && inDetails) {
+                    // The end of the element also ends HTML inside it.
+                    idx++;
+                    inDetails = !lines.LineContains(idx, "</details>");
+                    if (!inDetails) htmlEnd = idx;
+                }
+
+                idx = htmlEnd;
                 openParagraph.Clear();
                 continue;
             }

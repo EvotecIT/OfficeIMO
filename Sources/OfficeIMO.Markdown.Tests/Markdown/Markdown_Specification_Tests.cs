@@ -186,6 +186,45 @@ public sealed class Markdown_Specification_Tests {
         });
     }
 
+    // Content added in code is written so that it is read as the same content.
+    public static TheoryData<string, IMarkdownBlock, string> ContentAddedInCode => new() {
+        { "image text", new ParagraphBlock(new InlineSequence().Image("&copy; <b>", "/i.png")), "<p><img src=\"/i.png\" alt=\"&amp;copy; &lt;b&gt;\" /></p>" },
+        { "image block text", new ImageBlock("/i.png", "&copy; <b>"), "<p><img src=\"/i.png\" alt=\"&amp;copy; &lt;b&gt;\" /></p>" },
+        { "address in a label", new ParagraphBlock(new InlineSequence().Link("https://example.com/_name_", "/u")), "<p><a href=\"/u\">https://example.com/_name_</a></p>" },
+        { "address in text", new ParagraphBlock(new InlineSequence().Text("https://example.com/__init__.py")), "<p><a href=\"https://example.com/__init__.py\">https://example.com/__init__.py</a></p>" },
+        { "line ends in an item", new UnorderedListBlock([ListItem.Text("a\r# b\r\n# c")]), "<ul><li>a # b # c</li></ul>" },
+        { "raw tag before text with a tag", new UnorderedListBlock([new ListItem(new InlineSequence { AutoSpacing = false }.AddRaw(new HtmlRawInline("<a id=\"x\">")).Text("a <tag").AddRaw(new HtmlRawInline("</a>")))]), "<ul><li><a id=\"x\">a &lt;tag</a></li></ul>" },
+        { "empty first line", new ParagraphBlock(new InlineSequence().Text("\nhello")), "<p>hello</p>" },
+        { "white first line", new ParagraphBlock(new InlineSequence().Text(" \nhello")), "<p>hello</p>" }
+    };
+
+    [Theory]
+    [MemberData(nameof(ContentAddedInCode), DisableDiscoveryEnumeration = true)]
+    public void Content_Added_In_Code_Is_Read_Back_As_The_Same_Content(string name, IMarkdownBlock block, string html) {
+        var document = MarkdownDocument.Create();
+        document.Add(block);
+
+        string markdown = document.ToMarkdown();
+
+        Assert.True(MarkdownSpecHtml.Normalize(html) == RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())), name + ": " + markdown);
+    }
+
+    // What the reader accepted is written so that the same reader reads it again.
+    [Theory]
+    [InlineData("```math\n\n```\n")]
+    [InlineData("a | b\n--|--\n\\, \\: \\% | c\n")]
+    [InlineData("+48123456789 and https://example.com/\\_name\\_\n")]
+    public void Reading_What_Was_Written_Gives_The_Same_Document(string markdown) {
+        foreach (var options in new[] { MarkdownLoadOptions.CreateCommonMarkProfile(), MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile(), MarkdownLoadOptions.CreateOfficeIMOProfile() }) {
+            MarkdownDocument read = MarkdownDocument.Parse(markdown, options);
+
+            string written = read.ToMarkdown();
+
+            Assert.Equal(read.ToHtml(), MarkdownDocument.Parse(written, options).ToHtml());
+            Assert.Equal(written, MarkdownDocument.Parse(written, options).ToMarkdown());
+        }
+    }
+
     // Emphasis marks do not work between a letter and punctuation, so tags are written there.
     [Fact]
     public void Emphasis_Beside_A_Letter_And_Punctuation_Is_Kept() {

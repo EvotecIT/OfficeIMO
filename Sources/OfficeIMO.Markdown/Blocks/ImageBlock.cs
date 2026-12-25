@@ -82,7 +82,7 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
             return ((IMarkdownBlock)this).RenderHtml();
         }
 
-        string alt = MarkdownEscaper.EscapeImageAlt(AltText ?? string.Empty);
+        string alt = MarkdownEscaper.EscapePlainImageAlt(PlainAltText);
         string title = MarkdownEscaper.FormatOptionalTitle(Title);
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
         string imageMarkdown = $"![{alt}]({MarkdownEscaper.EscapeLinkUrl(Path)}{title})";

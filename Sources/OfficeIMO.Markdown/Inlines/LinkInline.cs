@@ -87,7 +87,13 @@ public sealed class LinkInline : MarkdownInline, IRenderableMarkdownInline, IPla
         string title = MarkdownEscaper.FormatOptionalTitle(Title);
         sb.Append('[');
         if (LabelInlines != null) {
-            LabelInlines.AppendMarkdown(sb);
+            bool wasInLinkLabel = MarkdownEscaper.IsInLinkLabel;
+            MarkdownEscaper.IsInLinkLabel = true;
+            try {
+                LabelInlines.AppendMarkdown(sb);
+            } finally {
+                MarkdownEscaper.IsInLinkLabel = wasInLinkLabel;
+            }
         } else {
             sb.Append(MarkdownEscaper.EscapeLinkText(Text));
         }
@@ -100,7 +106,10 @@ public sealed class LinkInline : MarkdownInline, IRenderableMarkdownInline, IPla
 
     // An address next to text that reading would take into it, or that stops it from being one.
     internal string RenderDelimitedAddress() {
-        if (Text.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) {
+        // Angle brackets hold a whole address: one with its scheme, or an email.
+        bool isWhole = Text.IndexOf(':') > 0
+            || (Url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && string.Equals(Text, Url.Substring("mailto:".Length), StringComparison.Ordinal));
+        if (!isWhole || Text.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) {
             var sb = new StringBuilder();
             AppendLinkMarkdown(sb);
             return sb.ToString();
