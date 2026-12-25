@@ -62,6 +62,7 @@ internal static partial class MarkdownReader {
                 // The joined text of a single line is the line without trailing white space, taken
                 // straight from the source rather than through a string of the whole line.
                 lines.GetSlice(i, out var lineText, out int lineStart, out int lineEnd);
+                while (lineStart < lineEnd && lineText[lineStart] is ' ' or '\t') lineStart++;
                 int trimmedEnd = lineEnd;
                 while (trimmedEnd > lineStart && char.IsWhiteSpace(lineText[trimmedEnd - 1])) trimmedEnd--;
                 var singleLineText = lineStart == 0 && trimmedEnd == lineText.Length
@@ -256,9 +257,7 @@ internal static partial class MarkdownReader {
             bool previousHardBreak = false;
             for (int index = start; index < end; index++) {
                 lines.GetSlice(index, out var line, out int lineStart, out int lineEnd);
-                if (previousHardBreak) {
-                    while (lineStart < lineEnd && line[lineStart] is ' ' or '\t') lineStart++;
-                }
+                while (lineStart < lineEnd && line[lineStart] is ' ' or '\t') lineStart++;
 
                 int trailingSpaces = 0;
                 while (trailingSpaces < 2 && lineEnd - trailingSpaces > lineStart && line[lineEnd - trailingSpaces - 1] == ' ') trailingSpaces++;

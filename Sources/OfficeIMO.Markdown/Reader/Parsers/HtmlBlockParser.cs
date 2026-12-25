@@ -138,6 +138,11 @@ internal static partial class MarkdownReader {
         internal static bool IsParagraphInterruptingHtmlBlockStart(string line, MarkdownLoadOptions options) =>
             TryGetHtmlBlockStart(line, options, out var blockState) && blockState.Kind != HtmlBlockKind.Type7;
 
+        internal static bool IsParagraphInterruptingHtmlBlockStart(string html) =>
+            IsParagraphInterruptingHtmlBlockStart(html, BlockStartOptions);
+
+        private static readonly MarkdownLoadOptions BlockStartOptions = new();
+
         private static bool TryGetHtmlBlockStart(string line, MarkdownLoadOptions options, out HtmlBlockState blockState) {
             blockState = default;
             if (options?.HtmlBlocks != true) return false;

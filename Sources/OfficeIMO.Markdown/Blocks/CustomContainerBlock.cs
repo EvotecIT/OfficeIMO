@@ -70,7 +70,7 @@ public sealed class CustomContainerBlock : MarkdownBlock, IMarkdownBlock, IChild
         }
 
         for (var i = 0; i < ChildBlocks.Count; i++) {
-            var rendered = MarkdownBlockRenderDispatcher.RenderMarkdown(ChildBlocks[i]);
+            var rendered = MarkdownBlockRenderDispatcher.RenderMarkdownAfter(i > 0 ? ChildBlocks[i - 1] : null, ChildBlocks[i]);
             if (string.IsNullOrWhiteSpace(rendered)) {
                 continue;
             }

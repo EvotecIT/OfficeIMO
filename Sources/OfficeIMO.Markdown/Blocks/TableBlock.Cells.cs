@@ -190,7 +190,7 @@ public sealed partial class TableBlock {
                     break;
                 case '\\':
                     builder ??= AllocateCellBuilder(value, i);
-                    if (preserveMarkdownEscapes && i + 1 < value.Length && IsMarkdownBackslashEscapable(value[i + 1])) {
+                    if (preserveMarkdownEscapes && i + 1 < value.Length && (value[i + 1] is '<' or '&' || IsMarkdownBackslashEscapable(value[i + 1]))) {
                         builder.Append('\\').Append(value[++i]);
                     } else if (!preserveMarkdownEscapes && i + 1 < value.Length && IsMarkdownBackslashEscapable(value[i + 1])) {
                         builder.Append("\\\\").Append('\\').Append(value[++i]);

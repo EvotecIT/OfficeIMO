@@ -148,7 +148,11 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
         };
     }
 
-    internal string RenderMarkdown() => MarkdownEscaper.EscapeTextForWriter(Text);
+    /// <summary>Whether this run is one character that was written with a backslash.</summary>
+    internal bool IsEscapedCharacter => _value is MarkdownTextRunSyntaxMetadata { EscapedCharacter.Length: > 0 };
+
+    // An escape in the source is kept: the character may be markup without it, also together with what follows.
+    internal string RenderMarkdown() => IsEscapedCharacter ? "\\" + Text : MarkdownEscaper.EscapeTextForWriter(Text);
     internal string RenderHtml() => HtmlTextEncoder.Encode(Text, HtmlRenderContext.Options);
     string IRenderableMarkdownInline.RenderMarkdown() => RenderMarkdown();
     string IRenderableMarkdownInline.RenderHtml() => RenderHtml();

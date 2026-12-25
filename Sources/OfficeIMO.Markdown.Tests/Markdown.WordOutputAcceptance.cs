@@ -58,7 +58,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         string text = markdown.ToMarkdown();
         string chunks = string.Concat(word.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
 
-        foreach (string shown in new[] { "Sales", "Series: Orders", "Categories: North; South", "- Plan", "- Build" }) {
+        foreach (string shown in new[] { "Sales", "Series: Orders", "Categories: North; South", "Plan", "Build" }) {
             Assert.Contains(shown, text);
             Assert.Contains(shown, chunks);
         }

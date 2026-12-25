@@ -520,7 +520,8 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
-            while (i > start && IsTrailingAutolinkPunctuation(text[i - 1])) {
+            // Emphasis markers after an address close the emphasis around it.
+            while (i > start && (text[i - 1] is '*' or '_' or '~' || IsTrailingAutolinkPunctuation(text[i - 1]))) {
                 if (options.AutolinkKeepTrailingSemicolonPunctuation && text[i - 1] == ';') {
                     break;
                 }

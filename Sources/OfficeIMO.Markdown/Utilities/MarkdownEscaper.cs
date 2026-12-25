@@ -12,6 +12,7 @@ internal static partial class MarkdownEscaper {
     // Escapes: "Text [link](url)" -> "Text \\[link\\](url)"; the escaped brackets already keep "(url)" literal.
     private static readonly char[] GeneralReserved = ['\\', '[', ']', '(', ')', '|', '*', '_'];
     private static readonly char[] HighlightReserved = ['\\', '[', ']', '(', ')', '|', '*', '_', '='];
+    private static readonly char[] AngleUrlReserved = ['\\', '<', '>'];
     private static readonly char[] UrlReserved = ['\\', '(', ')', '[', ']', '|'];
 
     /// <summary>Escapes Markdown-reserved punctuation in literal inline text.</summary>
@@ -30,7 +31,7 @@ internal static partial class MarkdownEscaper {
     public static string EscapeLiteralText(string? text) => EscapeMarkdownLineStarts(EncodeLiteralMarkdownText(text), escapeIndentation: true);
 
     internal static string EscapeRenderedLineStarts(string? text) => string.IsNullOrEmpty(text) ? string.Empty : EscapeMarkdownLineStarts(text!);
-    internal static string EscapeRenderedListItemLineStarts(string? text) => string.IsNullOrEmpty(text) ? string.Empty : EscapeMarkdownLineStarts(text!, preserveDefinitionText: true);
+    internal static string EscapeRenderedListItemLineStarts(string? text, bool escapeHtml = true) => string.IsNullOrEmpty(text) ? string.Empty : EscapeMarkdownLineStarts(text!, preserveDefinitionText: true, escapeHtml: escapeHtml);
     /// <summary>Escapes literal table-cell text, including character-reference-like ampersands.</summary>
     internal static string EscapeLiteralTableCellText(string? text) => EncodeLiteralMarkdownText(text);
     internal static string EscapeEmphasis(string? text) => EscapeTextForWriter(text);
@@ -45,19 +46,43 @@ internal static partial class MarkdownEscaper {
     internal static string EscapeSuperscriptText(string? text) => Escape(text, ['\\', '[', ']', '(', ')', '|', '*', '_', '^']);
     internal static string EscapeSubscriptText(string? text) => Escape(text, ['\\', '[', ']', '(', ')', '|', '*', '_', '~']);
     internal static string EscapeLinkText(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
-    /// <summary>Escapes Markdown-reserved delimiters in a link destination.</summary>
-    public static string EscapeLinkUrl(string? text) => Escape(text, UrlReserved);
+    /// <summary>Escapes Markdown-reserved delimiters in a link destination; one with spaces is written in angle brackets.</summary>
+    public static string EscapeLinkUrl(string? text) => EscapeLinkUrl(text, hasTitle: false);
+    internal static string EscapeLinkUrl(string? text, bool hasTitle) {
+        if (string.IsNullOrEmpty(text)) return hasTitle ? "<>" : string.Empty;
+        bool needsAngleBrackets = text![0] == '<';
+        foreach (char c in text) {
+            // Line breaks cannot be written in a destination at all.
+            if (c is '\n' or '\r') return EscapeLinkUrl(text.Replace("\r", "%0D").Replace("\n", "%0A"), hasTitle);
+            needsAngleBrackets |= c <= ' ' || c == '\x7F';
+        }
+
+        string escaped = Escape(text, needsAngleBrackets ? AngleUrlReserved : UrlReserved);
+        escaped = EscapeEntityStarts(escaped);
+        return needsAngleBrackets ? "<" + escaped + ">" : escaped;
+    }
+    private static string EscapeEntityStarts(string text) {
+        if (text.IndexOf('&') < 0 || text.IndexOf(';') < 0) return text;
+        StringBuilder? sb = null;
+        for (int index = 0; index < text.Length; index++) {
+            if (text[index] == '&' && IsEntityLikeAmpersand(text, index)) {
+                sb ??= new StringBuilder(text.Length + 4).Append(text, 0, index);
+                sb.Append('\\');
+            }
+            sb?.Append(text[index]);
+        }
+        return sb?.ToString() ?? text;
+    }
     internal static string EscapeImageAlt(string? text) => Escape(text, GeneralReserved, escapeParenthesesOnlyWhenSyntax: true);
-    internal static string EscapeImageSrc(string? text) => Escape(text, UrlReserved);
 
     /// <summary>Formats an optional Markdown link or image title using a non-colliding delimiter.</summary>
     public static string FormatOptionalTitle(string? title) {
         if (string.IsNullOrEmpty(title)) return string.Empty;
 
-        // Titles cannot contain line breaks in Markdown link/image syntax; normalize them to spaces.
-        var t = title!.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
         // A title may end up in parentheses, where an unescaped '(' or ')' would end it early, so both stay escaped.
-        t = Escape(t, GeneralReserved);
+        var t = EscapeEntityStarts(Escape(title, GeneralReserved));
+        // A character reference keeps a line break without breaking the line in a table row or a heading.
+        t = t.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "&#10;");
 
         // Prefer a delimiter that doesn't occur in the title, to avoid having to escape it.
         if (t.IndexOf('"') < 0) return " \"" + EscapeTitleContent(t, '"') + "\"";
@@ -105,13 +130,13 @@ internal static partial class MarkdownEscaper {
         return lineStart == 0 || text[lineStart - 1] is '\n' or '\r';
     }
 
-    private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false) {
+    private static string EscapeMarkdownLineStarts(string text, bool preserveDefinitionText = false, bool escapeIndentation = false, bool escapeHtml = true) {
         if (string.IsNullOrEmpty(text)) {
             return string.Empty;
         }
 
         if (text.IndexOf('\n') < 0) {
-            return EscapeMarkdownLineStart(text, preserveDefinitionText: preserveDefinitionText, escapeIndentation: escapeIndentation);
+            return EscapeMarkdownLineStart(text, preserveDefinitionText, escapeIndentation, escapeHtml);
         }
 
         StringBuilder sb = new StringBuilder(text.Length + 8);
@@ -121,7 +146,7 @@ internal static partial class MarkdownEscaper {
             int length = newlineIndex < 0 ? text.Length - start : newlineIndex - start;
             sb.Append(EscapeMarkdownLineStart(
                 text.Substring(start, length),
-                preserveDefinitionText: preserveDefinitionText, escapeIndentation: escapeIndentation));
+                preserveDefinitionText, escapeIndentation, escapeHtml));
             if (newlineIndex < 0) {
                 break;
             }
@@ -133,7 +158,7 @@ internal static partial class MarkdownEscaper {
         return sb.ToString();
     }
 
-    private static string EscapeMarkdownLineStart(string line, bool preserveDefinitionText = false, bool escapeIndentation = false) {
+    private static string EscapeMarkdownLineStart(string line, bool preserveDefinitionText = false, bool escapeIndentation = false, bool escapeHtml = true) {
         if (line.Length == 0) {
             return line;
         }
@@ -159,19 +184,13 @@ internal static partial class MarkdownEscaper {
             return line;
         }
 
-        char marker = line[markerIndex];
-        if (marker == '>'
-            || IsHeadingMarker(line, markerIndex)
-            || IsUnorderedListMarker(line, markerIndex)
-            || IsFencedCodeMarker(line, markerIndex)
-            || IsSetextHeadingUnderline(line, markerIndex)
-            || IsHtmlBlockOpener(line, markerIndex)) {
+        if (escapeHtml && IsHtmlBlockOpener(line, markerIndex)) {
             return line.Insert(markerIndex, "\\");
         }
 
-        int orderedSeparatorIndex = GetOrderedListSeparatorIndex(line, markerIndex);
-        if (orderedSeparatorIndex >= 0) {
-            return line.Insert(orderedSeparatorIndex, "\\");
+        int escapeIndex = FindBlockMarkerToEscape(line, markerIndex);
+        if (escapeIndex >= 0) {
+            return line.Insert(escapeIndex, "\\");
         }
 
         // Literal-backslash text has already escaped reference-label brackets in the inline writer.
@@ -185,6 +204,16 @@ internal static partial class MarkdownEscaper {
             ? line.Substring(0, definitionSeparatorIndex) + "&#58;" + line.Substring(definitionSeparatorIndex + 1)
             : line;
     }
+
+    /// <summary>Finds where a backslash keeps a line from starting a heading, quote, list, fence or underline, or -1.</summary>
+    internal static int FindBlockMarkerToEscape(string line, int markerIndex = 0) =>
+        line[markerIndex] == '>'
+        || IsHeadingMarker(line, markerIndex)
+        || IsUnorderedListMarker(line, markerIndex)
+        || IsFencedCodeMarker(line, markerIndex)
+        || IsSetextHeadingUnderline(line, markerIndex)
+            ? markerIndex
+            : GetOrderedListSeparatorIndex(line, markerIndex);
 
     private static bool IsHeadingMarker(string line, int markerIndex) {
         int index = markerIndex;
@@ -225,12 +254,13 @@ internal static partial class MarkdownEscaper {
     }
 
     private static bool IsSetextHeadingUnderline(string line, int markerIndex) {
-        if (line[markerIndex] != '=') {
+        char marker = line[markerIndex];
+        if (marker != '=' && marker != '-') {
             return false;
         }
 
         int index = markerIndex;
-        while (index < line.Length && line[index] == '=') {
+        while (index < line.Length && line[index] == marker) {
             index++;
         }
 

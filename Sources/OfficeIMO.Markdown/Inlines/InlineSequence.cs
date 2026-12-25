@@ -194,6 +194,10 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         // fails with a catchable exception instead of ending the process.
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         MarkdownInlineMarkdownRenderContext? context = CreateMarkdownRenderContext();
+        int sequenceStart = sb.Length;
+        LinkInline? bareAddress = null;
+        int bareAddressStart = 0;
+        int bareAddressLength = 0;
         for (int i = 0; i < NodeCount; i++) {
             MarkdownRenderContext.ThrowIfCancellationRequested();
             if (AutoSpacing && i > 0) {
@@ -203,19 +207,167 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
             int start = sb.Length;
-            bool overridden = AppendMarkdown(sb, NodeAt(i), context);
-            if (!overridden && NodeAt(i) is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
+            IMarkdownInline node = NodeAt(i);
+            bool overridden = AppendMarkdown(sb, node, context);
+            if (!overridden) {
+                if (node is HardBreakInline hardBreak) {
+                    bool isFirst = i == 0 || !CanEndBreakLineWithSpaces(sb, sequenceStart, start);
+                    if (isFirst || i == NodeCount - 1) {
+                        sb.Length = start;
+                        sb.Append(hardBreak.RenderMarkdownAtEdge(isFirst, i == NodeCount - 1));
+                    }
+                } else if (node is SoftBreakInline && start > sequenceStart && sb[start - 1] == '\n') {
+                    // The line already ended; an empty line would end the paragraph.
+                    sb.Length = start;
+                } else if (node is HtmlRawInline or HtmlTagSequenceInline && i > 0 && start > 0 && sb[start - 1] == '\n'
+                    && MarkdownReader.HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(sb.ToString(start, sb.Length - start))) {
+                    // Four spaces keep a tag after a line break in the paragraph.
+                    sb.Insert(start, "    ");
+                    start += 4;
+                }
+
+                if (node is MarkdownTextRun or LineStartEscapedTextRun) {
+                    if (node is MarkdownTextRun { IsEscapedCharacter: false } && i > 0 && start > 0 && sb[start - 1] == '\n') EscapeBlockMarkerAt(sb, start);
+                    if (node is not MarkdownTextRun { IsEscapedCharacter: true }) DropUnneededLeadingParenthesisEscape(sb, start, i > 0 ? NodeAt(i - 1) : null);
+                } else {
+                    start = SeparateFromPrecedingText(sb, sequenceStart, start);
+                    if (node is LinkInline { IsWrittenAsBareAddress: true } link && i > 0 && NodeAt(i - 1) is DecodedHtmlEntityTextRun) {
+                        sb.Length = start;
+                        sb.Append(link.RenderDelimitedAddress());
+                    }
+                    if (node is ItalicSequenceInline or ItalicInline) ChooseItalicDelimiter(sb, start, i + 1 < NodeCount ? NodeAt(i + 1) : null, AutoSpacing);
+                }
+
+                if (bareAddress != null && start < sb.Length && (node is DecodedHtmlEntityTextRun || StartsWithEscapeInWord(sb, start))) {
+                    sb.Remove(bareAddressStart, bareAddressLength).Insert(bareAddressStart, bareAddress.RenderDelimitedAddress());
+                    bareAddress = null;
+                }
+
+                if (node is LinkInline { IsWrittenAsBareAddress: true } address) {
+                    bareAddress = address;
+                    bareAddressStart = start;
+                    bareAddressLength = sb.Length - start;
+                } else if (bareAddress != null && EndsAddress(sb, start)) {
+                    bareAddress = null;
+                }
+            }
+
             MarkdownRenderContext.ThrowIfCancellationRequested();
         }
+    }
+
+    // White space and a line end need text before them, and more than a list marker or a tag alone on its line.
+    private static bool CanEndBreakLineWithSpaces(StringBuilder sb, int sequenceStart, int position) {
+        if (position == sequenceStart || sb[position - 1] is '\n' or '>') return false;
+        if (sb[position - 1] is not ('.' or ')' or '-' or '+' or '*' or '#')) return true;
+        int lineStart = position - 1;
+        while (lineStart > sequenceStart && sb[lineStart - 1] is '#' or (>= '0' and <= '9')) lineStart--;
+        return lineStart > sequenceStart && sb[lineStart - 1] != '\n';
+    }
+
+    private static bool EndsAddress(StringBuilder sb, int start) {
+        for (int i = start; i < sb.Length; i++) {
+            if (char.IsWhiteSpace(sb[i]) || sb[i] == '<') return true;
+        }
+
+        return false;
+    }
+
+    private static bool StartsWithEscapeInWord(StringBuilder sb, int start) {
+        for (int i = start; i < sb.Length && !char.IsWhiteSpace(sb[i]) && sb[i] != '<'; i++) {
+            if (sb[i] == '\\') return true;
+        }
+
+        return false;
     }
 
     // Text escaping keeps a parenthesis at the start of a run escaped, because the run cannot see what precedes
     // it: a footnote reference's ']' or a bare URL would take the parenthesis. Here the preceding output is known.
     // At the start of the sequence or after whitespace nothing can take it, so "(4) Four" stays as written.
-    private static void DropUnneededLeadingParenthesisEscape(StringBuilder sb, int start) {
+    // A bare address takes the backslash too; one that was read ends before the parenthesis without it.
+    private static void DropUnneededLeadingParenthesisEscape(StringBuilder sb, int start, IMarkdownInline? previous) {
         if (sb.Length < start + 2 || sb[start] != '\\' || sb[start + 1] is not ('(' or ')')) return;
-        if (start > 0 && !char.IsWhiteSpace(sb[start - 1])) return;
+        if (start > 0 && !char.IsWhiteSpace(sb[start - 1])
+            && !(sb[start + 1] == ')' && previous is LinkInline link && link.IsWrittenAsBareAddress)) return;
         sb.Remove(start, 1);
+    }
+
+    // Text after a line break continues the paragraph, also when it looks like the start of a block.
+    private static void EscapeBlockMarkerAt(StringBuilder sb, int start) {
+        while (start < sb.Length && sb[start] == ' ') start++;
+        if (start >= sb.Length || sb[start] is not ('#' or '>' or '-' or '+' or '=' or '`' or '~' or (>= '0' and <= '9'))) return;
+        int position = MarkdownEscaper.FindBlockMarkerToEscape(sb.ToString(start, sb.Length - start));
+        if (position >= 0) sb.Insert(start + position, '\\');
+    }
+
+    // Text before an inline can turn it into something else: "!" makes a link an image, and a lone backtick run
+    // opens a code span at the delimiter of the next one. Returns where the inline starts afterwards.
+    private static int SeparateFromPrecedingText(StringBuilder sb, int sequenceStart, int start) {
+        if (start >= sb.Length || start == sequenceStart) return start;
+        if (sb[start] == '[' && sb[start - 1] == '!' && !IsEscaped(sb, start - 1, sequenceStart)) {
+            sb.Insert(start - 1, '\\');
+            return start + 1;
+        }
+
+        if (sb[start] != '`') return start;
+        int length = 1;
+        while (start + length < sb.Length && sb[start + length] == '`') length++;
+        if (!HasLoneBacktickRun(sb, sequenceStart, start, length)) return start;
+        // Content between longer delimiters is unchanged; the length must not occur in the text or in the code.
+        int longest = 0;
+        for (int i = sequenceStart, run = 0; i < sb.Length; i++) {
+            run = sb[i] == '`' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        string added = new string('`', longest + 1 - length);
+        sb.Append(added).Insert(start, added);
+        return start;
+    }
+
+    private static bool HasLoneBacktickRun(StringBuilder sb, int from, int to, int length) {
+        for (int i = from; i < to; i++) {
+            if (sb[i] == '\\') { i++; continue; }
+            if (sb[i] != '`') continue;
+            int open = i;
+            while (i < to && sb[i] == '`') i++;
+            int openLength = i - open;
+            int close = FindBacktickRun(sb, i, to, openLength);
+            if (close >= 0) i = close + openLength - 1;
+            else if (openLength == length) return true;
+        }
+
+        return false;
+    }
+
+    private static int FindBacktickRun(StringBuilder sb, int from, int to, int length) {
+        for (int i = from; i < to; i++) {
+            if (sb[i] != '`') continue;
+            int run = i;
+            while (i < to && sb[i] == '`') i++;
+            if (i - run == length) return run;
+        }
+
+        return -1;
+    }
+
+    private static bool IsEscaped(StringBuilder sb, int position, int from) {
+        int backslashes = 0;
+        for (int i = position - 1; i >= from && sb[i] == '\\'; i--) backslashes++;
+        return backslashes % 2 == 1;
+    }
+
+    // "*" right after another "*" would join it into a strong delimiter, and "_" does not work inside a word.
+    private static void ChooseItalicDelimiter(StringBuilder sb, int start, IMarkdownInline? next, bool autoSpacing) {
+        int end = sb.Length - 1;
+        if (end - start < 2 || sb[start] is not ('*' or '_') || sb[end] != sb[start]) return;
+        bool startsInsideWord = start > 0 && char.IsLetterOrDigit(sb[start - 1]);
+        bool endsInsideWord = !autoSpacing && next is MarkdownTextRun { Text.Length: > 0 } text && char.IsLetterOrDigit(text.Text[0]);
+        char delimiter = sb[start];
+        if (delimiter == '_' && (startsInsideWord || endsInsideWord)) delimiter = '*';
+        else if (delimiter == '*' && start > 0 && sb[start - 1] == '*' && !IsEscaped(sb, start - 1, 0) && !endsInsideWord) delimiter = '_';
+        sb[start] = delimiter;
+        sb[end] = delimiter;
     }
 
     // Only render extensions read the inline context, so it is created when one is registered.
@@ -338,7 +490,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
 
     private static string? RenderMarkdownWithEscapedTextRuns(IMarkdownInline node, Func<string?, string> textEscaper) {
         return node switch {
-            MarkdownTextRun text => textEscaper(text.Text),
+            MarkdownTextRun text => text.IsEscapedCharacter ? text.RenderMarkdown() : textEscaper(text.Text),
             BoldSequenceInline bold => "**" + bold.Inlines.RenderMarkdownWithTextEscaper(textEscaper) + "**",
             ItalicSequenceInline italic => "_" + italic.Inlines.RenderMarkdownWithTextEscaper(textEscaper) + "_",
             BoldItalicSequenceInline boldItalic => "***" + boldItalic.Inlines.RenderMarkdownWithTextEscaper(textEscaper) + "***",
@@ -369,7 +521,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         }
 
         var title = MarkdownEscaper.FormatOptionalTitle(image.Title);
-        return $"![{textEscaper(image.PlainAltText)}]({MarkdownEscaper.EscapeImageSrc(image.Src)}{title})";
+        return $"![{textEscaper(image.PlainAltText)}]({MarkdownEscaper.EscapeLinkUrl(image.Src)}{title})";
     }
 
     private static string RenderImageLinkMarkdownWithEscapedText(ImageLinkInline imageLink, Func<string?, string> textEscaper) {
@@ -379,7 +531,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
 
         var title = MarkdownEscaper.FormatOptionalTitle(imageLink.Title);
         var linkTitle = MarkdownEscaper.FormatOptionalTitle(imageLink.LinkTitle);
-        return $"[![{textEscaper(imageLink.PlainAltText)}]({MarkdownEscaper.EscapeImageSrc(imageLink.ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(imageLink.Hyperlink)}{linkTitle})";
+        return $"[![{textEscaper(imageLink.PlainAltText)}]({MarkdownEscaper.EscapeLinkUrl(imageLink.ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(imageLink.Hyperlink)}{linkTitle})";
     }
 
     private static string? TryRenderInlineSyntaxMarkdownOverride(IMarkdownInline node, MarkdownInlineMarkdownRenderContext? context) {
