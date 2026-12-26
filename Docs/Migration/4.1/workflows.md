@@ -23,4 +23,4 @@ var runner = new OfficeWorkflowRunner();
 
 ## Every runner converts Pages, Numbers and Keynote files
 
-`new OfficeWorkflowRunner()` and `OfficeWorkflow.RegisterConversions()` now include the iWork routes, and `OfficeWorkflowCatalog` lists them as executable. A folder conversion that skipped `.pages`, `.numbers` and `.key` files now converts them; set `Extensions` on `OfficeBatchOptions` to choose which files run. iWork conversions don't support checkpoints, so in a job with `ResumeFrom` these files are reported as failed instead of skipped.
+`new OfficeWorkflowRunner()` and `OfficeWorkflow.RegisterConversions()` now include the iWork routes, and `OfficeWorkflowCatalog` lists them as executable. A folder conversion that skipped `.pages`, `.numbers` and `.key` files now converts them; set `Extensions` on `OfficeBatchOptions` to choose which files run. iWork conversions don't support checkpoints. In a job with `ResumeFrom`, files matched by extension are reported as failed instead of skipped, and an iWork route selected with `ConversionRouteId` makes the batch throw `NotSupportedException` before it converts anything.

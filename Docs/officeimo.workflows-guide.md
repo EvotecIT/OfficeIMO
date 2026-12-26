@@ -25,6 +25,9 @@ The runner captures the source, bounds input and output, reopens the staged dest
 The default acceptance policy rejects explicitly partial editable reconstruction and previews without known full-document coverage. Pass `IWorkConversionOptions` to `CreateRunner` to choose editable or visual output, permit partial reconstruction, or normalize Numbers worksheet names. These options are copied when routes are registered. Each request can instead supply its own `IWorkWorkflowOptions`; the runner snapshots them before opening the source, so later caller edits cannot change a pending conversion. Destination renames, approximations, omissions, and unassessed source records remain reported.
 
 ```csharp
+using OfficeIMO.Workflows;
+using OfficeIMO.Workflows.IWork;
+
 var settings = new IWorkWorkflowOptions();
 settings.ConversionOptions.Mode = OfficeIMO.IWork.IWorkConversionMode.VisualOnly;
 // Explicitly accept a preview that may cover only part of the source.
@@ -44,6 +47,9 @@ The `pages-pdf`, `numbers-pdf`, and `keynote-pdf` routes compose the same editab
 The [controlled Pages inline-table reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-inline-table-flow-word-v16.113.3.json) qualifies complete `pages-docx` and `pages-pdf` output for its fixed, unmerged grid. All values, borders and bold-cell selections survive; native Word and OfficeIMO PDF retain the source frame within the recorded raster tolerance. Pages DOCX reimport uses taller rows, and the portable PDF profile substitutes fonts. Floating tables, automatic sizing and other placement modes retain their existing acceptance limits.
 
 ```csharp
+using OfficeIMO.Workflows;
+using OfficeIMO.Workflows.IWork;
+
 var pdfSettings = new IWorkWorkflowOptions();
 pdfSettings.KeynotePdfOptions.PageLayout = OfficeIMO.PowerPoint.Pdf.PowerPointPdfPageLayout.NotesPages;
 OfficeWorkflowResult pdf = await runner.RunAsync(new OfficeWorkflowRequest {
