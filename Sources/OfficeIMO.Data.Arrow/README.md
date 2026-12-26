@@ -57,7 +57,7 @@ sub-microsecond precision loss is appropriate.
 For XLSX output, applications can orchestrate the [Excel row writers](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel/README.md)
 while consuming Arrow batches. This package does not expose a dedicated
 `RecordBatch`-to-XLSX adapter; the remaining adapter contract is tracked in the
-[spreadsheet roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md#spreadsheet-and-csv-delivery-order).
+[spreadsheet roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Roadmap/excel.md#other-formats-and-data-sources).
 
 ## Managed and C streams
 

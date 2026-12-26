@@ -1,6 +1,6 @@
 # OfficeIMO PDF current state
 
-`OfficeIMO.Pdf` is the first-party, dependency-light PDF engine for creating, reading, inspecting, rendering, converting, and safely changing business PDFs. This document describes the current product contract. Open PDF work is tracked in the repository [roadmap](ROADMAP.md), and direct conversion evidence is generated in the [PDF conversion support matrix](officeimo.pdf-conversion-support-matrix.md).
+`OfficeIMO.Pdf` is the first-party, dependency-light PDF engine for creating, reading, inspecting, rendering, converting, and safely changing business PDFs. This document describes the current product contract. Open PDF work is tracked in the repository [roadmap](Roadmap/pdf.md), and direct conversion evidence is generated in the [PDF conversion support matrix](officeimo.pdf-conversion-support-matrix.md).
 
 ## Ownership
 
@@ -109,7 +109,7 @@ Web View, PDF 2.0, PDF/A and PDF/UA evidence, forms, annotations, structured
 readback, and loss-aware format adapters. The remaining gap is mostly depth and
 producer fidelity rather than a missing second API for the same operation.
 
-The highest-value open areas are tracked in [ROADMAP.md](ROADMAP.md): remaining
+The highest-value open areas are tracked in [ROADMAP.md](Roadmap/pdf.md): remaining
 difficult Type 3 programs and color/pattern/transparency rendering, broader native Office layout,
 externally proven standards and producer corpora, deeper semantic PDF-to-Office
 reconstruction, and optional provider packages for capabilities
@@ -154,4 +154,4 @@ The opt-in [runtime benchmark suites](../Build/Benchmarks/README.md#pdf-runtime-
 
 ## Documentation rule
 
-Package READMEs show supported public workflows. This file records the current cross-package PDF contract. The generated conversion matrix records route evidence, and [ROADMAP.md](ROADMAP.md) records open work. Dated comparison notes and implementation backlogs do not sit beside these sources of truth.
+Package READMEs show supported public workflows. This file records the current cross-package PDF contract. The generated conversion matrix records route evidence, and [ROADMAP.md](Roadmap/pdf.md) records open work. Dated comparison notes and implementation backlogs do not sit beside these sources of truth.

@@ -1,6 +1,6 @@
 {
   "pluginVersion": "4.0.1",
-  "roadmapBase": "https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md",
+  "roadmapBase": "/roadmap/",
   "pluginUrl": "https://github.com/EvotecIT/OfficeIMO/tree/master/.agents/plugins/officeimo-document-tools",
   "mcpConfig": "{\"name\":\"officeimo\",\"type\":\"stdio\",\"command\":\"dotnet\",\"args\":[\"dnx\",\"OfficeIMO.Tool@{version}\",\"mcp\",\"serve\",\"--stdio\",\"--yes\"],\"env\":{\"OFFICEIMO_MCP_ALLOWED_ROOTS\":\"${workspaceFolder}\"}}",
   "cursorConfig": "{\"command\":\"dotnet\",\"args\":[\"dnx\",\"OfficeIMO.Tool@{version}\",\"mcp\",\"serve\",\"--stdio\",\"--yes\"],\"env\":{\"OFFICEIMO_MCP_ALLOWED_ROOTS\":\"${workspaceFolder}\"}}",
@@ -90,28 +90,28 @@
       "name": "Official MCP Registry",
       "state": "planned",
       "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. VS Code, GitHub Copilot and other registries list servers from it.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     },
     {
       "id": "claude-directory",
       "name": "Claude plugin directory",
       "state": "planned",
       "detail": "The plugin with its skills, reviewed by Anthropic for Claude Code and the Claude apps.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     },
     {
       "id": "openai-directory",
       "name": "ChatGPT and Codex plugin directory",
       "state": "planned",
       "detail": "The plugin reviewed by OpenAI for ChatGPT and Codex.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     },
     {
       "id": "cursor-marketplace",
       "name": "Cursor Marketplace",
       "state": "planned",
       "detail": "The plugin reviewed by Cursor for one-click installation.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     }
   ],
   "skills": [

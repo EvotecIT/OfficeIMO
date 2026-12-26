@@ -1,6 +1,6 @@
 # OfficeIMO and PSWriteOffice API design
 
-This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](ROADMAP.md#unified-public-api). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
+This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](Roadmap/public-api.md). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
 
 ## Principles
 

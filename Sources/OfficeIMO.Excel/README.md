@@ -98,13 +98,13 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Create | 25 | 22 | 1 | 12 | 1 | 2 |
+| Create | 26 | 22 | 1 | 12 | 0 | 2 |
 | Read | 46 | 0 | 15 | 0 | 0 | 2 |
-| Edit | 12 | 0 | 48 | 2 | 1 | 0 |
+| Edit | 13 | 0 | 48 | 2 | 0 | 0 |
 | Preserve | 11 | 0 | 48 | 0 | 0 | 0 |
 | Inspect | 6 | 0 | 0 | 0 | 0 | 0 |
 | Validate | 4 | 0 | 0 | 0 | 0 | 2 |
-| Remove | 4 | 0 | 0 | 0 | 1 | 0 |
+| Remove | 5 | 0 | 0 | 0 | 0 | 0 |
 | Convert | 64 | 45 | 2 | 7 | 0 | 0 |
 | Export | 5 | 0 | 0 | 0 | 0 | 0 |
 
