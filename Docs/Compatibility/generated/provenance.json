@@ -171,6 +171,22 @@
       ]
     },
     {
+      "id":"core-media",
+      "label":"Audio and video provenance",
+      "ownerPackage":"OfficeIMO.Core",
+      "canInspect":true,
+      "canAssess":true,
+      "canRemove":false,
+      "browserLabel":null,
+      "notes":"Content Credentials are found and verified without decoding the audio or video. They are not removed.",
+      "formats":[
+        {"extension":".m4a","assetFormats":["Mp4"],"memoryOnlyAvailable":false,"browserAvailable":false},
+        {"extension":".m4v","assetFormats":["Mp4"],"memoryOnlyAvailable":false,"browserAvailable":false},
+        {"extension":".mov","assetFormats":["Mp4"],"memoryOnlyAvailable":false,"browserAvailable":false},
+        {"extension":".mp4","assetFormats":["Mp4"],"memoryOnlyAvailable":false,"browserAvailable":false}
+      ]
+    },
+    {
       "id":"core-text",
       "label":"Structured text",
       "ownerPackage":"OfficeIMO.Core",

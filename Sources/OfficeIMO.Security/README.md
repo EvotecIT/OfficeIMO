@@ -46,7 +46,7 @@ OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatu
 
 ## Verify Content Credentials
 
-`OfficeC2paVerifier` checks C2PA Content Credentials in pictures, PDF files and ZIP packages in process and offline:
+`OfficeC2paVerifier` checks C2PA Content Credentials in pictures (including HEIC and AVIF), MP4, MOV and M4A files, PDF files and ZIP packages in process and offline:
 
 ```csharp
 using OfficeIMO.Provenance;

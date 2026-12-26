@@ -68,9 +68,9 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Inspect | 2 | 0 | 0 | 0 | 0 | 0 |
-| Validate | 2 | 0 | 0 | 0 | 0 | 0 |
-| Remove | 2 | 0 | 0 | 0 | 0 | 0 |
+| Inspect | 3 | 0 | 0 | 0 | 0 | 0 |
+| Validate | 3 | 0 | 0 | 0 | 0 | 0 |
+| Remove | 2 | 0 | 0 | 0 | 1 | 0 |
 
 The complete rows for `OfficeIMO.Core` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

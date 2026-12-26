@@ -39,14 +39,13 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
             C2paTrust trust = C2paTrust.Load(options);
             var limits = new OfficeProvenanceOptions { CaptureC2paStores = true, CancellationToken = timeout.Token };
             using FileStream stream = File.OpenRead(fullPath);
-            OfficeProvenanceAssetFormat media = OfficeProvenanceIsoMedia.DetectFormat(stream);
-            if (media == OfficeProvenanceAssetFormat.Mp4) {
+            if (stream.CanSeek && OfficeProvenanceIsoMedia.DetectFormat(stream) == OfficeProvenanceAssetFormat.Mp4) {
                 // Audio and video is hashed as it is read, so its size is only limited by the time allowed.
                 return Verify(Array.Empty<byte>(), stream, fullPath, limits, trust, timeout.Token);
             }
             byte[] data = OfficeProvenanceBinary.ReadBounded(stream, limits.MaxAssetBytes, timeout.Token);
-            using MemoryStream? picture = media == OfficeProvenanceAssetFormat.Unknown ? null : new MemoryStream(data, writable: false);
-            return Verify(data, picture, fullPath, limits, trust, timeout.Token);
+            using MemoryStream? media = OfficeProvenanceIsoMedia.DetectFormat(data) == OfficeProvenanceAssetFormat.Unknown ? null : new MemoryStream(data, writable: false);
+            return Verify(data, media, fullPath, limits, trust, timeout.Token);
         } catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) {
             return Result(OfficeProvenanceVerificationStatus.Error, "The check did not finish within the time limit.");
         } catch (Exception exception) when (exception is C2paLimitException or OfficeLimitExceededException || OfficeProvenanceLimitException.Is(exception)) {
