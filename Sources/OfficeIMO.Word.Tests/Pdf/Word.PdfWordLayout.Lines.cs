@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
@@ -220,12 +222,14 @@ public sealed partial class WordPdfWordLayoutTests {
     [Theory]
     [InlineData("page", 136D)]
     [InlineData("margin", 146D)]
-    public void SaveAsPdf_CellMeasuresPagePositionsFromItself(string reference, double left) {
+    [InlineData("page", 136D, "<w:sdt><w:sdtContent>{0}</w:sdtContent></w:sdt>")]
+    [InlineData("margin", 146D, "<w:customXml w:element=\"part\">{0}</w:customXml>")]
+    public void SaveAsPdf_CellMeasuresPagePositionsFromItself(string reference, double left, string wrapper = "{0}") {
         string shape = AnchoredShape("rect", 30D, 20D).Replace($"<wp:posOffset>{Emus(100D)}", $"<wp:posOffset>{Emus(0D)}")
             .Replace("relativeFrom=\"page\"", $"relativeFrom=\"{reference}\"").Replace("layoutInCell=\"1\"", "layoutInCell=\"0\"");
         string Cell(string content) => $"<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc>";
         using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Paragraph("LEAD", 240) + "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"200\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
-            "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + Cell(Paragraph("LEFT", 240)) + Cell(Paragraph("CELL", 240, shape)) + "</w:tr></w:tbl>" + Paragraph("AFTER", 240));
+            "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + Cell(Paragraph("LEFT", 240)) + Cell(string.Format(CultureInfo.InvariantCulture, wrapper, Paragraph("CELL", 240, shape))) + "</w:tr></w:tbl>" + Paragraph("AFTER", 240));
         var box = RedPath(pdf).GetBoundingRectangle()!.Value;
         Assert.Equal(left, box.Left, 0.6D);
         Assert.InRange(Baseline(pdf, "CELL") - box.Top, 130D, 145D);
@@ -246,6 +250,67 @@ public sealed partial class WordPdfWordLayoutTests {
         var bounds = paths[shadow].GetBoundingRectangle()!.Value;
         Assert.Equal(paths[box].GetBoundingRectangle()!.Value.Bottom - 10D, bounds.Bottom, 0.6D);
         Assert.Equal(200D, bounds.Width, 1.1D);
+    }
+
+    private static string ShadowedShape(string transform, string? rotWithShape, bool floating) {
+        string shape = AnchoredShape("rect", 200D, 80D, transform).Replace("<a:noFill/>", "<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>")
+            .Replace("</a:ln>", $"</a:ln><a:effectLst><a:outerShdw dist=\"{Emus(10D)}\" dir=\"0\" algn=\"ctr\"{(rotWithShape == null ? null : $" rotWithShape=\"{rotWithShape}\"")}><a:srgbClr val=\"0000FF\"/></a:outerShdw></a:effectLst>");
+        return floating ? shape : Regex.Replace(shape, "<wp:anchor .*?(<wp:extent[^>]*>)<wp:wrapNone/>", "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">$1").Replace("wp:anchor>", "wp:inline>");
+    }
+
+    private static UglyToad.PdfPig.Core.PdfRectangle FilledBox(PdfPigDocument pdf, double red, double green, double blue) =>
+        Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (red, green, blue)).GetBoundingRectangle()!.Value;
+
+    // A shadow turns and flips with its shape, unless the shape says that it keeps its own direction. A shape in the line of
+    // text is turned like a floating one and starts at the margin.
+    [Theory]
+    [InlineData("", null, 10D, 0D)]
+    [InlineData(" rot=\"5400000\"", "0", 10D, 0D)]
+    [InlineData(" rot=\"5400000\"", null, 0D, -10D)]
+    [InlineData(" flipH=\"1\"", "0", 10D, 0D)]
+    [InlineData(" flipH=\"1\"", "1", -10D, 0D)]
+    [InlineData(" rot=\"5400000\" flipH=\"1\"", "1", 0D, 10D)]
+    public void SaveAsPdf_ShadowFollowsATurnedOrFlippedShape(string transform, string? rotWithShape, double across, double up) {
+        foreach (bool floating in new[] { true, false }) {
+            using PdfPigDocument pdf = Render(Paragraph("LINE", 240, ShadowedShape(transform, rotWithShape, floating)));
+            var box = FilledBox(pdf, 1D, 1D, 1D);
+            var shadow = FilledBox(pdf, 0D, 0D, 1D);
+            Assert.Equal(across, shadow.Centroid.X - box.Centroid.X, 0.1D);
+            Assert.Equal(up, shadow.Centroid.Y - box.Centroid.Y, 0.1D);
+            bool turned = transform.Contains("rot=", StringComparison.Ordinal);
+            Assert.Equal((turned ? 80D : 200D, turned ? 200D : 80D), (Math.Round(box.Width), Math.Round(box.Height)));
+            if (!floating) Assert.Equal(36D, box.Left, 1D);
+        }
+    }
+
+    // A shape that paints nothing has no shadow either.
+    [Fact]
+    public void SaveAsPdf_ShapeWithoutFillAndOutlineCastsNoShadow() {
+        string shape = ShadowedShape("", null, true).Replace("<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>", "<a:noFill/>")
+            .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        Assert.DoesNotContain(pdf.GetPage(1).Paths, path => path.FillColor?.ToRGBValues() == (0D, 0D, 1D));
+    }
+
+    // The shadow of a shape that a picture fills lies behind the picture.
+    [Fact]
+    public void SaveAsPdf_PictureFilledShapeCastsItsShadowBehindThePicture() {
+        string shape = ShadowedShape("", null, true).Replace("<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>",
+            "<a:blipFill><a:blip r:embed=\"{image}\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>");
+        byte[] bytes = RenderBytes(Paragraph("LINE", 240, shape));
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        Assert.Equal(Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Left + 10D, FilledBox(pdf, 0D, 0D, 1D).Left, 0.6D);
+        string content = PageContent(bytes);
+        Assert.InRange(content.IndexOf("0 0 1 rg", StringComparison.Ordinal), 0, content.IndexOf(" Do", StringComparison.Ordinal));
+    }
+
+    // A text box in a header casts its outer shadow behind its text.
+    [Fact]
+    public void SaveAsPdf_HeaderTextBoxCastsItsShadow() {
+        string box = ShadowedShape("", null, true).Replace("</wps:spPr>", "</wps:spPr><wps:txbx><w:txbxContent>" + Paragraph("BOX", 240) + "</w:txbxContent></wps:txbx>");
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), header: Paragraph("HEAD", 240, box));
+        Assert.Equal(FilledBox(pdf, 1D, 1D, 1D).Left + 10D, FilledBox(pdf, 0D, 0D, 1D).Left, 0.6D);
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOX");
     }
 
     // Borders above and below a paragraph, and its shading, reach 1.5 points past the text on a side without a border.

@@ -2,6 +2,7 @@ using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -18,6 +19,7 @@ public static partial class WordPdfConverterExtensions {
             !IsNativePlainBodyParagraph(paragraph) || paragraph.GetBodySection() is not { } section ||
             content.Child(Wp, "inline").Exists && HasNativeMultipleColumns(section) ||
             !WordConverterNodes.TryReadDrawingLayout(content, out WordDrawingLayoutInfo layout) || layout.WidthPoints <= 0D || layout.HeightPoints <= 0D ||
+            content.Child(Wp, "inline").IsNone && !CanPlaceNativeBodyDrawing(paragraph, section, content, layout, options) ||
             CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt) return default;
         OfficeXmlNode drawing = smartArt.GetPersistedLayoutDrawing();
         if (!HasNativeSmartArtText(drawing, smartArt)) return default;
@@ -27,6 +29,10 @@ public static partial class WordPdfConverterExtensions {
         var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, SkipNativeGroupText);
         return TryAddNativeGroup(scene, group, run, content, options, ref pictures) ? group : default;
     }
+
+    /// <summary>Whether a run holds a diagram that is drawn from its stored drawing, as a shape group.</summary>
+    private static bool HasNativeSmartArtGroup(WordParagraph paragraph, WordParagraph run, WordPdfExportOptions? options) =>
+        run.EffectiveRunContentNodes().Any(content => GetNativeSmartArtGroup(paragraph, run, content, options).Exists);
 
     /// <summary>Whether the stored drawing says what the nodes of the diagram say. A diagram edited since it was drawn differs.</summary>
     private static bool HasNativeSmartArtText(OfficeXmlNode drawing, WordSmartArt smartArt) {
@@ -144,13 +150,17 @@ public static partial class WordPdfConverterExtensions {
         // The end of the paragraph sets the height of one without text.
         SetSize(target.Append(target.CreateElement(W, "rPr")), source.Child(A, "endParaRPr"));
         if (properties.Child(A, "buAutoNum").Exists || properties.Child(A, "buBlip").Exists) return false;
+        // A symbol font decides which character a bullet shows, so one without known characters keeps the approximate projection.
+        string? bulletFont = properties.Child(A, "buFont").Attr("typeface");
+        if (properties.Child(A, "buChar").Exists && IsNativeSymbolFont(NormalizeNativeFontName(bulletFont)) &&
+            PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(bulletFont)) == null) return false;
         bool bulleted = false;
         foreach (OfficeXmlNode child in source.Elements()) {
             if (child.Is(A, "pPr") || child.Is(A, "endParaRPr")) continue;
             if (!child.Is(A, "r") && !child.Is(A, "br") && !child.Is(A, "fld")) return false;
             OfficeXmlNode runProperties = child.Child(A, "rPr");
             if (!bulleted && properties.Child(A, "buChar").Attr("char") is { Length: > 0 } bullet) {
-                OfficeXmlNode marker = AddRun(runProperties);
+                OfficeXmlNode marker = AddRun(runProperties, bulletFont);
                 marker.Append(marker.CreateElement(W, "t")).SetInnerText(bullet);
                 marker.Append(marker.CreateElement(W, "tab"));
             }
@@ -173,17 +183,19 @@ public static partial class WordPdfConverterExtensions {
             return (ReadPercent(space.Child(A, "spcPct")) ?? 0D) * size * 1.2D;
         }
 
-        static double? ReadPercent(OfficeXmlNode node) => node.Attr("val") is not { } text ? null
-            : double.TryParse(text.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value is >= 0D and < 1E9D
+        static double? ReadPercent(OfficeXmlNode node) => ReadPercentValue(node.Attr("val")) is >= 0D and var share ? share : null;
+
+        static double? ReadPercentValue(string? text) => text == null ? null
+            : double.TryParse(text.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && Math.Abs(value) < 1E9D
                 ? value / (text.EndsWith("%", StringComparison.Ordinal) ? 100D : 100000D) : null;
 
         static void SetTwips(OfficeXmlNode node, string name, double points) =>
             node.SetAttribute(W, name, ((int)Math.Round(Math.Max(0D, Math.Min(points, 1584D)) * 20D)).ToString(CultureInfo.InvariantCulture));
 
-        OfficeXmlNode AddRun(OfficeXmlNode runProperties) {
+        OfficeXmlNode AddRun(OfficeXmlNode runProperties, string? font = null) {
             OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
             OfficeXmlNode format = run.Append(run.CreateElement(W, "rPr"));
-            string? face = runProperties.Child(A, "latin").Attr("typeface");
+            string? face = font ?? runProperties.Child(A, "latin").Attr("typeface");
             OfficeXmlNode fonts = format.Append(format.CreateElement(W, "rFonts"));
             string themeFont = face == "+mj-lt" || face == null && fontReference.Attr("idx") == "major" ? "majorHAnsi" : "minorHAnsi";
             bool named = face is { Length: > 0 } && face[0] != '+';
@@ -200,6 +212,12 @@ public static partial class WordPdfConverterExtensions {
             SetSize(format, runProperties);
             if (runProperties.Attr("u") is { } underline && underline != "none")
                 format.Append(format.CreateElement(W, "u")).SetAttribute(W, "val", "single");
+            if (font != null) return run;
+            AddSwitch(format, "strike", runProperties.Attr("strike") is { } strike && strike != "noStrike" ? "1" : "0");
+            if (runProperties.Attr("cap") is "all" or "small")
+                AddSwitch(format, runProperties.Attr("cap") == "all" ? "caps" : "smallCaps", "1");
+            if (ReadPercentValue(runProperties.Attr("baseline")) is { } raised && raised != 0D)
+                format.Append(format.CreateElement(W, "vertAlign")).SetAttribute(W, "val", raised > 0D ? "superscript" : "subscript");
             return run;
         }
 

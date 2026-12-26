@@ -52,7 +52,7 @@ public static partial class WordPdfConverterExtensions {
                         RenderNativeImage(pdf, view.Image, options: options, source: "mixed text-box paragraph image");
                         continue;
                     }
-                    if (HasNativeParagraphShapeGroups(new[] { view })) {
+                    if (HasNativeParagraphShapeGroups(new[] { view }) || HasNativeSmartArtGroup(paragraph, view, options)) {
                         Flush();
                         var groupStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
                         groupStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);

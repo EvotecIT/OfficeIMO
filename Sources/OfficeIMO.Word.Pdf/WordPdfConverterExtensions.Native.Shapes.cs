@@ -34,6 +34,7 @@ namespace OfficeIMO.Word.Pdf {
                 // A straight line has no extent across it, so its scene keeps a minimal one.
                 OfficeDrawing scene = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ?? new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
                     Math.Max(nativeShape.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
+                scene = TurnNativeInlineShape(scene, shape);
                 RenderNativeFlowObject(pdf, paragraphSpacing,
                     flow => flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
                         style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true, ConstrainToContentHeight = true }), alignToLineTop);
@@ -294,9 +295,15 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void ApplyNativeShapeStyle(OfficeShape nativeShape, WordShape wordShape, IReadOnlyDictionary<string, OfficeColor> themeColors) {
+            ApplyNativeShapePaint(nativeShape, wordShape, themeColors);
+            // What a shape does not paint casts no shadow.
+            if (nativeShape.FillColor is { A: > 0 } || nativeShape.FillGradient != null || nativeShape.StrokeColor != null && nativeShape.StrokeWidth > 0D)
+                ApplyNativeDrawingShadow(nativeShape, GetNativeWpsShapeProperties(wordShape.WpsShapeNode()), themeColors);
+        }
+
+        private static void ApplyNativeShapePaint(OfficeShape nativeShape, WordShape wordShape, IReadOnlyDictionary<string, OfficeColor> themeColors) {
             OfficeXmlNode wpsShape = wordShape.WpsShapeNode();
             OfficeXmlNode shapeProperties = GetNativeWpsShapeProperties(wpsShape);
-            ApplyNativeDrawingShadow(nativeShape, shapeProperties, themeColors);
             if (nativeShape.Kind != OfficeShapeKind.Line) {
                 if (HasNativeDrawingNoFill(shapeProperties) || OmitsNativeCustomPathPaint(shapeProperties, fill: true) == true) {
                     nativeShape.FillColor = null;

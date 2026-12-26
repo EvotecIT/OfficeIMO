@@ -32,12 +32,16 @@ namespace OfficeIMO.Word.Pdf {
             double blur = ConvertNativeEmusToPoints(Math.Max(0L, shadow.Int64Attr("blurRad") ?? 0L));
             if (distance <= 0D && blur <= 0D) return;
             double angle = (shadow.Int64Attr("dir") ?? 0L) / 60000D;
-            // The shadow turns with its shape unless the document says otherwise.
-            if (ParseBoolean(shadow.Attr("rotWithShape")) != false)
-                angle += (properties.Child(A, "xfrm").Int64Attr("rot") ?? 0L) / 60000D;
+            OfficeXmlNode transform = properties.Child(A, "xfrm");
+            // The shadow is turned together with its shape. It is flipped with it as well, unless the document says that
+            // the shadow keeps its own direction.
+            bool followsShape = ParseBoolean(shadow.Attr("rotWithShape")) != false;
+            if (!followsShape) angle -= (transform.Int64Attr("rot") ?? 0L) / 60000D;
             double radians = angle * Math.PI / 180D;
+            double across = followsShape && ParseBoolean(transform.Attr("flipH")) == true ? -distance : distance;
+            double down = followsShape && ParseBoolean(transform.Attr("flipV")) == true ? -distance : distance;
             shape.Shadow = new OfficeShadow(OfficeColor.FromRgb(color.R, color.G, color.B), color.A / 255D,
-                distance * Math.Cos(radians), distance * Math.Sin(radians), blur * NativeShadowBlurShare);
+                across * Math.Cos(radians), down * Math.Sin(radians), blur * NativeShadowBlurShare);
         }
 
         /// <summary>The effects of the theme's effect style with this one-based index, or <see cref="OfficeXmlNode.None"/>.</summary>

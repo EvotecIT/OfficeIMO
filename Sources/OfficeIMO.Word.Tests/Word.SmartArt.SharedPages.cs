@@ -160,6 +160,84 @@ public sealed class WordSmartArtSharedPageTests {
         }
     }
 
+    private const string DiagramNamespaces = "xmlns:dsp=\"http://schemas.microsoft.com/office/drawing/2008/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+
+    /// <summary>Adds a diagram of 200 by 100 points whose stored drawing is one red box around the only text.</summary>
+    private static WordSmartArt AddStoredDiagram(WordDocument document, WordParagraph paragraph, string paragraphProperties = "") {
+        WordSmartArt smartArt = paragraph.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+        for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index == 0 ? "Node0" : string.Empty);
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
+            drawing.Inline!.Extent!.Cx = 200L * 12700L;
+            drawing.Inline.Extent.Cy = 100L * 12700L;
+        });
+        string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)), Encoding.UTF8.GetBytes(
+            $"<dsp:drawing {DiagramNamespaces}><dsp:spTree><dsp:nvGrpSpPr/><dsp:grpSpPr/><dsp:sp modelId=\"{{{Guid.NewGuid()}}}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr>" +
+            $"<dsp:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></dsp:spPr>" +
+            $"<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p>{paragraphProperties}<a:r><a:rPr sz=\"1200\"/><a:t>Node0</a:t></a:r></a:p></dsp:txBody>" +
+            $"<dsp:txXfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></dsp:txXfrm></dsp:sp></dsp:spTree></dsp:drawing>"));
+        return smartArt;
+    }
+
+    // A diagram whose paragraph also holds a text box is drawn from its stored drawing, once.
+    [Theory]
+    [InlineData(WordTextWrapping.InFrontOfText)]
+    [InlineData(WordTextWrapping.InLineWithText)]
+    public void StoredDiagramBesideATextBoxIsDrawnOnce(WordTextWrapping wrapping) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        document.Paragraphs.Last(paragraph => paragraph.IsSmartArt).AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = wrapping });
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D));
+        Assert.Single(page.GetWords(), word => word.Text == "Node0");
+        Assert.Single(page.GetWords(), word => word.Text == "Boxed");
+    }
+
+    // A floating diagram in a column has no place of its own here, so it keeps its approximate layout instead of disappearing.
+    [Fact]
+    public void FloatingDiagramWithoutAKnownPlaceKeepsItsText() {
+        using WordDocument document = WordDocument.Create();
+        document.Sections[0].ColumnCount = 2;
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
+            DW.Inline inline = drawing.Inline!;
+            var anchor = new DW.Anchor(new DW.SimplePosition { X = 0L, Y = 0L },
+                new DW.HorizontalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.HorizontalRelativePositionValues.Column },
+                new DW.VerticalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.VerticalRelativePositionValues.Paragraph },
+                inline.Extent!.CloneNode(true), new DW.EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L }, new DW.WrapTopBottom(),
+                inline.DocProperties!.CloneNode(true), inline.GetFirstChild<DW.NonVisualGraphicFrameDrawingProperties>()?.CloneNode(true) ?? new DW.NonVisualGraphicFrameDrawingProperties(),
+                inline.Graphic!.CloneNode(true)) {
+                DistanceFromTop = 0U, DistanceFromBottom = 0U, DistanceFromLeft = 0U, DistanceFromRight = 0U, SimplePos = false,
+                RelativeHeight = 1U, BehindDoc = false, Locked = false, LayoutInCell = true, AllowOverlap = true
+            };
+            inline.Remove();
+            drawing.Append(anchor);
+        });
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Contains(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node0", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    // A bullet of a symbol font shows that font's character. When the characters of the font are not known, the diagram keeps its approximate layout.
+    [Theory]
+    [InlineData("Wingdings", "\u25AA")]
+    [InlineData("Wingdings 2", null)]
+    public void StoredDiagramBulletShowsTheCharacterOfItsSymbolFont(string font, string? expected) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"),
+            $"<a:pPr marL=\"152400\" indent=\"-152400\"><a:buFont typeface=\"{font}\"/><a:buChar char=\"\u00A7\"/></a:pPr>");
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(expected == null, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        string text = pdf.GetPage(1).Text;
+        Assert.DoesNotContain("\u00A7", text, StringComparison.Ordinal);
+        if (expected != null) Assert.Contains(expected, text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void SmartArtUsesNativePageFlowAndConservesFollowingText() {
         using WordDocument document = WordDocument.Create();
