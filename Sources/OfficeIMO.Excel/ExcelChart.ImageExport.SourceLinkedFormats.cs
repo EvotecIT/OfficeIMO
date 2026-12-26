@@ -26,6 +26,9 @@ public sealed partial class ExcelChart {
         /// <summary>Finds the visible cells of a chart that leaves out hidden ones.</summary>
         internal Func<OfficeXmlNode, int, int[]?>? VisibleOffsets { get; set; }
 
+        /// <summary>The series of the chart data that are left out because their cells are hidden.</summary>
+        internal bool[]? HiddenSeries { get; set; }
+
         /// <summary>The cells as the shared chart readers use them.</summary>
         internal OfficeOpenXmlChartSourceFormats.CellReader Cells { get; }
 

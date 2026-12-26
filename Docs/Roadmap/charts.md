@@ -6,7 +6,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 - **3-D charts and surfaces**: Draw true 3-D depth and perspective, and surface bands with their color scale. These charts are flattened and reported as `chart-flattened` today.
 - **Bubble charts**: Widen axis scales for the bubble size, draw bubbles as large as Office does and show negative sizes when requested, compared with the [series-paint fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/SeriesPaint).
-- **Bubble chart labels**: Draw the data labels of bubble charts as Office does. Bubble charts with data labels are refused today.
+- **Bubble chart axes**: Draw bubble charts with stored axis limits, gridlines of the X axis, automatic gridline colours, display units or colours by point, and series with missing or negative sizes, compared with the [bubble label fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/BubbleLabels). They are refused today.
 - **Radar chart size**: Measure category labels in a radar chart with a manual outer plot area, so its web has the same size as in Excel. Fixed-size label boxes reserve the room today.
 
 ## Fills and point styles

@@ -1,4 +1,6 @@
 name: Update Studio catalogs
+# Build/studio_release.py reads this name to see which channels a release was submitted to.
+run-name: "Studio catalogs: ${{ inputs.release-tag }} ${{ inputs.channel }} ${{ inputs.execute && 'submit' || 'check' }}"
 
 on:
   workflow_dispatch:

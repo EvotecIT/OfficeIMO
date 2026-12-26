@@ -96,21 +96,17 @@ stable, publisher-hosted download URL, so the installers are served from there o
 HTTPS. The same installers are also published on GitHub Releases, and the downloads
 page links both, so people can choose either source.
 
-[`Website/data/studio_installer_downloads.json`](../Website/data/studio_installer_downloads.json)
-maps verified GitHub release asset URLs to their branded download URLs and records
-the exact sizes and SHA-256 values. The downloads page uses the branded link only
-when the release asset matches an entry. Portable archives, Linux packages and
-other assets keep their GitHub release links. Installer files are held by the
-download host and are not included in the website build.
+The website build runs `Website/scripts/Build-StudioDownloads.ps1`, which finds the
+permanent addresses of the newest Studio release through the public "latest" address
+and writes them to `Website/data/studio_installer_downloads.json`. Git ignores that
+file. An address is used only when its SHA-256 matches the installer on GitHub.
+Otherwise the page links the GitHub file, as it always does for portable archives and
+Linux packages.
 
-When adding a release, publish and verify its signed artifacts through Control,
-promote the exact release to public stable, and add its verified URL mapping.
-Keep objects referenced by Microsoft Store or other catalogs available at their
-original versioned URLs. Never replace bytes at a published release path.
-
-Before using a URL in a Store submission, retrieve it without following redirects
-and confirm HTTP 200, exact length, SHA-256 and Authenticode signature against the
-release. GitHub release URLs remain suitable for WinGet manifests.
+A Studio release uploads the installers and starts the website build; see
+[Studio distribution](../Build/Studio/README.md). Keep the files referenced by the
+Microsoft Store available at their permanent addresses, and never replace the bytes
+at such an address.
 
 ## Editing guidance
 

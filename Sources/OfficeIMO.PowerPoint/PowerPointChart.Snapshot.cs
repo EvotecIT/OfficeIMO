@@ -425,8 +425,8 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeChartStyle style = ReadSharedTextStyle(chart) ?? OfficeChartStyle.Default;
             OfficeOpenXmlChartSeriesReader.LabelLayout? radialLabels =
-                !forDataUpdate && kind != PowerPointChartSnapshotKind.Bubble
-                    ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme)
+                !forDataUpdate
+                    ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme, visibility)
                     : null;
             if (radialLabels?.TextColor is OfficeColor labelColor)
                 style = style with { DataLabelTextColor = labelColor };
@@ -435,7 +435,7 @@ namespace OfficeIMO.PowerPoint {
             // text and surfaces are outside the qualified 2-D style contract.
             if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(SharedChartPart, chart, OfficeChartType.Bubble,
-                    colorScheme, style, data.Categories.Count, presentation: true);
+                    colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility);
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
@@ -652,6 +652,7 @@ namespace OfficeIMO.PowerPoint {
                 ShowDataLabelPercentages = radialLabels?.Percentages == true,
                 ShowDataLabelCategoryNames = radialLabels?.Categories == true,
                 ShowDataLabelSeriesNames = radialLabels?.SeriesNames == true,
+                ShowDataLabelBubbleSizes = radialLabels?.Sizes == true,
                 DataLabelSeparator = radialLabels?.Separator,
                 DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = radialLabels?.FontFamily,

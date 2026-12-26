@@ -97,7 +97,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 item.Data with { ShowInLegend = !legend.IsNone && (categoryLegend ||
                     !hidden.Contains((uint)index)) }, item.UnsupportedAppearance, item.SourceOrder,
                 item.HasAutomaticColor)).ToList();
-            var result = new Result(categories, series) { VisibleFormats = SourceVisibility.Formats(visibility) };
+            var result = new Result(categories, series) { Visibility = visibility };
 
             // The same authoring contract declares supported family/axis combinations.
             OfficeOpenXmlChartWriter.ValidateSharedChartData(result.ToData(), kind, allowEmptyValues: true);

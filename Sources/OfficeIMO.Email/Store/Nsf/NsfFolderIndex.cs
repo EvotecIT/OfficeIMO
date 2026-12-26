@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 /// <remarks>
 /// A folder is a design note with a list of note identifiers. A message can be in any number of folders, while the store
 /// lists it once, so that an export has it once: in the trash or the junk folder, in the first folder of the user, or in
-/// the inbox, in this order. All its folders stay available as names. Sent mail and drafts are in no folder. Notes finds
+/// the inbox, in this order. Calendar entries, contacts and tasks have a folder for each kind. All its folders stay available as names. Sent mail and drafts are in no folder. Notes finds
 /// them with views, whose conditions <see cref="ComputeRole"/> applies.
 /// </remarks>
 internal sealed class NsfFolderIndex {
@@ -35,7 +35,10 @@ internal sealed class NsfFolderIndex {
         (EmailStoreSpecialFolderKind.Drafts, "drafts", "Drafts"),
         (EmailStoreSpecialFolderKind.SentItems, "sent", "Sent"),
         (EmailStoreSpecialFolderKind.JunkEmail, "junk", "Junk"),
-        (EmailStoreSpecialFolderKind.DeletedItems, "trash", "Trash")
+        (EmailStoreSpecialFolderKind.DeletedItems, "trash", "Trash"),
+        (EmailStoreSpecialFolderKind.Calendar, "calendar", "Calendar"),
+        (EmailStoreSpecialFolderKind.Contacts, "contacts", "Contacts"),
+        (EmailStoreSpecialFolderKind.Tasks, "tasks", "Tasks")
     };
 
     private readonly NsfDatabase _database;
@@ -96,7 +99,10 @@ internal sealed class NsfFolderIndex {
     }
 
     /// <summary>Returns the view that shows a message which is in no folder, by the conditions of the Notes mail design.</summary>
-    internal static EmailStoreSpecialFolderKind ComputeRole(NsfNote note, CancellationToken cancellationToken) {
+    internal static EmailStoreSpecialFolderKind ComputeRole(NsfNote note, NsfNoteKind kind, CancellationToken cancellationToken) {
+        if (kind == NsfNoteKind.Appointment) return EmailStoreSpecialFolderKind.Calendar;
+        if (kind == NsfNoteKind.Task) return EmailStoreSpecialFolderKind.Tasks;
+        if (kind is NsfNoteKind.Contact or NsfNoteKind.Group) return EmailStoreSpecialFolderKind.Contacts;
         List<string> excluded;
         try {
             excluded = new NsfFields(note, ViewListLength, cancellationToken).Texts("ExcludeFromView");
@@ -114,26 +120,32 @@ internal sealed class NsfFolderIndex {
 
     /// <summary>Reads the lists of all folders and gives every message its place.</summary>
     /// <param name="messages">Messages and the view that shows each of them when it is in no folder.</param>
+    /// <param name="itemOf">Finds the message or entry that a note belongs to.</param>
     /// <param name="displayName">Name of the folder for messages that have no other place.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     internal IReadOnlyList<EmailStoreFolderInfo> Build(IReadOnlyDictionary<uint, EmailStoreSpecialFolderKind> messages,
-        string displayName, CancellationToken cancellationToken) {
+        Func<uint, uint> itemOf, string displayName, CancellationToken cancellationToken) {
+        // The folder that takes an entry is one of its first note, and the other notes only add their folders.
+        var first = new Dictionary<uint, Folder>();
         _folders.Sort(CompareFolders);
         foreach (Folder folder in _folders) {
             cancellationToken.ThrowIfCancellationRequested();
             try {
-                foreach (uint identifier in ReadTable(folder, cancellationToken)) {
+                foreach (uint note in ReadTable(folder, cancellationToken)) {
+                    uint identifier = itemOf(note);
                     // The list keeps the identifiers of documents that were deleted since.
                     if (!messages.ContainsKey(identifier)) continue;
                     if (!_memberships.TryGetValue(identifier, out List<Folder>? folders))
                         _memberships.Add(identifier, folders = new List<Folder>(1));
-                    folders.Add(folder);
+                    if (folders.Count == 0 || folders[folders.Count - 1] != folder) folders.Add(folder);
+                    if (note == identifier && !first.ContainsKey(note)) first.Add(note, folder);
                 }
             } catch (InvalidDataException) {
                 ReportUnreadable(folder.Name);
             }
         }
 
+        _systemKinds.UnionWith(messages.Values.Where(HasOwnFolder));
         foreach ((EmailStoreSpecialFolderKind kind, string id, string name) in SystemFolders)
             if (_systemKinds.Contains(kind)) _systemNodes.Add(kind, AddNode(id, null, name, kind));
         AddUserFolders();
@@ -141,9 +153,11 @@ internal sealed class NsfFolderIndex {
         foreach (KeyValuePair<uint, EmailStoreSpecialFolderKind> message in messages) {
             Node? node = null;
             // The folders are sorted by the order in which they take a message.
-            Folder? first = _memberships.TryGetValue(message.Key, out List<Folder>? folders) ? folders[0] : null;
-            if (first != null && !first.IsHidden) node = NodeOf(first);
-            else if (!_systemNodes.TryGetValue(message.Value, out node) && first != null) node = NodeOf(first);
+            first.TryGetValue(message.Key, out Folder? place);
+            // Calendars, contacts and tasks have folders of their own, also when a mail folder has the item as well.
+            bool hasOwnFolder = HasOwnFolder(message.Value) && place?.Kind != EmailStoreSpecialFolderKind.DeletedItems;
+            if (place != null && !place.IsHidden && !hasOwnFolder) node = NodeOf(place);
+            else if (!_systemNodes.TryGetValue(message.Value, out node) && place != null) node = NodeOf(place);
             node ??= remaining ??= AddNode("other", null, displayName, EmailStoreSpecialFolderKind.Unknown);
             node.ItemCount++;
             _locations.Add(message.Key, node);
@@ -177,7 +191,10 @@ internal sealed class NsfFolderIndex {
         }
     }
 
-    private static bool HasValue(NsfNote note, string name) => note.Items.Any(item => item.Is(name) && !item.IsPlaceholder && item.HasContent);
+    private static bool HasOwnFolder(EmailStoreSpecialFolderKind kind) =>
+        kind is EmailStoreSpecialFolderKind.Calendar or EmailStoreSpecialFolderKind.Contacts or EmailStoreSpecialFolderKind.Tasks;
+
+    private static bool HasValue(NsfNote note, string name) => NsfCalendarIndex.HasValue(note, name);
 
     private static string[] SplitPath(string name) =>
         name.Split('\\').Select(part => part.Trim()).Where(part => part.Length > 0).ToArray();

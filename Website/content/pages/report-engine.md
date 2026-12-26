@@ -18,4 +18,4 @@ Grouped Excel layouts use outlines rather than a native table or filter. Their g
 
 The dataset is illustrative and generated as rows are requested. Document bytes stay in this tab. The download buffers the completed file with a 96 MiB limit; bounded transport does not make the entire export constant-memory. PDF tags describe the report's logical structure. Reader and assistive-technology behavior still needs qualification for each named workflow; tags alone do not establish accessible PDF or PDF/UA conformance.
 
-Use the [JavaScript API guide](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.JavaScript) to build a report, or [convert an existing document](/convert/) with the .NET browser tools.
+Use the [JavaScript API guide](https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.JavaScript) to build a report, or [convert an existing document](/convert/) with the .NET browser tools.

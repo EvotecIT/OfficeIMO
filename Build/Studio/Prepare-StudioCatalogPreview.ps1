@@ -1,9 +1,11 @@
-# Read-only preparation from a stable public release. Use a fresh workspace for every run.
+# Checks the Windows files of a Studio release and prepares its WinGet and Scoop manifests. Changes nothing outside the
+# workspace, which must be new for every run. The release workflow uses -AllowDraft to check a release before it is public.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^Studio-v[0-9]+\.[0-9]+\.[0-9]+$')][string] $Tag,
     [Parameter(Mandatory)][string] $Workspace,
-    [long] $ReleaseId
+    [long] $ReleaseId,
+    [switch] $AllowDraft
 )
 $ErrorActionPreference = 'Stop'
 $repository = 'EvotecIT/OfficeIMO'
@@ -15,13 +17,16 @@ foreach ($arch in 'x64', 'arm64') {
 }
 
 function Get-StudioAssetMap {
-    $json = & gh api "repos/$repository/releases/tags/$Tag"
+    $json = & gh api --paginate --slurp "repos/$repository/releases?per_page=100"
     if ($LASTEXITCODE) { throw "Cannot read $Tag." }
-    $release = $json | ConvertFrom-Json
-    if ($release.tag_name -cne $Tag -or $release.draft -ne $false -or $release.prerelease -ne $false -or
-        !$release.published_at -or !$release.id -or ($ReleaseId -and $release.id -ne $ReleaseId)) {
+    # Drafts have no tag yet, so GitHub only returns them in the list.
+    $release = @($json | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object tag_name -CEQ $Tag)
+    if ($release.Count -ne 1 -or $release.prerelease -ne $false -or !$release.id -or
+        (!$AllowDraft -and ($release.draft -ne $false -or !$release.published_at)) -or
+        ($ReleaseId -and $release.id -ne $ReleaseId)) {
         throw 'Expected the same published stable Studio release.'
     }
+    $release = $release[0]
     $map = @{ id = $release.id }
     foreach ($name in $names) {
         $asset = @($release.assets | Where-Object name -CEQ $name)

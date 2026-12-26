@@ -17,6 +17,7 @@ internal static class PstAttachmentProjection {
             RenderingPosition = renderingPosition,
             IsInline = !string.IsNullOrWhiteSpace(contentId) || renderingPosition >= 0,
             IsHidden = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentHidden),
+            IsContactPhoto = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentContactPhoto),
             CreatedDate = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.CreationTime),
             ModifiedDate = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.LastModificationTime),
             LinkedPath = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachLongPathname),

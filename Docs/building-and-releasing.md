@@ -238,6 +238,11 @@ resolved, and replaces that release's notes with the changelog, written to
 website changelog. [`Build/Changes/README.md`](../Build/Changes/README.md)
 describes the files.
 
+Last, the script releases Studio for Windows and Linux from the same commit. A Studio
+problem doesn't undo the library release; the script prints the command that
+continues it. [Studio distribution](../Build/Studio/README.md) describes the steps
+and the one-time setup.
+
 `Build/Build-Project.ps1 -PublishNuget:$true` and its `PublishGitHub` option delegate
 to the coordinated release. They no longer publish a separate engine-only release.
 Unsigned builds and module-only builds cannot enter Publish mode.
