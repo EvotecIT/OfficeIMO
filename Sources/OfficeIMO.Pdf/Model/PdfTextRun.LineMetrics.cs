@@ -36,6 +36,12 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().LineBreakRules = value; }
     }
 
+    /// <summary>The box, outline and shadow of the text, or null for plain text.</summary>
+    internal PdfRunEffects? Effects {
+        get => _rare?.Effects;
+        set { if (_rare != null || value != null) EditRare().Effects = value; }
+    }
+
     /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
     internal PdfScriptLineBox ScriptLineBox { get; set; }
 

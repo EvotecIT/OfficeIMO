@@ -87,6 +87,7 @@ internal static partial class RtfSemanticReader {
             _document.ReplaceStyles(ReadStylesheet(root, ansiCodePage, unicodeSkipCount));
             _document.ReplaceListDefinitions(ReadListDefinitions(root, ansiCodePage, unicodeSkipCount));
             _document.ReplaceListOverrides(ReadListOverrides(root, ansiCodePage, unicodeSkipCount));
+            ReadListPictures(root, ansiCodePage);
             _document.ReplaceRevisionAuthors(ReadRevisionAuthors(root, ansiCodePage, unicodeSkipCount));
             _document.RevisionRootSaveId = ReadRevisionRootSaveId(root);
             _document.ReplaceRevisionSaveIds(ReadRevisionSaveIds(root));
@@ -455,6 +456,7 @@ internal static partial class RtfSemanticReader {
             CopyParagraphBorder(state.LeftBorder, paragraph.LeftBorder);
             CopyParagraphBorder(state.BottomBorder, paragraph.BottomBorder);
             CopyParagraphBorder(state.RightBorder, paragraph.RightBorder);
+            CopyParagraphBorder(state.BetweenBorder, paragraph.BetweenBorder);
             paragraph.DirectPageBreakBefore = state.DirectPageBreakBefore;
             paragraph.DirectKeepWithNext = state.DirectKeepWithNext;
             paragraph.DirectKeepLinesTogether = state.DirectKeepLinesTogether;

@@ -126,6 +126,7 @@ public sealed partial class RtfParagraph : IRtfCloneable {
         clone.LeftBorder = context.Clone(LeftBorder)!;
         clone.BottomBorder = context.Clone(BottomBorder)!;
         clone.RightBorder = context.Clone(RightBorder)!;
+        clone.BetweenBorder = context.Clone(BetweenBorder)!;
         clone.Frame = context.Clone(Frame)!;
         return clone;
     }

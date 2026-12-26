@@ -380,7 +380,7 @@ lazy title
         var nativeDefinition = Assert.Single(Assert.Single(nativeDefinitionList.Groups).Definitions);
         var nativeHeading = Assert.IsType<MarkdownNativeHeadingBlock>(Assert.Single(nativeDefinition.Children));
 
-        Assert.Equal($"{normalizedMarker} First\nlazy title", definitionBody.Value!.Replace("\r\n", "\n"));
+        Assert.Equal($"{normalizedMarker} First lazy title", definitionBody.Value!.Replace("\r\n", "\n"));
         Assert.Equal(new MarkdownSourceSpan(2, 5, 4, marker.Length), definitionBody.SourceSpan);
         Assert.Equal(level, nativeHeading.Level);
         Assert.Equal("First\nlazy title", nativeHeading.Text.Replace("\r\n", "\n"));
@@ -1579,7 +1579,7 @@ text
         var markdig = MarkdigMarkdown.ToHtml(markdown, CreateMarkdigDefinitionListPipeline());
 
         Assert.Equal("First", paragraph.Inlines.RenderMarkdown());
-        Assert.Equal("item\nlazy title\n===\ntext", item.Content.RenderMarkdown().Replace("\r\n", "\n"));
+        Assert.Equal("item\nlazy title\n\\===\ntext", item.Content.RenderMarkdown().Replace("\r\n", "\n"));
         Assert.Equal(
             new[] {
                 MarkdownSyntaxKind.Paragraph,
@@ -1905,7 +1905,7 @@ text
         var markdig = MarkdigMarkdown.ToHtml(markdown, CreateMarkdigDefinitionListPipeline());
 
         Assert.Equal("First", paragraph.Inlines.RenderMarkdown());
-        Assert.Equal("quote\nlazy title\n===\ntext", quoteParagraph.Inlines.RenderMarkdown().Replace("\r\n", "\n"));
+        Assert.Equal("quote\nlazy title\n\\===\ntext", quoteParagraph.Inlines.RenderMarkdown().Replace("\r\n", "\n"));
         Assert.Equal(
             new[] {
                 MarkdownSyntaxKind.Paragraph,

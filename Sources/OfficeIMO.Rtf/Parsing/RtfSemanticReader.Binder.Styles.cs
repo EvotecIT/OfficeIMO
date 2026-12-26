@@ -74,11 +74,8 @@ internal static partial class RtfSemanticReader {
             bool? widowControl = null;
             int? outlineLevel = null;
             var tabState = new CharacterState();
-            RtfParagraphBorderSide? currentBorderSide = null;
-            var topBorder = new RtfParagraphBorder();
-            var leftBorder = new RtfParagraphBorder();
-            var bottomBorder = new RtfParagraphBorder();
-            var rightBorder = new RtfParagraphBorder();
+            var borders = new[] { new RtfParagraphBorder(), new RtfParagraphBorder(), new RtfParagraphBorder(), new RtfParagraphBorder(), new RtfParagraphBorder() };
+            IReadOnlyList<RtfParagraphBorder> currentBorders = Array.Empty<RtfParagraphBorder>();
             var tableRowFormat = new RtfTableRow();
             var pendingTableCell = new PendingTableCellProperties();
             var rowPadding = new RowBoxMeasurements();
@@ -325,54 +322,43 @@ internal static partial class RtfSemanticReader {
                         case "outlinelevel":
                             outlineLevel = control.Parameter;
                             break;
-                        case "brdrt":
-                            currentBorderSide = RtfParagraphBorderSide.Top;
+                        case "brdrt" or "brdrl" or "brdrb" or "brdrr" or "brdrbtw" or "box":
+                            currentBorders = control.Name switch {
+                                "brdrt" => new[] { borders[(int)RtfParagraphBorderSide.Top] },
+                                "brdrl" => new[] { borders[(int)RtfParagraphBorderSide.Left] },
+                                "brdrb" => new[] { borders[(int)RtfParagraphBorderSide.Bottom] },
+                                "brdrr" => new[] { borders[(int)RtfParagraphBorderSide.Right] },
+                                "brdrbtw" => new[] { borders[(int)RtfParagraphBorderSide.Between] },
+                                _ => borders.Take((int)RtfParagraphBorderSide.Between).ToArray()
+                            };
                             currentTableRowBorderSide = null;
                             pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
-                            break;
-                        case "brdrl":
-                            currentBorderSide = RtfParagraphBorderSide.Left;
-                            currentTableRowBorderSide = null;
-                            pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
-                            break;
-                        case "brdrb":
-                            currentBorderSide = RtfParagraphBorderSide.Bottom;
-                            currentTableRowBorderSide = null;
-                            pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
-                            break;
-                        case "brdrr":
-                            currentBorderSide = RtfParagraphBorderSide.Right;
-                            currentTableRowBorderSide = null;
-                            pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
+                            foreach (RtfParagraphBorder border in currentBorders) border.Style = RtfBorderStyle.Single;
                             break;
                         case "brdrs":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Single);
+                            foreach (RtfParagraphBorder border in currentBorders) border.Style = RtfBorderStyle.Single;
                             break;
                         case "brdrdb":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Double);
+                            foreach (RtfParagraphBorder border in currentBorders) border.Style = RtfBorderStyle.Double;
                             break;
                         case "brdrdot":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Dotted);
+                            foreach (RtfParagraphBorder border in currentBorders) border.Style = RtfBorderStyle.Dotted;
                             break;
                         case "brdrdash":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Dashed);
+                            foreach (RtfParagraphBorder border in currentBorders) border.Style = RtfBorderStyle.Dashed;
                             break;
                         case "brdrnil":
                         case "brdrnone":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.None);
+                            foreach (RtfParagraphBorder border in currentBorders) border.Style = RtfBorderStyle.None;
                             break;
                         case "brdrw":
-                            ApplyStyleBorderWidth(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, control.Parameter);
+                            foreach (RtfParagraphBorder border in currentBorders) border.WidthTwips = control.Parameter;
                             break;
-                        case "brsp" when currentBorderSide.HasValue:
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).SpaceTwips = control.Parameter;
+                        case "brsp" when currentBorders.Count > 0:
+                            foreach (RtfParagraphBorder border in currentBorders) border.SpaceTwips = control.Parameter;
                             break;
                         case "brdrcf":
-                            ApplyStyleBorderColor(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, control.Parameter);
+                            foreach (RtfParagraphBorder border in currentBorders) border.ColorIndex = control.Parameter;
                             break;
                         default:
                             unbound.Add(control);
@@ -453,10 +439,11 @@ internal static partial class RtfSemanticReader {
             style.ReplaceTabStops(tabState.TabStops);
             style.Frame.CopyFrom(tabState.Frame);
             style.LegacyNumbering.CopyFrom(tabState.LegacyNumbering);
-            CopyStyleBorder(topBorder, style.TopBorder);
-            CopyStyleBorder(leftBorder, style.LeftBorder);
-            CopyStyleBorder(bottomBorder, style.BottomBorder);
-            CopyStyleBorder(rightBorder, style.RightBorder);
+            CopyStyleBorder(borders[(int)RtfParagraphBorderSide.Top], style.TopBorder);
+            CopyStyleBorder(borders[(int)RtfParagraphBorderSide.Left], style.LeftBorder);
+            CopyStyleBorder(borders[(int)RtfParagraphBorderSide.Bottom], style.BottomBorder);
+            CopyStyleBorder(borders[(int)RtfParagraphBorderSide.Right], style.RightBorder);
+            CopyStyleBorder(borders[(int)RtfParagraphBorderSide.Between], style.BetweenBorder);
             CopyStyleTableRowFormat(tableRowFormat, style.TableRowFormat);
             return style;
         }
@@ -504,34 +491,6 @@ internal static partial class RtfSemanticReader {
                 "bgdkdcross" => RtfShadingPattern.DarkDiagonalCross,
                 _ => RtfShadingPattern.None
             };
-        }
-
-        private static RtfParagraphBorder GetStyleBorder(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide side) {
-            switch (side) {
-                case RtfParagraphBorderSide.Top:
-                    return topBorder;
-                case RtfParagraphBorderSide.Left:
-                    return leftBorder;
-                case RtfParagraphBorderSide.Bottom:
-                    return bottomBorder;
-                default:
-                    return rightBorder;
-            }
-        }
-
-        private static void ApplyStyleBorderStyle(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, RtfBorderStyle style) {
-            if (!currentBorderSide.HasValue) return;
-            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = style;
-        }
-
-        private static void ApplyStyleBorderWidth(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, int? width) {
-            if (!currentBorderSide.HasValue) return;
-            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).WidthTwips = width;
-        }
-
-        private static void ApplyStyleBorderColor(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, int? colorIndex) {
-            if (!currentBorderSide.HasValue) return;
-            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).ColorIndex = colorIndex;
         }
 
         private static void CopyStyleBorder(RtfParagraphBorder source, RtfParagraphBorder destination) {

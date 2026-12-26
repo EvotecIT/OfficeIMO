@@ -106,6 +106,7 @@ internal static partial class PdfWriter {
         PdfStandardFont currentRunFont = baseFont;
         PdfScriptLineBox currentRunScriptLineBox = default;
         PdfTextHyphenation? currentRunHyphenation = null;
+        PdfRunEffects? currentRunEffects = null;
         string resumedWordStart = string.Empty;
         int runStartLine = 0, runStartSegment = 0;
         PdfTextLineBreakRules? currentRunBreakRules = null;
@@ -410,7 +411,9 @@ internal static partial class PdfWriter {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
                     RichSeg segment = lines[line][index];
                     if (!started) segment.StartsRun = started = true;
-                    if (currentRunHyphenation == null && currentRunBreakRules == null) return;
+                    if (currentRunHyphenation == null && currentRunBreakRules == null && currentRunEffects == null) return;
+                    // White space carries its own run's effects, which can be those of the run before.
+                    if (segment.Text.Length > 0) segment.Effects = currentRunEffects;
                     segment.Hyphenation ??= currentRunHyphenation;
                     segment.LineBreakRules ??= currentRunBreakRules;
                 }
@@ -865,6 +868,7 @@ internal static partial class PdfWriter {
             currentRunScriptLineBox = run.ScriptLineBox;
             RetainRunProvenance();
             currentRunHyphenation = run.Hyphenation;
+            currentRunEffects = run.Effects;
             runStartLine = lines.Count - 1;
             runStartSegment = lines[runStartLine].Count;
             currentRunBreakRules = run.LineBreakRules;
@@ -933,7 +937,7 @@ internal static partial class PdfWriter {
                 leadingDecorationColor: currentRunUnderlineColor, leadingDecorationFontSize: currentRunDecorationFontSize,
                 leadingDecorationTextRise: currentRunDecorationTextRise, leadingStrikethroughStyle: currentRunStrikethroughStyle,
                 horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, sourceText: currentTextRun?.SourceText, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBox: currentTextRun?.ScriptLineBox ?? default,
-                footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true) : null;
+                footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true).WithEffects(run.Effects) : null;
             if (whitespaceFootnote && currentSpaceStyle != null) {
                 int index = invisibleFootnoteAnchors!.Count - 1;
                 var anchor = invisibleFootnoteAnchors[index];

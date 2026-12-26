@@ -30,6 +30,10 @@ internal static partial class RtfPdfConverter {
 
         public bool InColumns { get; set; }
 
+        /// <summary>The bullet pictures drawn so far by picture and text size, since every item of a list repeats its own.</summary>
+        public Dictionary<(RtfImage Picture, double FontSize, bool NoSize), OfficeIMO.Pdf.PdfInlineImage?> MarkerPictures { get; } =
+            new Dictionary<(RtfImage Picture, double FontSize, bool NoSize), OfficeIMO.Pdf.PdfInlineImage?>();
+
         // Body section controls remain active until a later body paragraph resets them.
         public RtfParagraph? PreviousBodyParagraph { get; set; }
 

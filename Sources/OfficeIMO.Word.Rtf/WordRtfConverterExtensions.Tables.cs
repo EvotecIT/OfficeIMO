@@ -85,9 +85,15 @@ public static partial class WordRtfConverterExtensions {
                 rightBoundary += width;
                 RtfTableCell cell = row.AddCell(RtfNativeUnits.FromTwips(rightBoundary));
                 CopyCellProperties(wordCell, cell, document);
+                // A table style can give a region such as the first row other margins than the rest of the table.
+                cell.PaddingLeftTwips ??= GetDifferingPadding(wordCell, "left", cellGap ?? tableLeftPadding);
+                cell.PaddingRightTwips ??= GetDifferingPadding(wordCell, "right", cellGap ?? tableRightPadding);
                 CopyCellParagraphs(wordCell, cell, document, revisionAuthorIndexes, tableDepth);
             }
         }
+
+        int? GetDifferingPadding(WordTableCell cell, string side, int? tablePadding) =>
+            tablePadding.HasValue && WordRunFormatting.ResolveTableCellMarginTwips(cell, source, side) is var padding && padding != tablePadding ? padding : null;
     }
 
     private static void CopyCellProperties(WordTableCell source, RtfTableCell destination, RtfDocument document) {

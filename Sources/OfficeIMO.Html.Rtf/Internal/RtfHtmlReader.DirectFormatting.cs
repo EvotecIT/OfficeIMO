@@ -37,6 +37,7 @@ internal static partial class RtfHtmlReader {
             ApplyBorder(values, "border.left", source.LeftBorder);
             ApplyBorder(values, "border.bottom", source.BottomBorder);
             ApplyBorder(values, "border.right", source.RightBorder);
+            ApplyBorder(values, "border.between", source.BetweenBorder);
         }
 
         private void RestoreRunDirectFormatting(RtfRun source) {

@@ -20,16 +20,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (unsupported != null) {
                 throw new NotSupportedException($"Native XLSB generation does not yet support worksheet protection attribute '{unsupported}'.");
             }
-            if (!XlsbWorksheetProtectionProjector.IsProtected(protection)) {
-                throw new NotSupportedException("Native XLSB generation does not write inactive worksheet protection elements.");
-            }
             if (!XlsbWorkbookProtectionProjector.TryParsePassword(protection.Attribute("password"), out ushort password)) {
                 throw new NotSupportedException("Native XLSB generation requires a classic worksheet protection hash with at most four hexadecimal digits.");
             }
 
             using var output = new MemoryStream(66);
             XlsbPayloadWriter.WriteUInt16(output, password);
-            XlsbPayloadWriter.WriteUInt32(output, 1U);
+            // Protection that is switched off keeps its settings.
+            XlsbPayloadWriter.WriteUInt32(output, XlsbWorksheetProtectionProjector.IsProtected(protection) ? 1U : 0U);
             foreach (bool allowed in XlsbWorksheetProtectionProjector.AllowedActions(protection)) {
                 XlsbPayloadWriter.WriteUInt32(output, allowed ? 1U : 0U);
             }

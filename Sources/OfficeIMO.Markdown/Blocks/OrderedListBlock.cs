@@ -57,15 +57,9 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
         MarkdownListRendering.RenderMarkdown(
             Attributes,
             Items,
-            (item, topLevelIndex) => {
-                string markerText = item.MarkerText ?? (item.Level == 0
-                    ? FormatMarker(Reversed ? Start - topLevelIndex : Start + topLevelIndex, MarkerStyle, MarkerDelimiter)
-                    : FormatMarker(1, MarkerStyle, MarkerDelimiter));
-                string baseMarker = markerText + " ";
-                return item.IsTask
-                    ? baseMarker + "[" + (item.Checked ? "x" : " ") + "] "
-                    : baseMarker;
-            });
+            (item, topLevelIndex) => item.MarkerText ?? (item.Level == 0
+                ? FormatMarker(Reversed ? Start - topLevelIndex : Start + topLevelIndex, MarkerStyle, MarkerDelimiter)
+                : FormatMarker(1, MarkerStyle, MarkerDelimiter)));
 
     /// <inheritdoc />
     string IMarkdownBlock.RenderHtml() =>

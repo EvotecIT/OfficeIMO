@@ -98,7 +98,7 @@ public class ExcelBinaryWriteLossTests {
     }
 
     [Fact]
-    public void Drawing_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
+    public void Layout_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
         byte[] source;
         using (ExcelDocument created = ExcelDocument.Create()) {
             ExcelSheet sheet = created.AddSheet("Data");
@@ -107,9 +107,7 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        var image = new OfficeRasterImage(4, 2, OfficeColor.Transparent);
-        image.Fill(OfficeColor.Blue);
-        loaded["Data"].AddImage(3, 2, OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
+        loaded["Data"].ColumnWidth(1, ExcelColumnWidth.Characters(42D));
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
@@ -196,20 +194,22 @@ public class ExcelBinaryWriteLossTests {
         Assert.Null(reopened["Data"].GetFormulaText(1, 3));
     }
 
-    [Fact]
-    public void Formulas_reaching_another_workbook_keep_their_cached_value_and_local_formulas_still_encode() {
+    [Theory]
+    [InlineData("LET(x,A1,x+4)")]
+    [InlineData("'[Book'!A1")]
+    public void Formulas_the_format_cannot_hold_keep_their_cached_value_and_local_formulas_still_encode(string formula) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value(5d);
         sheet.Cell(1, 2).Value(10d);
         sheet.Cell(1, 2).Formula("A1*2");
         sheet.Cell(1, 3).Value(9d);
-        sheet.Cell(1, 3).Formula("[Book2.xlsx]Sheet1!A1");
+        sheet.Cell(1, 3).Formula(formula);
         var reports = new List<OfficeConversionReport>();
 
         byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
 
-        Assert.Contains(Assert.Single(reports).Diagnostics, finding => finding.Code == "xlsb-write-formula" && finding.Message.Contains("other workbooks") && finding.Message.Contains("C1"));
+        Assert.Contains(Assert.Single(reports).Diagnostics, finding => finding.Code == "xlsb-write-formula" && finding.Message.Contains("C1"));
         Assert.DoesNotContain(reports[0].Diagnostics, finding => finding.Code.StartsWith("xls-", StringComparison.Ordinal));
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
         Assert.Equal("A1*2", reopened["Data"].GetFormulaText(1, 2));

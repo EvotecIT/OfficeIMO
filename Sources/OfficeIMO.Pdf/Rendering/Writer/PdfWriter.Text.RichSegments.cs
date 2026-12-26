@@ -127,6 +127,7 @@ internal static partial class PdfWriter {
             internal RichLineJustificationPolicy? JustificationPolicy;
             internal WordCompressionPlan? CompressionPlan;
             internal RichSeg? TextSeparatorStyle;
+            internal PdfRunEffects? Effects;
         }
 
         public string Text { get; }
@@ -181,7 +182,7 @@ internal static partial class PdfWriter {
             IsPlainWord(previous) && IsPlainWord(this) &&
             previous.Font == Font && previous.NamedFont == NamedFont && previous.FontSize == FontSize && previous.Bold == Bold && previous.Italic == Italic &&
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
-            previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
+            previous.Color == Color && previous.BackgroundColor == BackgroundColor && Equals(previous.Effects, Effects) &&
             previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents &&
             // What an anchor marks at the end of one run or the start of the next would move with the joined text.
             previous.LayoutAnchor?.Contains('!') != true && LayoutAnchor?.Contains('^') != true &&
@@ -218,6 +219,7 @@ internal static partial class PdfWriter {
             Hyphenation = source.Hyphenation;
             StartsRun = source.StartsRun;
             LineBreakRules = source.LineBreakRules;
+            Effects = source.Effects;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
@@ -306,6 +308,12 @@ internal static partial class PdfWriter {
             get => _extras?.SourceTabRun;
             private set { if (value != null || _extras != null) Extras().SourceTabRun = value; }
         }
+        /// <summary>The source run's box, outline and shadow, or null for plain text.</summary>
+        internal PdfRunEffects? Effects {
+            get => _extras?.Effects;
+            set { if (value != null || _extras != null) Extras().Effects = value; }
+        }
+        internal RichSeg WithEffects(PdfRunEffects? effects) { Effects = effects; return this; }
         internal RichSeg WithSourceTabRun(PdfTextRun? source) { SourceTabRun = source; return this; }
         internal RichSeg WithTabPlacement(double advance, PdfTabStop? stop, PdfTabAlignment alignment, PdfTabLeaderStyle leader) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents,
@@ -358,7 +366,8 @@ internal static partial class PdfWriter {
         private bool SharesSeparatorFormatting(RichSeg separator) =>
             separator.Font == Font && separator.NamedFont == NamedFont && separator.FontSize == FontSize &&
             separator.Baseline == Baseline && separator.BaselineShift == BaselineShift &&
-            separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings);
+            separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings) &&
+            Equals(separator.Effects, Effects);
 
         public RichSeg WithEndsWithTextSeparator() =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);

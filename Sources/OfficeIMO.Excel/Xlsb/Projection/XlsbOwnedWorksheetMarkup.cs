@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         // Binary feature readers already supply their SpreadsheetML fragments. Match only recognised direct children
         // and group them in worksheet schema order, as the model's worksheet save does.
-        private static void WriteFeatures(OfficeXmlNode worksheet, XlsbSheet source, params string[] localNames) {
+        internal static void WriteFeatures(OfficeXmlNode worksheet, XlsbSheet source, params string[] localNames) {
             foreach (string name in localNames) {
                 foreach (OfficeXmlNode element in source.FeatureElements) {
                     if (element.Is(Spreadsheet, name)) worksheet.Append(element);

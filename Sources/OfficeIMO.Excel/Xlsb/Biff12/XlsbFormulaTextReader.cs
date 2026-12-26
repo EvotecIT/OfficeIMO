@@ -167,16 +167,30 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case 0x7B:
                         if (!TryReadUInt16(tokens, ref offset, out ushort externalId) || workbook == null || externalId >= workbook.ExternalSheetReferences.Count) return false;
                         var external = workbook.ExternalSheetReferences[externalId];
-                        if (external.SupportingLinkIndex >= workbook.SelfSupportingLinks.Count || !workbook.SelfSupportingLinks[(int)external.SupportingLinkIndex]) return false;
+                        XlsbExternalLink? link = workbook.FindExternalLink(external);
+                        if (link == null && (external.SupportingLinkIndex >= workbook.SelfSupportingLinks.Count || !workbook.SelfSupportingLinks[(int)external.SupportingLinkIndex])) return false;
                         string? local;
                         if (!((token & 0x1F) == 0x1B ? TryReadArea(tokens, ref offset, out local) : TryReadReference(tokens, ref offset, out local))) return false;
                         if (external.FirstSheetIndex == -1 || external.LastSheetIndex == -1) {
                             stack.Push(new FormulaExpression("#REF!", AtomPrecedence)); break;
                         }
+                        if (link != null) {
+                            if (link.SheetQualifier(external.FirstSheetIndex, external.LastSheetIndex) is not string qualifier) return false;
+                            stack.Push(new FormulaExpression(qualifier + local, AtomPrecedence)); break;
+                        }
                         if (external.FirstSheetIndex < 0 || external.LastSheetIndex < 0 || external.FirstSheetIndex >= workbook.Sheets.Count || external.LastSheetIndex >= workbook.Sheets.Count) return false;
                         string sheetName = workbook.Sheets[external.FirstSheetIndex].Name;
                         if (external.FirstSheetIndex != external.LastSheetIndex) sheetName += ":" + workbook.Sheets[external.LastSheetIndex].Name;
                         stack.Push(new FormulaExpression("'" + sheetName.Replace("'", "''") + "'!" + local, AtomPrecedence));
+                        break;
+                    case 0x39:
+                    case 0x59:
+                    case 0x79:
+                        // PtgNameX: a name of another workbook, or an item of a DDE or OLE link.
+                        if (!TryReadUInt16(tokens, ref offset, out ushort linkId) || !TryReadUInt32(tokens, ref offset, out uint itemId)
+                            || workbook == null || linkId >= workbook.ExternalSheetReferences.Count
+                            || workbook.FindExternalLink(workbook.ExternalSheetReferences[linkId])?.NameText(itemId) is not string item) return false;
+                        stack.Push(new FormulaExpression(item, AtomPrecedence));
                         break;
                     case 0x29:
                     case 0x49:

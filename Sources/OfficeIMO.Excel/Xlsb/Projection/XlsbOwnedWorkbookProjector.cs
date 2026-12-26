@@ -48,10 +48,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (firstSheet != 0) view.SetUInt32Attribute("firstSheet", (uint)firstSheet);
             }
             OfficeXmlNode sheets = XlsbWorkbookMarkup.Add(workbook, "sheets");
+            WriteExternalLinks(package, workbook, native);
 
             ExcelDeferredSharedStrings strings = ExcelDeferredSharedStrings.Load(package, partName: null)!;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            int tabIndex = 0, tableIndex = 0, commentsIndex = 0;
+            Dictionary<string, string> pivotCaches = WritePivotCaches(package, workbook, native);
+            int tabIndex = 0, pivotIndex = 0, tableIndex = 0, commentsIndex = 0;
             foreach (XlsbSheet source in native.Sheets) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string name = source.IsChartSheet ? source.Name : worksheetName(source.Name, names);
@@ -73,8 +75,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                         XlsbWorksheetCommentProjector.Apply(package, nameInPackage, layout, source.Comments,
                             native.Stylesheet, related, ++commentsIndex);
                     }
+                    foreach ((string id, string partName) in source.ThreadedCommentParts)
+                        related.Link(nameInPackage, partName, OfficeIMO.Excel.Xlsb.Write.XlsbThreadedCommentParts.CommentRelationshipType, id);
+                    WritePivotTables(package, nameInPackage, source, native, pivotCaches, ref pivotIndex);
                     XlsbOwnedWorksheetMarkup.WriteHeaderPictures(layout, source, nameInPackage, related);
                     XlsbWorksheetTableProjector.Apply(package, nameInPackage, layout, source, ref tableIndex);
+                    XlsbOwnedWorksheetMarkup.WriteFeatures(layout, source, "extLst");
                     foreach (XlsbCell cell in source.Cells) {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (cell.Kind == XlsbCellValueKind.Text && cell.Value is string { Length: > 0 } text
@@ -102,6 +108,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 related.Link(WorkbookPart, native.VbaProjectPartName, "http://schemas.microsoft.com/office/2006/relationships/vbaProject");
             foreach (string partName in native.CustomXmlParts)
                 related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType);
+            foreach ((_, string partName) in native.PersonParts)
+                related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbThreadedCommentParts.PersonRelationshipType);
             if (native.HasDynamicArrays) {
                 byte[] metadata = ExcelSheet.CreateDynamicArrayMetadata();
                 package.CreateBinaryPart("/xl/metadata.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml", metadata);
@@ -118,6 +126,58 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             int? LookupSharedString(string text) {
                 int index = strings.IndexOf(text);
                 return index < 0 ? null : index;
+            }
+        }
+
+        private static void WriteExternalLinks(OfficeOpcEditablePackage package, OfficeXmlNode workbook, XlsbWorkbook native) {
+            if (native.ExternalLinks.Count == 0) return;
+            OfficeXmlNode references = XlsbWorkbookMarkup.Add(workbook, "externalReferences");
+            foreach (XlsbExternalLink link in native.ExternalLinks) {
+                string relativeName = "externalLinks/externalLink" + link.Number.ToString(CultureInfo.InvariantCulture) + ".xml", partName = "/xl/" + relativeName;
+                package.CreateBinaryPart(partName, XlsbExternalLinkCodec.ProjectedContentType, link.Markup);
+                foreach (Package.XlsbPackageRelationship relationship in link.Relationships) {
+                    package.AddRelationship(partName, relationship.Type, relationship.Target, external: true, id: relationship.Id);
+                }
+                native.ProjectionPartUris[link.PartName] = partName;
+                XlsbWorksheetMarkup.Append(references, "externalReference").SetAttribute(Relationships, "id",
+                    package.AddRelationship(WorkbookPart, XlsbExternalLinkCodec.RelationshipType, relativeName));
+            }
+        }
+
+        /// <summary>Writes the pivot caches and returns their projected parts by the names of the native ones.</summary>
+        private static Dictionary<string, string> WritePivotCaches(OfficeOpcEditablePackage package, OfficeXmlNode workbook, XlsbWorkbook native) {
+            var projected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (native.PivotCaches.Count == 0) return projected;
+            OfficeXmlNode entries = XlsbWorkbookMarkup.Add(workbook, OfficeIMO.Excel.Xlsb.Write.XlsbPivotCacheTable.ElementName);
+            foreach (XlsbPivotCache cache in native.PivotCaches) {
+                string suffix = (projected.Count + 1).ToString(CultureInfo.InvariantCulture) + ".xml", relativeName = "pivotCache/pivotCacheDefinition" + suffix, partName = "/xl/" + relativeName;
+                package.CreateBinaryPart(partName, XlsbPivotCacheCodec.ProjectedDefinitionContentType, cache.Definition);
+                if (cache.Records != null) {
+                    string records = "pivotCacheRecords" + suffix, recordsPart = "/xl/pivotCache/" + records;
+                    package.CreateBinaryPart(recordsPart, XlsbPivotCacheCodec.ProjectedRecordsContentType, cache.Records);
+                    package.AddRelationship(partName, XlsbPivotCacheCodec.RecordsRelationshipType, records, id: cache.RecordsRelationshipId);
+                    native.ProjectionPartUris[cache.RecordsPartName!] = recordsPart;
+                }
+                foreach (Package.XlsbPackageRelationship relationship in native.RelatedParts[cache.PartName].Relationships.Values) {
+                    if (relationship.IsExternal) package.AddRelationship(partName, relationship.Type, relationship.Target, external: true, id: relationship.Id);
+                }
+                native.ProjectionPartUris[cache.PartName] = partName;
+                projected.Add(cache.PartName, partName);
+                OfficeXmlNode entry = XlsbWorksheetMarkup.Append(entries, "pivotCache");
+                entry.SetUInt32Attribute("cacheId", cache.Id);
+                entry.SetAttribute(Relationships, "id", package.AddRelationship(WorkbookPart, XlsbPivotCacheCodec.DefinitionRelationshipType, relativeName));
+            }
+            return projected;
+        }
+
+        private static void WritePivotTables(OfficeOpcEditablePackage package, string worksheet, XlsbSheet source, XlsbWorkbook native,
+            Dictionary<string, string> caches, ref int index) {
+            foreach (XlsbPivotTable table in source.PivotTables) {
+                string partName = "/xl/pivotTables/pivotTable" + (++index).ToString(CultureInfo.InvariantCulture) + ".xml";
+                package.CreateBinaryPart(partName, XlsbPivotTableCodec.ProjectedContentType, table.Definition);
+                package.AddRelationship(partName, XlsbPivotCacheCodec.DefinitionRelationshipType, OfficeOpcPartNames.GetRelativeTarget(partName, caches[table.Cache.PartName]), id: table.CacheRelationshipId);
+                package.AddRelationship(worksheet, XlsbPivotTableCodec.RelationshipType, OfficeOpcPartNames.GetRelativeTarget(worksheet, partName), id: table.RelationshipId);
+                native.ProjectionPartUris[table.PartName] = partName;
             }
         }
 

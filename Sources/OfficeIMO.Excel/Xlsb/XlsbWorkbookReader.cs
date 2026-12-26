@@ -70,6 +70,10 @@ namespace OfficeIMO.Excel.Xlsb {
         private const int BrtSheetProtection = 535;
         private const int BrtBeginExternals = 353;
         private const int BrtEndExternals = 354;
+        private const int BrtBeginPivotCacheIDs = 384;
+        private const int BrtEndPivotCacheIDs = 385;
+        private const int BrtBeginPivotCacheID = 386;
+        private const int BrtEndPivotCacheID = 387;
         private const int BrtSupBookSrc = 355;
         private const int BrtSupSelf = 357;
         private const int BrtSupSame = 358;
@@ -114,6 +118,8 @@ namespace OfficeIMO.Excel.Xlsb {
                 workbook, recordBudget);
             ParseWorkbookPart(parts.ReadPart(workbookPartName!, cancellationToken), workbookPartName!, resolved, workbook,
                 recordBudget);
+            ReadExternalLinks(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
+            ReadPivotCaches(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
 
             if (workbook.Sheets.Count == 0) {
                 throw new InvalidDataException("The XLSB workbook contains no worksheet bundle records.");
@@ -179,14 +185,19 @@ namespace OfficeIMO.Excel.Xlsb {
                     ref totalMergedRanges,
                     ref totalHyperlinks);
                 ReadComments(parts, sheetPartName, worksheet, resolved, workbook, recordBudget);
+                ReadPivotTables(parts, worksheet, resolved, workbook, recordBudget);
                 ReadWorksheetDrawingGraph(parts, sheetPartName, worksheet, resolved, workbook);
                 ReadPrinterSettings(parts, sheetPartName, worksheet, resolved, workbook);
                 ReadHeaderPictures(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadLinkedParts(parts, sheetPartName, worksheetRelationships, Write.XlsbThreadedCommentParts.CommentRelationshipType,
+                    worksheet.ThreadedCommentParts, resolved, workbook);
             }
 
             ReadVbaProjectGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadThemeGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadCustomXmlGraphs(parts, workbookPartName!, relationships, resolved, workbook);
+            ReadLinkedParts(parts, workbookPartName!, relationships, Write.XlsbThreadedCommentParts.PersonRelationshipType,
+                workbook.PersonParts, resolved, workbook);
             ReadDocumentPropertyParts(parts, resolved, workbook);
             workbook.SharedStringCount = sharedStrings.Count;
             if (workbook.PreservedRecords.Count > 0) {
@@ -251,6 +262,13 @@ namespace OfficeIMO.Excel.Xlsb {
                     case BrtEndBundleShs:
                     case BrtBeginExternals:
                     case BrtEndExternals:
+                    case BrtBeginPivotCacheIDs:
+                    case BrtEndPivotCacheIDs:
+                    case BrtEndPivotCacheID:
+                        break;
+                    case BrtBeginPivotCacheID:
+                        var pivotCache = new XlsbBinaryCursor(record.Data);
+                        workbook.PivotCacheIds.Add((pivotCache.ReadUInt32(), pivotCache.ReadWideString(options, 255)));
                         break;
                     case BrtBookView:
                         // BrtBookView: five 32-bit window fields, then itabFirst and itabCur. Only the first view is read.
@@ -314,6 +332,9 @@ namespace OfficeIMO.Excel.Xlsb {
                         workbook.AddSupportingLink(true);
                         break;
                     case BrtSupBookSrc:
+                        // The record names the External Link part, which is read next.
+                        workbook.AddSupportingLink(false, new XlsbBinaryCursor(record.Data).ReadWideString(options, 255));
+                        break;
                     case BrtSupSame:
                     case BrtSupAddin:
                         workbook.AddSupportingLink(false);
@@ -345,7 +366,8 @@ namespace OfficeIMO.Excel.Xlsb {
             }
 
             uint tokenCount = cursor.ReadUInt32();
-            if (tokenCount == 0 || tokenCount > 16_384 || tokenCount > cursor.Remaining) {
+            // Excel stores some hidden names without a formula.
+            if (tokenCount > 16_384 || tokenCount > cursor.Remaining) {
                 throw new InvalidDataException($"The BrtName record at offset {record.Offset} has invalid formula-token length {tokenCount}.");
             }
             byte[] formulaTokens = cursor.ReadBytes(checked((int)tokenCount));

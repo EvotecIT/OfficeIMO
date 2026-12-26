@@ -203,18 +203,18 @@ public class RtfNestedTableTests {
     }
 
     [Fact]
-    public void Pdf_Flattens_Nested_Table_With_Explicit_Loss_Report() {
-        var options = new RtfPdfExportOptions();
+    public void Pdf_Draws_Nested_Tables_As_Tables() {
+        PdfCore.PdfDocumentConversionResult result = CreateNestedDocument().ConvertToPdfWithEvidence();
 
-        PdfCore.PdfDocumentConversionResult result = CreateNestedDocument().ConvertToPdfWithEvidence(options);
-        byte[] pdf = result.ToBytes();
-        string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
-
-        Assert.Contains("Outer before", text, StringComparison.Ordinal);
-        Assert.Contains("Inner A", text, StringComparison.Ordinal);
-        Assert.Contains("Inner B", text, StringComparison.Ordinal);
-        Assert.Contains(result.Warnings, warning =>
-            warning.Code == "NestedTableFlattened" && warning.Details["RtfAction"] == nameof(RtfConversionAction.Flattened));
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "NestedTableFlattened");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        var words = pdf.GetPage(1).GetWords().ToList();
+        // The nested cells stand side by side below the text of the outer cell.
+        var outer = words.First(word => word.Text == "Outer");
+        var inner = words.Where(word => word.Text == "Inner").OrderBy(word => word.BoundingBox.Left).Take(2).ToArray();
+        Assert.Equal(inner[0].BoundingBox.Bottom, inner[1].BoundingBox.Bottom, 1);
+        Assert.True(inner[1].BoundingBox.Left > inner[0].BoundingBox.Right);
+        Assert.True(inner[0].BoundingBox.Top < outer.BoundingBox.Bottom);
     }
 
     [Fact]

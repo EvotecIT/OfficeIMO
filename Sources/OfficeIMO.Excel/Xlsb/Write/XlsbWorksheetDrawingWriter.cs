@@ -66,22 +66,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return target;
         }
 
-        /// <summary>
-        /// On the loaded-XLSB rewrite the native BrtDrawing and drawing parts are copied unchanged, so the worksheet must
-        /// still link the drawing projected from them. Content edits inside the graph are refused by the preservation guard.
-        /// </summary>
-        internal static void ValidateUnchanged(ExcelSheet sheet, OfficeIMO.Excel.Xlsb.Model.XlsbSheet source, OfficeIMO.Excel.Xlsb.Model.XlsbWorkbook workbook) {
+        /// <summary>Whether a loaded worksheet still links the drawing it came with and nothing in that drawing's graph changed.</summary>
+        internal static bool IsUnchanged(ExcelSheet sheet, Model.XlsbSheet source, Model.XlsbWorkbook workbook, XlsbProjectionPreservationGuard guard) {
             ExcelPartRef part = Resolve(sheet, ExcelPartRef.Worksheet(sheet));
-            if (source.DrawingPartName == null) {
-                if (part.Exists) {
-                    throw new NotSupportedException($"Native XLSB rewriting cannot add a drawing to worksheet '{sheet.Name}'; save as .xlsx to keep its images and charts.");
-                }
-                return;
-            }
-            if (part.IsNone || !workbook.ProjectionPartUris.TryGetValue(source.DrawingPartName, out string? projected)
-                || !string.Equals(projected, part.Name, StringComparison.Ordinal)) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot remove or replace the drawing on worksheet '{sheet.Name}'; save as .xlsx to keep that change.");
-            }
+            if (part.IsNone || source.DrawingPartName == null) return part.IsNone && source.DrawingPartName == null;
+            return workbook.ProjectionPartUris.TryGetValue(source.DrawingPartName, out string? projected)
+                && string.Equals(projected, part.Name, StringComparison.Ordinal) && guard.MatchesCapturedGraph(part);
         }
 
         internal static XlsbGeneratedRecord Create(string relationshipId) {

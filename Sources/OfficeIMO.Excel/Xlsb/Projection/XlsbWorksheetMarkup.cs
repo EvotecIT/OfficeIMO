@@ -21,6 +21,19 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static OfficeXmlNode Append(OfficeXmlNode parent, string localName) =>
             parent.Append(Create(parent, localName));
 
+        /// <summary>The root element of a part's SpreadsheetML, with the Excel 2010 and 2013 settings that the codecs know.</summary>
+        internal static OfficeXmlNode Parse(byte[] markup) {
+            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table(), processMarkupCompatibility: true,
+                supportsCompatibilityNamespace: static uri => uri is "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" or "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main");
+            return new OfficeXmlNode(tree, tree.Root);
+        }
+
+        /// <summary>The root element of a new part.</summary>
+        internal static OfficeXmlNode CreateRoot(string localName) {
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, localName);
+            return new OfficeXmlNode(tree, tree.Root);
+        }
+
         /// <summary>Compares a projected child with the document's direct children of the same name.</summary>
         internal static bool MatchesChild(OfficeXmlNode worksheet, string localName, OfficeXmlNode expected) {
             var children = worksheet.Children(Spreadsheet, localName).GetEnumerator();

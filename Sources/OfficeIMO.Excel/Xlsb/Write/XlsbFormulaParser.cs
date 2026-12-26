@@ -20,6 +20,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly Func<ushort, ushort>? _mapExternal;
         private readonly Func<string, uint?>? _futureFunctions;
         private readonly XlsbTableReferenceIndex? _tables;
+        private readonly XlsbExternalReferences? _otherWorkbooks;
         private readonly List<byte> _tokens = new();
         private readonly List<byte> _extra = new();
         // Reference expressions that call a function, such as A1:INDEX(B:B,5), with the depth of the call they are an argument of.
@@ -31,13 +32,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private string? _reason;
 
         internal XlsbFormulaParser(string text, LegacyXlsFormulaNameIndex names, int sheetIndex, Func<ushort, ushort>? mapExternal,
-            Func<string, uint?>? futureFunctions, XlsbTableReferenceIndex? tables) {
+            Func<string, uint?>? futureFunctions, XlsbTableReferenceIndex? tables, XlsbExternalReferences? otherWorkbooks = null) {
             _text = text;
             _names = names;
             _sheetIndex = sheetIndex;
             _mapExternal = mapExternal;
             _futureFunctions = futureFunctions;
             _tables = tables;
+            _otherWorkbooks = otherWorkbooks;
         }
 
         internal bool TryParse(out byte[] tokens, out byte[] extra, out string? reason) {
@@ -221,6 +223,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (ExcelFormulaReferenceRewriter.TryReadReferenceAt(_text, _position, out ExcelFormulaReferenceCandidate? candidate))
                 return TryAddReference(candidate!);
             if (char.IsDigit(Current) || Current == '.') return TryParseNumber();
+            if (TryReadOtherWorkbookName(out string qualifier, out string name, out length)) return TryAddOtherWorkbookName(qualifier, name, length);
             if (ExcelFormulaSyntaxTree.TryReadQualifiedName(_text, _position, out length)) return TryAddQualifiedName(length);
             if (ExcelFormulaSyntaxTree.TryReadStructuredReference(_text, _position, out length, out string? table, out string selector))
                 return TryAddStructuredReference(length, table, selector);
@@ -231,7 +234,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private bool IsIntersectedReference(int length) {
             if (_text[_position + length] == '(') return false;
             string name = _text.Substring(_position, length);
-            if (ExcelFormulaCapabilities.IsBuiltInFunction(name)) return false;
+            // A workbook that calls a newer function declares a hidden name for it, such as _xlfn.CONCAT.
+            if (ExcelFormulaCapabilities.IsBuiltInFunction(name) || name.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase)) return false;
             return ExcelA1.TryParseCellReferenceFast(name, out int row, out int column) && row is > 0 and <= ExcelA1.MaxRows && column is > 0 and <= ExcelA1.MaxColumns
                 || _names.TryGetNameIndex(name, _sheetIndex, out _) || _tables != null && _tables.TryGet(name, out _);
         }
@@ -453,7 +457,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelReference reference = candidate.Reference;
             ushort? sheet = null;
             if (reference.IsQualified) {
-                if (!TryGetSheet(reference.Qualifier!, out ushort index, out bool spansSheets)) return Fail($"The formula refers to '{reference.Qualifier}', which is not a worksheet of this workbook.");
+                ushort index;
+                bool spansSheets;
+                if (IsOtherWorkbook(reference.Qualifier!)) {
+                    if (_otherWorkbooks == null) return Fail("Native XLSB writing cannot refer to another workbook here.");
+                    if (!_otherWorkbooks.TryGetSheets(reference.Qualifier!, out index, out spansSheets, out string? problem)) return Fail(problem!);
+                } else if (!TryGetSheet(reference.Qualifier!, out index, out spansSheets)) return Fail($"The formula refers to '{reference.Qualifier}', which is not a worksheet of this workbook.");
                 sheet = index;
                 // Excel gives #VALUE! for two cells over several sheets that a range operator joins, unlike for an area over them.
                 if (spansSheets && reference.Kind == ExcelReferenceKind.Range && candidate.Text.IndexOf(':', candidate.Text.IndexOf('!')) < candidate.Text.LastIndexOf('!')) {
@@ -514,6 +523,54 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (_tables == null || !_tables.TryGet(tableName, out var table)) return Fail($"Table '{tableName}' does not exist in the workbook.");
             if (!XlsbStructuredReferences.TryEncode(selector, table, _names, _mapExternal, out byte[] token, out string? problem)) return Fail(problem!);
             _tokens.AddRange(token);
+            _position += length;
+            return true;
+        }
+
+        private static bool IsOtherWorkbook(string qualifier) => ExcelReference.NormalizeQualifierForComparison(qualifier).StartsWith("[", StringComparison.Ordinal);
+
+        /// <summary>Reads [1]!Name, [1]Sheet1!Name, '[1]Sheet 1'!Name or [1]!'item', a name of another workbook or an item of a DDE or OLE link.</summary>
+        private bool TryReadOtherWorkbookName(out string qualifier, out string name, out int length) {
+            qualifier = name = string.Empty;
+            length = 0;
+            if (Current is not ('[' or '\'')) return false;
+            int end = _position;
+            if (Current == '\'') {
+                if (_position + 1 >= _text.Length || _text[_position + 1] != '[' || !TryReadQuoted(ref end)) return false;
+            } else {
+                end = _text.IndexOf(']', _position) + 1;
+                if (end == 0) return false;
+                while (end < _text.Length && (char.IsLetterOrDigit(_text[end]) || _text[end] is '_' or '.')) end++;
+            }
+            if (end >= _text.Length || _text[end] != '!') return false;
+            qualifier = _text.Substring(_position, end - _position);
+            int start = ++end;
+            if (end < _text.Length && _text[end] == '\'') {
+                if (!TryReadQuoted(ref end)) return false;
+            } else {
+                while (end < _text.Length && (ExcelFormulaSyntaxTree.IsNamePart(_text[end]) || _text[end] == '?')) end++;
+            }
+            name = ExcelReference.NormalizeQualifierForComparison(_text.Substring(start, end - start));
+            length = end - _position;
+            return name.Length != 0;
+        }
+
+        private bool TryReadQuoted(ref int position) {
+            for (int index = position + 1; index < _text.Length; index++) {
+                if (_text[index] != '\'') continue;
+                if (index + 1 < _text.Length && _text[index + 1] == '\'') { index++; continue; }
+                position = index + 1;
+                return true;
+            }
+            return false;
+        }
+
+        private bool TryAddOtherWorkbookName(string qualifier, string name, int length) {
+            if (_otherWorkbooks == null) return Fail("Native XLSB writing cannot refer to another workbook here.");
+            if (!_otherWorkbooks.TryGetName(qualifier, name, out ushort entry, out uint index, out string? problem)) return Fail(problem!);
+            _tokens.Add(0x39); // PtgNameX
+            AddUInt16(_tokens, entry);
+            AddUInt32(_tokens, index);
             _position += length;
             return true;
         }

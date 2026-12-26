@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     internal sealed class XlsbRecordBlockEdit {
         private const int BrtEndSheetData = 146;
         private const int BrtEndSheet = 130;
+        private const int BrtBeginListParts = 660;
 
         // Record types that open each optional collection of the WORKSHEET rule after CELLTABLE, in grammar order.
         private static readonly int[] GrammarOrder = {
@@ -44,21 +45,28 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             638, // BrtBeginOleObjects
             643, // BrtBeginActiveXControls
             554, // BrtBeginWebPubItems
-            660, // BrtBeginListParts
-            35,  // BrtFRTBegin (FRTWORKSHEET)
+            BrtBeginListParts,
+            // FRTWORKSHEET: every collection starts with BrtFRTBegin, so the record after it tells them apart.
+            1135, // BrtBeginConditionalFormattings
+            1054, // BrtBeginDVals14
+            1058, // BrtBeginSparklineGroups
+            BrtFRTBegin, // the others
         };
 
         // Closing records of the collections above that span more than one record.
         private static readonly Dictionary<int, int> CollectionEnds = new Dictionary<int, int> {
             [500] = 501, [161] = 162, [530] = 531, [495] = 496, [422] = 425, [177] = 178, [461] = 462, [573] = 574,
             [479] = 480, [392] = 393, [394] = 395, [605] = 606, [648] = 650, [594] = 595, [638] = 640, [643] = 645,
-            [554] = 555, [660] = 662, [35] = 36, [BrtACBegin] = BrtACEnd,
+            [554] = 555, [660] = 662, [1135] = BrtFRTEnd, [1054] = BrtFRTEnd, [1058] = BrtFRTEnd, [BrtFRTBegin] = BrtFRTEnd, [BrtACBegin] = BrtACEnd,
         };
 
+        private const int BrtFRTBegin = 35;
+        private const int BrtFRTEnd = 36;
         private const int BrtACBegin = 37;
         private const int BrtACEnd = 38;
 
-        /// <param name="beginType">The record that opens the collection, or the single record for a one-record element.</param>
+        /// <param name="beginType">The record that opens the collection, or the single record for a one-record element. For a
+        /// collection in a BrtFRTBegin block, the record after BrtFRTBegin.</param>
         /// <param name="endType">The record that closes the collection; equal to <paramref name="beginType"/> for one record.</param>
         /// <param name="replacement">The records to write instead; empty removes the collection.</param>
         internal XlsbRecordBlockEdit(int beginType, int endType, IReadOnlyList<XlsbGeneratedRecord> replacement) {
@@ -102,7 +110,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRecord record = records[keyIndex];
                 int end = FindCollectionEnd(records, keyIndex);
                 // Write edits whose collection belongs before this top-level record and was not present, in grammar order.
-                int rank = Rank(record.Type);
+                int type = record.Type == BrtFRTBegin && keyIndex + 1 < records.Count && Rank(records[keyIndex + 1].Type) > Rank(BrtBeginListParts)
+                    ? records[keyIndex + 1].Type : record.Type;
+                int rank = Rank(type);
                 if (rank >= 0 || record.Type == BrtEndSheet) {
                     foreach (XlsbRecordBlockEdit edit in pending.Where(edit => record.Type == BrtEndSheet || Rank(edit.BeginType) < rank)
                         .OrderBy(edit => Rank(edit.BeginType)).ToArray()) {
@@ -111,7 +121,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     }
                 }
 
-                XlsbRecordBlockEdit? owner = edits.FirstOrDefault(edit => edit.BeginType == record.Type);
+                XlsbRecordBlockEdit? owner = edits.FirstOrDefault(edit => edit.BeginType == type);
                 if (owner == null) {
                     for (int item = index; item <= end; item++) output.Add((records[item].Type, records[item].Data));
                 } else {

@@ -36,6 +36,8 @@ internal static partial class XlsbNativePackageWriter {
         }
         foreach (var mapping in source.ProjectionPartUris) {
             if (!parts.TryGetValue(mapping.Value, out ExcelPartRef part)) continue;
+            // These are written from their records instead.
+            if (part.Kind is ExcelPartKind.ExternalWorkbook or ExcelPartKind.Pivot or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.PivotCacheRecords) continue;
             OfficeXmlNode root = part.Root;
             if (root.IsNone) continue;
             byte[] markup = root.OuterXmlPreservingMarkup();

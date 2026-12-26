@@ -96,7 +96,11 @@ internal static partial class PdfWriter {
                 ? cell.Paragraphs.Select(paragraph => (IPdfBlock)paragraph.ToBlock()).ToArray()
                 : new IPdfBlock[] { new RichParagraphBlock(cell.Runs,
                     MapTableCellAlignment(GetTableCellAlignment(tableStyle, row, cell.Column, cell.ColumnSpan, cell.Text)), null).InheritRightToLeft(tableStyle.IsRightToLeft) };
-            return captured.Select(block => {
+            return captured.Select(ApplyCellDefaults).ToArray();
+
+            IPdfBlock ApplyCellDefaults(IPdfBlock block) {
+                if (block is ContainerBlock { FrameTable: null } container)
+                    return new ContainerBlock(container.Blocks.Select(ApplyCellDefaults), container.Style, container.UseDefaultPanelStyle);
                 if (block is not RichParagraphBlock paragraph) return block;
                 var style = paragraph.Style?.Clone() ?? new PdfParagraphStyle();
                 if (style.AnchoredCanvas != null || paragraph.Runs.Any(run => run.FormField != null))
@@ -110,9 +114,9 @@ internal static partial class PdfWriter {
                 var inheritedColor = row < tableStyle.HeaderRowCount ? tableStyle.HeaderTextColor
                     : row >= rows.Heights.Length - tableStyle.FooterRowCount ? tableStyle.FooterTextColor
                     : tableStyle.TextColor;
-                return (IPdfBlock)new RichParagraphBlock(paragraph.Runs.Select(run => run.WithInheritedFontStyle(rows.Bold[row], false)),
+                return new RichParagraphBlock(paragraph.Runs.Select(run => run.WithInheritedFontStyle(rows.Bold[row], false)),
                     paragraph, style, inheritedColor);
-            }).ToArray();
+            }
         }
     }
 }

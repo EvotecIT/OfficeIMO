@@ -101,7 +101,12 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             else if (result[index].IsMark) scripts[index] = following;
         }
         bool marksEnabled = Enabled(settings, "mark");
-        if (_start < 0) return !marksEnabled;
+        if (_start < 0) {
+            if (!marksEnabled) return true;
+            for (int index = 0; index < tokens.Count; index++)
+                if (result[index].IsMark && !OfficeManagedTextShapingProvider.IsEnclosingMark(tokens[index].Scalar)) return false;
+            return true;
+        }
         var interpretedMarks = new bool[tokens.Count];
         var scriptSet = new HashSet<string>(scripts, StringComparer.Ordinal);
         var active = new SortedDictionary<int, HashSet<string>>();
@@ -126,6 +131,8 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
                 Charge();
                 if (!result[index].IsMark || result[index].ParentGlyphIndex >= 0 ||
                     positionIndicInLookupOrder && OfficeSoutheastAsianProfiles.UsesManagedPositioning(scripts[index])) continue;
+                // Without an anchor, the shaping owner centers an enclosing mark on the character it surrounds.
+                if (OfficeManagedTextShapingProvider.IsEnclosingMark(tokens[index].Scalar)) continue;
                 if (!interpretedMarks[index]) return false;
                 // Applying an understood font program can legitimately do nothing:
                 // Source Sans Pro covers acutecomb but not precomposed a-dotbelow

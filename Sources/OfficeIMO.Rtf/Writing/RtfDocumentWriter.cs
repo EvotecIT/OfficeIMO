@@ -62,7 +62,7 @@ internal static partial class RtfDocumentWriter {
         WriteXmlNamespaceTable(builder, document, unicodeSkipCount);
         WriteColorTable(builder, document);
         WriteStyleSheet(builder, document, unicodeSkipCount);
-        WriteListTables(builder, document, unicodeSkipCount);
+        WriteListTables(builder, document, unicodeSkipCount, context);
         WriteRevisionTable(builder, document, unicodeSkipCount);
         WriteRevisionSaveIdTable(builder, document);
         WriteInfo(builder, document, unicodeSkipCount);
@@ -404,6 +404,7 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphBorder(builder, @"\brdrl", paragraph.LeftBorder);
         WriteParagraphBorder(builder, @"\brdrb", paragraph.BottomBorder);
         WriteParagraphBorder(builder, @"\brdrr", paragraph.RightBorder);
+        WriteParagraphBorder(builder, @"\brdrbtw", paragraph.BetweenBorder);
         if (paragraph.DirectAlignment.HasValue || !styleId.HasValue) {
             var direction = paragraph.Direction;
             if (paragraph.Alignment is OfficeAlignment.Start or OfficeAlignment.End)
