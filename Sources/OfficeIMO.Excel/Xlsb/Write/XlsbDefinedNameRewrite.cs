@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Write;
 /// new ones follow them, because formulas refer to a name by the position of its record.
 /// </summary>
 internal sealed class XlsbDefinedNameRewrite {
+    private const string FilterName = "_FilterDatabase";
     private readonly IReadOnlyList<ExcelSheet> _sheets;
     private readonly HashSet<int> _removed = new();
     private readonly Dictionary<int, Name> _changed = new();
@@ -33,7 +34,8 @@ internal sealed class XlsbDefinedNameRewrite {
         var order = new List<(string Name, uint Scope)>();
         foreach (OfficeXmlNode node in XlsbDefinedNameProjector.Names(collection)) {
             uint scope = XlsbWorkbookMarkup.ReadUInt32(node, "localSheetId") ?? uint.MaxValue;
-            var key = (node.Attribute("name") ?? string.Empty, scope);
+            string text = node.Attribute("name") ?? string.Empty;
+            var key = (XlsbDefinedNameWriter.IsFilterDatabaseName(text) ? FilterName : text, scope);
             int sheet = scope == uint.MaxValue ? -1 : Array.FindIndex((ExcelSheet[])_sheets,
                 item => bindings.Any(binding => binding.Index == scope && binding.Name == item.Name));
             if (names.ContainsKey(key) || scope != uint.MaxValue && scope >= bindings.Count) {
@@ -43,6 +45,7 @@ internal sealed class XlsbDefinedNameRewrite {
             names.Add(key, new Name(new XlsbDefinedNameSource(node, key.Item1, sheet < 0 ? uint.MaxValue : (uint)sheet), scope));
             order.Add(key);
         }
+        AddFilterNames(names, order, map);
         var paired = new HashSet<(string Name, uint Scope)>(new KeyComparer());
         for (int index = 0; index < source.DefinedNames.Count; index++) {
             XlsbDefinedName original = source.DefinedNames[index];
@@ -75,6 +78,41 @@ internal sealed class XlsbDefinedNameRewrite {
             KeepUsed();
         }
         _added.AddRange(order.Where(key => !paired.Contains(key)).Select(key => names[key]));
+    }
+
+    /// <summary>Names the range of every new or resized AutoFilter and drops the name of a removed one, which the document model doesn't do.</summary>
+    private void AddFilterNames(Dictionary<(string Name, uint Scope), Name> names, List<(string Name, uint Scope)> order, Func<int, int> map) {
+        for (int index = 0; index < _sheets.Count; index++) {
+            ExcelSheet sheet = _sheets[index];
+            if (_bindings.FirstOrDefault(item => item.Name == sheet.Name) is not { } binding) continue;
+            XlsbSheet? loaded = binding.Original == null ? null : _source.Sheets[binding.Original.NativeIndex];
+            var key = (FilterName, (uint)binding.Index);
+            bool named = names.TryGetValue(key, out Name? current);
+            // After a save, the loaded workbook and the document model can differ in this name.
+            bool sourceNamed = _source.DefinedNames.Any(name => name.LocalSheetIndex != uint.MaxValue && XlsbDefinedNameWriter.IsFilterDatabaseName(name.Name)
+                && !string.IsNullOrWhiteSpace(name.FormulaText) && map((int)name.LocalSheetIndex) == binding.Index);
+            if (!XlsbWorksheetAutoFilterPlan.HasFilter(sheet)) {
+                // An advanced filter has the name without an AutoFilter, so a loaded name goes only with its AutoFilter.
+                // The name of an AutoFilter that an earlier save dropped is hidden; one that the caller added isn't.
+                if (named && loaded != null && (loaded.AutoFilter != null || !sourceNamed && current!.Source.Node.BooleanAttribute("hidden") == true)) {
+                    names.Remove(key);
+                    order.RemoveAll(item => item.Scope == key.Item2 && XlsbDefinedNameWriter.IsFilterDatabaseName(item.Name));
+                }
+                continue;
+            }
+            if (XlsbWorksheetAutoFilterPlan.FindRange(sheet, loaded, out bool moved) is not { } range) continue;
+            if (!moved && (named || !sourceNamed)) continue;
+            if (named && current!.Source.Node.InnerText.Replace("$", string.Empty).EndsWith("!" + range.ToA1Reference(), StringComparison.OrdinalIgnoreCase)) continue;
+            string first = "$" + ExcelA1.ColumnIndexToLetters(range.FirstColumn) + "$" + InvariantNumberText.Get(range.FirstRow);
+            string last = "$" + ExcelA1.ColumnIndexToLetters(range.LastColumn) + "$" + InvariantNumberText.Get(range.LastRow);
+            OfficeXmlNode node = OfficeXmlNode.None.CreateElement(OfficeXmlNamespaces.SpreadsheetML, XlsbDefinedNameProjector.ElementName);
+            node.SetAttribute("name", FilterName);
+            node.SetBooleanAttribute("hidden", true);
+            node.SetUInt32Attribute("localSheetId", (uint)binding.Index);
+            node.SetInnerText("'" + sheet.Name.Replace("'", "''") + "'!" + first + (first == last ? string.Empty : ":" + last));
+            names[key] = new Name(new XlsbDefinedNameSource(node, FilterName, (uint)index), (uint)binding.Index);
+            if (!named) order.Add(key);
+        }
     }
 
     /// <summary>Added names in record order, after the kept ones.</summary>

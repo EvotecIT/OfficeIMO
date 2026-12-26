@@ -171,6 +171,8 @@ internal static partial class PdfWriter {
         internal PdfTextHyphenation? Hyphenation { get; set; }
         /// <summary>Whether this is the first segment of a source run.</summary>
         internal bool StartsRun { get; set; }
+        /// <summary>Whether this segment has its own position on a line joined from positioned pieces.</summary>
+        internal bool StartsPositionedPiece { get; set; }
         /// <summary>The source run's own rules for ending a line inside a word.</summary>
         internal PdfTextLineBreakRules? LineBreakRules { get; set; }
         /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
@@ -218,6 +220,7 @@ internal static partial class PdfWriter {
             ScriptLineBox = source.ScriptLineBox;
             Hyphenation = source.Hyphenation;
             StartsRun = source.StartsRun;
+            StartsPositionedPiece = source.StartsPositionedPiece;
             LineBreakRules = source.LineBreakRules;
             Effects = source.Effects;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
@@ -383,14 +386,15 @@ internal static partial class PdfWriter {
                 HorizontalTextScaling, CharacterSpacing, TextDirection, FontMetricScale);
             var slice = new RichSeg(text, Bold, Italic, Underline, Strike, Color, BackgroundColor,
                 Uri, DestinationName, Contents, Font, FontSize, Baseline, width, first && LeadingSpace,
-                first ? LeadingAdvance : 0D, LeadingSpaceIsExpandable, endsWithHardBreak: last && EndsWithHardBreak,
+                first ? LeadingAdvance : 0D, LeadingSpaceIsExpandable, first ? LeadingTabLeader : PdfTabLeaderStyle.None, endsWithHardBreak: last && EndsWithHardBreak,
                 endsWithTextSeparator: last && EndsWithTextSeparator, namedFont: NamedFont, underlineStyle: UnderlineStyle,
                 strikethroughStyle: StrikethroughStyle, decorationColor: DecorationColor, featureSettings: FeatureSettings,
                 textDirection: TextDirection, leadingUnderlineStyle: LeadingUnderlineStyle, leadingDecorationColor: LeadingDecorationColor,
                 leadingDecorationFontSize: LeadingDecorationFontSize, leadingDecorationTextRise: LeadingDecorationTextRise, leadingStrikethroughStyle: LeadingStrikethroughStyle,
                 horizontalTextScaling: HorizontalTextScaling, characterSpacing: CharacterSpacing, fontMetricScale: FontMetricScale,
                 leadingSpaceCount: first ? LeadingSpaceCount : 0, leadingSpaceRemainder: first ? LeadingSpaceRemainder : 0D,
-                leadingSpaceUnitAdvance: first ? LeadingSpaceUnitAdvance : 0D)
+                leadingSpaceUnitAdvance: first ? LeadingSpaceUnitAdvance : 0D, leadingTabStop: first ? LeadingTabStop : null,
+                leadingIsTab: first && LeadingIsTab, leadingTabAlignment: LeadingTabAlignment)
                 .CopyLayoutMetadataFrom(this);
             slice.KerningCommand = null;
             slice.KerningAdvance = 0D;

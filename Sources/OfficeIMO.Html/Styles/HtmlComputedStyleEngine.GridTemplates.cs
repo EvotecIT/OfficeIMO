@@ -77,7 +77,7 @@ public static partial class HtmlComputedStyleEngine {
             int endName = index;
             if (!HtmlCssIdentifierParser.TryRead(value, ref endName, out string name)
                 || endName >= value.Length || value[endName] != '(') continue;
-            if (name.ToLowerInvariant() is not ("calc" or "min" or "max" or "clamp")) continue;
+            if (!OfficeIMO.Html.Css.HtmlCssMathParser.IsMathFunction(name)) continue;
             int close = HtmlRenderCssValues.FindMatchingParenthesis(value, endName);
             if (close < 0 || !HtmlRenderCssValues.TryLength(value.Substring(index, close - index + 1),
                 100D, 16D, 16D, 100D, 100D, 100D, 100D, out _)) {

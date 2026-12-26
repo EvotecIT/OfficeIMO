@@ -447,7 +447,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureText(string value, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor) {
         ChargeIntrinsicTextMeasurement(value);
         _fontUsage?.Observe(value, font.FamilyName, descriptor);
-        if (_fonts.TryMeasureText(value, font.Size, font.FamilyName, font.Style, out double scopedWidth)) {
+        if (TryMeasureRegisteredText(value, font, out double scopedWidth)) {
             return scopedWidth;
         }
 

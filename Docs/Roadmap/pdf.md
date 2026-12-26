@@ -5,7 +5,6 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Creating PDFs
 
 - **Font pack for servers and containers**: Offer an optional package of [Carlito](https://github.com/googlefonts/carlito/blob/main/OFL.txt), [Caladea](https://github.com/googlefonts/caladea/blob/main/OFL.txt) and [Liberation](https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE) fonts, so hosts without Microsoft fonts keep line breaks and pages of Office conversions. Decide on licensing and size, and check horizontal and vertical metrics.
-- **Symbol fonts**: Let generated text use the standard Symbol and ZapfDingbats fonts with their built-in encodings.
 - **Accented glyphs in CID-keyed CFF fonts**: Embed subsets of fonts that build accents from other glyphs (`seac`).
 - **Latin ligatures beside Arabic**: Check text that mixes both scripts in one font supporting both for ligatures, joining, glyph widths and complete logical text, and fix the differences.
 - **More color emoji fonts**: Support bitmap-only fonts (CBDT releases of Noto Color Emoji), fonts above 64 MB (Apple Color Emoji), additive color blending and variable emoji fonts with layout variations in generated text.

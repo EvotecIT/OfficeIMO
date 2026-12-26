@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
@@ -41,7 +43,7 @@ public sealed partial class PdfDocument {
         PdfFlowOptions? options = null,
         PdfLayoutPositionCapture? capture = null) {
         Guard.NotNull(compose, nameof(compose));
-        AddBlock(new FlowBlock(BuildFlowBlocks(compose), options, capture));
+        AddBlock(new FlowBlock(BuildFlowBlocks(compose), options, capture, TakeOccurrenceKey(options, compose)));
         return this;
     }
 
@@ -54,6 +56,7 @@ public sealed partial class PdfDocument {
         var generatedSectionOwner = new object();
         // Retain the owning page's options, including defaults configured after registration.
         PdfCreateOptions owningOptions = CompositionOptions;
+        OfficeTextDirection? direction = _contentDirection;
         AddBlock(new FlowBlock(
             context => {
                 PdfCreateOptions? previousOptions = _compositionOptions;
@@ -62,14 +65,46 @@ public sealed partial class PdfDocument {
                     using GeneratedSectionMaterializationScope generatedSections = BeginGeneratedSectionMaterialization(generatedSectionOwner);
                     Action<PdfContentBuilder> compose = composeFactory(context)
                         ?? throw new InvalidOperationException("Deferred PDF flow factory returned null.");
-                    return BuildFlowBlocks(compose);
+                    return BuildReplayedBlocks(generatedSectionOwner, owningOptions, compose, direction);
                 } finally {
                     _compositionOptions = previousOptions;
                 }
             },
             options,
-            capture));
+            capture,
+            TakeOccurrenceKey(options, composeFactory)));
         return this;
+    }
+
+    private object? _occurrenceOwner;
+    private Dictionary<System.Reflection.MethodInfo, int>? _occurrenceCounts;
+
+    // A factory that runs for every page creates new blocks each time. The code that composes a shown-once,
+    // skipped or repeated group identifies it, so a group that another page leaves out does not rename the rest.
+    // Groups from the same code are numbered in call order.
+    private object? TakeOccurrenceKey(PdfFlowOptions? options, Delegate compose) {
+        if (_occurrenceOwner == null || options == null || options.Occurrence == PdfFlowOccurrence.Default) return null;
+        _occurrenceCounts ??= new Dictionary<System.Reflection.MethodInfo, int>();
+        _occurrenceCounts.TryGetValue(compose.Method, out int number);
+        _occurrenceCounts[compose.Method] = number + 1;
+        return (_occurrenceOwner, compose.Method, number);
+    }
+
+    /// <summary>Builds the blocks of a factory that can run again for another page.</summary>
+    internal IReadOnlyList<IPdfBlock> BuildReplayedBlocks(object owner, PdfCreateOptions pageOptions, Action<PdfContentBuilder> compose, OfficeTextDirection? direction) {
+        PdfCreateOptions? previousOptions = _compositionOptions;
+        object? previousOwner = _occurrenceOwner;
+        Dictionary<System.Reflection.MethodInfo, int>? previousCounts = _occurrenceCounts;
+        _compositionOptions = pageOptions;
+        _occurrenceOwner = owner;
+        _occurrenceCounts = null;
+        try {
+            return WithContentDirection(direction, () => BuildFlowBlocks(compose));
+        } finally {
+            _occurrenceOwner = previousOwner;
+            _occurrenceCounts = previousCounts;
+            _compositionOptions = previousOptions;
+        }
     }
 
     internal System.Collections.ObjectModel.ReadOnlyCollection<IPdfBlock> BuildFlowBlocks(Action<PdfContentBuilder> compose) {

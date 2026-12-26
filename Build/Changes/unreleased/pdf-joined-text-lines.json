@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Pdf"],
+  "description": "Justified lines and lines of Chinese, Japanese or Korean text in a PDF made from HTML are now one piece of text with one tag, not one for every word or character. Pages with columns or text around shapes convert with up to 18% fewer processor instructions, and their files are up to 31% smaller. The layout and the text you copy or search for stay the same.",
+  "pr": 4899
+}

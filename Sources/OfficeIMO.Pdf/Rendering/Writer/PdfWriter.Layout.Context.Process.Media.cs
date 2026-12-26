@@ -71,7 +71,7 @@ internal static partial class PdfWriter {
             }
 
             AddImageLinkAnnotation(ib, imageStyle, pageImage, xImg, y - imageBox.Height, imageBox.Width, imageBox.Height);
-            if (activeContainerScopes.Count > 0) {
+            if (activeContainerScopes.Count > 0 || isolatedFrameDepth > 0) {
                 pageImage.InlineDrawToken = AllocateInlineImageDrawToken(currentPage!);
                 sb.Append(pageImage.InlineDrawToken);
                 DrawDebugFlowObjectBox(pageImage.X, pageImage.Y, pageImage.W, pageImage.H);

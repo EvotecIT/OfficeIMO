@@ -66,7 +66,7 @@ internal static partial class PdfWriter {
                     }
 
                     if (block is TableBlock overlay && RestoresMeasuredTableFlow(
-                        overlay.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light(), height.Value,
+                        overlay.GetLayoutStyle(currentOpts), height.Value,
                         y - currentOpts.MarginBottom.ToPoints())) {
                         if (isRunningContent)
                             measuredRunningPaintBottom = Math.Min(measuredRunningPaintBottom, y - height.Value);
@@ -146,6 +146,7 @@ internal static partial class PdfWriter {
             }
 
             if (block is FlowBlock flow) {
+                if (IsHiddenOccurrence(flow)) return 0D;
                 IReadOnlyList<IPdfBlock>? flowBlocks = flow.StaticBlocks;
                 if (flow.IsReplayable || flow.Options.ShowIf != null ||
                     flow.Options.MinimumRemainingHeight.ToPoints() > 0D ||

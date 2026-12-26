@@ -59,7 +59,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         Opacity = opacity;
         RepeatX = repeatX;
         RepeatY = repeatY;
-        _ = GetTileTransforms(maxTileCount);
+        TileCount = GetTileTransforms(maxTileCount).Count;
     }
 
     /// <summary>Detached vector tile drawing.</summary>
@@ -96,6 +96,9 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     public bool RepeatY { get; }
 
     internal OfficeDrawing InnerTile => _tile;
+
+    /// <summary>Number of tiles this pattern paints in its area.</summary>
+    internal int TileCount { get; }
 
     /// <summary>Returns the bounded transforms needed to paint this pattern.</summary>
     public IReadOnlyList<OfficeTransform> GetTileTransforms() => GetTileTransforms(MaxTileCount);

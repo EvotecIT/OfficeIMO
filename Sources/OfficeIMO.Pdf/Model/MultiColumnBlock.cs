@@ -9,6 +9,8 @@ internal sealed class MultiColumnBlock : IPdfBlock {
 
     public IReadOnlyList<IPdfBlock> Blocks { get; }
     public PdfMultiColumnOptions Options { get; }
+    /// <summary>Whether the first column is on the right.</summary>
+    internal bool IsRightToLeft { get; set; }
 }
 
 internal sealed class ColumnBreakBlock : IPdfBlock { }

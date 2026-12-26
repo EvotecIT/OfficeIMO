@@ -40,7 +40,7 @@ internal static partial class PdfWriter {
                     double unused = Math.Max(0D, availableHeight - alignedHeight);
                     // Word aligns a cell within the fragment where its row starts; continued fragments start at the top.
                     OfficeTextVerticalAlignment alignment = sourceStartLine > 0 ? OfficeTextVerticalAlignment.Top
-                        : GetTableCellVerticalAlignment(style, rowIndex, column);
+                        : GetTableCellVerticalAlignment(style, rowIndex, column, cell.ColumnSpan);
                     if (alignment == OfficeTextVerticalAlignment.Center) {
                         // Text that does not fit as a whole keeps its place at the top.
                         // Partial lines are kept in exact-height rows, so there every line can be visible without fitting.
@@ -52,7 +52,7 @@ internal static partial class PdfWriter {
                     }
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
                 } else if (trailing > verticalOffset && Math.Abs(availableHeight - contentHeight) <= .001D &&
-                    GetTableCellVerticalAlignment(style, rowIndex, column) == OfficeTextVerticalAlignment.Center) {
+                    GetTableCellVerticalAlignment(style, rowIndex, column, cell.ColumnSpan) == OfficeTextVerticalAlignment.Center) {
                     // A merged cell reserves complete lines, so when they fill it the offset it was given is
                     // too small to center the text. The spacing below the last line has room for the rest.
                     verticalOffset += (trailing - verticalOffset) / 2D;

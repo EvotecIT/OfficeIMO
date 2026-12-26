@@ -98,7 +98,7 @@ public class ExcelBinaryWriteLossTests {
     }
 
     [Fact]
-    public void Layout_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
+    public void Formula_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
         byte[] source;
         using (ExcelDocument created = ExcelDocument.Create()) {
             ExcelSheet sheet = created.AddSheet("Data");
@@ -107,7 +107,7 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        loaded["Data"].ColumnWidth(1, ExcelColumnWidth.Characters(42D));
+        loaded["Data"].Cell(3, 1).Formula("LET(x,1,x+1)");
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>

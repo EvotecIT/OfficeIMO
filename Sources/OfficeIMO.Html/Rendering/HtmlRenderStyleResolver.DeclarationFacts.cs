@@ -70,7 +70,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         || string.Equals(name, "box-decoration-break", StringComparison.OrdinalIgnoreCase)
         || string.Equals(name, "box-shadow", StringComparison.OrdinalIgnoreCase)
         || string.Equals(name, "text-shadow", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(name, "-webkit-text-fill-color", StringComparison.OrdinalIgnoreCase)
+        || HtmlComputedStyleEngine.IsPaintEffectProperty(name)
         || UnimplementedProperties.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     private readonly record struct DeclarationFacts(

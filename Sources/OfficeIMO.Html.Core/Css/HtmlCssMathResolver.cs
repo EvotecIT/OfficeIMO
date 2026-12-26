@@ -22,6 +22,8 @@ public static partial class HtmlCssMathResolver {
         Evaluation evaluated = Evaluate(expression, context, cancellationToken);
         if (evaluated.Status != HtmlCssLengthResolutionStatus.Resolved) return Result(evaluated.Status);
         if (!IsFinite(evaluated.Value)) return Result(HtmlCssLengthResolutionStatus.NonFiniteValue);
+        if (expression.Kind != HtmlCssMathExpressionKind.Literal && Math.Abs(evaluated.Value) > InfiniteThreshold)
+            return new HtmlCssLengthResolutionResult(HtmlCssLengthResolutionStatus.Resolved, Math.Sign(evaluated.Value) * MaximumLength);
         return new HtmlCssLengthResolutionResult(HtmlCssLengthResolutionStatus.Resolved, evaluated.Value);
     }
 
@@ -44,6 +46,8 @@ public static partial class HtmlCssMathResolver {
             case HtmlCssMathExpressionKind.Max:
             case HtmlCssMathExpressionKind.Clamp:
                 return EvaluateComparison(expression, context, cancellationToken);
+            case HtmlCssMathExpressionKind.Function:
+                return EvaluateFunction(expression, context, cancellationToken);
             default:
                 return Evaluation.Fail(HtmlCssLengthResolutionStatus.IncompatibleType);
         }

@@ -59,7 +59,8 @@ internal static partial class PdfWriter {
             if (!transform.TryInvert(out _)) return; // Singular paint has no filled area.
             List<OfficeTextInkClip> sourceClips = _diagnosticSourceClipStack;
             List<OfficeTextInkClip> targetClips = _diagnosticTargetClipStack;
-            double pageWidth = currentOpts.PageWidth.ToPoints(), pageHeight = currentOpts.PageHeight.ToPoints();
+            PdfCreateOptions page = physicalPageOptions ?? currentOpts;
+            double pageWidth = page.PageWidth.ToPoints(), pageHeight = page.PageHeight.ToPoints();
             if (_diagnosticPageClip is not { } cachedPage || !cachedPage.Width.Equals(pageWidth) || !cachedPage.Height.Equals(pageHeight)) {
                 cachedPage = (pageWidth, pageHeight, DiagnosticRectangleClip(new TableCellContentFrame(0D, pageHeight,
                     pageWidth, pageHeight), OfficeTransform.Identity));
@@ -98,14 +99,14 @@ internal static partial class PdfWriter {
                     double available = ResolveRichLineWidth(textWidth, firstLineWidth, widths, index);
                     double origin = ResolveRichLineXOrigin(textX, firstLineX, offsets, index);
                     OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block), alignments, index);
-                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, block.ExplicitBidiLevel.HasValue, currentOpts);
+                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, block.ExplicitBidiLevel.HasValue, currentOpts, block.InheritsRightToLeft);
                     RichLineJustification justification = PlanRichLineJustification(paintLine, alignment,
                         block.Style ?? currentOpts.DefaultParagraphStyleSnapshot, available,
                         index == lines.Count - 1 && !hasFollowingParagraphLines, currentOpts);
                     line = justification.Segments;
                     double wordSpacing = justification.WordSpacing;
                     BidiLineLayout? bidi = bidiLevel != null ? CreateBidiLineLayout(line, bidiLevel, wordSpacing,
-                        block.ExplicitBidiLevel.HasValue, DiagnosticTextOptions) : null;
+                        block.ExplicitBidiLevel.HasValue, DiagnosticTextOptions, block.InheritsRightToLeft) : null;
                     double advance = justification.Width + (bidi?.WidthAdjustment ?? 0D);
                     double dx = alignment == OfficeAlignment.Center || justification.AlignCenter ? Math.Max(0D, (available - advance) / 2D)
                         : alignment == OfficeAlignment.Right || justification.AlignRight ? Math.Max(0D, available - advance) : 0D;

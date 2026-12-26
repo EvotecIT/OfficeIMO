@@ -40,19 +40,14 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (source.Password != 0) protection.SetAttribute("password", source.Password.ToString("X4", CultureInfo.InvariantCulture));
         }
 
-        internal static void ValidateUnchanged(ExcelSheet sheet, XlsbWorksheetProtection? expected) {
-            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
+        internal static bool Matches(OfficeXmlNode worksheet, XlsbWorksheetProtection? expected) {
             var children = worksheet.Children(OfficeXmlNamespaces.SpreadsheetML, ElementName).GetEnumerator();
-            if (!children.MoveNext()) {
-                if (expected == null) return;
-            } else if (expected != null) {
-                OfficeXmlNode actual = children.Current;
-                if (!children.MoveNext() && Matches(actual, expected)) return;
-            }
-            throw new NotSupportedException($"Native XLSB rewriting preserves but cannot modify worksheet protection on worksheet '{sheet.Name}'. Save as .xlsx to retain that change.");
+            if (!children.MoveNext()) return expected == null;
+            OfficeXmlNode actual = children.Current;
+            return expected != null && !children.MoveNext() && MatchesElement(actual, expected);
         }
 
-        private static bool Matches(OfficeXmlNode actual, XlsbWorksheetProtection expected) {
+        private static bool MatchesElement(OfficeXmlNode actual, XlsbWorksheetProtection expected) {
             if (actual.FirstChild.Exists || UnsupportedAttribute(actual) != null
                 || !XlsbWorkbookProtectionProjector.TryParsePassword(actual.Attribute("password"), out ushort password)
                 || password != expected.Password || IsProtected(actual) != expected.IsProtected) return false;

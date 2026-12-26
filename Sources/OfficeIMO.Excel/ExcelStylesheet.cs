@@ -351,7 +351,7 @@ namespace OfficeIMO.Excel {
             CustomNumberFormatIndex index = _customNumberFormats ??= new CustomNumberFormatIndex(StyleCollection(Root, "numFmts"));
             if (index.IdsByCode.TryGetValue(code, out uint existing)) return existing;
 
-            uint newId = index.Count == 0 ? 164U : Math.Max(minimumId, checked(index.HighestId + 1U));
+            uint newId = Math.Max(Math.Max(minimumId, ExcelBuiltInNumberFormats.FirstCustomId), checked(index.HighestId + 1U));
             if (index.Table.IsNone) index.Table = GetOrAddCollection("numFmts");
             AppendNumberFormat(index.Table, newId, code, index.Count + 1U);
             index.IdsByCode.Add(code, newId);
@@ -535,7 +535,7 @@ namespace OfficeIMO.Excel {
                 explicitNumberFormatCount++;
                 if (format.Attribute("formatCode") is string formatCode) formatIds[formatCode] = id;
             }
-            uint nextId = explicitNumberFormatCount == 0 ? 164U : highestId + 1U;
+            uint nextId = Math.Max(ExcelBuiltInNumberFormats.FirstCustomId, highestId + 1U);
             uint numberFormatCount = ReadUInt32(numberFormats, "count") ?? explicitNumberFormatCount;
 
             var existingFormats = new List<OfficeXmlNode>();

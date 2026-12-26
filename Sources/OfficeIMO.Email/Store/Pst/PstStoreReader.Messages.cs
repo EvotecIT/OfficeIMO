@@ -74,7 +74,10 @@ internal sealed partial class PstStoreReader {
                 }
                 int maximumCharacters = (int)Math.Min(int.MaxValue, Math.Max(0, available) / sizeof(char));
                 string text = PstHtmlBodyText.FromRichBody(document.Body, maximumCharacters, _cancellationToken);
-                if (text.Length != 0) document.Body.Text = text;
+                if (text.Length != 0) {
+                    document.Body.Text = text;
+                    IcsCalendarCodec.RememberMeeting(document);
+                }
             }
             decodedObjectBudget?.AddProjectedBodies(document);
         }

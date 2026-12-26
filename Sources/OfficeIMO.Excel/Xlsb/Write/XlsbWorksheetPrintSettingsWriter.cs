@@ -22,17 +22,34 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal static void Write(Stream output, OfficeXmlNode worksheet, string sheetName, string? printerSettingsId = null) {
             ArgumentNullException.ThrowIfNull(output);
-            OfficeXmlNode options = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Options);
-            OfficeXmlNode margins = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Margins);
-            OfficeXmlNode pageSetup = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Setup);
-            OfficeXmlNode headerFooter = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Headers);
-            if (options.Exists) XlsbRecordWriter.Write(output, BrtPrintOptions, CreatePrintOptionsPayload(options, sheetName));
-            if (margins.Exists) XlsbRecordWriter.Write(output, BrtMargins, CreateMarginsPayload(margins, sheetName));
-            if (pageSetup.Exists) XlsbRecordWriter.Write(output, BrtPageSetup, CreatePageSetupPayload(pageSetup, sheetName, printerSettingsId));
-            if (headerFooter.Exists) {
-                XlsbRecordWriter.Write(output, BrtBeginHeaderFooter, CreateHeaderFooterPayload(headerFooter, sheetName));
-                XlsbRecordWriter.Write(output, BrtEndHeaderFooter);
+            foreach ((string name, _, _) in Elements) {
+                foreach (XlsbGeneratedRecord record in CreateRecords(worksheet, name, sheetName, printerSettingsId)) {
+                    XlsbRecordWriter.Write(output, record.Type, record.Payload);
+                }
             }
+        }
+
+        /// <summary>The print settings in record order, with the records that open and close each of them.</summary>
+        internal static readonly (string Name, int Begin, int End)[] Elements = {
+            (XlsbWorksheetPrintSettingsProjector.Options, BrtPrintOptions, BrtPrintOptions),
+            (XlsbWorksheetPrintSettingsProjector.Margins, BrtMargins, BrtMargins),
+            (XlsbWorksheetPrintSettingsProjector.Setup, BrtPageSetup, BrtPageSetup),
+            (XlsbWorksheetPrintSettingsProjector.Headers, BrtBeginHeaderFooter, BrtEndHeaderFooter)
+        };
+
+        /// <summary>The records of one kind of print setting, or none when the worksheet lacks it.</summary>
+        internal static XlsbGeneratedRecord[] CreateRecords(OfficeXmlNode worksheet, string name, string sheetName, string? printerSettingsId) {
+            OfficeXmlNode element = XlsbWorksheetMarkup.Child(worksheet, name);
+            if (element.IsNone) return Array.Empty<XlsbGeneratedRecord>();
+            return name switch {
+                XlsbWorksheetPrintSettingsProjector.Options => new[] { new XlsbGeneratedRecord(BrtPrintOptions, CreatePrintOptionsPayload(element, sheetName)) },
+                XlsbWorksheetPrintSettingsProjector.Margins => new[] { new XlsbGeneratedRecord(BrtMargins, CreateMarginsPayload(element, sheetName)) },
+                XlsbWorksheetPrintSettingsProjector.Setup => new[] { new XlsbGeneratedRecord(BrtPageSetup, CreatePageSetupPayload(element, sheetName, printerSettingsId)) },
+                _ => new[] {
+                    new XlsbGeneratedRecord(BrtBeginHeaderFooter, CreateHeaderFooterPayload(element, sheetName)),
+                    new XlsbGeneratedRecord(BrtEndHeaderFooter, Array.Empty<byte>())
+                }
+            };
         }
 
         private static byte[] CreatePrintOptionsPayload(OfficeXmlNode options, string sheetName) {

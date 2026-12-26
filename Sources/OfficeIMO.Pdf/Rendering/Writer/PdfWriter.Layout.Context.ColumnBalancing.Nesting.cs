@@ -59,6 +59,8 @@ internal static partial class PdfWriter {
             if (wrapper is SemanticBlock semantic)
                 return MeasureColumnBalanceContent(remainder ?? new ColumnBalanceContent(semantic.Blocks), scope, frameWidth);
             if (wrapper is FlowBlock flow) {
+                if (IsHiddenOccurrence(flow)) return new();
+                if (flow.Options.Occurrence == PdfFlowOccurrence.Repeat) return null;
                 if (!PdfFlowNestingRules.IsColumnFlowSupported(flow, allowTableOfContents: true)) return null;
                 if (flow.Options.KeepTogether) {
                     double? keptHeight = MeasureWholeBlockHeight(flow, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth, currentOpts.DefaultFontSize.ToPoints());

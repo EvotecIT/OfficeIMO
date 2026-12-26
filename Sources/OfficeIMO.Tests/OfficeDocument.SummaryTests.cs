@@ -84,6 +84,43 @@ public sealed class OfficeDocumentSummaryTests {
         Assert.True(input.CanRead);
     }
 
+    private static byte[] MailWithAttachment(byte[] content) => System.Text.Encoding.ASCII.GetBytes("From: ann@example.com\r\nSubject: Report\r\nMIME-Version: 1.0\r\n" +
+        "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nText\r\n--b\r\nContent-Type: text/plain; name=notes.txt\r\n" +
+        "Content-Disposition: attachment; filename=notes.txt\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
+        Convert.ToBase64String(content, Base64FormattingOptions.InsertLineBreaks) + "\r\n--b--\r\n");
+
+    [Fact]
+    public void MailSummaryNamesTheFormatAndDetailsHaveTheAttachment() {
+        byte[] content = System.Text.Encoding.ASCII.GetBytes("Attached notes");
+        using var input = new MemoryStream(MailWithAttachment(content), writable: false);
+
+        OfficeDocumentInfo summary = OfficeDocument.Inspect(input, "report.eml", Summary());
+        input.Position = 0;
+        OfficeDocumentInfo detailed = OfficeDocument.Inspect(input, "report.eml", Summary(detailed: true));
+
+        Assert.Equal(ReaderInputKind.Email, summary.Format);
+        Assert.Null(summary.Details);
+        Assert.Equal(ReaderInputKind.Email, detailed.Format);
+        OfficeDocumentAsset attachment = Assert.Single(Assert.IsType<OfficeDocumentReadResult>(detailed.Details).Assets);
+        Assert.Equal("notes.txt", attachment.FileName);
+        Assert.Equal(content, attachment.PayloadBytes);
+    }
+
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void MailSummaryDoesNotDecodeAttachments() {
+        byte[] mail = MailWithAttachment(new byte[8 * 1024 * 1024]);
+        using var input = new MemoryStream(mail, writable: false);
+        OfficeDocument.Inspect(input, "warm.eml", Summary());
+        input.Position = 0;
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        OfficeDocument.Inspect(input, "report.eml", Summary());
+
+        // Decoding the attachment and reading it as a document of its own takes about three times this.
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 6L * mail.Length);
+    }
+
     [Fact]
     public void EncryptedOfficeInventoryDoesNotDemandAPasswordOrPretendToKnowCounts() {
         string root = Directory.CreateTempSubdirectory("officeimo-encrypted-summary-").FullName;

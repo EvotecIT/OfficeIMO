@@ -16,5 +16,5 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Axes, labels and automatic look
 
 - **Labels and axis steps**: Place pie labels where Office does, also beside the bar of a bar-of-pie chart, draw radar value labels over filled series, and count value axis steps from the stored minimum. Compare with the [automatic-color](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/PROVENANCE.md) and [plot-detail](../../Sources/OfficeIMO.TestAssets/Documents/Charts/PlotDetails/PROVENANCE.md) exports, and add Office exports of small plots.
-- **Remaining automatic appearance**: Match Office's white negative columns, smoothed lines without a stored setting, black trendlines and the series outlines of the classic styles, compared with the [chart-frame exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ChartFrame/PROVENANCE.md).
+- **Remaining automatic appearance**: Match Office's white negative columns, smoothed lines without a stored setting, black trendlines and the series outlines of the classic styles, compared with Office exports.
 - **Logarithmic axes**: Confirm how Office draws 100% stacks, stacks with negative values or totals below 1, and bubble series on a logarithmic axis, then draw them. They are rejected today.

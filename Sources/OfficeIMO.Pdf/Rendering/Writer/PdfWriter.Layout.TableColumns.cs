@@ -374,7 +374,7 @@ internal static partial class PdfWriter {
     }
 
     private static double ResolveTableX(OfficeAlignment alignment, PdfTableStyle style, double containerLeft, double containerWidth, double tableWidth) {
-        double frameLeft = containerLeft + style.IndentStart.ToPoints() + style.HorizontalOffset.ToPoints();
+        double frameLeft = containerLeft + (style.IsRightToLeft ? 0D : style.IndentStart.ToPoints()) + style.HorizontalOffset.ToPoints();
         double frameWidth = ResolveTableFrameWidth(style, containerWidth);
         double alignmentSpace = frameWidth - tableWidth;
         if (!style.AllowWidthBeyondFrame && style.StoredColumnWidths == null) alignmentSpace = Math.Max(0D, alignmentSpace);

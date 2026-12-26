@@ -67,6 +67,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Paint effects need the resolved pseudo width, not the originating element's available width.
         HtmlRenderBoxStyle effectStyle = style.Clone();
         SetPositionedExplicitWidth(effectStyle, block.Width);
-        return ApplyPaintEffects(block, effectStyle, containingWidth, source, out _);
+        return ApplyPaintEffects(block, effectStyle, containingWidth, source, out _, parent: element);
     }
 }

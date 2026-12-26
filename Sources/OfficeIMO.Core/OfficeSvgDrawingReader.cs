@@ -114,18 +114,21 @@ public static partial class OfficeSvgDrawingReader {
                 ref unsupportedFeatureCount,
                 out OfficeBlendMode rootBlendMode,
                 out OfficeDrawingSoftMask? rootSoftMask,
+                out bool rootObjectMask,
                 out SvgFilterEffect? rootFilterEffect);
+            if (rootObjectMask) unsupportedFeatureCount++;
             rootHasEffects |= rootOpacity < 1D;
             if (rootHasEffects && !references.TryChargeEffectSurfaces(viewWidth, viewHeight, rootSoftMask != null)) {
                 return false;
             }
+            long chargedTiles = references.NestedPatternTiles;
             OfficeDrawing rootContent = rootHasEffects ? new OfficeDrawing(viewWidth, viewHeight) : scene;
             rootContent.Fonts.AddRange(scene.Fonts);
             AddChildren(root, rootContent, context, paintServers, references, rootTransform, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, 0,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupportedFeatureCount);
             if (rootHasEffects) {
-                TryApplySvgFilter(rootContent, rootFilterEffect, references, rootTransform, maximumElements, ref visited, ref unsupportedFeatureCount, out rootContent);
+                TryApplySvgFilter(rootContent, rootFilterEffect, references, references.NestedPatternTiles - chargedTiles, rootTransform, maximumElements, ref visited, ref unsupportedFeatureCount, out rootContent);
                 scene.AddEffectDrawing(rootContent, OfficeTransform.Identity, rootBlendMode, rootSoftMask, rootOpacity);
             }
             string? rootClip = ReadPresentationProperty(root, "clip-path");

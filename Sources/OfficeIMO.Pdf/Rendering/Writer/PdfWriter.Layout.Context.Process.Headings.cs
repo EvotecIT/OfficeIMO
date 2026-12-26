@@ -54,7 +54,7 @@ internal static partial class PdfWriter {
                         remainingStyle = headingStyle?.Clone();
                         if (remainingStyle != null) remainingStyle.AnchoredCanvas = null;
                         source = new HeadingBlock(hb.Level, hb.Text, hb.Alignment, hb.Color,
-                            hb.LinkUri, remainingStyle, hb.LinkContents, hb.LinkDestinationName, remainingRuns);
+                            hb.LinkUri, remainingStyle, hb.LinkContents, hb.LinkDestinationName, remainingRuns) { IsRightToLeft = hb.IsRightToLeft };
                     }
                     double before = firstLogicalLine && headingStyle?.ApplySpacingBeforeAtTop == true
                         ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
@@ -174,7 +174,7 @@ internal static partial class PdfWriter {
                 if (firstLogicalLine && currentOpts.CreateOutlineFromHeadings && currentPage!.Bookmarks.Count > 0)
                     currentPage.Bookmarks[currentPage.Bookmarks.Count - 1].StructureElement = logicalHeading ?? ResolveMarkedStructure(markedContentId);
                 AddHeadingLinkAnnotations(hb, sliceLines, headingFont, size, leading, HeadingLeft(), HeadingWidth(), firstBaseline, linkStructElementIndex, sliceHeights);
-                WriteRichParagraph(sb, new RichParagraphBlock(headingRuns, hb.Alignment, headingColor), sliceLines, sliceHeights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, HeadingLeft(), HeadingWidth(), structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont,
+                WriteRichParagraph(sb, new RichParagraphBlock(headingRuns, hb.Alignment, headingColor).InheritRightToLeft(hb.IsRightToLeft), sliceLines, sliceHeights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, HeadingLeft(), HeadingWidth(), structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont,
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: firstLogicalLine ? appliedSpacingBefore : 0D,
                     lineTopGaps: lineGaps.GetRange(lineIndex, take), suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);

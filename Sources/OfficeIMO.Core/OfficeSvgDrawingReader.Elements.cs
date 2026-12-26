@@ -230,14 +230,16 @@ public static partial class OfficeSvgDrawingReader {
             ref unsupported,
             out OfficeBlendMode blendMode,
             out OfficeDrawingSoftMask? softMask,
+            out bool objectMask,
             out SvgFilterEffect? filterEffect);
         hasEffects |= groupOpacity < 1D;
         bool capturesLink = name == "a";
-        if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
+        if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null || objectMask)) {
             references.RestoreSurfaceBudget(elementBudget);
             unsupported++;
             return;
         }
+        long chargedTiles = references.NestedPatternTiles;
         OfficeDrawing target = hasEffects || capturesLink ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         if (!ReferenceEquals(target, drawing)) target.Fonts.AddRange(drawing.Fonts);
         if (name == "switch") {
@@ -251,7 +253,11 @@ public static partial class OfficeSvgDrawingReader {
         }
         OfficeDrawing linkContent = target;
         if (hasEffects) {
-            bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+            long contentTiles = references.NestedPatternTiles - chargedTiles;
+            if (objectMask) softMask = ResolveSvgMask(element, target, drawing.Width, drawing.Height, drawing.Fonts, paintServers, references,
+                transform, viewX, viewY, maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+            bool applied = TryApplySvgFilter(target, filterEffect, references, contentTiles, transform, maximumElements, ref visited, ref unsupported, out target);
             AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
         } else if (capturesLink) {
             drawing.AddDrawingForClippedRendering(target, 0D, 0D, null);
@@ -304,13 +310,15 @@ public static partial class OfficeSvgDrawingReader {
             ref unsupported,
             out OfficeBlendMode blendMode,
             out OfficeDrawingSoftMask? softMask,
+            out bool objectMask,
             out SvgFilterEffect? filterEffect);
         hasEffects |= groupOpacity < 1D;
-        if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
+        if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null || objectMask)) {
             references.RestoreSurfaceBudget(elementBudget);
             unsupported++;
             return;
         }
+        long chargedTiles = references.NestedPatternTiles;
         OfficeDrawing target = hasEffects ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         if (hasEffects) target.Fonts.AddRange(drawing.Fonts);
         if (name == "use") {
@@ -337,7 +345,11 @@ public static partial class OfficeSvgDrawingReader {
                 ref unsupported);
         }
         if (hasEffects) {
-            bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+            long contentTiles = references.NestedPatternTiles - chargedTiles;
+            if (objectMask) softMask = ResolveSvgMask(element, target, drawing.Width, drawing.Height, drawing.Fonts, paintServers, references,
+                transform, viewX, viewY, maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+            bool applied = TryApplySvgFilter(target, filterEffect, references, contentTiles, transform, maximumElements, ref visited, ref unsupported, out target);
             AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
         }
         return;
@@ -389,6 +401,7 @@ public static partial class OfficeSvgDrawingReader {
         ApplyTransform(shape, transform);
 
         var shapeBudget = references.CaptureSurfaceBudget();
+        long chargedTiles = references.NestedPatternTiles;
         try {
             var featureBudget = references.CaptureSurfaceBudget();
             bool hasPattern = TryAddSvgPatternFill(
@@ -450,6 +463,8 @@ public static partial class OfficeSvgDrawingReader {
                 ref pathCommandLimitExceeded,
                 ref unsupported,
                 out OfficeDrawing? markerLayer);
+            // The mask of the shape is applied once, after its filter.
+            long contentTiles = references.NestedPatternTiles - chargedTiles;
             bool hasEffects = TryResolveSvgEffects(
                 element,
                 drawing.Width,
@@ -471,10 +486,11 @@ public static partial class OfficeSvgDrawingReader {
                 ref unsupported,
                 out OfficeBlendMode blendMode,
                 out OfficeDrawingSoftMask? softMask,
+                out bool objectMask,
                 out SvgFilterEffect? filterEffect);
             hasEffects |= shapeOpacity < 1D;
             if (hasEffects || hasPattern || hasStrokePattern || hasMarkers) {
-                if (!references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
+                if (!references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null || objectMask)) {
                     references.RestoreSurfaceBudget(shapeBudget);
                     unsupported++;
                     return;
@@ -487,7 +503,10 @@ public static partial class OfficeSvgDrawingReader {
                     target.AddEffectDrawing(markerLayer, OfficeTransform.Identity);
                     ((OfficeDrawingEffectGroup)target.Elements[target.Elements.Count - 1]).IsSvgMarkerPaint = true;
                 }
-                bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+                if (objectMask) softMask = ResolveSvgMask(element, target, drawing.Width, drawing.Height, drawing.Fonts, paintServers, references,
+                    transform, viewX, viewY, maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                    ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+                bool applied = TryApplySvgFilter(target, filterEffect, references, contentTiles, transform, maximumElements, ref visited, ref unsupported, out target);
                 AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, shapeOpacity);
             } else {
                 drawing.AddShapeForClippedRendering(shape.Shape, shape.X, shape.Y);

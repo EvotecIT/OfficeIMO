@@ -5306,7 +5306,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:modern-to-legacy",
@@ -7812,7 +7812,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:new-legacy-write",
@@ -8232,7 +8232,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-import",
@@ -8652,7 +8652,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-round-trip-edit",
@@ -9072,7 +9072,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-round-trip-preserve",
@@ -9492,7 +9492,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-to-modern",

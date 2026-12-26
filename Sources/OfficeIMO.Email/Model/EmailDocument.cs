@@ -151,7 +151,7 @@ public sealed partial class EmailDocument {
     /// <summary>The link to join the online meeting, from a calendar or an earlier version of the meeting. Outlook's properties have their own.</summary>
     internal string? OnlineMeetingLink { get; set; }
 
-    /// <summary>The text and place of a meeting update as it was made, when it has a place.</summary>
+    /// <summary>The text and place of a meeting as it was loaded or an update of it was made. Null when that does not matter.</summary>
     internal IcsCalendarCodec.ComposedMeeting? ComposedMeeting { get; set; }
 
     /// <summary>The calendar the item was read from, until it is known what the item keeps of it.</summary>

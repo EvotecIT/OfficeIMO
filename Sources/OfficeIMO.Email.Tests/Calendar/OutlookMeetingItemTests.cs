@@ -90,17 +90,21 @@ public sealed class OutlookMeetingItemTests {
     public void OnlyQuotesThatBelongTogetherAreTakenAway(string name, string expected) => Assert.Equal(expected, MsgAddressProjection.Unquote(name));
 
     [Fact]
+    public void NameLosesAllQuotesThatBelongTogether() {
+        string quotes = new string('\'', 20000);
+        Assert.Equal("Bob", MsgAddressProjection.Unquote(quotes + "Bob" + quotes));
+    }
+
+#if NET
+    [Fact]
+    [Trait("Category", "Performance")]
     public void NameWithVeryManyQuotesIsCopiedOnce() {
         string quotes = new string('\'', 20000), name = quotes + "Bob" + quotes;
-#if NET
         long before = GC.GetAllocatedBytesForCurrentThread();
-        string result = MsgAddressProjection.Unquote(name);
+        MsgAddressProjection.Unquote(name);
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 4L * name.Length);
-#else
-        string result = MsgAddressProjection.Unquote(name);
-#endif
-        Assert.Equal("Bob", result);
     }
+#endif
 
     [Theory]
     [InlineData("0123456789abcdef.0123456789_ABCDEF-0123456789+0123456789.x=0123456789.0123456789abcdef", true)]

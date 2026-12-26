@@ -17,7 +17,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     private IReadOnlyList<IReadOnlyList<TableCell>>? _cachedRowCells;
     private TableRow? _cachedHeaderRow;
     private IReadOnlyList<TableRow>? _cachedBodyRows;
-    private int? _cachedCellContentSignature;
+    private ulong? _cachedCellContentSignature;
     private bool _cachedUsesStructuredCells;
     private int _cachedCellColumnCount = -1;
     private bool _structuredCellsAreOwned;
@@ -156,10 +156,10 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     public int SkippedColumnCount { get; internal set; }
     internal List<InlineSequence>? ParsedHeaders { get; private set; }
     internal List<IReadOnlyList<InlineSequence>>? ParsedRows { get; private set; }
-    internal int? ParsedContentSignature { get; private set; }
+    internal ulong? ParsedContentSignature { get; private set; }
     internal List<TableCell>? StructuredHeaders { get; private set; }
     internal List<IReadOnlyList<TableCell>>? StructuredRows { get; private set; }
-    internal int? StructuredContentSignature { get; private set; }
+    internal ulong? StructuredContentSignature { get; private set; }
     internal MarkdownSourceSpan? AlignmentRowSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
     internal IReadOnlyList<TableAlignmentCellSource> AlignmentCellSources { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); } = Array.Empty<TableAlignmentCellSource>();
     internal IReadOnlyList<TablePipeSource> PipeSources { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); } = Array.Empty<TablePipeSource>();
@@ -175,7 +175,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     internal void SetParsedCells(
         IReadOnlyList<InlineSequence>? headers,
         IReadOnlyList<IReadOnlyList<InlineSequence>>? rows,
-        int contentSignature) {
+        ulong contentSignature) {
         ParsedHeaders = headers == null ? null : new List<InlineSequence>(headers);
         if (rows == null) {
             ParsedRows = null;
@@ -194,7 +194,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     internal void SetStructuredCells(
         IReadOnlyList<TableCell>? headers,
         IReadOnlyList<IReadOnlyList<TableCell>>? rows,
-        int contentSignature) {
+        ulong contentSignature) {
         StructuredHeaders = headers == null ? null : CloneStructuredRow(headers);
         if (rows == null) {
             StructuredRows = null;
@@ -217,7 +217,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     internal void SetOwnedStructuredCells(
         List<TableCell>? headers,
         List<IReadOnlyList<TableCell>>? rows,
-        int contentSignature) {
+        ulong contentSignature) {
         StructuredHeaders = headers;
         StructuredRows = rows;
         StructuredContentSignature = contentSignature;
@@ -344,7 +344,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         int columnCount = GetEffectiveColumnCount();
         AppendColumnGroupHtml(sb, columnCount);
         // The cell text is hashed once for the whole render.
-        int contentSignature = ComputeContentSignature();
+        ulong contentSignature = ComputeContentSignature();
         EnsureRealizedCells(contentSignature, columnCount);
         var headerCells = _cachedHeaderCells ?? Array.Empty<TableCell>();
         var rowCells = _cachedRowCells ?? Array.Empty<IReadOnlyList<TableCell>>();

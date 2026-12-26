@@ -30,12 +30,12 @@ internal static partial class MarkdownReader {
     private static readonly System.Buffers.SearchValues<char> PlainDoubleAsteriskRejectedValues = System.Buffers.SearchValues.Create(PlainDoubleAsteriskRejectedCharacters);
 #endif
 
-    private static int IndexOfSimpleInlineValidationCharacter(string text, int start) {
+    private static int IndexOfSimpleInlineValidationCharacter(string text, int start, int end) {
 #if NET8_0_OR_GREATER
-        int index = text.AsSpan(start).IndexOfAny(SimpleInlineValidationValues);
+        int index = text.AsSpan(start, end - start).IndexOfAny(SimpleInlineValidationValues);
         return index < 0 ? -1 : start + index;
 #else
-        return text.IndexOfAny(SimpleInlineValidationCharacters, start);
+        return text.IndexOfAny(SimpleInlineValidationCharacters, start, end - start);
 #endif
     }
 
@@ -100,10 +100,48 @@ internal static partial class MarkdownReader {
         // the text directly; many of them stay linear only through the shared scan indexes.
         if (HasManyBracketOpeners(text)) {
             using var scanIndexScope = InlineScanIndexCache.Enter();
-            return TryParseValidatedSimpleCommonMarkInlines(text, options, state, out sequence);
+            return TryParseValidatedSimpleCommonMarkInlines(text, 0, text.Length, allowLiteralBrackets: true, options, state, out sequence);
         }
 
-        return TryParseValidatedSimpleCommonMarkInlines(text, options, state, out sequence);
+        return TryParseValidatedSimpleCommonMarkInlines(text, 0, text.Length, allowLiteralBrackets: true, options, state, out sequence);
+    }
+
+    /// <summary>
+    /// Parses a part of a longer text that has only plain text and simple tokens. The text runs point into the
+    /// longer text, so the part is not copied. False when the part needs the full parser.
+    /// </summary>
+    private static bool TryParseInlinesInPlace(
+        string text,
+        int start,
+        int end,
+        MarkdownLoadOptions options,
+        MarkdownReaderState state,
+        out InlineSequence sequence) {
+        sequence = null!;
+        // White space around the part reads as the start and end of a text do beside an emphasis marker.
+        if (start >= end
+            || (start > 0 && !char.IsWhiteSpace(text[start - 1]))
+            || (end < text.Length && !char.IsWhiteSpace(text[end]))
+            || state.CaptureSyntaxTree
+            || options.InlineParserExtensions.Count != 0
+            || options.Math
+            || options.GenericAttributes
+            || options.InlineTransformExtensions.Count != 0
+            || (options.Abbreviations && state.Abbreviations.Count > 0)) {
+            return false;
+        }
+
+        if (!ContainsPotentialInlineSyntax(text, start, end, options, allowLinks: true, allowImages: true)
+            // Angle autolinks parse whether or not inline HTML is enabled.
+            && text.IndexOf('<', start, end - start) < 0) {
+            sequence = new InlineSequence { AutoSpacing = false };
+            sequence.AddRaw(new MarkdownTextRun(text, start, end - start));
+        } else if (!TryParseValidatedSimpleCommonMarkInlines(text, start, end, allowLiteralBrackets: false, options, state, out sequence)) {
+            return false;
+        }
+
+        NormalizeInlineSequenceInPlace(sequence, options.InputNormalization);
+        return true;
     }
 
     private static bool HasManyBracketOpeners(string text) {
@@ -120,18 +158,21 @@ internal static partial class MarkdownReader {
 
     private static bool TryParseValidatedSimpleCommonMarkInlines(
         string text,
+        int start,
+        int end,
+        bool allowLiteralBrackets,
         MarkdownLoadOptions options,
         MarkdownReaderState? state,
         out InlineSequence sequence) {
         sequence = null!;
         var tokens = SimpleInlineTokenBuffer.Rent();
         try {
-            if (!ValidateSimpleCommonMarkInlineTokens(text, options, state, tokens)
-                || (ContainsPotentialBareAutolinkSyntax(text, options) && HasBareAutolinkOutsideCodeAndTargets(text, options, tokens))) {
+            if (!ValidateSimpleCommonMarkInlineTokens(text, start, end, allowLiteralBrackets, options, state, tokens)
+                || (ContainsPotentialBareAutolinkSyntax(text, start, end, options) && HasBareAutolinkOutsideCodeAndTargets(text, start, end, options, tokens))) {
                 return false;
             }
 
-            sequence = BuildSimpleCommonMarkInlines(text, options, tokens);
+            sequence = BuildSimpleCommonMarkInlines(text, start, end, options, tokens);
             return true;
         } finally {
             tokens.Return();
@@ -140,8 +181,8 @@ internal static partial class MarkdownReader {
 
     // An address in a code span or a link destination is never a bare autolink, and technical text is full
     // of both. Anywhere else it is left to the full parser.
-    private static bool HasBareAutolinkOutsideCodeAndTargets(string text, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {
-        int textStart = 0;
+    private static bool HasBareAutolinkOutsideCodeAndTargets(string text, int start, int end, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {
+        int textStart = start;
         for (int index = 0; index < tokens.Count; index++) {
             ref readonly SimpleInlineToken token = ref tokens.Items[index];
             // The rest of a literal, label or emphasized text is checked together with the text before it.
@@ -157,12 +198,12 @@ internal static partial class MarkdownReader {
             textStart = token.End;
         }
 
-        return ContainsPotentialBareAutolinkSyntax(text, textStart, text.Length, options);
+        return ContainsPotentialBareAutolinkSyntax(text, textStart, end, options);
     }
 
-    private static InlineSequence BuildSimpleCommonMarkInlines(string text, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {
+    private static InlineSequence BuildSimpleCommonMarkInlines(string text, int start, int end, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {
         var sequence = new InlineSequence { AutoSpacing = false };
-        int textStart = 0;
+        int textStart = start;
         for (int index = 0; index < tokens.Count; index++) {
             ref readonly SimpleInlineToken token = ref tokens.Items[index];
             AddSimpleTextRun(sequence, text, textStart, token.Start - textStart);
@@ -219,21 +260,24 @@ internal static partial class MarkdownReader {
             textStart = token.End;
         }
 
-        AddSimpleTextRun(sequence, text, textStart, text.Length - textStart);
+        AddSimpleTextRun(sequence, text, textStart, end - textStart);
         return sequence;
     }
 
     private static bool ValidateSimpleCommonMarkInlineTokens(
         string text,
+        int start,
+        int end,
+        bool allowLiteralBrackets,
         MarkdownLoadOptions options,
         MarkdownReaderState? state,
         SimpleInlineTokenBuffer tokens) {
         bool foundToken = false;
-        int position = 0;
-        while (position < text.Length) {
+        int position = start;
+        while (position < end) {
             char value = text[position];
             if (value is '*' or '_' or '`' or '[' or '!') {
-                if (!TryReadSimpleCommonMarkInlineToken(text, position, options, out var token)) {
+                if (!TryReadSimpleCommonMarkInlineToken(text, position, end, options, out var token)) {
                     // A delimiter run that cannot open has no unresolved frame to affect on this
                     // validating path, and a bracket or '!' that forms no link or image is literal
                     // text. Anything else is left to the full parser.
@@ -257,7 +301,8 @@ internal static partial class MarkdownReader {
                         continue;
                     }
 
-                    int literalLength = GetSimpleLiteralRunLength(text, position, options, state);
+                    // A literal bracket is measured with lookups that read to the end of the text and may need its scan index.
+                    int literalLength = value == '[' && !allowLiteralBrackets ? 0 : GetSimpleLiteralRunLength(text, position, options, state);
                     if (literalLength == 0) {
                         return false;
                     }
@@ -288,8 +333,8 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
-            int nextCandidate = IndexOfSimpleInlineValidationCharacter(text, position + 1);
-            position = nextCandidate < 0 ? text.Length : nextCandidate;
+            int nextCandidate = IndexOfSimpleInlineValidationCharacter(text, position + 1, end);
+            position = nextCandidate < 0 ? end : nextCandidate;
         }
 
         return foundToken;
@@ -401,32 +446,33 @@ internal static partial class MarkdownReader {
     private static bool TryReadSimpleCommonMarkInlineToken(
         string text,
         int start,
+        int end,
         MarkdownLoadOptions options,
         out SimpleInlineToken token) {
         token = default;
-        if (start < 0 || start >= text.Length) {
+        if (start < 0 || start >= end) {
             return false;
         }
 
         if (text[start] is '*' or '_') {
             char marker = text[start];
-            int delimiterLength = start + 1 < text.Length && text[start + 1] == marker ? 2 : 1;
-            if (start + delimiterLength + 1 >= text.Length) {
+            int delimiterLength = start + 1 < end && text[start + 1] == marker ? 2 : 1;
+            if (start + delimiterLength + 1 >= end) {
                 return false;
             }
 
             int closing = delimiterLength == 2
-                ? text.IndexOf(marker == '*' ? "**" : "__", start + delimiterLength, StringComparison.Ordinal)
-                : text.IndexOf(marker, start + delimiterLength);
+                ? text.IndexOf(marker == '*' ? "**" : "__", start + delimiterLength, end - start - delimiterLength, StringComparison.Ordinal)
+                : text.IndexOf(marker, start + delimiterLength, end - start - delimiterLength);
             if (closing <= start + delimiterLength
                 || (delimiterLength == 1
                     && ((closing > 0 && text[closing - 1] == marker)
-                        || (closing + 1 < text.Length && text[closing + 1] == marker)))
+                        || (closing + 1 < end && text[closing + 1] == marker)))
                 // A "**" pair matches only when both runs are exactly two long; longer runs take
                 // part in the full parser's delimiter matching as a whole.
                 || (delimiterLength == 2
-                    && ((start + 2 < text.Length && text[start + 2] == marker)
-                        || (closing + 2 < text.Length && text[closing + 2] == marker)))
+                    && ((start + 2 < end && text[start + 2] == marker)
+                        || (closing + 2 < end && text[closing + 2] == marker)))
                 || !IsSimpleEmphasisContent(text, start + delimiterLength, closing - start - delimiterLength, options)) {
                 return false;
             }
@@ -447,11 +493,11 @@ internal static partial class MarkdownReader {
         }
 
         if (text[start] == '`') {
-            if (start + 2 >= text.Length || text[start + 1] == '`') {
+            if (start + 2 >= end || text[start + 1] == '`') {
                 return false;
             }
 
-            int closing = text.IndexOf('`', start + 1);
+            int closing = text.IndexOf('`', start + 1, end - start - 1);
             if (closing <= start + 1
                 || char.IsWhiteSpace(text[start + 1])
                 || char.IsWhiteSpace(text[closing - 1])
@@ -470,21 +516,21 @@ internal static partial class MarkdownReader {
 
         bool isImage = text[start] == '!';
         int labelStart = isImage ? start + 1 : start;
-        if (labelStart >= text.Length || text[labelStart] != '[') {
+        if (labelStart >= end || text[labelStart] != '[') {
             return false;
         }
 
         int contentStart = labelStart + 1;
-        int labelEnd = text.IndexOf(']', contentStart);
+        int labelEnd = text.IndexOf(']', contentStart, end - contentStart);
         if (labelEnd <= contentStart
-            || labelEnd + 2 >= text.Length
+            || labelEnd + 2 >= end
             || text[labelEnd + 1] != '('
             || !IsSimpleInlineLiteral(text, contentStart, labelEnd - contentStart)) {
             return false;
         }
 
         int targetStart = labelEnd + 2;
-        int targetEnd = text.IndexOf(')', targetStart);
+        int targetEnd = text.IndexOf(')', targetStart, end - targetStart);
         if (targetEnd < targetStart || !IsSimpleInlineLinkTarget(text, targetStart, targetEnd - targetStart)) {
             return false;
         }
@@ -536,7 +582,7 @@ internal static partial class MarkdownReader {
         for (int position = start; position < end; position++) {
             char value = text[position];
             if (value == '`') {
-                if (!TryReadSimpleCommonMarkInlineToken(text, position, options, out var token)
+                if (!TryReadSimpleCommonMarkInlineToken(text, position, end, options, out var token)
                     || token.Kind != SimpleInlineTokenKind.Code
                     || token.End > end) {
                     return false;
@@ -564,7 +610,7 @@ internal static partial class MarkdownReader {
         int textStart = start;
         for (int position = start; position < end; position++) {
             if (text[position] != '`'
-                || !TryReadSimpleCommonMarkInlineToken(text, position, options, out var token)
+                || !TryReadSimpleCommonMarkInlineToken(text, position, end, options, out var token)
                 || token.Kind != SimpleInlineTokenKind.Code
                 || token.End > end) {
                 continue;

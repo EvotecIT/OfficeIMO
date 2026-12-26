@@ -36,7 +36,8 @@ public sealed class HtmlRenderingRepeatedGroupsTests {
     public void MovingNestedGroupsInOneStepMatchesMovingThemStepByStep() {
         HtmlRenderVisual Box(double x, int order) => new HtmlRenderLayoutBox(x, 7.3D, 11D, 13D, order, "box");
         var effect = new HtmlRenderEffectGroup(3.1D, 5.7D, 40D, 30D, OfficeTransform.RotateDegrees(30D, 12D, 9D), 0.5D,
-            new[] { Box(21D, 4), Box(4.2D, 2) }, 3, "effect", layoutY: 2.5D);
+            new[] { Box(21D, 4), Box(4.2D, 2) }, 3, "effect", layoutY: 2.5D,
+            effects: new HtmlRenderGroupEffects { BlendMode = OfficeBlendMode.Multiply, Mask = new[] { Box(5D, 0) } });
         HtmlRenderVisual group = new HtmlRenderLogicalTextGroup("text", 1.9D, 2.3D, 50D, 40D, new[] { effect, Box(8D, 1) }, 6, "text",
             layoutY: 1.1D, layoutHeight: 20D, logicalScope: new HtmlRenderLogicalTextScope(), isFlowAnchor: true) { ExtractsAtPaintBounds = true }
             .WithStackingContext(new HtmlRenderStackingContext(1, 2));
@@ -55,6 +56,9 @@ public sealed class HtmlRenderingRepeatedGroupsTests {
         Assert.Same(expected.StackingContext, actual.StackingContext);
         if (expected is HtmlRenderEffectGroup expectedEffect && actual is HtmlRenderEffectGroup actualEffect) {
             Assert.Equal((expectedEffect.Transform, expectedEffect.Opacity), (actualEffect.Transform, actualEffect.Opacity));
+            Assert.Equal(expectedEffect.Effects?.BlendMode, actualEffect.Effects?.BlendMode);
+            Assert.Equal(expectedEffect.Effects?.Mask?.Count, actualEffect.Effects?.Mask?.Count);
+            for (int index = 0; index < (expectedEffect.Effects?.Mask?.Count ?? 0); index++) AssertSame(expectedEffect.Effects!.Mask![index], actualEffect.Effects!.Mask![index]);
         }
         if (expected is HtmlRenderLogicalTextGroup expectedText && actual is HtmlRenderLogicalTextGroup actualText) {
             Assert.Equal((expectedText.Text, expectedText.IsFlowAnchor, expectedText.ExtractsAtPaintBounds), (actualText.Text, actualText.IsFlowAnchor, actualText.ExtractsAtPaintBounds));

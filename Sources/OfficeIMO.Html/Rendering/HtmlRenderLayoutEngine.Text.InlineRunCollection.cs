@@ -56,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         if (!(node is IElement element) || ShouldSkipElement(element)) return;
         string tag = element.TagName.ToLowerInvariant();
-        HtmlRenderBoxStyle style = _styleResolver.Resolve(element, width, inheritedStyle);
+        HtmlRenderBoxStyle style = ResolveCheckedChildStyle(element, width, inheritedStyle, out _);
         style = ForwardContainingHeightBasis(element, style, inheritedStyle);
         style = ResolveColumnFragmentStyle(element, PrepareButtonChildStyle(element, style));
         if (style.FloatSide == "footnote" && _options.Mode != HtmlRenderMode.Paged) {
@@ -228,6 +228,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.UsedTransform != "none"
             || style.OpacityWasSpecified && (style.Opacity < 1D || style.UnsupportedOpacity.Length > 0)
             || style.ClipPath != "none"
+            || style.HasGroupEffects
             || HasInlineBoxPaint(style)) {
             _inlineStackingElements.Add(element);
         }

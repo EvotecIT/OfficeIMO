@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
         [InlineData("single")]
         [InlineData("batch")]
         [InlineData("converter")]
-        public void BulkMutation_number_format_ids_follow_imported_ids_in_every_style_scope(string scope) {
+        public void BulkMutation_number_format_ids_skip_reserved_ids_in_every_style_scope(string scope) {
             using var stream = new MemoryStream();
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Number formats");
@@ -219,11 +219,12 @@ namespace OfficeIMO.Tests {
             if (scope == "batch") sheet.Batch(_ => Format());
             else if (scope == "converter") { sheet.PrepareCellStyleTables(); Format(); }
             else Format();
-            Assert.Equal(58U, document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.NumberingFormats!
+            // Ids up to 163 belong to built-in formats, even when an imported workbook declares one of them.
+            Assert.Equal(164U, document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>().Last().NumberFormatId!.Value);
             document.Save(stream);
             using var package = SpreadsheetDocument.Open(stream, false);
-            Assert.Equal(58U, package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>().Last().NumberFormatId!.Value);
+            Assert.Equal(164U, package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>().Last().NumberFormatId!.Value);
         }
 
         [Theory]

@@ -100,6 +100,14 @@ internal static partial class PdfWriter {
                     return Math.Min((ResolveContainerStyle(container).MaxWidth?.ToPoints()) ?? availableWidth, content + inset);
                 case SemanticBlock semantic:
                     return semantic.Blocks.Count == 0 ? 0D : semantic.Blocks.Max(child => MeasureBlockPreferredWidth(child, availableWidth));
+                case FlowBlock hidden when IsHiddenOccurrence(hidden):
+                    return 0D;
+                case TransformBlock transform:
+                    // An unrotated element fills its column; a rotated one takes its bounding box.
+                    if (transform.Rotation % 180D == 0D)
+                        return Math.Min(availableWidth, transform.Scale * Math.Min(transform.MaxWidth ?? double.MaxValue,
+                            transform.Blocks.Max(child => MeasureBlockPreferredWidth(child, availableWidth / transform.Scale))));
+                    return PlanTransform(transform, availableWidth, GetMaximumBlockContinuationHeight())?.BoxWidth ?? availableWidth;
                 case FlowBlock flow when flow.StaticBlocks != null:
                     return flow.StaticBlocks.Count == 0 ? 0D : flow.StaticBlocks.Max(child => MeasureBlockPreferredWidth(child, availableWidth));
                 case HeadingBlock heading:

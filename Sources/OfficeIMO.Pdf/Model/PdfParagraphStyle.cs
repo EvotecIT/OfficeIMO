@@ -188,6 +188,9 @@ public sealed class PdfParagraphStyle {
         }
     }
 
+    /// <summary>Whether the start and first-line indents are on the right, for a paragraph in right-to-left content.</summary>
+    internal bool IndentsFromRight { get; set; }
+
     /// <summary>Creates a copy of this paragraph style.</summary>
     public PdfParagraphStyle Clone() {
         var clone = new PdfParagraphStyle {
@@ -202,6 +205,7 @@ public sealed class PdfParagraphStyle {
             FontSize = FontSize,
             _spacing = _spacing,
             LineHeight = LineHeight,
+            IndentsFromRight = IndentsFromRight,
             IndentStart = IndentStart,
             IndentEnd = IndentEnd,
             FirstLineIndent = FirstLineIndent,

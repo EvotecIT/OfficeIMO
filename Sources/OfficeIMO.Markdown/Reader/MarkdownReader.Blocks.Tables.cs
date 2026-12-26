@@ -200,7 +200,7 @@ internal static partial class MarkdownReader {
         table.InlineRenderState = inlineState;
         var parsedHeaders = ParseTableInlineCells(headerCells, inlineOptions, inlineState);
         var parsedRows = ParseTableInlineRows(bodyRows, inlineOptions, inlineState);
-        int contentSignature = table.ComputeContentSignature();
+        ulong contentSignature = table.ComputeContentSignature();
         table.SetParsedCells(parsedHeaders, parsedRows, contentSignature);
         table.SetOwnedStructuredCells(
             BuildTableCells(headerCells, parsedHeaders, inlineOptions, inlineState),

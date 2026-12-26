@@ -63,6 +63,14 @@ internal static partial class OfficeImageMetadataInspector {
             case OfficeImageFormat.Gif:
                 InspectGif(data, snapshot, cancellationToken);
                 break;
+            case OfficeImageFormat.Heic:
+            case OfficeImageFormat.Avif:
+                if (OfficeHeifMetadataReader.TryReadInfo(data, out OfficeHeifImageInfo? info, cancellationToken)) {
+                    if (info!.HasExif) snapshot.Kinds |= OfficeImageMetadataKinds.Exif;
+                    if (info.HasXmp) snapshot.Kinds |= OfficeImageMetadataKinds.Xmp;
+                    if (info.ColorType is "prof" or "rICC") snapshot.Kinds |= OfficeImageMetadataKinds.Icc;
+                }
+                break;
         }
         return snapshot;
     }

@@ -734,12 +734,19 @@ internal static partial class HtmlPdfRenderedConverter {
             ? activeClip.Value
             : ClipBounds.Intersect(activeClip, new ClipBounds(0D, 0D, surfaceWidth, surfaceHeight));
         ClipBounds logicalWindow = currentWindow.InEffectCoordinateSpace(transform);
-        canvas.Effect(scaled, group.Opacity, nested => {
-            foreach (HtmlRenderVisual child in InPaintOrder(group.Visuals)) {
+        if (group.Effects is { CompositesAsGroup: true } effects) {
+            canvas.CompositedGroup(scaled, group.Opacity, effects.BlendMode, nested => AddChildren(nested, group.Visuals),
+                effects.Mask == null ? null : mask => AddChildren(mask, effects.Mask));
+        } else {
+            canvas.Effect(scaled, group.Opacity, nested => AddChildren(nested, group.Visuals));
+        }
+
+        void AddChildren(PdfCore.PdfPageCanvas nested, IReadOnlyList<HtmlRenderVisual> visuals) {
+            foreach (HtmlRenderVisual child in InPaintOrder(visuals)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AddVisual(nested, child, webFonts, imageResources, conversionReport, surfaceWidth, surfaceHeight, interactiveFormControls, cancellationToken, textAsSpan, logicalWindow, logicalTextOwned, pagePaint);
             }
-        });
+        }
     }
 
     private static void AddClipGroup(

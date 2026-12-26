@@ -11,7 +11,7 @@ namespace OfficeIMO.Drawing;
 /// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class OfficeShape {
+public sealed partial class OfficeShape {
     private double _strokeMiterLimit = 4D;
     /// <summary>Shape type.</summary>
     public OfficeShapeKind Kind { get; set; }

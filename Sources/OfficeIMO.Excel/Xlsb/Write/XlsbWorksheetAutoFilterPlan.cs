@@ -6,62 +6,51 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>
     /// Validates a loaded worksheet AutoFilter edit and builds its replacement BIFF12 records.
     /// </summary>
-    internal sealed class XlsbWorksheetAutoFilterPlan {
-        private XlsbWorksheetAutoFilterPlan(
-            bool rewrite,
-            IReadOnlyList<XlsbGeneratedRecord> records) {
-            Rewrite = rewrite;
-            Records = records;
+    internal static class XlsbWorksheetAutoFilterPlan {
+        private const int BrtBeginAFilter = 161;
+        private const int BrtEndAFilter = 162;
+
+        internal static bool IsChanged(ExcelSheet sheet, XlsbSheet source) => !XlsbWorksheetAutoFilterProjector.Matches(sheet, source.AutoFilter);
+
+        /// <summary>The records of the changed filter, or an edit that removes the loaded one.</summary>
+        internal static XlsbRecordBlockEdit CreateEdit(ExcelSheet sheet, XlsbSheet source) =>
+            new XlsbRecordBlockEdit(BrtBeginAFilter, BrtEndAFilter, CreateRecords(sheet, source));
+
+        /// <summary>
+        /// The range of the AutoFilter that the save writes for a worksheet, or null when it has none or keeps the loaded one
+        /// because the edit can't be written. A new worksheet has no <paramref name="source"/>.
+        /// </summary>
+        /// <param name="sheet">The worksheet being saved.</param>
+        /// <param name="source">The worksheet as it was loaded.</param>
+        /// <param name="moved">Whether the filter is new or covers another range than the loaded one.</param>
+        internal static XlsbCellRange? FindRange(ExcelSheet sheet, XlsbSheet? source, out bool moved) {
+            moved = false;
+            if (!XlsbWorksheetAutoFilterWriter.TryGetRange(Find(sheet).Attribute("ref"), out XlsbCellRange? range) || range == null) return null;
+            moved = source?.AutoFilter?.Range.ToA1Reference() != range.ToA1Reference();
+            if (!moved) return range;
+            try {
+                CreateRecords(sheet, source);
+                return range;
+            } catch (NotSupportedException) {
+                return null;
+            }
         }
 
-        internal bool Rewrite { get; }
+        internal static bool HasFilter(ExcelSheet sheet) => !Find(sheet).IsNone;
 
-        internal IReadOnlyList<XlsbGeneratedRecord> Records { get; }
-
-        internal static XlsbWorksheetAutoFilterPlan Create(
-            ExcelSheet sheet,
-            XlsbSheet sourceSheet) {
-            ArgumentNullException.ThrowIfNull(sheet);
-            ArgumentNullException.ThrowIfNull(sourceSheet);
-            if (XlsbWorksheetAutoFilterProjector.Matches(sheet, sourceSheet.AutoFilter)) {
-                return new XlsbWorksheetAutoFilterPlan(
-                    rewrite: false,
-                    Array.Empty<XlsbGeneratedRecord>());
-            }
-
-            XlsbAutoFilter? source = sourceSheet.AutoFilter;
-            if (source == null) {
-                throw new NotSupportedException(
-                    $"Native XLSB rewriting cannot add a worksheet AutoFilter on worksheet '{sheet.Name}' yet because its workbook-level _FilterDatabase name must also be created.");
-            }
-            if (source.HasUnsupportedContent || source.Columns.Any(column => column.HasUnsupportedContent)) {
+        private static IReadOnlyList<XlsbGeneratedRecord> CreateRecords(ExcelSheet sheet, XlsbSheet? source) {
+            OfficeXmlNode filter = Find(sheet);
+            if (filter.IsNone) return Array.Empty<XlsbGeneratedRecord>();
+            if (source?.AutoFilter is { } loaded && (loaded.HasUnsupportedContent || loaded.Columns.Any(static column => column.HasUnsupportedContent))) {
                 throw new NotSupportedException(
                     $"Native XLSB rewriting preserves but cannot modify the worksheet AutoFilter on worksheet '{sheet.Name}' because it contains criteria the editable model cannot represent.");
             }
-
-            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
-            var filters = worksheet.Children(OfficeXmlNamespaces.SpreadsheetML, "autoFilter").GetEnumerator();
-            OfficeXmlNode filter = filters.MoveNext() ? filters.Current : default;
-            if (filter.IsNone || filters.MoveNext()) {
-                throw new NotSupportedException(
-                    $"Native XLSB rewriting cannot remove the worksheet AutoFilter on worksheet '{sheet.Name}' yet because its workbook-level _FilterDatabase name must also be removed.");
+            if (filter.NextSiblingNamed(OfficeXmlNamespaces.SpreadsheetML, "autoFilter").Exists) {
+                throw new NotSupportedException($"Native XLSB rewriting requires at most one AutoFilter on worksheet '{sheet.Name}'.");
             }
-            if (!XlsbWorksheetAutoFilterWriter.TryGetRange(filter.Attribute("ref"), out XlsbCellRange? range)
-                || range == null
-                || !RangesMatch(range, source.Range)) {
-                throw new NotSupportedException(
-                    $"Native XLSB rewriting cannot resize the worksheet AutoFilter on worksheet '{sheet.Name}' yet because its workbook-level _FilterDatabase name must also be updated.");
-            }
-
-            return new XlsbWorksheetAutoFilterPlan(
-                rewrite: true,
-                XlsbWorksheetAutoFilterWriter.CreateRecords(filter, sheet));
+            return XlsbWorksheetAutoFilterWriter.CreateRecords(filter, sheet);
         }
 
-        private static bool RangesMatch(XlsbCellRange left, XlsbCellRange right) =>
-            left.FirstRow == right.FirstRow
-            && left.LastRow == right.LastRow
-            && left.FirstColumn == right.FirstColumn
-            && left.LastColumn == right.LastColumn;
+        private static OfficeXmlNode Find(ExcelSheet sheet) => XlsbWorksheetMarkup.Root(sheet).Child(OfficeXmlNamespaces.SpreadsheetML, "autoFilter");
     }
 }

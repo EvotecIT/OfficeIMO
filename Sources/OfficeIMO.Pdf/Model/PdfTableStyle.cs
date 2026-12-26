@@ -5,7 +5,10 @@ namespace OfficeIMO.Pdf;
 /// Attach an instance to a table block or use the presets in <see cref="PdfTableStyles"/>.
 /// </summary>
 public sealed partial class PdfTableStyle {
-    private OfficeAlignment _captionAlign = OfficeAlignment.Left;
+    private OfficeAlignment _captionAlign = OfficeAlignment.Start;
+    // As authored: Start and End follow the direction the table is laid out in.
+    private System.Collections.Generic.List<OfficeAlignment>? _logicalAlignments;
+    private System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? _logicalCellAlignments;
     private System.Collections.Generic.List<OfficeAlignment>? _alignments;
     private System.Collections.Generic.List<OfficeTextVerticalAlignment>? _verticalAlignments;
     private System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>? _columnWidths;
@@ -317,20 +320,22 @@ public sealed partial class PdfTableStyle {
         get => _cellAlignments;
         set {
             if (value == null) {
-                _cellAlignments = null;
+                _cellAlignments = _logicalCellAlignments = null;
                 return;
             }
 
-            var alignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
+            var logical = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
+            var resolved = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell alignment coordinates cannot be negative.", nameof(CellAlignments));
                 }
 
-                alignments[cellAlignment.Key] = Guard.TableColumnAlign(cellAlignment.Value, nameof(CellAlignments));
+                StoreCellAlignment(logical, resolved, cellAlignment.Key, cellAlignment.Value, nameof(CellAlignments));
             }
 
-            _cellAlignments = alignments;
+            _logicalCellAlignments = logical;
+            _cellAlignments = resolved;
         }
     }
     /// <summary>Optional per-cell vertical alignment overrides keyed by zero-based row and column.</summary>
@@ -564,9 +569,9 @@ public sealed partial class PdfTableStyle {
     public string? AltText { get; set; }
     /// <summary>Caption alignment inside the rendered table width.</summary>
     public OfficeAlignment CaptionAlignment {
-        get => _captionAlign;
+        get => Guard.LeftCenterRightAlign(_captionAlign, nameof(CaptionAlignment), "Table caption");
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(CaptionAlignment), "Table caption");
+            Guard.LeftCenterRightAlign(value, nameof(CaptionAlignment), "Table caption");
             _captionAlign = value;
         }
     }
@@ -639,7 +644,9 @@ public sealed partial class PdfTableStyle {
     public System.Collections.Generic.IReadOnlyList<OfficeAlignment>? Alignments {
         get => _alignments;
         set {
-            _alignments = value == null ? null : System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(value, alignment => Guard.TableColumnAlign(alignment, nameof(Alignments))));
+            var logical = value == null ? null : new System.Collections.Generic.List<OfficeAlignment>(value);
+            _alignments = logical?.ConvertAll(alignment => Guard.TableColumnAlign(alignment, nameof(Alignments)));
+            _logicalAlignments = logical;
         }
     }
     /// <summary>Optional per-column vertical alignment; defaults to Top.</summary>
@@ -727,6 +734,7 @@ public sealed partial class PdfTableStyle {
     public PdfTableStyle Clone() {
         var clone = new PdfTableStyle {
             DiagnosticCellAddress = DiagnosticCellAddress,
+            IsRightToLeft = IsRightToLeft,
             BorderColor = BorderColor,
             ConsumesVerticalFlow = ConsumesVerticalFlow,
             ClipTextToCellBounds = ClipTextToCellBounds,
@@ -781,7 +789,7 @@ public sealed partial class PdfTableStyle {
             PageContinuationSpacingBefore = PageContinuationSpacingBefore,
             Caption = Caption,
             AltText = AltText,
-            CaptionAlignment = CaptionAlignment,
+            CaptionAlignment = _captionAlign,
             CaptionColor = CaptionColor,
             CaptionFontSize = CaptionFontSize,
             CaptionSpacingAfter = CaptionSpacingAfter,
@@ -819,9 +827,9 @@ public sealed partial class PdfTableStyle {
         clone.CellBorders = CellBorders;
         clone.CellPaddings = CellPaddings;
         clone.CellHeaderScopes = CellHeaderScopes;
-        clone.CellAlignments = CellAlignments;
+        clone.CellAlignments = _logicalCellAlignments;
         clone.CellVerticalAlignments = CellVerticalAlignments;
-        clone.Alignments = Alignments;
+        clone.Alignments = _logicalAlignments;
         clone.VerticalAlignments = VerticalAlignments;
         if (ColumnWidths != null) clone.ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnWidths);
         if (ColumnMinWidths != null) clone.ColumnMinWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMinWidths);

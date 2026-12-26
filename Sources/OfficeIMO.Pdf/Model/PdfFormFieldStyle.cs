@@ -188,6 +188,9 @@ public sealed class PdfFormFieldStyle {
         }
     }
 
+    /// <summary>Counterclockwise quarter turn of the widget in degrees, written with its appearance characteristics.</summary>
+    internal int WidgetRotation { get; set; }
+
     /// <summary>Creates a copy of this form field style.</summary>
     public PdfFormFieldStyle Clone() {
         return new PdfFormFieldStyle {
@@ -216,7 +219,8 @@ public sealed class PdfFormFieldStyle {
             TextAlignment = TextAlignment,
             AlternateName = AlternateName,
             MappingName = MappingName,
-            LogicalOrder = LogicalOrder
+            LogicalOrder = LogicalOrder,
+            WidgetRotation = WidgetRotation
         };
     }
 

@@ -1,6 +1,8 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
+using OfficeIMO.TestAssets;
+using OfficeIMO.Tests;
 using Xunit;
 
 namespace OfficeIMO.Html.Tests;
@@ -154,6 +156,42 @@ public sealed class HtmlFrameFontTests {
                 "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='30'>" + (declares ? FontFace("SourceSerif4-Regular.otf", svgFamily) : "")
                 + "<text y='22' font-size='20' font-family='" + svgFamily + "'>" + Text + "</text></svg>")) + "'>"));
         AssertSameOutput(Html("Shared"), Html("Picture"), different: Html("Picture", declares: false), checkPdfFont: false);
+    }
+
+    [Fact]
+    public void TextInMaskOfFrameUsesTheFramesFont() {
+        string Html(string parent, string frame, string frameFont = "SourceSerif4-Regular.otf") => Page("OpenSans-Bold.ttf", parent,
+            Frame(FontFace(frameFont, frame) + "<div style=\"width:200px;height:40px;background:red;mask-image:url(data:image/svg+xml;base64,"
+                + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'><text y='30' font-size='30' font-family='" + frame + "'>" + Text + "</text></svg>"))
+                + ")\"></div>"));
+        AssertSameOutput(Html("Shared", "Shared"), Html("Parent", "Inner"), different: Html("Parent", "Inner", "OpenSans-Bold.ttf"), checkPdfFont: false);
+    }
+
+    /// <summary>Bitmaps and recolored text take their font from the frame, also when the page filters the whole frame.</summary>
+    [Theory]
+    [InlineData("filter:blur(1px)", "")]
+    [InlineData("filter:sepia(1)", "")]
+    [InlineData("", "filter:blur(1px)")]
+    [InlineData("", "filter:sepia(1)")]
+    public void FilteredTextOfFrameUsesTheFramesFont(string inside, string outside) {
+        string Html(string parent, string frame, string frameFont = "SourceSerif4-Regular.otf") => Page("OpenSans-Bold.ttf", parent,
+            "<div style='" + outside + "'>" + Frame("<div style='" + inside + "'>" + Page(frameFont, frame) + "</div>") + "</div>");
+        AssertSameOutput(Html("Shared", "Shared"), Html("Parent", "Inner"), different: Html("Parent", "Inner", "OpenSans-Bold.ttf"));
+    }
+
+    /// <summary>The warning for unchanged color glyphs depends on the font of the document that holds the text.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void ColorGlyphWarningUsesTheFontOfTheFrame(bool frameHasColor, bool filtersFrame) {
+        byte[] color = ManagedTextShapingTestAssets.CreateBitmapColorFont('A', sbix: false), plain = ReadFont("OpenSans-Bold.ttf");
+        string filter = " style='filter:grayscale(1)'";
+        string html = FontFace(frameHasColor ? plain : color, "Shared") + "<p style='font-family:Shared'>A</p><div" + (filtersFrame ? filter : "") + ">"
+            + Frame(FontFace(frameHasColor ? color : plain, "Shared") + "<div" + (filtersFrame ? "" : filter) + "><p style='font-family:Shared'>A</p></div>") + "</div>";
+
+        Assert.Equal(frameHasColor ? 1 : 0, HtmlRenderTestDriver.Render(html).Diagnostics.Count(item => item.Message.Contains("color glyphs", StringComparison.Ordinal)));
     }
 
     private static string FontFace(string font, string family) => FontFace(ReadFont(font), family);

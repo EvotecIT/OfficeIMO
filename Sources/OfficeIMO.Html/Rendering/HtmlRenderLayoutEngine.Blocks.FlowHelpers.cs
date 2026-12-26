@@ -258,13 +258,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HasBlockChildren(IElement element, double width, HtmlRenderBoxStyle parentStyle, int depth,
         IEnumerable<INode>? sourceNodes = null, bool includeGeneratedBefore = true, bool includeGeneratedAfter = true) {
         EnsureDepth(depth, element);
+        _checkedChildStyles.Clear();
         if (includeGeneratedBefore && IncludeColumnGeneratedContent(element, HtmlPseudoElementKind.Before)
                 && HasBlockGeneratedContent(element, HtmlPseudoElementKind.Before, width, parentStyle)
             || includeGeneratedAfter && IncludeColumnGeneratedContent(element, HtmlPseudoElementKind.After)
                 && HasBlockGeneratedContent(element, HtmlPseudoElementKind.After, width, parentStyle)) return true;
         foreach (IElement child in (sourceNodes ?? SelectedColumnChildNodes(element)).OfType<IElement>()) {
             if (ShouldSkipElement(child)) continue;
-            HtmlRenderBoxStyle style = _styleResolver.Resolve(child, width, parentStyle);
+            HtmlRenderBoxStyle style = _styleResolver.ResolveRepeatable(child, width, parentStyle,
+                out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable);
+            if (repeatable != null && _checkedChildStyles.Count < MaximumCheckedChildStyles)
+                _checkedChildStyles.Enqueue(new FlowEntryStyle(child, width, parentStyle, style, repeatable));
             if (style.FloatSide != "none") return true;
             if (style.Display == "contents" && HasBlockChildren(child, width, style, depth + 1)) return true;
             if (style.Display != "none" && ShouldExtractOutOfFlow(style) && !UsesInlineStaticPosition(child, style)) return true;
@@ -273,6 +277,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         return false;
+    }
+
+    // Layout resolves the children of a box in the same order right after this check, with the same parent
+    // style object and usually the same width. Each style is handed over once, because layout may change it.
+    private const int MaximumCheckedChildStyles = 64;
+    private readonly Queue<FlowEntryStyle> _checkedChildStyles = new();
+
+    private HtmlRenderBoxStyle ResolveCheckedChildStyle(IElement element, double width, HtmlRenderBoxStyle parentStyle,
+        out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable) {
+        if (_checkedChildStyles.Count > 0) {
+            FlowEntryStyle entry = _checkedChildStyles.Peek();
+            if (entry.IsFor(element, width, parentStyle)) {
+                _checkedChildStyles.Dequeue();
+                if (_styleResolver.TryRestoreResolution(entry.Resolution)) {
+                    repeatable = entry.Resolution;
+                    return entry.Style;
+                }
+            }
+        }
+        return _styleResolver.ResolveRepeatable(element, width, parentStyle, out repeatable);
     }
 
     private bool HasBlockGeneratedContent(IElement element, HtmlPseudoElementKind kind, double width, HtmlRenderBoxStyle parentStyle) {

@@ -93,15 +93,16 @@ internal static partial class PdfWriter {
         return spacing;
     }
 
-    private static OfficeAlignment GetTableCellAlignment(PdfTableStyle style, int rowIndex, int columnIndex, string cellText) {
+    private static OfficeAlignment GetTableCellAlignment(PdfTableStyle style, int rowIndex, int columnIndex, int columnSpan, string cellText) {
         if (style.CellAlignments != null &&
             style.CellAlignments.TryGetValue((rowIndex, columnIndex), out OfficeAlignment cellAlignment)) {
             return cellAlignment;
         }
 
         var alignment = OfficeAlignment.Left;
-        if (style.Alignments != null && columnIndex < style.Alignments.Count) {
-            alignment = style.Alignments[columnIndex];
+        int settingsColumn = style.GetSettingsColumn(columnIndex, columnSpan);
+        if (style.Alignments != null && settingsColumn < style.Alignments.Count) {
+            alignment = style.Alignments[settingsColumn];
         }
 
         if (style.RightAlignNumeric && LooksNumeric(cellText)) {
@@ -120,7 +121,9 @@ internal static partial class PdfWriter {
         int columns = table.ColumnCount;
         System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? aligned = null;
         for (int column = 0; column < columns; column++) {
-            if (style.Alignments != null && column < style.Alignments.Count && style.Alignments[column] != OfficeAlignment.Left) continue;
+            // The rows are read in logical order; the style holds its columns in drawing order.
+            int drawn = style.IsRightToLeft ? columns - 1 - column : column;
+            if (style.Alignments != null && drawn < style.Alignments.Count && style.Alignments[drawn] != OfficeAlignment.Left) continue;
             bool sawNumber = false, numeric = true;
             for (int row = headerRows; row < footerStart && numeric; row++) {
                 System.Collections.Generic.IReadOnlyList<PdfTableCell> cells = table.Cells[row];
@@ -132,8 +135,12 @@ internal static partial class PdfWriter {
             }
             if (!numeric || !sawNumber) continue;
             for (int row = 0; row < headerRows; row++) {
-                if (style.CellAlignments != null && style.CellAlignments.ContainsKey((row, column))) continue;
-                (aligned ??= new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>())[(row, column)] = OfficeAlignment.Right;
+                foreach (TableCellLayout header in GetTableCellLayouts(table, row, columns)) {
+                    if (style.GetSettingsColumn(header.Column, header.ColumnSpan) != drawn) continue;
+                    if (style.CellAlignments?.ContainsKey((row, header.Column)) == true) break;
+                    (aligned ??= new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>())[(row, header.Column)] = OfficeAlignment.Right;
+                    break;
+                }
             }
         }
         if (aligned == null) return style;
@@ -146,14 +153,15 @@ internal static partial class PdfWriter {
         return copy;
     }
 
-    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex) {
+    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex, int columnSpan) {
         if (style.CellVerticalAlignments != null &&
             style.CellVerticalAlignments.TryGetValue((rowIndex, columnIndex), out OfficeTextVerticalAlignment cellAlignment)) {
             return cellAlignment;
         }
 
-        if (style.VerticalAlignments != null && columnIndex < style.VerticalAlignments.Count) {
-            return style.VerticalAlignments[columnIndex];
+        int settingsColumn = style.GetSettingsColumn(columnIndex, columnSpan);
+        if (style.VerticalAlignments != null && settingsColumn < style.VerticalAlignments.Count) {
+            return style.VerticalAlignments[settingsColumn];
         }
 
         return OfficeTextVerticalAlignment.Top;
@@ -545,6 +553,7 @@ internal static partial class PdfWriter {
     private static System.Collections.Generic.List<TableCellLayout>[] GetTableCellLayoutsByRow(TableBlock table, int columnCount) {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
+        bool rightToLeft = table.IsRightToLeft;
         for (int currentRow = 0; currentRow < table.Cells.Count; currentRow++) {
             var row = table.Cells[currentRow];
             var rowLayouts = new System.Collections.Generic.List<TableCellLayout>(System.Math.Min(row.Count, columnCount));
@@ -564,7 +573,7 @@ internal static partial class PdfWriter {
                 int rowSpan = System.Math.Min(cell.RowSpan, table.Cells.Count - currentRow);
                 var runs = ProjectTableCellInlineImages(cell.Runs, cell.TextRotation);
                 var paragraphs = ProjectTableCellInlineImageParagraphs(cell.Paragraphs, cell.TextRotation);
-                rowLayouts.Add(new TableCellLayout(column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
+                rowLayouts.Add(new TableCellLayout(rightToLeft ? columnCount - column - columnSpan : column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
                     OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
                     Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller
                 });
@@ -574,6 +583,9 @@ internal static partial class PdfWriter {
 
                 column += columnSpan;
             }
+
+            // Layout and painting read cells from left to right.
+            if (rightToLeft) rowLayouts.Reverse();
 
             for (int c = 0; c < activeRowSpans.Length; c++) {
                 if (activeRowSpans[c] > 0) {

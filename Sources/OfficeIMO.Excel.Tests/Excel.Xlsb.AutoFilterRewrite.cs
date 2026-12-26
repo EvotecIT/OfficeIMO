@@ -206,32 +206,6 @@ namespace OfficeIMO.Tests {
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Xlsb_LoadedWorkbook_FailsClosedWhenFilterDatabaseNameWouldNeedChanging(bool remove) {
-            byte[] source;
-            using (ExcelDocument document = ExcelDocument.Create()) {
-                ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).Value("Status");
-                sheet.Cell(2, 1).Value("Open");
-                sheet.Range("A1:A2").AutoFilter();
-                source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-            }
-
-            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source, writable: false));
-            ExcelSheet loadedSheet = Assert.Single(loaded.Sheets);
-            if (remove) {
-                Assert.True(loadedSheet.Range("A1:B2").AutoFilter().Clear());
-            } else {
-                loadedSheet.Range("A1:B2").AutoFilter();
-            }
-
-            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
-                () => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-            Assert.Contains("_FilterDatabase", exception.Message, StringComparison.Ordinal);
-        }
-
         private static IReadOnlyList<XlsbRecord> ReadWorksheetRecords(byte[] package) {
             byte[] worksheet = PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin");
             using var stream = new MemoryStream(worksheet, writable: false);
