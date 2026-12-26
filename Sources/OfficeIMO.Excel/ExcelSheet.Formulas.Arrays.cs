@@ -177,7 +177,7 @@ namespace OfficeIMO.Excel {
                 return !TryFixedArrayBounds(cell.FormulaReference ?? string.Empty, out int top, out int left, out int bottom, out int right)
                     || top == bottom && left == right || cell.HasCellMetaIndex && IsDynamicArrayFormula(cell, ref metadata)
                     || TryGetFormulaArrayCellCount(top, left, bottom, right, out _)
-                        && TryPublishFixedArray(cell, formula, new FormulaArrayValue(1, 1, new[] { result }), top, left, bottom, right, out result);
+                        && TryPublishFixedArray(cell, formula, new FormulaArrayValue(1, 1, new[] { NormalizeLookupResult(result) }), top, left, bottom, right, out result);
             }
             FormulaArgumentValue previousError = _formulaReferenceError;
             _formulaReferenceError = default;

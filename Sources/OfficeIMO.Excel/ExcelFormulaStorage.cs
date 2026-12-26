@@ -186,8 +186,11 @@ internal static class ExcelFormulaStorage {
                 end = close + 1;
             }
             if (end < formula.Length && formula[end] == '#') end++;
-            if (end >= formula.Length || formula[end] != ':') return end;
-            start = end + 1;
+            int colon = end;
+            while (colon < formula.Length && char.IsWhiteSpace(formula[colon])) colon++;
+            if (colon >= formula.Length || formula[colon] != ':') return end;
+            start = colon + 1;
+            while (start < formula.Length && char.IsWhiteSpace(formula[start])) start++;
         }
     }
 

@@ -62,6 +62,7 @@ public sealed class ExcelArrayArgumentTests {
 
     [Theory]
     [InlineData("IFERROR(VSTACK(1/0,CELL(\"contents\",A1)),0)")]
+    [InlineData("IFERROR(EDATE(C2:C6,CELL(\"contents\",A1)),0)")]
     [InlineData("IFERROR(SORT(1/0,CELL(\"contents\",A1)),0)")]
     public void Error_does_not_hide_an_argument_that_stays_uncalculated(string formula) {
         using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
@@ -88,14 +89,17 @@ public sealed class ExcelArrayArgumentTests {
     public void Single_result_fills_a_fixed_array_range() {
         using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
         sheet.SetArrayFormula("M1:N2", "SUM(C2:C6)");
+        sheet.SetArrayFormula("P1:Q2", "IFS(TRUE,Z1)");
         document.Calculate();
         Assert.Equal("22,22;22,22", Read(sheet, 1, 13));
+        Assert.Equal("0,0;0,0", Read(sheet, 1, 16));
     }
 
     [Theory]
     [InlineData("SUM(@C2:C6)", "SUM(_xlfn.SINGLE(C2:C6))", "3")]
     [InlineData("\"a@b\"&@SORT(C2:C6)", "\"a@b\"&_xlfn.SINGLE(_xlfn._xlws.SORT(C2:C6))", "a@b2")]
     [InlineData("SUM(@(C2:C6),@INDEX(C2:C6,@C2:C6))", "SUM(_xlfn.SINGLE((C2:C6)),_xlfn.SINGLE(INDEX(C2:C6,_xlfn.SINGLE(C2:C6))))", "12")]
+    [InlineData("SUM(@C2 :C6)", "SUM(_xlfn.SINGLE(C2 :C6))", "3")]
     [InlineData("SUM(@1E3,@2.5e-1*4)", "SUM(_xlfn.SINGLE(1E3),_xlfn.SINGLE(2.5e-1)*4)", "1001")]
     [InlineData("@{\"a}b\";\"c\"}", "_xlfn.SINGLE({\"a}b\";\"c\"})", "a}b")]
     [InlineData("@LAMBDA(x,x)({1;2})", "_xlfn.SINGLE(_xlfn.LAMBDA(_xlpm.x,_xlpm.x)({1;2}))", "1")]

@@ -227,7 +227,7 @@ namespace OfficeIMO.Excel {
                 if (!RefusesRange(function) || !IsElementwiseArgument(function, index) || !IsSeveralCells(tokens[index])) continue;
                 if (function.EndsWith(".INTL", StringComparison.Ordinal)) return false;
                 array = ArrayError("#VALUE!");
-                return true;
+                return CanEvaluateArguments(tokens, 0, depth);
             }
             var inputs = new List<(string Name, FormulaArrayValue Values)>();
             var arguments = new string[tokens.Count];
