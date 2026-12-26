@@ -78,7 +78,7 @@ public static partial class WordPdfConverterExtensions {
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
-        KeepNativeAnchorsAboveStartSpacing(style, startSpacing);
+        KeepNativeAnchorsAboveLeadingSpace(style, startSpacing);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         if (!visible && defaults.RunningContentContext != null) ClearNativeUnusableRunningIndents(style, section, options);

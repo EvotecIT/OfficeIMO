@@ -89,9 +89,12 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
-    /// <summary>Drawings anchored to the document's first paragraph are measured from above the space reserved for it.</summary>
-    private static void KeepNativeAnchorsAboveStartSpacing(PdfCore.PdfParagraphStyle style, double spacing) {
+    /// <summary>
+    /// Drawings are measured from above everything their paragraph puts before its text: the space reserved for the
+    /// document's first paragraph, or the border above a paragraph and the spacing on either side of it.
+    /// </summary>
+    private static void KeepNativeAnchorsAboveLeadingSpace(PdfCore.PdfParagraphStyle style, double spacing) {
         if (spacing > 0D && style.AnchoredCanvas is { } canvas)
-            style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items) { SpaceAbove = spacing };
+            style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items) { SpaceAbove = canvas.SpaceAbove + spacing };
     }
 }
