@@ -235,6 +235,27 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsx)]
+    [InlineData(ExcelFileFormat.Xls)]
+    public void LineBreakSplitBetweenRunsIsOneLineBreak(ExcelFileFormat format) {
+        Assert.Equal(LineDistance("One\n", "Two"), LineDistance("One_x000D_", "\nTwo"), 1);
+
+        double LineDistance(string first, string second) {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Lines");
+            sheet.Cell(1, 1).Value("MARKER").SetWrapText(true);
+            byte[] authored = ReplaceMarkerWithRuns(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }),
+                $"<r><t xml:space=\"preserve\">{first}</t></r><r><rPr><b/><sz val=\"11\"/></rPr><t xml:space=\"preserve\">{second}</t></r>");
+            using ExcelDocument workbook = ExcelDocument.Load(new MemoryStream(authored));
+            using ExcelDocument document = ExcelDocument.Load(new MemoryStream(workbook.ToBytes(new ExcelSaveOptions { Format = format })));
+            Assert.Equal(2, document.Sheets[0].Cell(1, 1).GetRichText().Count);
+            using PdfPigDocument pdf = OpenWorksheetPdf(document);
+            Word[] words = pdf.GetPage(1).GetWords().ToArray();
+            return words.Single(word => word.Text == "One").BoundingBox.Bottom - words.Single(word => word.Text == "Two").BoundingBox.Bottom;
+        }
+    }
+
     private static byte[] ReplaceMarkerWithRuns(byte[] workbook, string runs) {
         using var package = new MemoryStream();
         package.Write(workbook, 0, workbook.Length);

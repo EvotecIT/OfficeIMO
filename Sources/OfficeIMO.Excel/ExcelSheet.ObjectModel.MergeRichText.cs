@@ -229,7 +229,14 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal IReadOnlyList<ExcelRichTextRun> GetDisplayRichText(int row, int column, ExcelCellStyleInfo cellStyle, bool includeSharedStrings = true) {
             IReadOnlyList<ExcelRichTextRun> runs = GetRichText(row, column, includeSharedStrings);
+            ExcelRichTextRun? previous = null;
             foreach (ExcelRichTextRun run in runs) {
+                // A run of an .xls file may start inside a CR LF pair, which is one line break and stays in one run.
+                if (previous != null && previous.Text.EndsWith("\r", StringComparison.Ordinal) && run.Text.StartsWith("\n", StringComparison.Ordinal)) {
+                    previous.Text += "\n";
+                    run.Text = run.Text.Substring(1);
+                }
+                previous = run;
                 run.ApplyOverCellFont(cellStyle);
                 if (run.Color is { IsThemeRole: true } color) run.Color = _excelDocument.ResolveThemeRole(color);
             }
