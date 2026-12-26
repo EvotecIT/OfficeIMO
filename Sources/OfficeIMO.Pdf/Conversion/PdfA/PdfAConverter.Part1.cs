@@ -137,10 +137,10 @@ internal sealed partial class PdfAConverter {
         _ => false
     };
 
-    private static bool HasLargeReal(object operand) => operand switch {
+    private static bool ExceedsOperandLimitsOfPart1(object operand) => operand switch {
         double number => IsLargeReal(number),
-        double[] numbers => Array.Exists(numbers, IsLargeReal),
-        List<object> items => items.Exists(HasLargeReal),
+        double[] numbers => numbers.Length > MaximumArrayItems || Array.Exists(numbers, IsLargeReal),
+        List<object> items => items.Count > MaximumArrayItems || items.Exists(ExceedsOperandLimitsOfPart1),
         _ => false
     };
 

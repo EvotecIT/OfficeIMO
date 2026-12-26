@@ -215,10 +215,10 @@ internal sealed partial class PdfAConverter {
                 limits.MaxContentOperations,
                 operation => {
                     IReadOnlyList<object> operands = operation.Operands;
-                    if (_part != 4 && !reportedLimit && (!CheckOperandLimits(operands) || _part == 1 && operands.Any(HasLargeReal))) {
+                    if (_part != 4 && !reportedLimit && (!CheckOperandLimits(operands) || _part == 1 && operands.Any(ExceedsOperandLimitsOfPart1))) {
                         reportedLimit = true;
                         AddViolation(PdfAConversionRefusalReason.ImplementationLimitExceeded, location,
-                            "The content stream has a number, string or name beyond the PDF/A implementation limits.", owner);
+                            "The content stream has a number, string, name or array beyond the PDF/A implementation limits.", owner);
                     }
                     switch (operation.Name) {
                         case "q":

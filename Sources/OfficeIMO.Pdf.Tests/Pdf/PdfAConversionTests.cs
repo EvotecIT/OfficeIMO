@@ -148,6 +148,21 @@ public class PdfAConversionTests {
         Assert.Contains("OCMD", Assert.Single(result.Report.Violations).Message, StringComparison.Ordinal);
     }
 
+    // Only PDF/A-1 limits arrays, to 8191 items. Numbers alone and mixed text operands are read differently.
+    [Theory]
+    [InlineData("1 ", "] 0 d 0 0 10 10 re f\n", 8192, true)]
+    [InlineData("1 ", "] 0 d 0 0 10 10 re f\n", 8191, false)]
+    [InlineData("(A) ", "] TJ\n", 8192, true)]
+    [InlineData("(A) ", "] TJ\n", 8191, false)]
+    public void CheckingPdfA1LimitsTheLengthOfArraysInPageContent(string item, string end, int count, bool reported) {
+        PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("[" + string.Concat(Enumerable.Repeat(item, count)) + end));
+        bool Reports(PdfComplianceProfile profile) => PdfAConverter.Check(document, profile, CancellationToken.None)
+            .Any(static violation => violation.Contains("implementation limits", StringComparison.Ordinal));
+
+        Assert.Equal(reported, Reports(PdfComplianceProfile.PdfA1B));
+        Assert.False(Reports(PdfComplianceProfile.PdfA2B));
+    }
+
     [Fact]
     public void CheckingPdfA1ListsASymbolicTrueTypeProgramFiledAsOpenType() {
         PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
