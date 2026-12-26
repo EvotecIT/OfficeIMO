@@ -233,7 +233,12 @@ public class ExcelSourceLinkedChartFormatTests {
             if (hiddenFirst) {
                 var hidden = series.Parent!.Elements<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>().First();
                 hidden.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
-                hidden.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(new DocumentFormat.OpenXml.Drawing.Charts.ShowSeriesName { Val = true }), true);
+                hidden.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(
+                    new DocumentFormat.OpenXml.Drawing.Charts.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
+                        new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.ParagraphProperties(
+                            new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(new DocumentFormat.OpenXml.Drawing.SolidFill(
+                                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF00FF" })) { FontSize = 2300 }))),
+                    new DocumentFormat.OpenXml.Drawing.Charts.ShowSeriesName { Val = true }), true);
             }
             // Excel stores the plotted numbers, which stand in for those of the hidden series.
             var numbers = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.XValues>()!.NumberReference!;
@@ -247,6 +252,7 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(">2.0; 30%; 4.000<", svg);
         Assert.Contains(">6.0; 60%; 9.000<", svg);
         Assert.DoesNotContain("3.0; 80%", svg);
+        Assert.DoesNotContain("FF00FF", svg, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
