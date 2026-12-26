@@ -104,19 +104,21 @@ internal static class OfficeProvenanceXmp {
 
     /// <summary>
     /// Builds a minimal XMP packet that keeps only the AI source declarations in <paramref name="packet"/>: digital source types and
-    /// generator fields that name an AI product. Returns null when it declares none.
+    /// generator fields that name an AI product. Returns null when nothing is kept. With <paramref name="keepAuxiliaryValues"/> the
+    /// numbers of auxiliary pictures such as HDR gain maps stay too.
     /// </summary>
-    internal static byte[]? CreateDigitalSourceTypePacket(byte[] packet, OfficeProvenanceOptions options) {
+    internal static byte[]? CreateDigitalSourceTypePacket(byte[] packet, OfficeProvenanceOptions options, bool keepDeclarations = true, bool keepAuxiliaryValues = false) {
         if (!TryLoad(packet, options, out XDocument? document) || document == null) return null;
-        string[] values = FindValues(document).Where(value => value.IsStructurallyValid && value.Value.Length > 0)
+        string[] values = FindValues(document).Where(value => keepDeclarations && value.IsStructurallyValid && value.Value.Length > 0)
             .Select(value => value.Value).Distinct(StringComparer.Ordinal).ToArray();
         // Only the named product is kept; the rest of the field can hold unrelated or private text such as a path.
         // A settings record is the declaration itself, so it stays whole.
-        XElement[] generators = FindGeneratorFields(document).Where(field => field.IsStructurallyValid && !NamesAPerson(field.Name))
+        XElement[] generators = FindGeneratorFields(document).Where(field => keepDeclarations && field.IsStructurallyValid && !NamesAPerson(field.Name))
             .GroupBy(field => field.Name).Select(group => group.First())
             .Select(field => CreateGeneratorField(field.Name, KeptGeneratorText(field.Name, field.Value)))
             .ToArray();
-        if (values.Length == 0 && generators.Length == 0) return null;
+        XElement[] auxiliary = keepAuxiliaryValues ? CopyAuxiliaryValues(document).ToArray() : Array.Empty<XElement>();
+        if (values.Length == 0 && generators.Length == 0 && auxiliary.Length == 0) return null;
         XNamespace meta = "adobe:ns:meta/";
         XNamespace iptc = IptcNamespace;
         var root = new XElement(meta + "xmpmeta",
@@ -131,7 +133,8 @@ internal static class OfficeProvenanceXmp {
                     new XAttribute(RdfNamespace + "about", string.Empty),
                     GeneratorNamespaces.Where(item => generators.Any(field => field.Name.NamespaceName == item.Value))
                         .Select(item => new XAttribute(XNamespace.Xmlns + item.Key, item.Value)),
-                    generators)));
+                    generators),
+                auxiliary));
         string text = "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>" +
             root.ToString(SaveOptions.DisableFormatting) + "<?xpacket end=\"w\"?>";
         return new UTF8Encoding(false).GetBytes(text);
@@ -139,9 +142,9 @@ internal static class OfficeProvenanceXmp {
 
     /// <summary>
     /// Whether a packet carries nothing but AI source declarations (digital source types and AI generator fields), including a packet
-    /// emptied by provenance removal.
+    /// emptied by provenance removal. With <paramref name="allowAuxiliaryValues"/> the numbers of auxiliary pictures are fine too.
     /// </summary>
-    internal static bool HasOnlyDigitalSourceTypes(byte[] packet, OfficeProvenanceOptions options) {
+    internal static bool HasOnlyDigitalSourceTypes(byte[] packet, OfficeProvenanceOptions options, bool allowAuxiliaryValues = false) {
         if (!TryLoad(packet, options, out XDocument? document) || document == null) return false;
         XElement[] graphs = document.Descendants(RdfNamespace + "RDF").ToArray();
         if (graphs.Length == 0) return false;
@@ -150,10 +153,12 @@ internal static class OfficeProvenanceXmp {
                 if (description.Name != RdfNamespace + "Description") return false;
                 foreach (XAttribute attribute in description.Attributes()) {
                     if (attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about") continue;
+                    if (allowAuxiliaryValues && IsAuxiliaryValue(attribute.Name, attribute.Value)) continue;
                     if (!IsDigitalSourceType(attribute.Name) && !IsBareAiGeneratorField(attribute.Name, attribute.Value)) return false;
                 }
                 foreach (XElement property in description.Elements()) {
                     if (IsDigitalSourceType(property.Name) && !property.HasElements) continue;
+                    if (allowAuxiliaryValues && !IsInsideXmlLiteral(property) && IsAuxiliaryProperty(property)) continue;
                     // A generator property counts only as plain text; extra attributes can carry private data of their own.
                     if (IsInsideXmlLiteral(property) || !TryReadPlainText(property, out string[] texts) ||
                         texts.Any(text => !IsBareAiGeneratorField(property.Name, text))) return false;
@@ -163,19 +168,36 @@ internal static class OfficeProvenanceXmp {
         return true;
     }
 
+    private static readonly KeyValuePair<string, string>[] AuxiliaryNamespaces = {
+        new KeyValuePair<string, string>("HDRGainMap", "http://ns.apple.com/HDRGainMap/1.0/"),
+        new KeyValuePair<string, string>("apdi", "http://ns.apple.com/pixeldatainfo/1.0/"),
+        new KeyValuePair<string, string>("hdrgm", "http://ns.adobe.com/hdr-gain-map/1.0/")
+    };
+
     /// <summary>
-    /// Whether a packet holds only the numbers phones store for an auxiliary picture such as an HDR gain map. Without them the
-    /// picture displays differently, and they describe no person or place.
+    /// A number that phones store for an auxiliary picture such as an HDR gain map. Without it the picture displays differently,
+    /// and it describes no person or place.
     /// </summary>
-    internal static bool HasOnlyAuxiliaryPictureValues(byte[] packet, OfficeProvenanceOptions options) {
-        if (!TryLoad(packet, options, out XDocument? document) || document == null) return false;
-        static bool IsValue(XName name, string value) =>
-            name.NamespaceName is "http://ns.apple.com/HDRGainMap/1.0/" or "http://ns.apple.com/pixeldatainfo/1.0/" or "http://ns.adobe.com/hdr-gain-map/1.0/" &&
-            value.Trim().Length <= 64;
-        XElement[] descriptions = document.Descendants(RdfNamespace + "RDF").Elements().ToArray();
-        return descriptions.Length > 0 && descriptions.All(description => description.Name == RdfNamespace + "Description" &&
-            description.Attributes().All(attribute => attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about" || IsValue(attribute.Name, attribute.Value)) &&
-            description.Elements().All(property => TryReadPlainText(property, out string[] texts) && texts.All(text => IsValue(property.Name, text))));
+    private static bool IsAuxiliaryValue(XName name, string value) =>
+        value.Trim().Length <= 64 && AuxiliaryNamespaces.Any(item => item.Value == name.NamespaceName);
+
+    private static bool IsAuxiliaryProperty(XElement property) =>
+        TryReadPlainText(property, out string[] texts) && texts.All(text => IsAuxiliaryValue(property.Name, text));
+
+    /// <summary>Copies the auxiliary-picture values of each description, without namespaces declared for anything else.</summary>
+    private static IEnumerable<XElement> CopyAuxiliaryValues(XDocument document) {
+        foreach (XElement description in document.Descendants(RdfNamespace + "RDF").Elements(RdfNamespace + "Description")) {
+            XAttribute[] attributes = description.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration && IsAuxiliaryValue(attribute.Name, attribute.Value)).ToArray();
+            XElement[] properties = description.Elements().Where(IsAuxiliaryProperty).Select(property => new XElement(property)).ToArray();
+            if (attributes.Length == 0 && properties.Length == 0) continue;
+            foreach (XElement element in properties.SelectMany(property => property.DescendantsAndSelf())) {
+                element.Attributes().Where(attribute => attribute.IsNamespaceDeclaration).Remove();
+            }
+            yield return new XElement(RdfNamespace + "Description",
+                new XAttribute(RdfNamespace + "about", string.Empty),
+                AuxiliaryNamespaces.Select(item => new XAttribute(XNamespace.Xmlns + item.Key, item.Value)),
+                attributes.Select(attribute => new XAttribute(attribute)), properties);
+        }
     }
 
     private static bool IsDigitalSourceType(XName name) =>

@@ -120,6 +120,8 @@ internal static partial class OfficeProvenanceGif {
                 int payloadStart = offset;
                 offset = SkipSubBlocks(data, offset, options.MaxAssetBytes, ref entryCount, options.MaxContainerEntries, out int payloadLength, options.CancellationToken);
                 bool remove = false;
+                // Removal always follows an inspection with the same limits, so its rereads are covered by this charge.
+                if (label == 0xFE) context?.ReserveExpandedBytes(payloadLength, "GIF comments exceed the configured expanded-byte limit.");
                 if (label == 0xFE && OfficeProvenanceBinary.MatchesAscii(data, 0, "GIF89a") && OfficeProvenanceAiGenerators.DescribeLabel(
                     OfficeProvenanceAiGenerators.DecodeText(CollectSubBlocks(data, payloadStart, payloadLength, options.CancellationToken), 0, payloadLength),
                     "Comment") is string product) {

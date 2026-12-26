@@ -56,6 +56,17 @@ public sealed class ProvenanceImageLabelContracts {
     }
 
     [Fact]
+    public void GifCommentsAreReadWithinTheExpandedByteBudget() {
+        byte[] gif = AsGif89a(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.CornflowerBlue), OfficeImageExportFormat.Gif));
+        byte[] source = Insert(gif, GifBody(gif), Enumerable.Repeat(GifComment(new byte[200]), 6).SelectMany(static block => block).ToArray());
+        var removal = new OfficeProvenanceRemovalOptions();
+        removal.Limits.MaxExpandedContainerBytes = 1024;
+
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(source, "image.gif", removal.Limits));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(source, "image.gif", removal));
+    }
+
+    [Fact]
     public void JpegCommentsAfterTheFirstScanAreReportedAndRemoved() {
         byte[] plain = OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.CornflowerBlue));
         int end = plain.Length - 2;

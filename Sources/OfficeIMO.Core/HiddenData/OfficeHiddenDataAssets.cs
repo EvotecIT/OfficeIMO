@@ -212,7 +212,7 @@ internal static class OfficeHiddenDataAssets {
             if (IsHeif(data)) {
                 // Every stored item counts, not only those of the main picture. One that cannot be read can still hold a location.
                 foreach ((bool isXmp, byte[]? content) in OfficeProvenanceHeif.ReadStoredMetadata(data, ImageXmpLimits())) {
-                    if (isXmp) hasXmp |= content == null || !IsHarmlessHeifXmp(content);
+                    if (isXmp) hasXmp |= content == null || !HasOnlyDeclarations(content, allowAuxiliaryValues: true);
                     else if (content != null && TryParseExif(content) is OfficeImageMetadata exif) Exif(exif);
                     else hasExif = true;
                 }
@@ -237,8 +237,6 @@ internal static class OfficeHiddenDataAssets {
 
     private static bool IsHeif(byte[] data) => OfficeProvenanceHeif.DetectFormat(data) != OfficeProvenanceAssetFormat.Unknown;
 
-    private static bool IsHarmlessHeifXmp(byte[] packet) => HasOnlyDeclarations(packet) || OfficeProvenanceXmp.HasOnlyAuxiliaryPictureValues(packet, ImageXmpLimits());
-
     private static OfficeImageMetadata? TryParseExif(byte[] tiff) {
         try {
             return OfficeImageMetadata.ParseExifProfile(tiff);
@@ -251,8 +249,8 @@ internal static class OfficeHiddenDataAssets {
         byte[]? output = OfficeProvenanceHeif.ReplaceStoredMetadata(data, ImageXmpLimits(), (isXmp, content) => {
             // An emptied item would have length zero, which readers take as "the whole file" or refuse. Neutral content replaces it.
             if (isXmp) {
-                return IsHarmlessHeifXmp(content) ? null
-                    : (keepDeclarations ? OfficeProvenanceXmp.CreateDigitalSourceTypePacket(content, ImageXmpLimits()) : null) ??
+                return HasOnlyDeclarations(content, allowAuxiliaryValues: true) ? null
+                    : OfficeProvenanceXmp.CreateDigitalSourceTypePacket(content, ImageXmpLimits(), keepDeclarations, keepAuxiliaryValues: true) ??
                         System.Text.Encoding.UTF8.GetBytes("<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"/>");
             }
             OfficeImageMetadata stripped = StripExif(TryParseExif(content) ?? new OfficeImageMetadata(), keepDeclarations, keepDensity: true);
@@ -264,9 +262,9 @@ internal static class OfficeHiddenDataAssets {
     }
 
     /// <summary>XMP over the limits can't be read as only declarations, so it is reported like any other XMP.</summary>
-    private static bool HasOnlyDeclarations(byte[] xmp) {
+    private static bool HasOnlyDeclarations(byte[] xmp, bool allowAuxiliaryValues = false) {
         try {
-            return OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, ImageXmpLimits());
+            return OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, ImageXmpLimits(), allowAuxiliaryValues);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             return false;
         }

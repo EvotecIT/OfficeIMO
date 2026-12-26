@@ -200,6 +200,26 @@ public sealed class ProvenanceHeifContracts {
         Assert.NotEqual(OfficeHiddenDataOutcome.Removed, outcome);
     }
 
+    [Theory]
+    [InlineData(OfficeHiddenDataKinds.ImageMetadata)]
+    [InlineData(OfficeHiddenDataKinds.ImageMetadata | OfficeHiddenDataKinds.Provenance)]
+    public void GainMapValuesSurviveWhenPrivateDataInTheSamePacketIsRemoved(OfficeHiddenDataKinds kinds) {
+        string mixed = EmptyRdf + "<rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" " +
+            "xmlns:h=\"http://ns.adobe.com/hdr-gain-map/1.0/\" xmlns:p=\"urn:alice\" h:Version=\"1.0\" xmp:CreatorTool=\"ComfyUI\"><dc:title>Alice's private garden</dc:title>" +
+            "<h:GainMapMax><rdf:Seq><rdf:li>2.5</rdf:li><rdf:li>2.6</rdf:li><rdf:li>2.7</rdf:li></rdf:Seq></h:GainMapMax></rdf:Description></rdf:RDF>";
+        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("free", "", new byte[1]), ("mime", "", Encoding.UTF8.GetBytes(mixed + new string(' ', 600))) });
+        var collector = new OfficeHiddenDataCollector("probe", new OfficeHiddenDataOptions { Kinds = kinds });
+
+        byte[] output = OfficeHiddenDataAssets.ProcessImage(source, "photo.heic", collector)!;
+
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(collector.Build().GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+        string text = Encoding.UTF8.GetString(output);
+        Assert.DoesNotContain("alice", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hdrgm:Version=\"1.0\"", text);
+        Assert.Contains("<hdrgm:GainMapMax><rdf:Seq><rdf:li>2.5</rdf:li><rdf:li>2.6</rdf:li><rdf:li>2.7</rdf:li></rdf:Seq></hdrgm:GainMapMax>", text);
+        Assert.Equal((kinds & OfficeHiddenDataKinds.Provenance) == 0, text.Contains("ComfyUI"));
+    }
+
     [Fact]
     public void AnEmptyExifItemDoesNotHideOtherMetadata() {
         byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Array.Empty<byte>()), ("mime", "", Encoding.UTF8.GetBytes(PrivateXmp)) });
