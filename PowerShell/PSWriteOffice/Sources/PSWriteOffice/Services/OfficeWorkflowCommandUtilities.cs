@@ -1,15 +1,14 @@
 using OfficeIMO;
 using System.Management.Automation;
 using OfficeIMO.Workflows;
-using OfficeIMO.Workflows.IWork;
 
 namespace PSWriteOffice.Services;
 
-/// <summary>Captures the optional first-party workflow adapters shipped by this PowerShell host.</summary>
+/// <summary>Runs the shared workflow conversions in this PowerShell host.</summary>
 internal static class OfficeWorkflowCommandUtilities {
     private static readonly Lazy<IReadOnlyList<OfficeWorkflowRoute>> Routes = new(() => CreateRunner().ConversionRoutes.Where(route => !route.RequiresImageCodec).ToArray());
-    internal static OfficeWorkflowRunner CreateRunner() { RegisterConversions(); return IWorkWorkflow.CreateRunner(); }
-    internal static void RegisterConversions() { OfficeWorkflow.RegisterConversions(); IWorkWorkflow.RegisterConversions(); }
+    internal static OfficeWorkflowRunner CreateRunner() { RegisterConversions(); return new OfficeWorkflowRunner(); }
+    internal static void RegisterConversions() => OfficeWorkflow.RegisterConversions();
     internal static bool IsExecutable(string id) => Routes.Value.Any(route => route.Id == id);
 
     internal static IEnumerable<OfficeConversionCapability> SupportedConversionRoutes =>

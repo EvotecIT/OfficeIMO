@@ -23173,6 +23173,20 @@
       "limitation":"Produces reflowable EPUB 3. Source layout, live fields, revisions, comments and controls can require reported approximations or omissions. Missing assets and unnamed images block export. Accessibility and reader presentation require their own review. The file routes use OfficeIMO.Workflows on .NET 8 or newer."
     },
     {
+      "id":"conversion:keynote-pdf",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Keynote",
+      "targetFormatId":"PDF",
+      "capabilityId":"keynote-pdf",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"new OfficeWorkflowRunner().RunAsync(request)",
+      "evidence":"Composed workflow contracts retain complete editable iWork reconstruction and PDF-stage evidence, reopen the staged PDF, and enforce source identity, cancellation, and output limits.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".key"],
+      "limitation":"Requires the complete editable subset. Partial reconstructions, embedded previews, selection/clipping, and PDF-stage content omissions are rejected. Pagination, fonts, character spacing, and other rendering approximations remain reported; Apple visual equivalence is fixture-specific."
+    },
+    {
       "id":"conversion:markdown-azw3",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"Markdown",
@@ -23271,6 +23285,20 @@
       "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
+      "id":"conversion:numbers-pdf",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Numbers",
+      "targetFormatId":"PDF",
+      "capabilityId":"numbers-pdf",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"new OfficeWorkflowRunner().RunAsync(request)",
+      "evidence":"Composed workflow contracts retain complete editable iWork reconstruction and PDF-stage evidence, reopen the staged PDF, and enforce source identity, cancellation, and output limits.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".numbers"],
+      "limitation":"Requires the complete editable subset. Partial reconstructions, embedded previews, selection/clipping, and PDF-stage content omissions are rejected. Pagination, fonts, character spacing, and other rendering approximations remain reported; Apple visual equivalence is fixture-specific."
+    },
+    {
       "id":"conversion:odt-epub",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"ODT",
@@ -23297,6 +23325,20 @@
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".pdf"],
       "limitation":"Reflow reconstructs reading order from recoverable body text. Auto preserves only unresolved pages as fixed-layout images. Fixed pages contain rasterized text and omit interactive PDF features. OCR requires a configured provider."
+    },
+    {
+      "id":"conversion:pages-pdf",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Pages",
+      "targetFormatId":"PDF",
+      "capabilityId":"pages-pdf",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"new OfficeWorkflowRunner().RunAsync(request)",
+      "evidence":"Composed workflow contracts retain complete editable iWork reconstruction and PDF-stage evidence, reopen the staged PDF, and enforce source identity, cancellation, and output limits.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".pages"],
+      "limitation":"Requires the complete editable subset. Partial reconstructions, embedded previews, selection/clipping, and PDF-stage content omissions are rejected. Pagination, fonts, character spacing, and other rendering approximations remain reported; Apple visual equivalence is fixture-specific."
     },
     {
       "id":"conversion:txt-epub",
@@ -23605,48 +23647,6 @@
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".webarticles"],
       "limitation":"Heuristic extraction from static HTML. Reader Web limits apply to retrieval. PNG, JPEG and GIF images are supported. Skipped resources are reported. Script-rendered content, site styling and interactive media are outside the profile."
-    },
-    {
-      "id":"conversion:keynote-pdf",
-      "packageId":"OfficeIMO.Workflows.IWork",
-      "formatId":"Keynote",
-      "targetFormatId":"PDF",
-      "capabilityId":"keynote-pdf",
-      "operation":"Convert",
-      "state":"Partial",
-      "publicApi":"IWorkWorkflow.CreateRunner().RunAsync(request)",
-      "evidence":"Composed workflow contracts retain complete editable iWork reconstruction and PDF-stage evidence, reopen the staged PDF, and enforce source identity, cancellation, and output limits.",
-      "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".key"],
-      "limitation":"Requires the complete editable subset. Partial reconstructions, embedded previews, selection/clipping, and PDF-stage content omissions are rejected. Pagination, fonts, character spacing, and other rendering approximations remain reported; Apple visual equivalence is fixture-specific."
-    },
-    {
-      "id":"conversion:numbers-pdf",
-      "packageId":"OfficeIMO.Workflows.IWork",
-      "formatId":"Numbers",
-      "targetFormatId":"PDF",
-      "capabilityId":"numbers-pdf",
-      "operation":"Convert",
-      "state":"Partial",
-      "publicApi":"IWorkWorkflow.CreateRunner().RunAsync(request)",
-      "evidence":"Composed workflow contracts retain complete editable iWork reconstruction and PDF-stage evidence, reopen the staged PDF, and enforce source identity, cancellation, and output limits.",
-      "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".numbers"],
-      "limitation":"Requires the complete editable subset. Partial reconstructions, embedded previews, selection/clipping, and PDF-stage content omissions are rejected. Pagination, fonts, character spacing, and other rendering approximations remain reported; Apple visual equivalence is fixture-specific."
-    },
-    {
-      "id":"conversion:pages-pdf",
-      "packageId":"OfficeIMO.Workflows.IWork",
-      "formatId":"Pages",
-      "targetFormatId":"PDF",
-      "capabilityId":"pages-pdf",
-      "operation":"Convert",
-      "state":"Partial",
-      "publicApi":"IWorkWorkflow.CreateRunner().RunAsync(request)",
-      "evidence":"Composed workflow contracts retain complete editable iWork reconstruction and PDF-stage evidence, reopen the staged PDF, and enforce source identity, cancellation, and output limits.",
-      "sourceCatalog":"OfficeConversionCapabilityCatalog",
-      "extensions":[".pages"],
-      "limitation":"Requires the complete editable subset. Partial reconstructions, embedded previews, selection/clipping, and PDF-stage content omissions are rejected. Pagination, fonts, character spacing, and other rendering approximations remain reported; Apple visual equivalence is fixture-specific."
     },
     {
       "id":"conversion:xps-jpeg",

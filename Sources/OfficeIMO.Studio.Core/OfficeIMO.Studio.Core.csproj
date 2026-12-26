@@ -14,7 +14,6 @@
     <ProjectReference Include="../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Security/OfficeIMO.Security.csproj" />
     <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
-    <ProjectReference Include="../OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
   </ItemGroup>
   <!-- Studio's document templates are the ones the website's examples show, built from the same sources. -->
   <ItemGroup>

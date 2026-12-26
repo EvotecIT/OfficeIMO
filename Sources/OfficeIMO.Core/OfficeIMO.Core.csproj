@@ -111,7 +111,6 @@
     <InternalsVisibleTo Include="OfficeIMO.Markup.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Markup.Excel" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
-    <InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" />
     <InternalsVisibleTo Include="OfficeIMO.RealWorldCorpus.Tool" />
     <InternalsVisibleTo Include="OfficeIMO.GoogleWorkspace" />
     <InternalsVisibleTo Include="OfficeIMO.IWork" />

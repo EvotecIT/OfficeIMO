@@ -11,7 +11,7 @@ public static partial class OfficeConverter {
         "xls-pdf" or "xlsb-pdf" or "xlsx-pdf" or "ppt-pdf" or "pptx-pdf" or "pptx-html" or "docx-html" or "docx-markdown" or "markdown-pdf" or
             "notebook-pdf" or "notebook-source-pdf" or "notebook-markdown" or "notebook-html" or "notebook-docx" => true,
         "email-pdf" => profile != OfficeConversionProfile.TextOnly,
-        // Routes of the OfficeIMO.Workflows and OfficeIMO.Workflows.IWork adapters, which read the shared culture themselves.
+        // Routes of OfficeIMO.Workflows, which read the shared culture themselves.
         "xlsx-html" or "xlsx-csv" or "csv-xlsx" or "ods-pdf" or "odp-pdf" or
             "project-pdf" or "project-html" or "project-docx" or "project-pptx" or
             "pages-docx" or "pages-pdf" or "numbers-pdf" or "keynote-pptx" or "keynote-pdf" or

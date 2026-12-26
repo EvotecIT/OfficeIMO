@@ -15,5 +15,6 @@ Update every OfficeIMO package reference to 4.1 together, rebuild, and work thro
 | [OfficeIMO.Word](word.md) | `OfficeIMO.Word` |
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
+| [Workflows](workflows.md) | `OfficeIMO.Workflows` |
 | [OfficeIMO.Tool](tool.md) | `OfficeIMO.Tool` |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email`, `OfficeIMO.Email.Html` |

@@ -180,13 +180,19 @@ public sealed partial class IWorkWorkflowTests {
     }
 
     [Fact]
-    public async Task Default_runner_keeps_iWork_opt_in() {
+    public async Task The_plain_runner_and_converter_convert_iWork_files_without_iWork_setup() {
         using var files = new Files("numbers", "xlsx");
-        var runner = new OfficeWorkflowRunner();
-        Assert.DoesNotContain(runner.ConversionRoutes, route => route.Id == "numbers-xlsx");
-        OfficeWorkflowResult result = await runner.RunAsync(files.Request("numbers-xlsx"));
-        Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
-        Assert.False(File.Exists(files.Output));
+        OfficeWorkflowRequest request = files.Request("numbers-xlsx");
+        request.RouteOptions = null;
+        OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request);
+        Assert.True(result.Succeeded, result.Summary);
+        using (var workbook = OfficeIMO.Excel.ExcelDocument.Load(files.Output)) Assert.NotEmpty(workbook.Sheets);
+
+        OfficeWorkflow.RegisterConversions();
+        IWorkWorkflow.RegisterConversions();
+        string pdf = Path.ChangeExtension(files.Output, ".pdf");
+        await OfficeConverter.ConvertAsync(files.Input, pdf);
+        Assert.True(OfficeIMO.Pdf.PdfDocument.Load(pdf).Inspect().PageCount > 0);
     }
 
     [Fact]

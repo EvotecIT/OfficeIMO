@@ -38,7 +38,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
-    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Workflows.IWork\OfficeIMO.Workflows.IWork.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO\OfficeIMO.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />

@@ -2,7 +2,6 @@ using System.Globalization;
 using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Workflows;
-using OfficeIMO.Workflows.IWork;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
 
@@ -40,7 +39,6 @@ internal static class WorkflowBatchCommand {
 
         settings.AllowEmpty = parsed.AllowEmpty;
         OfficeWorkflow.RegisterConversions();
-        IWorkWorkflow.RegisterConversions();
         var progress = new WorkflowBatchOutput(output, error, parsed.Format, parsed.Verbose);
         var result = await OfficeConverter.ConvertBatchAsync(settings, progress, token).ConfigureAwait(false);
         progress.Complete(result, parsed.AllowEmpty);

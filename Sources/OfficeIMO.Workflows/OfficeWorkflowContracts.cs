@@ -214,7 +214,7 @@ public sealed class OfficeWorkflowRequest {
 
 /// <summary>Runs typed local OfficeIMO document workflows for desktop, command-line, and service hosts.</summary>
 public interface IOfficeWorkflowRunner {
-    /// <summary>Executable routes of this runner. Implementations with opt-in adapters override this view.</summary>
+    /// <summary>Executable routes of this runner. Implementations with their own routes override this view.</summary>
 #if NET8_0_OR_GREATER
     IReadOnlyList<OfficeWorkflowRoute> ConversionRoutes => OfficeWorkflowCatalog.ExecutableRoutes;
 #else

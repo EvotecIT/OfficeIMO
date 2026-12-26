@@ -76,16 +76,12 @@ $nativeWorkflowProfiles = @(
         name = 'OfficeIMO.Drawing.ImageIO'
         evidence = 'Build/Verification/HeicSmoke publishes and runs as a macOS arm64 .NET 10 NativeAOT host. It decodes three HEIC fixtures through Core composition and the explicit Apple codec, then compares rendered PDFs with independent full-file ImageIO references. This bounded profile does not qualify the full API surface, .NET 8 NativeAOT, iOS devices or other platforms.'
     }
-    [ordered]@{
-        name = 'OfficeIMO.Workflows.IWork'
-        evidence = 'A dedicated macOS arm64 .NET 10 NativeAOT host has bounded Pages body/list and Keynote image PDF evidence with caller-supplied portable fonts, a synthetic unpadded Numbers control, rejection and atomic cancellation. The smoke also exercises a native Numbers source with cell insets on the worksheet canvas and rejects a layout that cannot carry them. The .NET 8 PDF profile remains unqualified because native publishing fails in the Apple linker. Other architectures and the complete API surface are outside this profile.'
-    }
 )
 $iworkPdfHostPath = Join-Path $RepositoryRoot 'Sources\OfficeIMO.Workflows.IWork.AotSmoke\OfficeIMO.Workflows.IWork.AotSmoke.csproj'
 [xml] $iworkPdfHost = Get-Content -LiteralPath $iworkPdfHostPath -Raw
 $iworkPdfReferences = @($iworkPdfHost.SelectNodes('/Project/ItemGroup/ProjectReference') |
     ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension(([string] $_.Include).Replace('\', '/')) })
-if ($iworkPdfReferences.Count -ne 1 -or $iworkPdfReferences[0] -ne 'OfficeIMO.Workflows.IWork' -or
+if ($iworkPdfReferences.Count -ne 1 -or $iworkPdfReferences[0] -ne 'OfficeIMO.Workflows' -or
     [string] $iworkPdfHost.Project.PropertyGroup.PublishAot -ne 'true') {
     throw 'The bounded iWork PDF NativeAOT host must reference the workflow owner and enable native publishing.'
 }

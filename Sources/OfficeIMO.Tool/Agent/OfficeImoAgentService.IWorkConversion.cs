@@ -18,10 +18,10 @@ internal sealed partial class OfficeImoAgentService {
         string target = "." + format.ToLowerInvariant();
         if (!Path.GetExtension(destination).Equals(target, StringComparison.OrdinalIgnoreCase))
             throw new AgentUsageException("The output path extension must match the requested conversion format.");
-        var runner = IWorkWorkflow.CreateRunner();
+        var runner = new OfficeWorkflowRunner();
         string extension = Path.GetExtension(input).ToLowerInvariant();
         string route = runner.ConversionRoutes.SingleOrDefault(item => item.SourceExtensions.Contains(extension)
-            && item.TargetExtension == target && item.Engine.Contains("IWork", StringComparison.Ordinal))?.Id
+            && item.TargetExtension == target)?.Id
             ?? throw new AgentUsageException("Choose a Pages-to-DOCX, Numbers-to-XLSX, Keynote-to-PPTX, or iWork-to-PDF conversion.");
         var settings = new IWorkWorkflowOptions { ConversionOptions = (options ?? new AgentIWorkOptions()).ToConversionOptions() };
         if (culture != null && route == "numbers-xlsx") throw new AgentUsageException("A culture does not apply to Numbers-to-XLSX conversion, which keeps typed values.");

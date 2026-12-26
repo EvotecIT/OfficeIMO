@@ -37,7 +37,7 @@ internal sealed class WorkflowConversionCancellationException : OperationCancele
 internal delegate OfficeWorkflowConversionEvidence OfficeWorkflowConverter(
     Stream input, Stream output, OfficeOperationLimits limits, CancellationToken cancellationToken);
 
-/// <summary>An opt-in implementation of an existing canonical conversion route.</summary>
+/// <summary>An implementation of a canonical conversion route with its own settings.</summary>
 internal sealed class OfficeWorkflowConversionRegistration {
     /// <summary>Registers a converter without replacing a built-in route or creating another capability catalog.</summary>
     internal OfficeWorkflowConversionRegistration(string routeId, OfficeWorkflowConverter converter)
@@ -49,9 +49,9 @@ internal sealed class OfficeWorkflowConversionRegistration {
         Func<string, OfficeOperationLimits, IOfficeConversionRouteOptions?, OfficeWorkflowStreamInput>? directoryPackageInput = null) {
         OfficeWorkflowRoute route = OfficeWorkflowCatalog.Find(routeId)
             ?? throw new ArgumentException("Choose an existing canonical conversion route.", nameof(routeId));
-        if (route.CanExecute) throw new ArgumentException("Built-in conversion routes cannot be replaced.", nameof(routeId));
+        if (route.CanExecute && !IWork.IWorkWorkflow.IsRoute(route.Id)) throw new ArgumentException("Built-in conversion routes cannot be replaced.", nameof(routeId));
         if (route.TargetExtension.TrimStart('.').ToLowerInvariant() is not ("docx" or "xlsx" or "pptx" or "pdf"))
-            throw new NotSupportedException("Opt-in workflow conversion supports DOCX, XLSX, PPTX, and PDF destinations.");
+            throw new NotSupportedException("Registered workflow conversion supports DOCX, XLSX, PPTX, and PDF destinations.");
         RouteId = route.Id;
         Converter = converter;
         _acceptsSettings = acceptsSettings;

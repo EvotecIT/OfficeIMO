@@ -1,0 +1,38 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.1",
+  "id": "workflows",
+  "title": "Workflows",
+  "packages": [
+    "OfficeIMO.Workflows"
+  ],
+  "entries": [
+    {
+      "id": "iwork-package-merged",
+      "title": "`OfficeIMO.Workflows.IWork` is part of `OfficeIMO.Workflows`",
+      "action": "package",
+      "old": [
+        "OfficeIMO.Workflows.IWork"
+      ],
+      "new": [
+        "OfficeIMO.Workflows"
+      ],
+      "replacement": "Remove the `OfficeIMO.Workflows.IWork` package reference and reference `OfficeIMO.Workflows` 4.1 instead. Code compiles unchanged: `IWorkWorkflow` and `IWorkWorkflowOptions` keep their namespace, `OfficeIMO.Workflows.IWork`, and their members.\n\nDon't keep version 4.0.1 of the old package beside `OfficeIMO.Workflows` 4.1. Both define the same types, so the compiler reports CS0433 where you use them. If another package brings the old one in, exclude it with `<PackageReference Include=\"OfficeIMO.Workflows.IWork\" Version=\"4.0.1\" ExcludeAssets=\"all\" />`. A library compiled against the old package must be rebuilt, because the types moved to another assembly.",
+      "example": {
+        "language": "csharp",
+        "before": "IWorkWorkflow.RegisterConversions();\nOfficeWorkflow.RegisterConversions();\nvar runner = IWorkWorkflow.CreateRunner();",
+        "after": "OfficeWorkflow.RegisterConversions();\nvar runner = new OfficeWorkflowRunner();"
+      }
+    },
+    {
+      "id": "iwork-routes-by-default",
+      "title": "Every runner converts Pages, Numbers and Keynote files",
+      "action": "behavior",
+      "new": [
+        "OfficeWorkflowRunner",
+        "OfficeWorkflow.RegisterConversions"
+      ],
+      "replacement": "`new OfficeWorkflowRunner()` and `OfficeWorkflow.RegisterConversions()` now include the iWork routes, and `OfficeWorkflowCatalog` lists them as executable. A folder conversion that skipped `.pages`, `.numbers` and `.key` files now converts them; set `Extensions` on `OfficeBatchOptions` to choose which files run. iWork conversions don't support checkpoints, so in a job with `ResumeFrom` these files are reported as failed instead of skipped."
+    }
+  ]
+}

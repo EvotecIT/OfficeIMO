@@ -121,7 +121,6 @@ try {
         'OfficeIMO.Security' = @('OfficeIMO.Core')
         'OfficeIMO.IWork' = @('OfficeIMO.Core')
         'OfficeIMO.Reader.IWork' = @('OfficeIMO.IWork', 'OfficeIMO.Reader.Core')
-        'OfficeIMO.Workflows.IWork' = @('OfficeIMO.Workflows', 'OfficeIMO.Word.IWork', 'OfficeIMO.Excel.IWork', 'OfficeIMO.PowerPoint.IWork')
         'OfficeIMO.Word' = @('OfficeIMO.Core')
         'OfficeIMO.Excel' = @('OfficeIMO.Core')
         'OfficeIMO.PowerPoint' = @('OfficeIMO.Core')
