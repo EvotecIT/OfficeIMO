@@ -430,6 +430,20 @@ public partial class Word {
         Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "H3");
     }
 
+    // A new page keeps the whole space before its first paragraph where the document adds up paragraph spacing.
+    [Theory]
+    [InlineData("", 2D)]
+    [InlineData("<w:doNotUseHTMLParagraphAutoSpacing/>", 12D)]
+    public void SaveAsPdf_FirstParagraphOfASectionKeepsItsSpace(string compatibility, double space) {
+        const string page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        double Baseline(int before) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:spacing w:after=\"200\"/><w:sectPr>" + page + "</w:sectPr></w:pPr><w:r><w:t>First</w:t></w:r></w:p>" +
+                "<w:p><w:pPr><w:spacing w:before=\"" + before + "\"/></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty), compatibility: compatibility);
+            return pdf.GetPage(2).Letters[0].StartBaseLine.Y;
+        }
+        Assert.Equal(space, Baseline(0) - Baseline(240), 1);
+    }
+
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,

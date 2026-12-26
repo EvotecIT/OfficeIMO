@@ -129,7 +129,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool ShouldSuppressNativeContextualSpacingAfter(WordParagraph paragraph, WordParagraph? nextParagraph) {
-            nextParagraph ??= GetNativeFirstParagraphOfNextTable(paragraph);
+            nextParagraph ??= GetNativeFollowingParagraph(paragraph);
             if (nextParagraph == null && EndsNativeTableRow(paragraph.Node())) {
                 return UsesNativeContextualSpacing(paragraph) && HasNativeTableRowMarkStyle(paragraph);
             }
@@ -175,25 +175,59 @@ namespace OfficeIMO.Word.Pdf {
         private static bool HasNativeTableRowMarkStyle(WordParagraph paragraph) => string.Equals(GetNativeParagraphStyleIdentity(paragraph),
             GetNativeParagraphStyleIdentity(paragraph._document, null), StringComparison.Ordinal);
 
-        private static bool EndsNativeTableRow(OfficeXmlNode paragraph) =>
-            paragraph.NextSibling.IsNone && paragraph.Parent.IsW("tc") && !paragraph.Parent.NextSibling.IsW("tc");
+        private static bool EndsNativeTableRow(OfficeXmlNode paragraph) => GetNativeAdjacentBlock(paragraph, forward: true).IsNone &&
+            GetNativeBlockContainer(paragraph) is var cell && cell.IsW("tc") && GetNativeAdjacentBlock(cell, forward: true).IsNone;
 
-        private static WordParagraph? GetNativeFirstParagraphOfNextTable(WordParagraph paragraph) {
-            OfficeXmlNode table = paragraph.Node().NextSibling;
-            if (!table.IsW("tbl")) return null;
-            OfficeXmlNode first = table.WChild("tr").WChild("tc").WChild("p");
-            return first.Exists && !first.PreviousSibling.IsW("tbl") ? paragraph._document.ParagraphView(first) : null;
+        private static WordParagraph? GetNativeFollowingParagraph(WordParagraph paragraph) {
+            OfficeXmlNode next = GetNativeAdjacentBlock(paragraph.Node(), forward: true);
+            if (next.IsW("tbl")) next = FindNativeEdgeBlock(FindNativeEdgeBlock(FindNativeEdgeBlock(next, forward: true), forward: true), forward: true);
+            return next.IsW("p") ? paragraph._document.ParagraphView(next) : null;
         }
 
         private static OfficeXmlNode GetNativePrecedingParagraph(OfficeXmlNode paragraph, out bool followsRow) {
-            OfficeXmlNode previous = paragraph.PreviousSibling, cell = paragraph.Parent;
-            if ((previous.IsNone || previous.IsW("tcPr")) && cell.IsW("tc")) {
-                if (cell.PreviousSibling.IsW("tc")) previous = cell.PreviousSibling.WElements("p").LastOrDefault();
-                else previous = cell.Parent.PreviousSibling.IsW("tr") ? cell.Parent.PreviousSibling : cell.Parent.Parent.PreviousSibling;
+            OfficeXmlNode previous = GetNativeAdjacentBlock(paragraph, forward: false), cell = GetNativeBlockContainer(paragraph);
+            if (previous.IsNone && cell.IsW("tc")) {
+                previous = GetNativeAdjacentBlock(cell, forward: false);
+                if (previous.IsW("tc")) previous = FindNativeEdgeBlock(previous, forward: false);
+                else {
+                    OfficeXmlNode row = GetNativeBlockContainer(cell);
+                    previous = GetNativeAdjacentBlock(row, forward: false);
+                    if (previous.IsNone) previous = GetNativeAdjacentBlock(GetNativeBlockContainer(row), forward: false);
+                }
             }
             followsRow = previous.IsW("tr") || previous.IsW("tbl");
             return previous.IsW("p") ? previous : default;
         }
+
+        // Content controls and custom XML around paragraphs, rows and cells, and the bookmarks between them, take no part in the layout.
+        private static bool IsNativeBlockWrapper(OfficeXmlNode node) => node.IsW("sdt") || node.IsW("sdtContent") || node.IsW("customXml");
+
+        private static OfficeXmlNode GetNativeBlockContainer(OfficeXmlNode node) {
+            OfficeXmlNode container = node.Parent;
+            while (IsNativeBlockWrapper(container)) container = container.Parent;
+            return container;
+        }
+
+        private static OfficeXmlNode GetNativeAdjacentBlock(OfficeXmlNode node, bool forward) {
+            for (; !node.IsNone; node = node.Parent) {
+                for (OfficeXmlNode sibling = Next(node); !sibling.IsNone; sibling = Next(sibling)) {
+                    OfficeXmlNode block = AsNativeBlock(sibling, forward);
+                    if (!block.IsNone) return block;
+                }
+                if (!IsNativeBlockWrapper(node.Parent)) break;
+            }
+            return default;
+
+            OfficeXmlNode Next(OfficeXmlNode item) => forward ? item.NextSibling : item.PreviousSibling;
+        }
+
+        private static OfficeXmlNode FindNativeEdgeBlock(OfficeXmlNode container, bool forward) {
+            IEnumerable<OfficeXmlNode> children = container.Elements();
+            return (forward ? children : children.Reverse()).Select(child => AsNativeBlock(child, forward)).FirstOrDefault(block => !block.IsNone);
+        }
+
+        private static OfficeXmlNode AsNativeBlock(OfficeXmlNode node, bool forward) =>
+            node.IsW("p") || node.IsW("tbl") || node.IsW("tr") || node.IsW("tc") ? node : IsNativeBlockWrapper(node) ? FindNativeEdgeBlock(node, forward) : default;
 
         private static string GetNativeParagraphStyleIdentity(WordParagraph paragraph) =>
             GetNativeParagraphStyleIdentity(paragraph._document, paragraph.StyleId);

@@ -228,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
                 _preserveInitialSpacingBefore = false;
                 _preservedSpacingAfter = 0D;
                 if (preserve) {
-                    double preservedSpacingBefore = spacingBefore - preservedSpacingAfter;
+                    double preservedSpacingBefore = spacingBefore - (_addsSpacing ? 0D : preservedSpacingAfter);
                     if (preservedSpacingBefore > 0D) _inner.Spacer(preservedSpacingBefore, leadsLine: true);
                     return 0D;
                 }

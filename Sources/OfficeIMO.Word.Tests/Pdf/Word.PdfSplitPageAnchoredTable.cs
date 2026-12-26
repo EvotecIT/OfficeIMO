@@ -33,6 +33,24 @@ public partial class Word {
         Assert.Equal(top - 72D, second[0].Y - first[0].Y, 0);
     }
 
+    // The text ends 10 points above the bottom margin, so no row fits below it. Word keeps the first row at the table's place.
+    [Theory]
+    [InlineData(3000)]
+    [InlineData(13900)]
+    public void SaveAsPdf_PageAnchoredTableWithoutRoomBelowTheTextKeepsItsFirstRowOnThePage(int offset) {
+        string rows = string.Concat(Enumerable.Range(1, 40).Select(row =>
+            "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"800\" w:hRule=\"exact\"/></w:trPr><w:tc><w:p><w:r><w:t>ROW" + row + "</w:t></w:r></w:p></w:tc></w:tr>"));
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"12760\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>Text</w:t></w:r></w:p>" +
+            "<w:tbl><w:tblPr><w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"" + offset + "\"/><w:tblW w:w=\"3000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" + rows + "</w:tbl><w:p/>");
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        int[] counts = pdf.GetPages().Select(page => page.GetWords().Count(word => word.Text.StartsWith("ROW", StringComparison.Ordinal))).ToArray();
+        Assert.Equal(new[] { 1, 16, 16, 7 }, counts);
+    }
+
     // A 50-point row placed 22 points above the page's end moves up to end on the page.
     [Fact]
     public void SaveAsPdf_PageAnchoredTableBelowTheTextMovesUpToEndOnThePage() {

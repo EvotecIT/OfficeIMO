@@ -1465,6 +1465,28 @@ public partial class Word {
         Assert.Equal(expected, Gap(spaced: true) - Gap(spaced: false), 1);
     }
 
+    // Content controls, custom XML and bookmarks do not come between the paragraphs that Word compares.
+    [Theory]
+    [InlineData("<w:tr><w:tc>{0}</w:tc></w:tr>")]
+    [InlineData("<w:tr><w:tc><w:bookmarkStart w:id=\"1\" w:name=\"mark\"/>{0}<w:bookmarkEnd w:id=\"1\"/></w:tc></w:tr>")]
+    [InlineData("<w:tr><w:tc><w:sdt><w:sdtContent>{0}</w:sdtContent></w:sdt></w:tc></w:tr>")]
+    [InlineData("<w:tr><w:sdt><w:sdtContent><w:tc>{0}</w:tc></w:sdtContent></w:sdt></w:tr>")]
+    [InlineData("<w:tr><w:customXml w:element=\"part\"><w:tc>{0}</w:tc></w:customXml></w:tr>")]
+    [InlineData("<w:sdt><w:sdtContent><w:tr><w:tc>{0}</w:tc></w:tr></w:sdtContent></w:sdt>")]
+    public void SaveAsPdf_ContextualSpacingIgnoresWhatWrapsTheParagraphs(string row) {
+        double Gap(int spacing) {
+            string Spaced(string text) => "<w:p><w:pPr><w:spacing w:before=\"" + spacing + "\" w:after=\"" + spacing + "\"/><w:contextualSpacing/></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+            using WordDocument document = LoadReviewMarkupDocument(Spaced("Above") + "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" +
+                string.Format(row, Spaced("One")) + string.Format(row, Spaced("Two")) + "</w:tbl>" + Spaced("Below"));
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            Assert.Equal(4, words.Count);
+            return words.Max(word => word.Letters[0].StartBaseLine.Y) - words.Min(word => word.Letters[0].StartBaseLine.Y);
+        }
+
+        Assert.Equal(Gap(0), Gap(200), 1);
+    }
+
     // Row one holds the spaced paragraph (30pt after, contextual) in the first or the last cell; row two starts with the same style.
     private static double RenderContextualSpacingRowGap(bool nextCellUsesSameStyle, bool spacedParagraphInLastCell) {
         using WordDocument document = WordDocument.Create();

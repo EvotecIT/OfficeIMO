@@ -187,7 +187,11 @@ internal static partial class PdfWriter {
                 height += rowHeights[row] + GetTableRowGapAfter(row, rowHeights.Length, rowGap);
             bool whole = row == rowHeights.Length;
             if (!whole) height += measureSplitRow(row, room - height);
-            if (height <= 0D) return null;
+            // Where not even the first row fits below the text, it stays on the page alone.
+            if (height <= 0D) {
+                if (firstUnitHeight > GetFullPageContentHeight()) return null;
+                height = firstUnitHeight;
+            }
             y = Math.Max(PositionTableY(position, height), height + position.BorderOutsets.Bottom);
             double end = y - height;
             if (position.SplitsAtTextBottom && end < bodyBottom - .001D) return Math.Max(end, Math.Min(bodyBottom, y - firstUnitHeight));
