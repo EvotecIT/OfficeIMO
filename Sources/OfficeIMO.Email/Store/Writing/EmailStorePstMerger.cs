@@ -102,14 +102,14 @@ internal sealed class EmailStorePstMerger {
         IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> expectedFolderRoles = ConfigureMergedFolderRoles(writer);
         ReportProgress(OfficeProgressStage.Saving, Math.Max(0, _sources.Length - 1));
         EmailStorePstWriteReport writeReport = writer.Complete(_cancellationToken);
-        foreach (EmailDiagnostic diagnostic in writeReport.NativeDiagnostics) AddDiagnostic(diagnostic);
+        foreach (EmailDiagnostic diagnostic in writeReport.WriterDiagnostics) AddDiagnostic(diagnostic);
         var verificationDiagnostics = new List<EmailDiagnostic>();
         using var sourceItems = new MergedSourceItems(this, verificationOptions);
         EmailStorePstVerificationReport verification = EmailStore.VerifyStagedPst(writeReport,
             mappings, verificationOptions, _options.MaxDiagnostics, verificationDiagnostics, _cancellationToken,
             expectedFolderRoles: expectedFolderRoles,
             readSourceItem: sourceItems.Read,
-            sourceReadBounds: _sources.Select(source => source.LoadOptions ?? EmailStoreReaderOptions.Defaults));
+            sourceReadBounds: _sources.Select(source => source.ReaderOptions ?? EmailStoreReaderOptions.Defaults));
         foreach (EmailDiagnostic diagnostic in verificationDiagnostics) AddDiagnostic(diagnostic);
         // Readable semantic differences are reported as fidelity loss. Publication requires readable items and folder roles.
         if (verification.FailedItems != 0 || verification.FailedFolderRoles != 0)
@@ -249,7 +249,7 @@ internal sealed class EmailStorePstMerger {
         while (true) {
             _cancellationToken.ThrowIfCancellationRequested();
             try {
-                return EmailStore.Open(source.Path, source.LoadOptions, _cancellationToken);
+                return EmailStore.Open(source.Path, source.ReaderOptions, _cancellationToken);
             } catch (IOException exception) when (exception is not OfficeLimitExceededException && attempt < _options.MaxRetries) {
                 attempt++;
                 _retries++;

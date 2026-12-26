@@ -52,7 +52,7 @@ internal static class EmailToolkitSmoke {
             using EmailStore store = EmailStore.Open(mailbox);
             EmailArchiveAnalysisReport archive = store.AnalyzeArchive();
             Require(archive.ItemsProjected == 2 && archive.DuplicateCandidateGroupCount == 1, "archive candidates");
-            EmailStoreSearchReport search = store.Search(new EmailStoreQuery { Terms = { "Searchable toolkit" } });
+            EmailStoreSearchReport search = store.Search(new EmailStoreQuery { Terms = { "Searchable toolkit" }, Resumable = true });
             Require(search.Results.Count == 2 && search.Results[0].ResumeAfter?.Value.Length > 0, "content search and checkpoint");
 
             var appointment = EmailDocument.Create()

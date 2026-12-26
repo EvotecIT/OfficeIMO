@@ -39,7 +39,7 @@ public sealed class EmailStoreQueryTests {
         using EmailStore session = CreateSession(backend);
         EmailStoreFilter filter = EmailStoreFields.Subject.Contains("alpha") &
             EmailStoreFields.IsRead.EqualTo(true);
-        var query = new EmailStoreQuery { Filter = filter, Sort = { new EmailStoreSort(EmailStoreFields.ReceivedAt, descending: true),
+        var query = new EmailStoreQuery { Resumable = true, Filter = filter, Sort = { new EmailStoreSort(EmailStoreFields.ReceivedAt, descending: true),
                 new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 2, MaxItemsScanned = 20 };
 
         EmailStoreSearchReport first = session.Search(query);
@@ -81,7 +81,7 @@ public sealed class EmailStoreQueryTests {
                 evaluated++;
                 return true;
             });
-            var query = new EmailStoreQuery { Filter = counted.EqualTo(true), Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 7 };
+            var query = new EmailStoreQuery { Resumable = true, Filter = counted.EqualTo(true), Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 7 };
             var subjects = new List<string?>();
 
             EmailStoreSearchReport page = session.Search(query);
@@ -110,7 +110,7 @@ public sealed class EmailStoreQueryTests {
             // Shared for writing, so that this test can change it on Windows too.
             using EmailStore session = EmailStore.Open(
                 new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite), "source.mbox", leaveOpen: false);
-            var query = new EmailStoreQuery { Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1 };
+            var query = new EmailStoreQuery { Resumable = true, Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1 };
             EmailStoreSearchReport page = session.Search(query);
             page = session.Search(ContinueFrom(query, page.NextCheckpoint));
 
@@ -131,7 +131,7 @@ public sealed class EmailStoreQueryTests {
     [Fact]
     public void Continuation_is_bound_to_scope_filter_order_and_scan_bound() {
         using EmailStore session = CreateSession(new SummaryBackend());
-        var query = new EmailStoreQuery { Filter = EmailStoreFields.Subject.Contains("alpha"), Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1, MaxItemsScanned = 10 };
+        var query = new EmailStoreQuery { Resumable = true, Filter = EmailStoreFields.Subject.Contains("alpha"), Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1, MaxItemsScanned = 10 };
         EmailStoreSearchCheckpoint token = Assert.IsType<EmailStoreSearchCheckpoint>(session.Search(query).NextCheckpoint);
 
         var differentFilter = new EmailStoreQuery { Filter = EmailStoreFields.Subject.Contains("beta"), Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, ContinueFrom = token, MaxResults = 1, MaxItemsScanned = 10 };

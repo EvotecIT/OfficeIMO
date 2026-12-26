@@ -4,11 +4,11 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreMergeSource {
     /// <summary>Creates a merge source.</summary>
     public EmailStoreMergeSource(string path, string? displayName = null,
-        EmailStoreReaderOptions? loadOptions = null) {
+        EmailStoreReaderOptions? readerOptions = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         Path = System.IO.Path.GetFullPath(path);
         DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName!.Trim();
-        LoadOptions = loadOptions;
+        ReaderOptions = readerOptions;
     }
 
     /// <summary>Absolute source file or directory path.</summary>
@@ -16,5 +16,5 @@ public sealed class EmailStoreMergeSource {
     /// <summary>Optional destination root-folder name for this source.</summary>
     public string? DisplayName { get; }
     /// <summary>Optional source-specific bounded reader policy.</summary>
-    public EmailStoreReaderOptions? LoadOptions { get; }
+    public EmailStoreReaderOptions? ReaderOptions { get; }
 }

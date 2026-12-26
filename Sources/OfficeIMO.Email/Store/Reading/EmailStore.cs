@@ -207,7 +207,7 @@ public sealed partial class EmailStore : IDisposable {
     /// <exception cref="InvalidDataException">
     /// The source changed since it was opened. As for every item read, the length and the last write time of a file tell that.
     /// </exception>
-    public bool TryReadOriginalMessage(EmailStoreItemReference reference, out byte[]? message,
+    public bool TryReadOriginalMessage(EmailStoreItemReference reference, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out byte[]? message,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(reference);
         ThrowIfDisposed();

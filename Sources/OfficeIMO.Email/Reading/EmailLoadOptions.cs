@@ -50,6 +50,9 @@ public sealed class EmailLoadOptions {
     /// </summary>
     public EmailReadContentStorage ContentStorage { get; set; } = EmailReadContentStorage.Memory;
 
+    /// <summary>The message is read from a store that keeps its original bytes or never had them, so their absence is not a finding.</summary>
+    internal bool SourceStaysInStore { get; set; }
+
     /// <summary>
     /// Receives the load report: the reader's findings and the number of bytes read. It runs once for each load, also when
     /// nothing was found, and before a load that failed throws.

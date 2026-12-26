@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Security"
+  ],
+  "description": "Inspecting or signing a JPEG file with several pictures, such as an HDR photo, says when the index of its pictures is damaged. OfficeIMO doesn't repair it, and signing still rejects an index it can't read."
+}

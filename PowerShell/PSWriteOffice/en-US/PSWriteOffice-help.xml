@@ -1000,6 +1000,446 @@
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Add-OfficeDocumentProvenance</command:name>
+      <command:verb>Add</command:verb>
+      <command:noun>OfficeDocumentProvenance</command:noun>
+      <maml:description>
+        <maml:para>Writes a copy of a file with a Content Credential (C2PA) signed with your certificate.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Signs JPEG, PNG, GIF, WebP, TIFF, SVG, HEIC, AVIF, MP4 and MOV files, and packages such as DOCX, XLSX, PPTX, ODT and EPUB, without another program or a network connection. The input is never changed.</maml:para>
+      <maml:para>ParentPath names the file this one was made from. Its credential is checked and kept in the new one. For a file that was not made from another one, DigitalSourceKind says how its content came about.</maml:para>
+      <maml:para>The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires. To add one, sign with officeimo provenance sign --timestamp-server from the OfficeIMO.Tool command line.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Add-OfficeDocumentProvenance</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Action</maml:name>
+          <maml:description>
+            <maml:para>What was done, in order. Created or Opened is added in front.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeProvenanceActionKind[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Created</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Opened</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Edited</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EditedMetadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Converted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Repackaged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Transcoded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AddedText</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cropped</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Resized</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Published</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeProvenanceActionKind[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Certificate</maml:name>
+          <maml:description>
+            <maml:para>Certificate to sign with, including access to its private key. Add the certificates between it and its root after it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">X509Certificate2[]</command:parameterValue>
+          <dev:type>
+            <maml:name>X509Certificate2[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DigitalSourceKind</maml:name>
+          <maml:description>
+            <maml:para>How the content of a new file came about. Required without ParentPath.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeProvenanceDigitalSourceKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DigitalCapture</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AlgorithmicMedia</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrainedAlgorithmicMedia</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CompositeWithTrainedAlgorithmicMedia</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CompositeCapture</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Other</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeProvenanceDigitalSourceKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing output file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>The signed copy. It must keep the input's extension.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ParentPath</maml:name>
+          <maml:description>
+            <maml:para>File this one was made from. Name the input itself to add to its own credential.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>File to sign; a wildcard must match one file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Add-OfficeDocumentProvenance</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Action</maml:name>
+          <maml:description>
+            <maml:para>What was done, in order. Created or Opened is added in front.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeProvenanceActionKind[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Created</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Opened</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Edited</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EditedMetadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Converted</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Repackaged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Transcoded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AddedText</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Cropped</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Resized</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Published</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeProvenanceActionKind[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Certificate</maml:name>
+          <maml:description>
+            <maml:para>Certificate to sign with, including access to its private key. Add the certificates between it and its root after it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">X509Certificate2[]</command:parameterValue>
+          <dev:type>
+            <maml:name>X509Certificate2[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DigitalSourceKind</maml:name>
+          <maml:description>
+            <maml:para>How the content of a new file came about. Required without ParentPath.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeProvenanceDigitalSourceKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DigitalCapture</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AlgorithmicMedia</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TrainedAlgorithmicMedia</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CompositeWithTrainedAlgorithmicMedia</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CompositeCapture</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Other</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeProvenanceDigitalSourceKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Exact path of the file to sign.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing output file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>The signed copy. It must keep the input's extension.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ParentPath</maml:name>
+          <maml:description>
+            <maml:para>File this one was made from. Name the input itself to add to its own credential.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Action</maml:name>
+        <maml:description>
+          <maml:para>What was done, in order. Created or Opened is added in front.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeProvenanceActionKind[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Created</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Opened</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Edited</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EditedMetadata</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Converted</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Repackaged</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Transcoded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AddedText</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Cropped</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Resized</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Published</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeProvenanceActionKind[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Certificate</maml:name>
+        <maml:description>
+          <maml:para>Certificate to sign with, including access to its private key. Add the certificates between it and its root after it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">X509Certificate2[]</command:parameterValue>
+        <dev:type>
+          <maml:name>X509Certificate2[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DigitalSourceKind</maml:name>
+        <maml:description>
+          <maml:para>How the content of a new file came about. Required without ParentPath.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeProvenanceDigitalSourceKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DigitalCapture</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AlgorithmicMedia</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TrainedAlgorithmicMedia</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CompositeWithTrainedAlgorithmicMedia</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CompositeCapture</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Other</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeProvenanceDigitalSourceKind</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Exact path of the file to sign.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing output file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>OutputPath</maml:name>
+        <maml:description>
+          <maml:para>The signed copy. It must keep the input's extension.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ParentPath</maml:name>
+        <maml:description>
+          <maml:para>File this one was made from. Name the input itself to add to its own credential.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>File to sign; a wildcard must match one file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Provenance.OfficeProvenanceSigningResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Sign a resized picture and keep the credential of the original.</maml:title>
+        <dev:code>$certificate = Get-PfxCertificate -FilePath .\signer.pfx
+            Add-OfficeDocumentProvenance -Path .\cover-small.jpg -OutputPath .\Published\cover.jpg -ParentPath .\cover.jpg -Action Resized -Certificate $certificate</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Sign a new photo.</maml:title>
+        <dev:code>$certificate = Get-PfxCertificate -FilePath .\signer.pfx
+            Add-OfficeDocumentProvenance -Path .\photo.jpg -OutputPath .\Published\photo.jpg -DigitalSourceKind DigitalCapture -Certificate $certificate</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Add-OfficeEpubChapter</command:name>
       <command:verb>Add</command:verb>
       <command:noun>OfficeEpubChapter</command:noun>
@@ -105451,8 +105891,8 @@ be read is written as warnings.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Every item has its name, version, source, state, permissions and the sites it may read and change. The browser's own parts&#xD;
-are in the list too, with the source BuiltIn. Only the browser's list and the extensions' manifests and translations are read,&#xD;
+      <maml:para>Every item has its name, version, source, state, permissions and the sites it may read and change. The browser's own parts
+are in the list too, with the source BuiltIn. Only the browser's list and the extensions' manifests and translations are read,
 never what an extension stored. The browser may keep running. Safari's extensions can't be listed.</maml:para>
     </maml:description>
     <command:syntax>
@@ -105515,7 +105955,7 @@ never what an extension stored. The browser may keep running. Safari's extension
       </command:example>
       <command:example>
         <maml:title>Find extensions that are on, can read every website and didn't come from a store or a policy.</maml:title>
-        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserExtension |&#xD;
+        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserExtension |
                 Where-Object { $_.IsEnabled -and $_.CanAccessAllSites -and $_.Source -notin 'BuiltIn', 'Store', 'Policy' }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -105523,7 +105963,7 @@ never what an extension stored. The browser may keep running. Safari's extension
       </command:example>
       <command:example>
         <maml:title>Save the store pages to install the same extensions on another PC.</maml:title>
-        <dev:code>Get-OfficeBrowserProfile -Browser Chrome | Get-OfficeBrowserExtension | Where-Object StoreUrl |&#xD;
+        <dev:code>Get-OfficeBrowserProfile -Browser Chrome | Get-OfficeBrowserExtension | Where-Object StoreUrl |
                 Select-Object ProfileName, Name, StoreUrl | Export-Csv ./extensions.csv</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -105872,9 +106312,9 @@ into a browser.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the&#xD;
-command looks in the folder that browser documents for the current user. Nothing else is searched. This command&#xD;
-reads only profile names and browser versions; the other browser commands read what they are named after. Account names and email&#xD;
+      <maml:para>Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the
+command looks in the folder that browser documents for the current user. Nothing else is searched. This command
+reads only profile names and browser versions; the other browser commands read what they are named after. Account names and email
 addresses are left out, and passwords, cookies, form data, payment cards, sessions and keys are never opened.</maml:para>
     </maml:description>
     <command:syntax>
@@ -106041,9 +106481,9 @@ addresses are left out, and passwords, cookies, form data, payment cards, sessio
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>The list has the home page, what opens at the start, the search engine, the download folder, the languages, and whether&#xD;
-saving passwords and forms, sync and Safe Browsing are on. An empty value means that the setting isn't stored or isn't clear,&#xD;
-usually because it is at its default. What a company policy or an extension forces isn't in the profile, so the browser may behave&#xD;
+      <maml:para>The list has the home page, what opens at the start, the search engine, the download folder, the languages, and whether
+saving passwords and forms, sync and Safe Browsing are on. An empty value means that the setting isn't stored or isn't clear,
+usually because it is at its default. What a company policy or an extension forces isn't in the profile, so the browser may behave
 differently. Accounts, saved passwords and everything else are never read. The browser may keep running. Safari's settings can't be read.</maml:para>
     </maml:description>
     <command:syntax>
@@ -106130,7 +106570,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
       </command:example>
       <command:example>
         <maml:title>Find Chrome profiles in which Safe Browsing was turned off.</maml:title>
-        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserSetting |&#xD;
+        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserSetting |
                 Where-Object IsSafeBrowsingOn -eq $false</dev:code>
         <dev:remarks>
           <maml:para></maml:para>

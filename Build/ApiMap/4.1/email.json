@@ -84,7 +84,7 @@
       "title": "Searching a mail store",
       "action": "merge",
       "group": "Mail stores",
-      "replacement": "One query and one report replace three pairs. `EmailStoreQuery` has settable properties: `Terms` searches the text, `Filter` and `Sort` do what the table query did, and `ContinueFrom` takes the checkpoint of the previous report. Without `Sort`, results come in store order; the table query sorted by received time. Matches always carry the whole summary, so there are no projections. `EmailStoreSort` takes the direction and null order as booleans.",
+      "replacement": "One query and one report replace three pairs. `EmailStoreQuery` has settable properties: `Terms` searches the text, `Filter` and `Sort` do what the table query did, and `ContinueFrom` takes the checkpoint of the previous report. To add a list of terms, call `query.Terms(words)`. `Validate` checks a query without a store. Without `Sort`, results come in store order; the table query sorted by received time. Matches always carry the whole summary, so there are no projections. `EmailStoreSort` takes the direction and null order as booleans.",
       "renames": [
         {
           "old": "session.SearchContent(EmailStoreContentQuery)",
@@ -196,6 +196,21 @@
       "replacement": "`MaxDirectoryDepth` (64 by default) now also applies to the folders of an OLM archive, as it already did for Zimbra exports. An archive with deeper folders is refused with `OfficeLimitExceededException`. Raise the option to open it."
     },
     {
+      "id": "search-resumable",
+      "title": "Search checkpoints are created on request",
+      "action": "behavior",
+      "group": "Mail stores",
+      "old": [
+        "EmailStoreContentSearchReport.NextCheckpoint",
+        "EmailStoreTablePage.NextToken"
+      ],
+      "new": [
+        "EmailStoreQuery.Resumable",
+        "EmailStoreSearchReport.NextCheckpoint"
+      ],
+      "replacement": "Set `EmailStoreQuery.Resumable = true` to page through results. A checkpoint identifies the source by reading and hashing all of it, so a query no longer creates one unless it is asked to. Without it `NextCheckpoint` is null even when more results exist; `IsComplete` is false then and `Diagnostics` has `EMAIL_STORE_SEARCH_NOT_RESUMABLE`."
+    },
+    {
       "id": "saved-checkpoints",
       "title": "Saved checkpoints from 4.0",
       "action": "behavior",
@@ -214,7 +229,7 @@
       "title": "Exporting and converting a mail store",
       "action": "rename",
       "group": "Mail stores",
-      "replacement": "Conversions are methods of the open store named after what they write. `SaveAsMailDirectory` still writes one file at a time and keeps what it wrote; the `Tree` and `Archive` methods publish everything or nothing.",
+      "replacement": "Conversions are methods of the open store named after what they write. `SaveAsMailDirectory` still writes one file at a time and keeps what it wrote; the `Tree` and `Archive` methods publish everything or nothing. To copy a message unchanged, for example to upload it into another mailbox, use `store.TryReadOriginalMessage(reference, out byte[] message)`.",
       "renames": [
         {
           "old": "EmailStoreConverter.ConvertToPst(source, pst, ...)",
@@ -300,7 +315,7 @@
       "title": "Export and verification reports",
       "action": "merge",
       "group": "Mail stores",
-      "replacement": "Reports that repeated each other are one type. `HasLoss` tells what `Disposition` told. To get the size a compaction saved, subtract `WriteReport.BytesWritten` from `SourceBytes`.",
+      "replacement": "Reports that repeated each other are one type. `HasLoss` tells what `Disposition` told. To get the size a compaction saved, subtract `WriteReport.BytesWritten` from `SourceBytes`. `NativeDiagnostics` of a report now has every finding, also those of single messages and folders, so it no longer needs to be joined with the lists of the entries.",
       "renames": [
         {
           "old": "EmailStoreMboxExportReport, EmailStoreMboxExportEntry",
@@ -534,7 +549,7 @@
       "title": "Messages, mailboxes and unknown files",
       "action": "merge",
       "group": "Messages",
-      "replacement": "Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences.",
+      "replacement": "Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences. `EmailMailbox.ReadMessages` leaves `EnvelopeDate` empty when the date of an mbox separator is incomplete or can mean two days, instead of completing it from the current date.",
       "renames": [
         {
           "old": "EmailReadResult",
@@ -557,14 +572,6 @@
           "new": "EmailMailboxLoadOptions.MboxVariant"
         },
         {
-          "old": "EmailDataInspector.Open(path)",
-          "new": "EmailDataArtifact.Open(path)"
-        },
-        {
-          "old": "EmailDataOpenResult",
-          "new": "EmailDataArtifact"
-        },
-        {
           "old": "EmailDataInspector.Inspect(path)",
           "new": "EmailDataArtifact.Open(path).Inspect()"
         },
@@ -577,6 +584,70 @@
           "new": "EmailDiagnostic"
         }
       ]
+    },
+    {
+      "id": "data-artifact",
+      "title": "Opening a file of unknown type",
+      "action": "behavior",
+      "group": "Messages",
+      "replacement": "`EmailDataArtifact.Open` returns an `EmailDataArtifact`. **Check every use of `Email`: the name stayed and its meaning changed.** It was the read result with the document inside, and it is the document itself now. C# code that used the read result no longer compiles; PowerShell and other late-bound code gets an empty value from `Email.Document` or `Email.Diagnostics` without an error.",
+      "renames": [
+        {
+          "old": "EmailDataOpenResult",
+          "new": "EmailDataArtifact"
+        },
+        {
+          "old": "opened.EmailDocument",
+          "new": "opened.Email"
+        },
+        {
+          "old": "opened.Email.Document",
+          "new": "opened.Email"
+        },
+        {
+          "old": "opened.Email.Diagnostics, opened.Email.HasErrors",
+          "new": "opened.EmailReport.NativeDiagnostics, opened.EmailReport.HasErrors",
+          "note": "Null for a file that is not a message."
+        },
+        {
+          "old": "EmailDataOpenOptions.UseStreamingEmailReader = true",
+          "new": "EmailDataOpenOptions.Email.ContentStorage = EmailReadContentStorage.TemporaryFiles"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using EmailDataOpenResult opened = EmailDataArtifact.Open(\"unknown.dat\");\nstring? subject = opened.EmailDocument?.Subject;\nint findings = opened.Email?.Diagnostics.Count ?? 0;",
+        "after": "using EmailDataArtifact opened = EmailDataArtifact.Open(\"unknown.dat\");\nstring? subject = opened.Email?.Subject;\nint findings = opened.EmailReport?.NativeDiagnostics.Count ?? 0;"
+      }
+    },
+    {
+      "id": "outlook-to-eml",
+      "title": "Outlook messages convert to EML by default",
+      "action": "behavior",
+      "group": "Messages",
+      "old": [
+        "EmailDocument.Save"
+      ],
+      "new": [
+        "EmailDocument.Save"
+      ],
+      "replacement": "An ordinary Outlook message now converts to EML under the default `LossPolicy.Fail`, which refused almost all of them before. Code that expects an `OfficeConversionException` for every MSG or PST message gets a file instead. The conversion still stops for what EML has no place for: follow-up flags, votes, the reply or forward icon and Bcc recipients that `IncludeBccHeader` does not ask for. The report names them."
+    },
+    {
+      "id": "failed-save-report",
+      "title": "Failed saves carry their report",
+      "action": "behavior",
+      "group": "Messages",
+      "old": [
+        "EmailDocument.Save",
+        "EmailMailbox.Save"
+      ],
+      "new": [
+        "EmailDocument.Save",
+        "EmailMailbox.Save",
+        "EmailMailbox.WriteMessages"
+      ],
+      "replacement": "Saving a message or a mailbox that cannot be written, such as one with an attachment whose content was not loaded, throws `OfficeConversionException` instead of `InvalidDataException`. Its `Report` lists every finding, as it already did when the loss policy refused a save. Catch `OfficeConversionException` for both."
     },
     {
       "id": "msg-code-page",
@@ -808,10 +879,6 @@
           "new": "EmailSemanticComparisonOptions.MaxNestedMessageDepth"
         },
         {
-          "old": "EmailStoreMergeSource.ReaderOptions, EmailStoreSalvageOptions.ReaderOptions",
-          "new": "LoadOptions"
-        },
-        {
           "old": "EmailStoreSalvageOptions.WriterOptions",
           "new": "EmailStoreSalvageOptions.MessageOptions"
         },
@@ -831,7 +898,7 @@
         {
           "old": "UnknownItemEstimateBytes, PerItemOverheadBytes, FixedPstOverheadBytes",
           "new": "(removed)",
-          "note": "Fixed at the old default."
+          "note": "Fixed at the old defaults: 1 MiB, 16 KiB and 1 MiB."
         },
         {
           "old": "CheckpointIntervalItems",

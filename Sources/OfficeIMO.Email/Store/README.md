@@ -91,7 +91,8 @@ var query = new EmailStoreQuery {
     MaxItemsScanned = 5_000,
     MaxResults = 100,
     MaxDecodedPropertyBytes = 16L * 1024 * 1024,
-    MaxSearchableCharactersPerItem = 500_000
+    MaxSearchableCharactersPerItem = 500_000,
+    Resumable = true
 };
 do {
     EmailStoreSearchReport batch = session.Search(query);
@@ -104,8 +105,10 @@ do {
 
 A checkpoint belongs to one source and one query. Resuming with a changed scope, filter, term or sort order throws, and so
 does a checkpoint saved by a version before 4.1. The limits may change between batches. `NextCheckpoint.Value` is the
-text to save; `EmailStoreSearchCheckpoint.Parse` reads it back in another process. Creating a checkpoint reads the whole
-source to identify it. Set `Resumable = false` when a single batch is enough.
+text to save; `EmailStoreSearchCheckpoint.Parse` reads it back in another process. Creating a checkpoint reads and hashes the
+whole source to identify it, so a query has to ask for it with `Resumable`. Without it a page that ended at a limit has no
+checkpoint: `IsComplete` is false and `Diagnostics` has `EMAIL_STORE_SEARCH_NOT_RESUMABLE`. `query.Terms(words)` adds a list of
+terms, and `query.Validate()` checks a query before a store is opened.
 
 ## Filter, sort and page
 
@@ -125,7 +128,8 @@ var query = new EmailStoreQuery {
         new EmailStoreSort(EmailStoreFields.Subject)
     },
     MaxItemsScanned = 250_000,
-    MaxResults = 100
+    MaxResults = 100,
+    Resumable = true
 };
 
 EmailStoreSearchReport page = session.Search(query);
@@ -242,7 +246,7 @@ using EmailStore session = EmailStore.Open("export.olm");
 | EMLX | One Apple Mail EMLX item, including its RFC 5322/MIME message and supported XML property-list metadata. Partial files report that external Apple Mail content may be absent. Standalone and directory writers produce length-prefixed EML plus optional Apple property-list metadata. |
 | Zimbra TGZ | Mailbox exports with or without `.meta` item descriptions, as TGZ or TAR: folders, messages, contacts, contact groups, appointments and tasks with flags, tags and dates. The archive is unpacked once into a private temporary file; items are read on demand. Tested with generated archives and four published exports of Zimbra test servers. |
 | Mbox | Mboxo, mboxrd, mboxcl and mboxcl2 archives exposed through the common store session, folder, item, query, validation, and export contracts. Opening builds a bounded offset/summary index while retaining at most one decoded message; selected items are decoded on demand. |
-| Mailbox directory | Lazy Apple Mail `.mbox/.../Messages/*.emlx`, Maildir `cur/new`, and EML/MIME directory trees. Reparse points are not followed. |
+| Mailbox directory | Lazy Apple Mail `.mbox/.../Messages/*.emlx`, Maildir `cur/new`, and EML/MIME directory trees. Reparse points are not followed. Other mail files, such as MSG, OFT, PST or a single mbox file, are not read: the store has the warning `EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ` with their number. A directory without any message or mailbox folder but with other files has `EMAIL_STORE_DIRECTORY_NO_MESSAGES`. Both count as a loss in every export, conversion, split and merge. |
 
 PST and OST MAPI properties use the same projections as MSG and OFT, so messages, appointments, contacts, tasks, journals, notes, recipients, attachments, and named properties do not acquire a second public model.
 
@@ -341,6 +345,14 @@ Console.WriteLine($"mbox: {mailbox.SucceededCount} written, {mailbox.FailedCount
 Console.WriteLine($"Maildir: {maildir.SucceededCount} written, {maildir.FailedCount} failed");
 Console.WriteLine($"Apple Mail: {appleMail.SucceededCount} written, {appleMail.FailedCount} failed");
 ```
+
+Signed and encrypted messages of an mbox, Maildir, EMLX, DBX or Zimbra store are copied, not written again, in exports to EML,
+EMLX, Maildir, mbox and Zimbra archives, so their signatures stay valid. Only the header can change: Bcc recipients are left out unless
+`IncludeBccHeader` is set, though mailbox trees and Zimbra archives keep them, and EML and mbox files get the read state. `Mboxcl` and `Mboxcl2` files also get their `Content-Length`. Maildir, EMLX and Zimbra archives
+keep the read state outside the message. When a DKIM or ARC signature covers a changed field, `SignatureMutationPolicy` decides whether the
+message is refused or the signatures that no longer match are removed or kept. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
+`Mboxo` and `Mboxcl` cannot tell `From ` from `>From ` at the start of a line, so a signed message with such a line is a loss
+there. A PST, OST, NSF or OLM file has no original to copy, and `SaveAsPst` reports the signature of an internet message as lost.
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws

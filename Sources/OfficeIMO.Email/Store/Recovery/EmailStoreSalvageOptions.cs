@@ -21,7 +21,7 @@ public sealed class EmailStoreSalvageOptions : OfficeOutputOptions {
     /// <summary>Whether unreferenced DBX fragment chains that start with a message header are recovered.</summary>
     public bool IncludeUnindexedFragmentChains { get; set; } = true;
     /// <summary>Source bounds applied while scanning, decoding, and projecting recovered data.</summary>
-    public EmailStoreReaderOptions LoadOptions { get; set; } = new EmailStoreReaderOptions();
+    public EmailStoreReaderOptions ReaderOptions { get; set; } = new EmailStoreReaderOptions();
     /// <summary>
     /// Settings for each message. The salvage's own loss policy, file conflict and progress settings replace the ones here, and
     /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> here limits one message.
@@ -35,7 +35,7 @@ public sealed class EmailStoreSalvageOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = (EmailStoreSalvageOptions)MemberwiseClone();
         CopyOutputOptionsTo(copy);
-        copy.LoadOptions = LoadOptions?.Clone()!;
+        copy.ReaderOptions = ReaderOptions?.Clone()!;
         copy.MessageOptions = MessageOptions?.Clone()!;
         return copy;
     }
@@ -46,7 +46,7 @@ public sealed class EmailStoreSalvageOptions : OfficeOutputOptions {
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         if (Format.HasValue) EmailStoreExportOptions.ValidateFormat(Format.Value, nameof(Format));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxRecoveredItems, nameof(MaxRecoveredItems));
-        ArgumentNullException.ThrowIfNull(LoadOptions, nameof(LoadOptions));
+        ArgumentNullException.ThrowIfNull(ReaderOptions, nameof(ReaderOptions));
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
     }
@@ -55,7 +55,7 @@ public sealed class EmailStoreSalvageOptions : OfficeOutputOptions {
     internal static EmailStoreSalvageOptions Snapshot(EmailStoreSalvageOptions? options) {
         EmailStoreSalvageOptions copy = options?.Clone() ?? new EmailStoreSalvageOptions();
         copy.Validate();
-        copy.LoadOptions = copy.LoadOptions.Validated();
+        copy.ReaderOptions = copy.ReaderOptions.Validated();
         copy.MessageOptions.UseContainer(copy);
         return copy;
     }

@@ -53,20 +53,20 @@ internal static partial class OfficeProvenanceTiff {
                 }
                 if (entry.Tag != C2paTag) continue;
                 int payloadOffset = 0, payloadLength = 0;
-                bool intact = allEntriesHaveValidStorage && ifd.TagsAreSorted && reachableC2paCount == 1 &&
+                bool valid = allEntriesHaveValidStorage && ifd.TagsAreSorted && reachableC2paCount == 1 && IsCredentialDirectory(data, ifds, ifd) &&
                     HasCompletePrimaryImage(data, ifds[0], options) &&
                     entry.Type == UndefinedType && TryGetPayload(data, entry, options.MaxManifestBytes, out payloadOffset, out payloadLength) &&
                     OfficeC2paManifestStore.IsValid(
                         data, payloadOffset, payloadLength, options.MaxManifestBytes, options.MaxContainerEntries, out _);
-                bool valid = intact && ifdIndex == 0;
                 string location = $"TIFF/IFD[{ifdIndex}]/0xCD41@{entry.Offset}";
                 context.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest, location, valid, entry.Count > long.MaxValue ? long.MaxValue : (long)entry.Count)
                     .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, payloadOffset, payloadLength) : null)
                     .WithStore(options.CaptureC2paStores && reachableC2paCount == 1 && entry.Type == UndefinedType &&
                         TryGetPayload(data, entry, options.MaxManifestBytes, out int storeOffset, out int storeLength)
-                        ? OfficeC2paStoreLocation.Create(options, data, storeOffset, storeLength, storeOffset, storeLength)
-                            ?.InLastTiffDirectory(intact && ifd.Entries.Count == 1 && IsLastMainDirectory(data, ifds, ifd)) : null));
-                if (ifdIndex != 0) context.Diagnostics.Add($"The C2PA TIFF tag at IFD {ifdIndex} is not in the primary IFD.");
+                        ? OfficeC2paStoreLocation.Create(options, data, storeOffset, storeLength, storeOffset, storeLength) : null));
+                if (!IsCredentialDirectory(data, ifds, ifd)) {
+                    context.Diagnostics.Add($"The C2PA TIFF tag at IFD {ifdIndex} is neither in the first IFD nor alone in the last one.");
+                }
                 if (!ifd.TagsAreSorted) context.Diagnostics.Add($"The TIFF tags at IFD {ifdIndex} are not sorted in ascending order.");
             }
         }
@@ -141,8 +141,8 @@ internal static partial class OfficeProvenanceTiff {
                     continue;
                 }
                 if (entry.Tag != C2paTag) { retained.Add(entry); continue; }
-                bool valid = allEntriesHaveValidStorage && ifdIndex == 0 && ifd.TagsAreSorted && reachableC2paCount == 1 &&
-                    HasCompletePrimaryImage(data, ifd, options.Limits) &&
+                bool valid = allEntriesHaveValidStorage && ifd.TagsAreSorted && reachableC2paCount == 1 && IsCredentialDirectory(data, ifds, ifd) &&
+                    HasCompletePrimaryImage(data, ifds[0], options.Limits) &&
                     entry.Type == UndefinedType && TryGetPayload(data, entry, options.Limits.MaxManifestBytes, out int payloadOffset, out int payloadLength) &&
                     OfficeC2paManifestStore.IsValid(
                         data, payloadOffset, payloadLength, options.Limits.MaxManifestBytes, options.Limits.MaxContainerEntries, out _);
@@ -156,6 +156,11 @@ internal static partial class OfficeProvenanceTiff {
                 }
             }
             if (retained.Count == ifd.Entries.Count) continue;
+            // A directory without entries is not allowed, so one that held only the credential leaves the chain.
+            if (retained.Count == 0 && ifdIndex != 0 && TryUnlinkDirectory(data, output, ifds, ifd, options.Limits.MaxContainerEntries)) {
+                reserialized = true;
+                continue;
+            }
             if (HasOverlappingIfdRewriteStorage(
                 data,
                 ifds,
@@ -302,6 +307,42 @@ internal static partial class OfficeProvenanceTiff {
                 referencedOffset > (ulong)data.Length || referencedLength > (ulong)data.Length - referencedOffset) return true;
             ulong referencedEnd = referencedOffset + referencedLength;
             if (referencedOffset < (ulong)xmpEnd && (ulong)xmpOffset < referencedEnd) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Current versions of the C2PA specification put the credential of a file with several directories alone into the last main one.
+    /// Earlier versions used the first directory, which is also where it goes in a file that has no other.
+    /// </summary>
+    private static bool IsCredentialDirectory(byte[] data, List<TiffIfd> ifds, TiffIfd ifd) =>
+        ReferenceEquals(ifd, ifds[0]) || ifd.Entries.Count == 1 && IsLastMainDirectory(data, ifds, ifd);
+
+    /// <summary>
+    /// Makes the directory in front of this one point to the one behind it. The chain is read from the output, because removal can
+    /// already have shortened earlier directories. Returns false for a directory outside the main chain.
+    /// </summary>
+    private static bool TryUnlinkDirectory(byte[] data, byte[] output, List<TiffIfd> ifds, TiffIfd ifd, int maximumContainerEntries) {
+        ulong Read(int offset, int size) => size switch {
+            2 => OfficeProvenanceBinary.ReadUInt16(output, offset, ifd.LittleEndian),
+            4 => OfficeProvenanceBinary.ReadUInt32(output, offset, ifd.LittleEndian),
+            _ => OfficeProvenanceBinary.ReadUInt64(output, offset, ifd.LittleEndian)
+        };
+        int link = ifd.BigTiff ? 8 : 4;
+        ulong precedingOffset = 0;
+        for (int step = 0; step < ifds.Count; step++) {
+            ulong next = Read(link, ifd.NextFieldSize);
+            if (next == 0) return false;
+            if (next == (ulong)ifd.Offset) {
+                TiffIfd? preceding = ifds.Find(item => (ulong)item.Offset == precedingOffset);
+                if (preceding != null && HasOverlappingIfdRewriteStorage(data, ifds, preceding, maximumContainerEntries)) {
+                    throw new InvalidDataException("TIFF IFD rewrite overlaps retained value or image data.");
+                }
+                Buffer.BlockCopy(output, ifd.NextFieldOffset, output, link, ifd.NextFieldSize);
+                return true;
+            }
+            precedingOffset = next;
+            link = checked((int)next + ifd.CountFieldSize + (int)Read((int)next, ifd.CountFieldSize) * ifd.EntrySize);
         }
         return false;
     }

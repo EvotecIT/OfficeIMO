@@ -11,8 +11,7 @@ public sealed class EmailStorePstSplitPartReport : OfficeConversionReport {
         WriteReport = writeReport;
         Verification = verification;
         SkippedItems = skippedItems;
-        NativeDiagnostics = diagnostics;
-        var aggregate = new List<OfficeDiagnostic>();
+        var aggregate = new List<EmailDiagnostic>();
         if (skippedItems > 0) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
                 "EMAIL_STORE_PST_SPLIT_ITEMS_OMITTED",
@@ -27,11 +26,9 @@ public sealed class EmailStorePstSplitPartReport : OfficeConversionReport {
                 OfficeConversionLossKind.Failure,
                 plan.DestinationPath));
         }
-        IReadOnlyList<OfficeDiagnostic> projected =
-            EmailStoreFidelityProjection.AppendMissing(
-                EmailStoreFidelityProjection.Project(diagnostics),
-                writeReport.Diagnostics);
-        _fidelityDiagnostics = EmailStoreFidelityProjection.Append(projected, aggregate.ToArray());
+        NativeDiagnostics = EmailStoreFidelityProjection.Append(
+            EmailStoreFidelityProjection.AppendMissing(diagnostics, writeReport.NativeDiagnostics), aggregate.ToArray());
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Dry-run partition that produced this part.</summary>
@@ -70,10 +67,7 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         Plan = plan;
         Parts = parts;
-        NativeDiagnostics = diagnostics;
-        IReadOnlyList<OfficeDiagnostic> projected =
-            OfficeConversionFidelityDiagnostics.Flatten(parts);
-        var aggregate = new List<OfficeDiagnostic>();
+        var aggregate = new List<EmailDiagnostic>();
         if (parts.Count != plan.Parts.Count) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
                 "EMAIL_STORE_PST_SPLIT_PARTS_MISSING",
@@ -81,7 +75,8 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
                 OfficeConversionLossKind.Failure,
                 plan.OutputBasePath));
         }
-        _fidelityDiagnostics = EmailStoreFidelityProjection.Append(projected, aggregate.ToArray());
+        NativeDiagnostics = EmailStoreFidelityProjection.Append(diagnostics, aggregate.ToArray());
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Executed dry-run plan.</summary>

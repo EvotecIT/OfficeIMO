@@ -88,6 +88,7 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
                 return Result(OfficeProvenanceSigningStatus.Error, "The signed file did not pass the check: " + (failure?.Explanation ?? "it has no complete credential."));
             }
             OfficeProvenanceReport report = Describe(staging, check.Format, timeout.Token);
+            notes.AddRange(report.Diagnostics);
             timeout.Token.ThrowIfCancellationRequested();
             OfficeFileCommit.CommitTemporaryFileAtomically(staging, output,
                 options.FileConflict == OfficeFileConflictPolicy.Replace ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
@@ -134,7 +135,8 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
         var budget = new C2paWorkBudget(source.Length, cancellationToken);
         OfficeProvenanceAssetFormat media = OfficeProvenanceIsoMedia.DetectFormat(source);
         if (media != OfficeProvenanceAssetFormat.Unknown) {
-            C2paExamination existingMedia = OfficeC2paVerifier.Examine(input, trust, cancellationToken);
+            // The open file is checked and then copied, so another file put in its place meanwhile is not signed unchecked.
+            C2paExamination existingMedia = OfficeC2paVerifier.Examine(source, input, trust, new C2paWorkBudget(source.Length, cancellationToken));
             if (existingMedia.Store != null || existingMedia.Findings.Items.Count > 0) CheckExisting(existingMedia.Store, parent);
             WriteMedia(source, staging, writer, budget);
             return;
@@ -151,9 +153,9 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
             C2paCarrier? carrier = C2paCarrier.Find(data, report, new C2paFindings());
             CheckExisting(carrier == null ? null : C2paStore.TryRead(carrier.Store, budget), parent);
             // Removal only takes a credential out of the TIFF directory. One at the end of the file can go completely.
-            bool isTiff = report.Format == OfficeProvenanceAssetFormat.Tiff, cut = isTiff && carrier!.Offset + carrier.Length == data.Length;
+            bool cut = report.Format == OfficeProvenanceAssetFormat.Tiff && carrier!.Offset + carrier.Length == data.Length;
             if (isJpeg) data = C2paCarrierWriter.RemoveJpegSegments(data, carrier!.Offset, carrier.Length);
-            else if (!isPackage) data = (isTiff ? C2paCarrierWriter.RemoveTiffDirectory(data) : null) ?? RemoveExisting(data, input);
+            else if (!isPackage) data = RemoveExisting(data, input);
             if (cut) Array.Resize(ref data, carrier!.Offset);
         }
         byte[] signed = isPackage ? SignPackage(data, writer, budget) : SignPicture(data, report.Format, writer, budget);

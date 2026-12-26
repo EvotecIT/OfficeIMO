@@ -282,12 +282,15 @@ public class PdfXGroundworkTests {
         font.Items["BaseFont"] = new PdfName("MismatchedCff");
         font.Items["FontDescriptor"] = descriptor;
 
+        // Deferred font work holds the object graph weakly, as a document would; the test keeps it alive.
+        var objects = new Dictionary<int, PdfIndirectObject>();
         PdfFontResource resource = ResourceResolver.CreateFontResource(
             "F1",
             font,
-            new Dictionary<int, PdfIndirectObject>());
+            objects);
 
         Assert.NotNull(resource.EmbeddedTrueTypeFont);
+        GC.KeepAlive(objects);
     }
 
     [Fact]

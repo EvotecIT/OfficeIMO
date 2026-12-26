@@ -59,11 +59,9 @@ public sealed class EmailSaveReport : OfficeConversionReport {
     protected override OfficeConversionException CreateLossException() =>
         new(Describe("The email artifact was not produced without semantic loss"), this);
 
-    /// <summary>Throws when nothing usable was written: a refused loss as a conversion failure, anything else as invalid data.</summary>
+    /// <summary>Throws with this report when nothing usable was written, because a loss was refused or the write failed.</summary>
     internal void ThrowIfFailed(string message) {
-        if (!HasErrors) return;
-        if (LossDisposition == EmailConversionLossDisposition.Blocked) throw new OfficeConversionException(Describe(message), this);
-        throw new InvalidDataException(Describe(message));
+        if (HasErrors) throw new OfficeConversionException(Describe(message), this);
     }
 
     internal EmailSaveReport At(string? path) => path == null ? this : (EmailSaveReport)WithOutputPath(path);

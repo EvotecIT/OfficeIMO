@@ -192,7 +192,7 @@ public sealed partial class EmailStore {
             completionStarted = true;
             EmailStorePstWriteReport writeReport = writer.Complete(cancellationToken);
             writerCompleted = true;
-            diagnostics.AddRange(writeReport.NativeDiagnostics);
+            diagnostics.AddRange(writeReport.WriterDiagnostics);
             EmailStorePstVerificationReport? verification = effective.VerifyAfterWrite
                 ? VerifyPstConversion(writeReport, mappings!, effective, diagnostics,
                     manifestStagingPath, cancellationToken, expectedFolderRoles)
