@@ -1,0 +1,34 @@
+{
+  "font": "NotoSansSinhala-Regular.ttf",
+  "fontSha256": "9e32612d47004552f3125e78648a9e2e7899a216ccd3cefbb93a9b5f4c809feb",
+  "fontLicense": "OFL-1.1",
+  "tool": "hb-shape (HarfBuzz) 15.2.0",
+  "args": [
+    "--output-format=json",
+    "--no-glyph-names",
+    "--direction=ltr",
+    "--script=Sinh",
+    "--language=si",
+    "--cluster-level=0"
+  ],
+  "clusterIndex": "Unicode scalar index (BMP inputs equal UTF-16 indices)",
+  "language": "si",
+  "cases": [
+    {"category":"words","text":"සිංහල","glyphs":[{"g":60,"cl":0,"dx":0,"dy":0,"ax":898,"ay":0},{"g":85,"cl":0,"dx":-727,"dy":0,"ax":0,"ay":0},{"g":64,"cl":0,"dx":0,"dy":0,"ax":470,"ay":0},{"g":61,"cl":3,"dx":0,"dy":0,"ax":970,"ay":0},{"g":56,"cl":4,"dx":0,"dy":0,"ax":852,"ay":0}]},
+    {"category":"words","text":"භාෂාව","glyphs":[{"g":51,"cl":0,"dx":0,"dy":0,"ax":974,"ay":0},{"g":82,"cl":0,"dx":0,"dy":0,"ax":338,"ay":0},{"g":59,"cl":2,"dx":0,"dy":0,"ax":830,"ay":0},{"g":82,"cl":2,"dx":0,"dy":0,"ax":338,"ay":0},{"g":57,"cl":4,"dx":0,"dy":0,"ax":828,"ay":0}]},
+    {"category":"conjunct","text":"ශ්‍රී","glyphs":[{"g":58,"cl":0,"dx":0,"dy":0,"ax":915,"ay":0},{"g":130,"cl":0,"dx":-865,"dy":0,"ax":0,"ay":0},{"g":96,"cl":0,"dx":-748,"dy":0,"ax":0,"ay":0}]},
+    {"category":"words","text":"ලංකාව","glyphs":[{"g":56,"cl":0,"dx":0,"dy":0,"ax":852,"ay":0},{"g":64,"cl":0,"dx":0,"dy":0,"ax":470,"ay":0},{"g":23,"cl":2,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":82,"cl":2,"dx":0,"dy":0,"ax":338,"ay":0},{"g":57,"cl":4,"dx":0,"dy":0,"ax":828,"ay":0}]},
+    {"category":"touching","text":"ක්‍ෂ","glyphs":[{"g":67,"cl":0,"dx":0,"dy":0,"ax":1424,"ay":0}]},
+    {"category":"yansaya","text":"ක්‍ය","glyphs":[{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":126,"cl":0,"dx":0,"dy":0,"ax":635,"ay":0}]},
+    {"category":"repaya","text":"ර්‍ම","glyphs":[{"g":52,"cl":0,"dx":0,"dy":0,"ax":863,"ay":0},{"g":124,"cl":0,"dx":-703,"dy":226,"ax":0,"ay":0}]},
+    {"category":"split-vowel","text":"කෝ","glyphs":[{"g":114,"cl":0,"dx":0,"dy":0,"ax":631,"ay":0},{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":133,"cl":0,"dx":0,"dy":0,"ax":343,"ay":0}]},
+    {"category":"split-vowel","text":"කෞ","glyphs":[{"g":114,"cl":0,"dx":0,"dy":0,"ax":631,"ay":0},{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":120,"cl":0,"dx":0,"dy":0,"ax":523,"ay":0}]},
+    {"category":"split-vowel","text":"කො","glyphs":[{"g":114,"cl":0,"dx":0,"dy":0,"ax":631,"ay":0},{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":82,"cl":0,"dx":0,"dy":0,"ax":338,"ay":0}]},
+    {"category":"prebase","text":"කෙ","glyphs":[{"g":114,"cl":0,"dx":0,"dy":0,"ax":631,"ay":0},{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0}]},
+    {"category":"prebase","text":"ක්‍රෙ","glyphs":[{"g":114,"cl":0,"dx":0,"dy":0,"ax":631,"ay":0},{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":130,"cl":0,"dx":-865,"dy":0,"ax":0,"ay":0}]},
+    {"category":"visible-virama","text":"ක්ක","glyphs":[{"g":23,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0},{"g":79,"cl":0,"dx":-315,"dy":0,"ax":0,"ay":0},{"g":23,"cl":2,"dx":0,"dy":0,"ax":1007,"ay":0}]},
+    {"category":"vowel-sign","text":"කූ","glyphs":[{"g":222,"cl":0,"dx":0,"dy":0,"ax":1007,"ay":0}]},
+    {"category":"vowel-sign","text":"රැ","glyphs":[{"g":234,"cl":0,"dx":0,"dy":0,"ax":956,"ay":0}]},
+    {"category":"reordering","text":"ශ්‍රේණි","glyphs":[{"g":114,"cl":0,"dx":0,"dy":0,"ax":631,"ay":0},{"g":58,"cl":0,"dx":0,"dy":0,"ax":915,"ay":0},{"g":130,"cl":0,"dx":-865,"dy":0,"ax":0,"ay":0},{"g":79,"cl":0,"dx":-313,"dy":0,"ax":0,"ay":0},{"g":169,"cl":5,"dx":0,"dy":0,"ax":1205,"ay":0}]}
+  ]
+}

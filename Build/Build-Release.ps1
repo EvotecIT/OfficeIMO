@@ -43,9 +43,10 @@ if ($RunMode -eq 'Publish') {
 }
 
 if ($publishing) {
-    # Fail before anything is built when a change file is invalid.
+    # Fail before anything is built when a change file is invalid or its upgrade notes belong to another version.
     try {
-        & "$PSScriptRoot/Changes/Update-Changelog.ps1" -ErrorAction Stop | Out-Null
+        $expectedVersion = (Get-Content -LiteralPath "$PSScriptRoot/project.build.json" -Raw | ConvertFrom-Json).ExpectedVersion
+        & "$PSScriptRoot/Changes/Update-Changelog.ps1" -UpcomingVersion $expectedVersion -ErrorAction Stop | Out-Null
     } catch {
         throw "The changelog is invalid; nothing was published. $($_.Exception.Message)"
     }

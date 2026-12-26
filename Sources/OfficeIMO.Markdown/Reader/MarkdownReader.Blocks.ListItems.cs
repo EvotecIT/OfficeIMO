@@ -82,6 +82,21 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
+            // Nested heading or thematic break
+            string blockLine = StripLeadingIndentColumns(lines[k] ?? string.Empty, continuationIndent);
+            if (StartsHeadingOrRule(blockLine, blockLine.TrimStart(), options)
+                && ParseNestedMarkdownBlocks(
+                    new List<MarkdownSourceLineSlice> { new(blockLine, state.SourceLineOffset + k + 1, continuationIndent + 1) },
+                    options,
+                    state).Blocks is { Count: 1 } parsed && parsed[0] is HeadingBlock or HorizontalRuleBlock) {
+                var headingOrRule = parsed[0];
+                item.NestedBlockList.Add(headingOrRule);
+                AddListItemChildSyntaxNode(item, headingOrRule, lines, continuationIndent, k, k + 1, state);
+                if (sawBlankLine) item.ForceLoose = true;
+                index = k + 1;
+                continue;
+            }
+
             // Nested custom container
             tmp = k;
             if (TryParseNestedCustomContainerBlock(lines, ref tmp, continuationIndent, options, state, out var customContainer, out var customContainerSyntaxNode) && customContainer != null) {
@@ -180,7 +195,7 @@ internal static partial class MarkdownReader {
                 for (int p = 0; p < trailingSyntaxNodes.Count; p++) {
                     item.SyntaxChildren.Add(trailingSyntaxNodes[p]);
                 }
-                if (sawBlankLine || item.NestedBlocks.Count > 0) item.ForceLoose = true;
+                if (sawBlankLine || trailingParagraphs.Count > 1 || !trailingParagraphs[0].Attributes.IsEmpty) item.ForceLoose = true;
                 index = tmp;
                 continue;
             }

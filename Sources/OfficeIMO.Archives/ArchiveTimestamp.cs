@@ -8,7 +8,7 @@ public static class ArchiveTimestamp {
     private static readonly DateTime DosLatest = new(2107, 12, 31, 23, 59, 58, DateTimeKind.Utc);
 
     /// <summary>The environment variable defined by the reproducible-builds specification.</summary>
-    public const string SourceDateEpochVariable = "SOURCE_DATE_EPOCH";
+    internal const string SourceDateEpochVariable = "SOURCE_DATE_EPOCH";
 
     /// <summary>Reads SOURCE_DATE_EPOCH as a UTC time, or returns null when the variable is unset or empty.
     /// Assign the result to <see cref="ArchiveWriterOptions.Timestamp"/>, optionally with

@@ -65,19 +65,22 @@ internal static partial class MarkdownReader {
         int k = nextIndex;
         // The item starts with indented code, and only code has followed.
         bool holdsCode = options.StrictListIndentation && options.IndentedCodeBlocks && CountLeadingIndentColumns(collected[0]) >= 4;
+        // An item that starts with another list holds every line indented to its content.
+        bool leadIsList = !holdsCode && options.StrictListIndentation && initialContent is { Length: > 1 }
+            && (IsUnorderedListLine(initialContent.AsSpan()) || IsOrderedListLine(initialContent.AsSpan(), options));
 
-        int codeLine = k;
+        int contentLine = k;
 
         while (k < lines.Length) {
-            if (holdsCode) {
+            if (leadIsList || holdsCode) {
                 // The next line with text; blank lines before it are read once.
-                codeLine = Math.Max(codeLine, k);
-                while (codeLine < lines.Length && lines.IsBlank(codeLine)) codeLine++;
-                if (codeLine < lines.Length && lines.GetIndentColumns(codeLine) >= continuationIndent + 4) {
-                    for (; k <= codeLine; k++) {
-                        string code = StripLeadingIndentColumns(lines[k] ?? string.Empty, continuationIndent);
-                        collected.Add(code);
-                        sourceLines?.Add(new MarkdownSourceLineSlice(code, absoluteLineOffset + k + 1, continuationIndent + 1));
+                contentLine = Math.Max(contentLine, k);
+                while (contentLine < lines.Length && lines.IsBlank(contentLine)) contentLine++;
+                if (contentLine < lines.Length && lines.GetIndentColumns(contentLine) >= continuationIndent + (holdsCode ? 4 : 0)) {
+                    for (; k <= contentLine; k++) {
+                        string contained = leadIsList && k < contentLine ? string.Empty : StripLeadingIndentColumns(lines[k] ?? string.Empty, continuationIndent);
+                        collected.Add(contained);
+                        sourceLines?.Add(new MarkdownSourceLineSlice(contained, absoluteLineOffset + k + 1, contained.Length == 0 ? 1 : continuationIndent + 1));
                     }
 
                     continue;
@@ -152,7 +155,18 @@ internal static partial class MarkdownReader {
 
                 if (IsCodeFenceOpen(slice, out _, out _, out _)) break;
                 if (IsCustomContainerOpeningLine(slice, options)) break;
-                if (sliceTrim.StartsWith(">", StringComparison.Ordinal)) break;
+                if (StartsHeadingOrRule(slice, sliceTrim, options)
+                    && !holdsCode
+                    && EndsWithOpenParagraph(collected[collected.Count - 1], options)
+                    && !HtmlBlockParser.IsHtmlBlockStart(collected[0], options)) break;
+                if (sliceTrim.StartsWith(">", StringComparison.Ordinal)) {
+                    // More lines of the quote that the item starts with; any other quote is a block of its own.
+                    if (!IsQuoteStarter(collected[0]) || string.IsNullOrWhiteSpace(collected[collected.Count - 1]) || !IsQuoteStarter(slice)) break;
+                    collected.Add(slice);
+                    sourceLines?.Add(new MarkdownSourceLineSlice(slice, absoluteLineOffset + k + 1, continuationIndent + 1));
+                    k++;
+                    continue;
+                }
 
                 if (options.HtmlBlocks && sliceTrim.StartsWith("<", StringComparison.Ordinal)) {
                     // Avoid breaking on angle-bracket autolinks like "<https://...>".
@@ -249,6 +263,12 @@ internal static partial class MarkdownReader {
         nextIndex = k;
         return collected;
     }
+
+    // A line of an item that ends the paragraph before it. Dashes make that paragraph a heading instead.
+    private static bool StartsHeadingOrRule(string line, string trimmed, MarkdownLoadOptions options) =>
+        trimmed.Length > 0 && trimmed[0] is '#' or '*' or '_'
+        && CountLeadingIndentColumns(line) < 4
+        && (options.Headings && IsAtxHeading(trimmed, out _, out _) || LooksLikeHr(trimmed));
 
     private static bool IsImmediateListLeadBoundary(
         MarkdownSourceLines lines,

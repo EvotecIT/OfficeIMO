@@ -158,10 +158,10 @@ public sealed partial class ArchiveReader : IDisposable {
     /// <summary>Inert raw MSI storage streams in compound directory traversal order; empty for ZIP/CAB.</summary>
     public IReadOnlyList<ArchiveStorageStream> StorageStreams { get; private set; }
     /// <summary>Cumulative charged ZIP member, CAB folder and raw stream bytes, including attempted reads that fail.</summary>
-    public long ReadBytes { get { lock (_gate) return _readBytes; } }
+    internal long ReadBytes { get { lock (_gate) return _readBytes; } }
     /// <summary>Cumulative CAB frame or ZIP processing work charged across member reads, including failed attempts after charging.
     /// Units bound frame setup and processing rather than exact CPU time or expanded payload size.</summary>
-    public long DecompressionWorkBytes { get { lock (_gate) return ContainerWork + (_seekableWork?.Total ?? 0); } }
+    internal long DecompressionWorkBytes { get { lock (_gate) return ContainerWork + (_seekableWork?.Total ?? 0); } }
 
     // A stream from OpenRead decodes outside the lock, so a batch measures this rather than the reader's total.
     private long MemberReadWork => ContainerWork + _seekableReadWork;
@@ -178,6 +178,15 @@ public sealed partial class ArchiveReader : IDisposable {
     /// <exception cref="OfficeInvalidFileException">Decoded content is corrupt.</exception>
     public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) =>
         OpenMember(ordinal, cancellationToken, allowSpill: true);
+
+    /// <summary>Opens the member with this path. See <see cref="FindEntry"/> for how paths are compared.</summary>
+    /// <param name="path">The member's path, such as <c>docs/readme.txt</c>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>A read-only stream with the complete, checked member. The caller disposes it.</returns>
+    /// <exception cref="FileNotFoundException">No member has this path.</exception>
+    /// <exception cref="InvalidOperationException">Several members have this path.</exception>
+    public Stream OpenRead(string path, CancellationToken cancellationToken = default) =>
+        OpenRead((FindEntry(path) ?? throw new FileNotFoundException("The archive has no member '" + path + "'.", path)).Ordinal, cancellationToken);
 
     /// <summary>Opens one member. An in-memory batch passes <paramref name="allowSpill"/> false so its members stay in memory.</summary>
     private Stream OpenMember(int ordinal, CancellationToken cancellationToken, bool allowSpill) {
@@ -287,7 +296,7 @@ public sealed partial class ArchiveReader : IDisposable {
         int method = member.Compression & 15;
         ArchiveCompression compression = method == 0 ? ArchiveCompression.Stored : method == 1 ? ArchiveCompression.MsZip
             : method == 2 ? ArchiveCompression.Quantum : method == 3 ? ArchiveCompression.Lzx : ArchiveCompression.Unknown;
-        var diagnostic = member.UnsupportedCode == null ? null : new ArchiveInspectionDiagnostic(member.UnsupportedCode,
+        var diagnostic = member.UnsupportedCode == null ? null : new ArchiveDiagnostic(member.UnsupportedCode,
             "The declared ZIP member or CAB folder compression or its parameters are unsupported.");
         return new ArchiveEntry(ordinal, member.Name, rawFileName, path, member.Length, cabinet,
             member.Ordinal, sequence, compression, member.Compression, member.FolderOrdinal,

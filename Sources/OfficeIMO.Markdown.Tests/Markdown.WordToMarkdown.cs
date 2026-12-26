@@ -587,7 +587,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("prefix", markdown, StringComparison.Ordinal);
             Assert.Contains("suffix", markdown, StringComparison.Ordinal);
-            Assert.Contains("  \n", markdown.Replace("\r\n", "\n"), StringComparison.Ordinal);
+            Assert.Contains("\\\n[suffix]", markdown.Replace("\r\n", "\n"), StringComparison.Ordinal);
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
             Assert.Equal(1, markdown.Split(new[] { "linked" }, StringSplitOptions.None).Length - 1);
         }

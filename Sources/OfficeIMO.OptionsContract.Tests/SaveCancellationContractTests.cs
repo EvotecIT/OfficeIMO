@@ -15,7 +15,7 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Mhtml;
 using OfficeIMO.OneNote;
 using OfficeIMO.OpenDocument;
-using OfficeIMO.Browser;
+using OfficeIMO.BrowserData;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;

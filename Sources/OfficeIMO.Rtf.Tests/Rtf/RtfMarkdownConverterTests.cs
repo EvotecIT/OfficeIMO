@@ -905,7 +905,7 @@ public class RtfMarkdownConverterTests {
         string markdown = document.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
 
-        Assert.Contains("1. Parent\n\n   - Child\n\n2. Next", markdown, StringComparison.Ordinal);
+        Assert.Contains("1. Parent\n   - Child\n2. Next", markdown, StringComparison.Ordinal);
         Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText() == "Parent" && paragraph.ListKind == RtfListKind.Decimal && paragraph.ListLevel == 0);
         Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText() == "Child" && paragraph.ListKind == RtfListKind.Bullet && paragraph.ListLevel == 1);
         Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText() == "Next" && paragraph.ListKind == RtfListKind.Decimal && paragraph.ListLevel == 0);
@@ -933,7 +933,7 @@ public class RtfMarkdownConverterTests {
 
         string markdown = document.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
 
-        Assert.Contains("1. Parent A\n\n   5. Five\n\n2. Parent B\n\n   1. One", markdown, StringComparison.Ordinal);
+        Assert.Contains("1. Parent A\n\n   5. Five\n2. Parent B\n   1. One", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("   6. One", markdown, StringComparison.Ordinal);
     }
 
@@ -954,7 +954,7 @@ public class RtfMarkdownConverterTests {
         string markdown = document.ToMarkdown().ToMarkdown();
 
         Assert.Contains("1. Item 1", markdown, StringComparison.Ordinal);
-        Assert.Contains(listCount + ". Item " + listCount, markdown, StringComparison.Ordinal);
+        Assert.Contains(listCount + ") Item " + listCount, markdown, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -975,7 +975,7 @@ public class RtfMarkdownConverterTests {
 
         Assert.Contains("5. Five", markdown, StringComparison.Ordinal);
         Assert.Contains("6. Six", markdown, StringComparison.Ordinal);
-        Assert.Contains("1. Restart", markdown, StringComparison.Ordinal);
+        Assert.Contains("1) Restart", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("| --- |", markdown, StringComparison.Ordinal);
         Assert.Contains("| Data one |", markdown, StringComparison.Ordinal);
         Assert.Contains("| Data two |", markdown, StringComparison.Ordinal);

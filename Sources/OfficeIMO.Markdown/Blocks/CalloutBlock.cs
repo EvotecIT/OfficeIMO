@@ -112,7 +112,7 @@ public sealed class CalloutBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
             var inner = new StringBuilder();
             for (int i = 0; i < ChildBlocks.Count; i++) {
                 if (ChildBlocks[i] == null) continue;
-                var rendered = MarkdownBlockRenderDispatcher.RenderMarkdown(ChildBlocks[i]);
+                var rendered = MarkdownBlockRenderDispatcher.RenderMarkdownAfter(i > 0 ? ChildBlocks[i - 1] : null, ChildBlocks[i]);
                 if (string.IsNullOrEmpty(rendered)) continue;
                 if (inner.Length > 0) {
                     inner.AppendLine();

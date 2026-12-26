@@ -71,7 +71,7 @@ public sealed class RpmPackageTests {
         // The payload is damaged, which opening reports and a metadata read does not reach.
         byte[] package = new RpmFixture { DamagePayload = payload => payload[payload.Length / 2] ^= 1 }.Build();
         Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(package)));
-        LinuxPackageMetadata metadata = ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package));
+        LinuxPackageInfo metadata = ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package));
 
         Assert.Equal(ArchiveFormat.Rpm, metadata.Format);
         Assert.Equal(("sample", "1.2.3", "4.fc40", 2L, "2:1.2.3-4.fc40", "x86_64"),
@@ -102,7 +102,7 @@ public sealed class RpmPackageTests {
         byte[] package = fixture.Build();
         using var archive = ArchiveReader.Open(new MemoryStream(package));
         Assert.Equal("sample.spec", Assert.Single(archive.Entries).RawName);
-        Assert.True(ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package)).IsSourcePackage);
+        Assert.True(ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package)).IsSourcePackage);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class RpmPackageTests {
                 damaged[offset] = value;
                 try {
                     using (var archive = ArchiveReader.Open(new MemoryStream(damaged))) archive.Verify();
-                    ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(damaged));
+                    ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(damaged));
                 } catch (Exception error) when (error is OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException) {
                 }
             }
@@ -162,7 +162,7 @@ public sealed class RpmPackageTests {
         Exceeds(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), new() { MaxDecompressionWorkBytes = 200 });
         using var source = new CancellationTokenSource();
         source.Cancel();
-        Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package), cancellationToken: source.Token));
+        Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package), cancellationToken: source.Token));
     }
 
     // The header stores a directory once, however many files are in it.
@@ -172,9 +172,9 @@ public sealed class RpmPackageTests {
         var fixture = new RpmFixture();
         fixture.Items = Enumerable.Range(1, 200).Select(index => new RpmFixture.Item { Path = directory + index, Content = new byte[] { 1 }, Inode = index }).ToList();
         byte[] package = fixture.Build();
-        Assert.Equal("sample", ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package)).Name);
+        Assert.Equal("sample", ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package)).Name);
         Assert.Equal(nameof(ArchiveReaderOptions.MaxMetadataBytes), Assert.Throws<OfficeLimitExceededException>(() =>
-            ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package), new ArchiveReaderOptions { MaxMetadataBytes = 200_000 })).LimitName);
+            ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package), new ArchiveReaderOptions { MaxMetadataBytes = 200_000 })).LimitName);
     }
 
     [Theory]

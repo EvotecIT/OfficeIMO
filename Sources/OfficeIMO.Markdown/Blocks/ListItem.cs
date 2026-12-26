@@ -263,6 +263,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
             first = false;
         }
 
+        if (first) sb.Append(checkbox);
         for (int i = 0; i < NestedBlockCount; i++) {
             MarkdownBlockRenderDispatcher.AppendHtml(sb, NestedBlocks[i]);
         }

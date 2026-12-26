@@ -1528,7 +1528,7 @@ namespace OfficeIMO.Word.Markdown {
                 if (trimmed.Length == 0) {
                     nodes.RemoveAt(0);
                 } else if (!string.Equals(trimmed, leadingText.Text, StringComparison.Ordinal)) {
-                    nodes[0] = new MarkdownTextRun(trimmed);
+                    nodes[0] = MarkdownTextRun.CreateLiteral(trimmed);
                 }
             }
 
@@ -1537,7 +1537,7 @@ namespace OfficeIMO.Word.Markdown {
                 if (trimmed.Length == 0) {
                     nodes.RemoveAt(nodes.Count - 1);
                 } else if (!string.Equals(trimmed, trailingText.Text, StringComparison.Ordinal)) {
-                    nodes[nodes.Count - 1] = new MarkdownTextRun(trimmed);
+                    nodes[nodes.Count - 1] = MarkdownTextRun.CreateLiteral(trimmed);
                 }
             }
 
@@ -1585,13 +1585,13 @@ namespace OfficeIMO.Word.Markdown {
 
             bool hasSemanticFormatting = RunHasSemanticFormatting(run, options, preferredCodeFont, implicitCodeFont);
             if (!hasSemanticFormatting) {
-                target.Text(text);
+                target.AddRaw(MarkdownTextRun.CreateLiteral(text));
                 return;
             }
 
             SplitBoundaryWhitespace(text, out var leadingWhitespace, out var coreText, out var trailingWhitespace);
             if (!string.IsNullOrEmpty(leadingWhitespace)) {
-                target.Text(leadingWhitespace);
+                target.AddRaw(MarkdownTextRun.CreateLiteral(leadingWhitespace));
             }
 
             if (!string.IsNullOrEmpty(coreText)) {
@@ -1606,7 +1606,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (!string.IsNullOrEmpty(trailingWhitespace)) {
-                target.Text(trailingWhitespace);
+                target.AddRaw(MarkdownTextRun.CreateLiteral(trailingWhitespace));
             }
         }
 
@@ -1634,7 +1634,7 @@ namespace OfficeIMO.Word.Markdown {
             string? implicitCodeFont) {
             IMarkdownInline node = IsCodeRun(run, preferredCodeFont, implicitCodeFont)
                 ? new CodeSpanInline(text)
-                : new MarkdownTextRun(text);
+                : MarkdownTextRun.CreateLiteral(text);
 
             if (run.VerticalTextAlignment == WordVerticalTextPosition.Superscript) {
                 node = WrapInline("sup", node);

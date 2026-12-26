@@ -15,14 +15,10 @@ internal sealed partial class ArchiveLimits {
         ZipLegacyCodePage = options.ZipLegacyCodePage;
         if (options.TarLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.TarLegacyCodePage));
         TarLegacyCodePage = options.TarLegacyCodePage;
-        Rar5Dictionary = Positive(options.MaxRar5DictionaryBytes, nameof(options.MaxRar5DictionaryBytes));
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = SevenZipPassword = Rar5Password = options.Password;
-        if (options.MaxSevenZipPrefixBytes < 0 || options.MaxSevenZipPrefixBytes > SevenZip.SevenZipEnvelope.MaximumPrefix)
-            throw new ArgumentOutOfRangeException(nameof(options.MaxSevenZipPrefixBytes));
-        SevenZipPrefix = options.MaxSevenZipPrefixBytes;
-        ArgumentOutOfRangeException.ThrowIfNegative(options.MaxZipPrefixBytes, nameof(options.MaxZipPrefixBytes));
-        ZipPrefix = options.MaxZipPrefixBytes;
+        ArgumentOutOfRangeException.ThrowIfNegative(options.MaxPrefixBytes, nameof(options.MaxPrefixBytes));
+        Prefix = options.MaxPrefixBytes;
         Operation = options.OperationBudget ?? new ArchiveOperationBudget(new ArchiveOperationLimits {
             MaxInputBytes = long.MaxValue, MaxEntryCount = long.MaxValue, MaxExpandedBytes = long.MaxValue,
             MaxSelectedBytes = long.MaxValue, MaxDecompressionWorkBytes = long.MaxValue, MaxDepth = int.MaxValue
@@ -59,28 +55,19 @@ internal sealed partial class ArchiveLimits {
         OpenPackagesAsInstalledFiles = options.OpenPackagesAsInstalledFiles;
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxTemporaryBytes, nameof(options.MaxTemporaryBytes));
         TemporaryBytes = options.MaxTemporaryBytes;
-        DeferZipExpansionLimitsUntilRead = options.DeferZipExpansionLimitsUntilRead;
-        DeferSevenZipEntrySizeLimitUntilRead = options.DeferSevenZipEntrySizeLimitUntilRead;
-        DeferTarEntrySizeLimitUntilRead = options.DeferTarEntrySizeLimitUntilRead;
-        DeferRar5EntrySizeLimitUntilRead = options.DeferRar5EntrySizeLimitUntilRead;
-        DeferRarLegacyEntrySizeLimitUntilRead = options.DeferRarLegacyEntrySizeLimitUntilRead;
+        DeferSizeLimitsUntilRead = options.DeferSizeLimitsUntilRead;
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
     internal int? TarLegacyCodePage { get; }
-    internal long Rar5Dictionary { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }
     internal string? SevenZipPassword { get; private set; }
     internal string? Rar5Password { get; private set; }
-    internal bool DeferZipExpansionLimitsUntilRead { get; }
-    internal bool DeferSevenZipEntrySizeLimitUntilRead { get; }
-    internal bool DeferTarEntrySizeLimitUntilRead { get; }
-    internal bool DeferRar5EntrySizeLimitUntilRead { get; }
-    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; }
+    internal bool DeferSizeLimitsUntilRead { get; }
     internal bool OpenPackagesAsInstalledFiles { get; }
-    internal int SevenZipPrefix { get; }
-    internal int ZipPrefix { get; }
+    /// <summary>Bytes allowed before the archive; zero expects it at the start.</summary>
+    internal int Prefix { get; }
     internal long Input { get; }
     internal HashSet<ArchiveFormatKind>? AllowedFormats { get; }
     internal int Entries { get; }
@@ -102,6 +89,12 @@ internal sealed partial class ArchiveLimits {
     internal List<ArchiveExtractionAdjustment> Adjusted { get; } = new();
     /// <summary>Link members staged by the current extraction, created after its files are published.</summary>
     internal ArchiveLinkPlan LinkPlan { get; }
+
+    private byte[]? _stagingBuffer;
+    /// <summary>The copy buffer one extraction uses for all its files. They are written one after another.</summary>
+    internal byte[] StagingBuffer => _stagingBuffer ??= new byte[81920];
+    /// <summary>The folders this extraction has already created in its staging directory.</summary>
+    internal HashSet<string> StagedFolders { get; } = new(StringComparer.Ordinal);
     internal ArchiveExtractionConflict Overwrite { get; }
     internal IProgress<ArchiveProgress>? Progress { get; }
     private long _reportedBytes;

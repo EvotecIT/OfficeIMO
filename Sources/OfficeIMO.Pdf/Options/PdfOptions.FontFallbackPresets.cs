@@ -42,6 +42,10 @@ public sealed partial class PdfCreateOptions {
             allowSystemFontEmbedding: ResourcePolicy.AllowSystemFontEmbedding,
             keepDocumentFamily: keepDocumentFamily);
         _reapplyAfterFontFamily = !keepDocumentFamily;
+        if ((features & PdfTextFallbackFeatures.MultilingualFonts) != 0 && ResourcePolicy.AllowSystemFontEmbedding) {
+            _pendingScriptRuns = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            _pendingScriptBase = null;
+        }
         return this;
     }
 
@@ -51,8 +55,41 @@ public sealed partial class PdfCreateOptions {
     private HashSet<PdfStandardFont>? _presetFontFamilies;
     private bool _reapplyAfterFontFamily;
 
+    // A document built by hand selects the preset before it has text. Its script fonts are chosen when the text is analyzed
+    // for output, from the scripts seen so far, in front of the fonts that the preset chose without them.
+    private Dictionary<string, HashSet<string>>? _pendingScriptRuns;
+    private IReadOnlyList<PdfEmbeddedFontFallbackCandidate>? _pendingScriptBase;
+
+    /// <summary>Reports whether text has a script that the preset hasn't looked for a font for yet.</summary>
+    internal bool HasUnresolvedScriptText(string? text) =>
+        _pendingScriptRuns != null && ResourcePolicy.AllowSystemFontEmbedding && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
+        && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
+
+    /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
+    internal void ResolveScriptFallbacks(Dictionary<string, HashSet<string>> found, CancellationToken cancellationToken) {
+        if (_pendingScriptRuns == null || !ResourcePolicy.AllowSystemFontEmbedding) return;
+        // A cancelled search leaves the scripts unresolved, so that the next analysis looks for their fonts again.
+        var runs = _pendingScriptRuns.ToDictionary(script => script.Key,
+            script => new HashSet<string>(script.Value, StringComparer.Ordinal), StringComparer.Ordinal);
+        foreach (KeyValuePair<string, HashSet<string>> script in found)
+            foreach (string run in script.Value) AddScriptRun(script.Key, run, runs);
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
+            _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
+        if (HasCallerFallback(existing)) {
+            _pendingScriptRuns = runs;
+            return;
+        }
+        _pendingScriptBase ??= existing;
+        PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        AddShapedScriptFallbacks(runs, _pendingScriptBase, HasEmbeddedStandardFontFamily(documentSlot)
+            ? new[] { PdfStandardFont.TimesRoman, documentSlot } : new[] { PdfStandardFont.TimesRoman }, cancellationToken);
+        _pendingScriptRuns = runs;
+    }
+
     private void ClearPresetFonts() {
         _reapplyAfterFontFamily = false;
+        _pendingScriptRuns = null;
+        _pendingScriptBase = null;
         if (_presetRunFonts != null && _embeddedFontFallbacks != null) {
             // Profile overlays can combine private and automatic candidates in one named set.
             var retained = _embeddedFontFallbacks.Candidates
@@ -155,35 +192,49 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Puts an installed font that can form the syllables of each Indic script in the text before the preset's
+    /// Puts an installed font that can form the syllables of each Indic or Southeast Asian script in the text before the preset's
     /// general Unicode fonts, which have the glyphs but not always the layout tables. It serves only its script.
     /// </summary>
     private void AddShapedScriptFallbacks(IEnumerable<string?> text, IEnumerable<PdfStandardFont> reservedFontSlots) {
-        // Fallback fonts the caller chose keep their place.
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
-        if (existing.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true)) return;
-
-        // One family can serve several scripts. A few runs are enough to choose it.
-        const int maximumRunsPerScript = 8;
-        const int maximumFontBytes = 64 * 1024 * 1024;
+        if (HasCallerFallback(existing)) return;
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        foreach (string? value in text) {
-            if (string.IsNullOrEmpty(value)) continue;
-            foreach ((string script, string run) in OfficeIndicScriptFonts.EnumerateRuns(value!)) {
-                if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
-                if (samples.Count < maximumRunsPerScript) samples.Add(run);
-            }
-        }
+        foreach (string? value in text)
+            if (!string.IsNullOrEmpty(value)) CollectScriptRuns(value!, runs);
+        AddShapedScriptFallbacks(runs, existing, reservedFontSlots, CancellationToken.None);
+    }
+
+    // Fallback fonts the caller chose keep their place, alone or beside the preset's.
+    private bool HasCallerFallback(IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates) =>
+        candidates.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true);
+
+    internal static void CollectScriptRuns(string text, Dictionary<string, HashSet<string>> runs) {
+        foreach ((string script, string run) in OfficeShapedScriptFonts.EnumerateRuns(text)) AddScriptRun(script, run, runs);
+    }
+
+    private static void AddScriptRun(string script, string run, Dictionary<string, HashSet<string>> runs) {
+        // A few runs are enough to choose a font.
+        const int maximumRunsPerScript = 8;
+        if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
+        if (samples.Count < maximumRunsPerScript) samples.Add(run);
+    }
+
+    private void AddShapedScriptFallbacks(Dictionary<string, HashSet<string>> runs,
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing, IEnumerable<PdfStandardFont> reservedFontSlots,
+        CancellationToken cancellationToken) {
+        // One family can serve several scripts.
+        const int maximumFontBytes = 64 * 1024 * 1024;
         var families = new List<(PdfEmbeddedFontFamily Family, List<OfficeFontUnicodeRange> Ranges)>();
         foreach (KeyValuePair<string, HashSet<string>> script in runs) {
-            foreach (string name in OfficeIndicScriptFonts.InstalledFamiliesFor(script.Key)) {
-                if (!script.Value.Any(run => OfficeIndicScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
-                        maximumFontBytes, maximumFontBytes, CancellationToken.None))
+            foreach (string name in OfficeShapedScriptFonts.InstalledFamiliesFor(script.Key)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!script.Value.Any(run => OfficeShapedScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
+                        maximumFontBytes, maximumFontBytes, cancellationToken))
                     || !PdfEmbeddedFontFamily.TryFromSystem(name, out PdfEmbeddedFontFamily? family) || family == null) continue;
                 int index = families.FindIndex(item => ReferenceEquals(item.Family, family));
-                if (index < 0) families.Add((family, OfficeIndicScriptFonts.RangesFor(script.Key).ToList()));
-                else families[index].Ranges.AddRange(OfficeIndicScriptFonts.RangesFor(script.Key));
+                if (index < 0) families.Add((family, OfficeShapedScriptFonts.RangesFor(script.Key).ToList()));
+                else families[index].Ranges.AddRange(OfficeShapedScriptFonts.RangesFor(script.Key));
                 break;
             }
         }

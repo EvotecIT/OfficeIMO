@@ -492,9 +492,10 @@ internal static partial class HtmlPdfRenderedConverter {
         out string? shapedText) {
         shapedText = null;
         IOfficeTextShapingProvider? provider = webFonts.TextShapingProvider;
-        // Emoji sequences become one glyph only through the font's default GSUB and GPOS; painting
+        // Emoji sequences and syllables form only through the font's default GSUB and GPOS; painting
         // their components unshaped squeezes them into the width measured for the shaped run.
-        if (provider == null && (!featureSettings.IsDefault || OfficeTextElements.ContainsJoinerOrEmojiSequence(run.Text)))
+        if (provider == null && (!featureSettings.IsDefault || OfficeTextElements.ContainsJoinerOrEmojiSequence(run.Text)
+            || OfficeTextElements.ContainsShapingRequiredScript(run.Text)))
             provider = OfficeManagedTextShapingProvider.Instance;
         if (provider == null || run.Program.ProvidesComplexTextLayout) return null;
         shapedText = OfficeArabicTextShaper.ToLogicalText(run.Text);

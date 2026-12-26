@@ -32,7 +32,7 @@ public partial class MarkdownDocument {
         if (AppendParseOwnedAbbreviationDefinitions(sb, _parseResult, ParseOwnedAbbreviationDefinitions, options) && blocks.Count > 0) sb.AppendLine();
         for (int i = 0; i < blocks.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            string rendered = MarkdownBlockRenderDispatcher.RenderMarkdown(blocks[i], context);
+            string rendered = MarkdownBlockRenderDispatcher.RenderMarkdownAfter(i > 0 ? blocks[i - 1] : null, blocks[i]);
             if (!string.IsNullOrEmpty(rendered)) sb.AppendLine(rendered);
             if (i < blocks.Count - 1) sb.AppendLine();
         }

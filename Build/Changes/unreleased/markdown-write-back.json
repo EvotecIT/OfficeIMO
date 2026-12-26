@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 4866,
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Html",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Markdown written by OfficeIMO keeps its meaning when it is read again: every example of the CommonMark and GitHub Flavored Markdown specifications gives the same HTML after a round trip. Lists keep their tight or loose spacing, items may start with code, a heading, a quote or another list, and link destinations with spaces, titles, hard breaks and nested emphasis are kept. Text from Word, HTML and PDF that looks like Markdown, such as `<tag>`, `&copy;`, a backtick, `~~` or `1.` at the start of a paragraph, is escaped so it stays text; this includes raw HTML that a Markdown document showed as text in Word. Underscores inside words and web addresses are no longer escaped, and emphasis between a letter and punctuation is written with tags such as `<strong>`, because asterisks do not work there. A link definition directly below the `<summary>` of a `<details>` element is found again. A heading or a horizontal rule directly below the text of a list item is read as one, and a paragraph directly after a nested block no longer makes the list loose. A `*`, `_` or `~` after a bare address is left out of the link, as GitHub does."
+}

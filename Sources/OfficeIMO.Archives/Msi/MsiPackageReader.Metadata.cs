@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 internal sealed partial class MsiPackageReader {
-    internal MsiPackageMetadata ReadMetadata(bool includeSummary, bool includeCustomActions) {
+    internal MsiPackageInfo ReadPackageInfo(bool includeSummary, bool includeCustomActions) {
         var properties = new Dictionary<string, string>(StringComparer.Ordinal);
         if (_schemas.ContainsKey("Property")) {
             foreach (object?[] row in Table("Property", "Property", "Value")) {
@@ -18,12 +18,15 @@ internal sealed partial class MsiPackageReader {
         MsiPackageSummary? summary = includeSummary && ReadSummary() is { } section
             ? new MsiPackageSummary(SummaryValue(section, 4) as string, SummaryValue(section, 6) as string,
                 SummaryValue(section, 9) as string, SummaryValue(section, 7) as string,
-                SummaryValue(section, 12) as DateTime?, SummaryValue(section, 13) as DateTime?)
+                SummaryTime(section, 12), SummaryTime(section, 13))
             : null;
         IReadOnlyList<MsiCustomActionEntry> actions = includeCustomActions ? ReadCustomActions() : Array.Empty<MsiCustomActionEntry>();
         _token.ThrowIfCancellationRequested();
-        return new MsiPackageMetadata(new ReadOnlyDictionary<string, string>(properties), summary, actions);
+        return new MsiPackageInfo(new ReadOnlyDictionary<string, string>(properties), summary, actions);
     }
+
+    private static DateTimeOffset? SummaryTime(OfficeOlePropertySection section, uint property) =>
+        SummaryValue(section, property) is DateTime time ? new DateTimeOffset(DateTime.SpecifyKind(time, DateTimeKind.Utc)) : null;
 
     private static object? SummaryValue(OfficeOlePropertySection section, uint property) =>
         section.Properties.TryGetValue(property, out OfficeOlePropertyValue? value) ? value.Value : null;

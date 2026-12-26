@@ -59,13 +59,13 @@ public sealed class QuoteBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBl
         if (ChildBlocks.Count > 0) {
             var sb = new StringBuilder();
             for (int i = 0; i < ChildBlocks.Count; i++) {
-                var rendered = MarkdownBlockRenderDispatcher.RenderMarkdown(ChildBlocks[i]);
+                var rendered = MarkdownBlockRenderDispatcher.RenderMarkdownAfter(i > 0 ? ChildBlocks[i - 1] : null, ChildBlocks[i]);
                 // Prefix every line with "> "
                 using var reader = new System.IO.StringReader(rendered);
                 string? line; bool first = true;
                 while ((line = reader.ReadLine()) != null) {
                     if (!first) sb.AppendLine();
-                    sb.Append("> ").Append(EscapeQuoteLineForMarkdown(line));
+                    sb.Append("> ").Append(ChildBlocks[i] is IParagraphMarkdownBlock ? EscapeQuoteLineForMarkdown(line) : line);
                     first = false;
                 }
                 if (i < ChildBlocks.Count - 1) sb.AppendLine().AppendLine("> "); // blank quote line to separate blocks
@@ -74,7 +74,7 @@ public sealed class QuoteBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBl
         }
         var sb2 = new StringBuilder();
         foreach (var l in Lines) sb2.AppendLine("> " + EscapeQuoteLineForMarkdown(l));
-        return sb2.ToString().TrimEnd();
+        return sb2.Length == 0 ? ">" : sb2.ToString().TrimEnd();
     }
 
     private static string EscapeQuoteLineForMarkdown(string? line) {

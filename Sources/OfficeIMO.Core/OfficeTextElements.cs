@@ -250,6 +250,17 @@ internal static class OfficeTextElements {
         return false;
     }
 
+    /// <summary>Removes the variation selectors, for a font that has the characters but does not list their sequence.</summary>
+    internal static string RemoveVariationSelectors(string value) {
+        if (!ContainsVariationSelector(value)) return value;
+        var result = new System.Text.StringBuilder(value.Length);
+        for (int index = 0; index < value.Length;) {
+            int start = index;
+            if (!IsVariationSelector(ReadScalar(value, ref index))) result.Append(value, start, index - start);
+        }
+        return result.ToString();
+    }
+
     /// <summary>Determines whether a scalar is a Unicode variation selector (VS1 to VS256).</summary>
     internal static bool IsVariationSelector(int scalar) =>
         scalar >= 0xFE00 && scalar <= 0xFE0F || scalar >= 0xE0100 && scalar <= 0xE01EF;

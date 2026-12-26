@@ -45,7 +45,7 @@ A breaking change names its API map entries as `<area>/<entry id>`:
 | `pr` | The pull request number, once the pull request is open. |
 | `breaking` | For a breaking change: the API map entries that describe it, from `Build/ApiMap/<major.minor>/<area>.json`. One change can list several entries. |
 
-Unreleased changes are checked against the API map folder of the next version, read from `<VersionPrefix>` in `Sources/OfficeIMO.Word/OfficeIMO.Word.csproj`.
+Unreleased changes are checked against the API map folder of the next version, read from `<VersionPrefix>` in `Sources/OfficeIMO.Word/OfficeIMO.Word.csproj`. When `Build/ApiMap` already has a folder for a later version, that version is used, so upgrade notes can be written before the version numbers change.
 
 ## What CI checks
 
@@ -67,14 +67,14 @@ Check your files before pushing:
 
 ```powershell
 ./Build/Changes/Update-Changelog.ps1                          # validates the change files against the API map
-./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0 -Check     # checks the generated upgrade guide
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.1 -Check     # checks the generated upgrade guide
 ```
 
 The release-notes workflow runs both on pull requests that touch either folder.
 
 ## Releasing
 
-`./Build/Build-Release.ps1 -RunMode Publish -SignModule:$true` validates these files before it builds. Once the release is published, it folds the unreleased files into `<version>.json` for the version the publisher resolved and replaces the GitHub release notes with the result. The notes open with a breaking-changes section, linking each breaking change to its upgrade notes, followed by the other changes by kind. Commit the changed `Build/Changes` files with the release; pushing them to `master` redeploys the website.
+`./Build/Build-Release.ps1 -RunMode Publish -SignModule:$true` validates these files before it builds, against the API map of the `ExpectedVersion` in `Build/project.build.json`. Once the release is published, it folds the unreleased files into `<version>.json` for the version the publisher resolved and replaces the GitHub release notes with the result. The notes open with a breaking-changes section, linking each breaking change to its upgrade notes, followed by the other changes by kind. Commit the changed `Build/Changes` files with the release; pushing them to `master` redeploys the website.
 
 To fold a release by hand:
 

@@ -4,11 +4,11 @@ namespace OfficeIMO.Archives;
 /// belong to <see cref="ArchiveReaderOptions"/>; these settings only decide which inventoried members are accepted.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ArchiveTraversalOptions {
-    /// <summary>Maximum accepted members. Traversal stops with a warning when it is reached.</summary>
+    /// <summary>Maximum accepted members. Traversal stops with a diagnostic when it is reached.</summary>
     public int MaxSelectedEntryCount { get; set; } = 5000;
 
-    /// <summary>Maximum warnings kept. The last kept warning notes that further warnings were omitted.</summary>
-    public int MaxWarnings { get; set; } = 256;
+    /// <summary>Maximum diagnostics kept. The last one then says that further ones were omitted.</summary>
+    public int MaxDiagnostics { get; set; } = 256;
 
     /// <summary>Maximum path depth of an accepted member, counted in path segments.</summary>
     public int MaxPathDepth { get; set; } = 16;
@@ -28,6 +28,6 @@ public sealed class ArchiveTraversalOptions {
     /// <summary>Whether members are visited in ordinal path order instead of source order.</summary>
     public bool DeterministicOrder { get; set; } = true;
 
-    /// <summary>Optional filter on the normalized member path. Members it rejects are skipped without a warning.</summary>
+    /// <summary>Optional filter on the normalized member path. Members it rejects are skipped without a diagnostic.</summary>
     public Func<string, bool>? IncludeFile { get; set; }
 }
