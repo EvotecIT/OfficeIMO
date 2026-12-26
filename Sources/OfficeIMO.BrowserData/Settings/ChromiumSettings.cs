@@ -85,7 +85,8 @@ internal sealed class SettingValues {
     internal IReadOnlyList<string>? Addresses(IReadOnlyList<string?> addresses, bool wereJoined = false) {
         const string withheld = "An address that could hold a password is left out";
         // A bar in a password looks like one between two addresses, so its first half could be in the address before.
-        if (wereJoined && addresses.Skip(1).Select(static address => StoredText.Display(address, LongestAddress)).OfType<string>()
+        // The "@" can be anywhere in an address, so all of it counts here, also when it's too long to be returned.
+        if (wereJoined && addresses.Skip(1).Select(static address => StoredText.Display(address, address?.Length ?? 0)).OfType<string>()
                 .Any(static text => PageAddress.HasAt(text) && PageAddress.WithoutPassword(text, out _) != text)) {
             _findings.Add(withheld);
             return null;

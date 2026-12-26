@@ -54,11 +54,12 @@ internal static class ChromiumExtensions {
                 findings.Add("A damaged entry is left out", member.Name);
                 return null;
             }
-            long flags = entry.Whole("creation_flags") ?? 0;
+            // The bits of a value outside the browser's range mean nothing.
+            long flags = HasClearFlags(entry) ? entry.Whole("creation_flags") ?? 0 : 0;
             long? state = entry.Whole("state");
             // The browser also keeps notes about extensions it no longer has, and about its own parts. Those have no place.
             bool hasPlace = entry.TryGet("location", out _), hasPath = entry.TryGet("path", out _);
-            if (flags > 0 && (flags & BookmarkApp) != 0 || state == 2 || !hasPlace && !hasPath) return null;
+            if ((flags & BookmarkApp) != 0 || state == 2 || !hasPlace && !hasPath) return null;
             if (entry.Whole("location") is not { } location || entry.Text("path") is not { } path) {
                 if (hasPath || entry.Whole("location") is not (Component or ExternalComponent)) findings.Add("A damaged entry is left out", member.Name);
                 return null;
@@ -81,6 +82,8 @@ internal static class ChromiumExtensions {
             return null;
         }
     }
+
+    private static bool HasClearFlags(StoredObject entry) => entry.IsWholeOrMissing("creation_flags", 0, int.MaxValue);
 
     private static DateTimeOffset? Time(StoredObject entry, string name) => entry.Whole(name) is { } value ? BookmarkText.FromWindowsMicroseconds(value) : null;
 
@@ -116,7 +119,7 @@ internal static class ChromiumExtensions {
         if (extension.Source == BrowserExtensionSource.BuiltIn) return;
         var reasons = new List<BrowserExtensionDisabledReason>();
         // The place and the flags decide whether it is a part of the browser and whether it's listed at all.
-        bool isClear = entry.IsWholeOrMissing("location", Internal, ExternalComponent) && entry.IsWholeOrMissing("creation_flags", 0, int.MaxValue)
+        bool isClear = entry.IsWholeOrMissing("location", Internal, ExternalComponent) && HasClearFlags(entry)
             && entry.IsWholeOrMissing("state", 0, 1) && entry.IsWholeOrMissing("blacklist_state", 0, HighestBlockState)
             && entry.IsWholeOrMissing("omaha_blocklist_state", 0, HighestBlockState) && entry.IsWholeOrMissing("extension_telemetry_service_blocklist_state", 0, HighestBlockState);
         if (entry.Items("disable_reasons") is { } list) {
