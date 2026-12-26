@@ -109,6 +109,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode definedName = source.Node;
             string openXmlName = source.Name;
             uint localSheetIndex = source.Scope;
+            if (localSheetIndex == uint.MaxValue && XlsbFutureFunctions.IsLambdaName(openXmlName)
+                && string.Equals(definedName.InnerText.Trim(), XlsbFutureFunctions.NameFormulaText, StringComparison.Ordinal)) {
+                return XlsbDefinedNameRecord.FutureFunction(openXmlName);
+            }
             ThrowIfUnsupportedAttribute(XlsbDefinedNameProjector.UnsupportedAttribute(definedName));
             if (definedName.FirstChild.Exists) {
                 throw new NotSupportedException("Native XLSB generation does not support child content in defined names.");
@@ -525,9 +529,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 Comment = comment;
             }
 
-            /// <summary>A future-function name (2.4.718): hidden XLM function name whose formula is a single #NAME? error.</summary>
+            /// <summary>A future-function name (2.4.718), or a name of LET and LAMBDA: hidden XLM function name whose formula is a single #NAME? error.</summary>
             internal static XlsbDefinedNameRecord FutureFunction(string name) =>
-                new XlsbDefinedNameRecord(XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
+                new XlsbDefinedNameRecord(XlsbFutureFunctions.IsLambdaName(name) ? XlsbFutureFunctions.LambdaNameFlags : XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
 
             internal uint Flags { get; }
             internal uint LocalSheetIndex { get; }

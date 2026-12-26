@@ -14,11 +14,18 @@ internal static class XlsbFutureFunctions {
     /// <summary>The text SpreadsheetML stores for a future-function defined name.</summary>
     internal const string NameFormulaText = "#NAME?";
 
-    // LAMBDA, LET and the functions that only take LAMBDA arguments bind _xlpm. parameter names, and PY takes
-    // Python-specific parameters; those need encodings beyond a plain call and are left out on purpose.
-    private static readonly HashSet<string> Excluded = new(StringComparer.OrdinalIgnoreCase) {
-        "_xlfn.LAMBDA", "_xlfn.LET", "_xlfn.MAKEARRAY", "_xlfn.MAP", "_xlfn.BYCOL", "_xlfn.BYROW", "_xlfn.ISOMITTED",
-        "_xlfn._xlws.PY"
+    /// <summary>
+    /// The BrtName flags of a LET or LAMBDA name and of a function handed over by name. Excel keeps them as hidden macro
+    /// names with a #NAME? formula, like a future function but without its flag.
+    /// </summary>
+    internal const uint LambdaNameFlags = 0x0000000BU;
+
+    internal const string ParameterPrefix = "_xlpm.", OptionalParameterPrefix = "_xlop.", FunctionArgumentPrefix = "_xleta.";
+
+    // These take the names of LET and LAMBDA, which only .xlsb writing supports.
+    private static readonly HashSet<string> LambdaFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "_xlfn.LAMBDA", "_xlfn.LET", "_xlfn.MAKEARRAY", "_xlfn.MAP", "_xlfn.REDUCE", "_xlfn.SCAN", "_xlfn.BYCOL", "_xlfn.BYROW",
+        "_xlfn.ISOMITTED", "_xlfn.GROUPBY", "_xlfn.PIVOTBY"
     };
 
     private static readonly Dictionary<string, string> Names = new[] {
@@ -51,8 +58,8 @@ internal static class XlsbFutureFunctions {
         "_xlfn.WRAPROWS", "_xlfn.XLOOKUP", "_xlfn.XOR", "_xlfn.Z.TEST", "_xlfn._xlws.FILTER", "_xlfn._xlws.PY",
         "_xlfn._xlws.SORT",
         // The published table leaves these out, although Excel stores them in the same way.
-        "_xlfn.ANCHORARRAY", "_xlfn.ARRAYTOTEXT", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.PERCENTOF", "_xlfn.REGEXEXTRACT",
-        "_xlfn.REGEXREPLACE", "_xlfn.REGEXTEST", "_xlfn.SINGLE", "_xlfn.TRIMRANGE", "_xlfn.VALUETOTEXT", "_xlfn.XMATCH"
+        "_xlfn.ANCHORARRAY", "_xlfn.ARRAYTOTEXT", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.GROUPBY", "_xlfn.PERCENTOF",
+        "_xlfn.PIVOTBY", "_xlfn.REDUCE", "_xlfn.REGEXEXTRACT", "_xlfn.REGEXREPLACE", "_xlfn.REGEXTEST", "_xlfn.SCAN", "_xlfn.SINGLE", "_xlfn.TRIMRANGE", "_xlfn.VALUETOTEXT", "_xlfn.XMATCH"
     }.ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Returns the table spelling of a future-function name, or false when the name is not one.</summary>
@@ -65,10 +72,30 @@ internal static class XlsbFutureFunctions {
         return false;
     }
 
-    /// <summary>True for a future function whose plain call a native XLSB formula can encode.</summary>
-    internal static bool IsEncodable(string canonical) => Names.ContainsKey(canonical) && !Excluded.Contains(canonical);
+    /// <summary>True for a future function whose call a native XLSB formula can encode. PY takes Python-specific parameters.</summary>
+    internal static bool IsEncodable(string canonical) => Names.ContainsKey(canonical) && !canonical.Equals("_xlfn._xlws.PY", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool TakesLambdaNames(string canonical) => LambdaFunctions.Contains(canonical);
+
+    /// <summary>True for the stored name of a LET variable, a LAMBDA parameter or a function handed over by name.</summary>
+    internal static bool IsLambdaName(string name) {
+        if (name.Length > 255) return false;
+        if (name.StartsWith(FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase)) return name.Length > FunctionArgumentPrefix.Length;
+        if (!name.StartsWith(ParameterPrefix, StringComparison.OrdinalIgnoreCase) && !name.StartsWith(OptionalParameterPrefix, StringComparison.OrdinalIgnoreCase)) return false;
+        // parameter_name (2.5.98.10): a name that is neither a cell nor a logical value.
+        string parameter = name.Substring(ParameterPrefix.Length);
+        return parameter.Length != 0 && (char.IsLetter(parameter[0]) || parameter[0] is '_' or '\\')
+            && !parameter.Equals("TRUE", StringComparison.OrdinalIgnoreCase) && !parameter.Equals("FALSE", StringComparison.OrdinalIgnoreCase)
+            && !(ExcelA1.TryParseCellReferenceFast(parameter, out int row, out int column) && row <= ExcelA1.MaxRows && column <= ExcelA1.MaxColumns);
+    }
+
+    /// <summary>True for a BrtName that only declares a name of LET or LAMBDA formulas.</summary>
+    internal static bool IsLambdaNameRecord(Model.XlsbDefinedName name) =>
+        name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsLambdaName(name.Name);
 
     /// <summary>True for a BrtName that is a future-function name with its fixed #NAME? formula.</summary>
     internal static bool IsFutureFunctionName(uint flags, byte[] formulaTokens) =>
-        (flags & FutureFunctionFlag) != 0 && formulaTokens.Length == 2 && formulaTokens[0] == 0x1C && formulaTokens[1] == 0x1D;
+        (flags & FutureFunctionFlag) != 0 && IsNameError(formulaTokens);
+
+    private static bool IsNameError(byte[] formulaTokens) => formulaTokens.Length == 2 && formulaTokens[0] == 0x1C && formulaTokens[1] == 0x1D;
 }
