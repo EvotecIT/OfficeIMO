@@ -633,6 +633,10 @@ internal static partial class PdfWriter {
         public SvgFormXObject? SvgForm { get; set; }
         /// <summary>Vector content for an SVG image that cannot use a shared Form, in drawing units with a y-up origin.</summary>
         public string? SvgContent { get; set; }
+        /// <summary>Images of the page that <see cref="SvgContent"/> draws in its own units.</summary>
+        public List<PageImage>? SvgImages { get; set; }
+        /// <summary>Points on the page per unit of <see cref="W"/> and <see cref="H"/>, for an image drawn inside <see cref="SvgContent"/>.</summary>
+        public double PlacementScale { get; set; } = 1D;
         public double X { get; set; }
         public double Y { get; set; }
         public double W { get; set; }

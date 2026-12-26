@@ -763,7 +763,7 @@ internal static partial class OfficeMetafileSvgConverter {
             element.Append(Number(baseline));
         }
         element.Append('"').Append(rotation);
-        element.Append(" font-family=\"").Append(EscapeXml(font.FaceName.Length == 0 ? "Arial" : font.FaceName)).Append('"');
+        element.Append(" font-family=\"").Append(EscapeXml(TextFamily(font.FaceName, text))).Append('"');
         element.Append(" font-size=\"").Append(Number(size)).Append('"');
         if (font.Weight >= 600) element.Append(" font-weight=\"bold\"");
         if (font.Italic) element.Append(" font-style=\"italic\"");

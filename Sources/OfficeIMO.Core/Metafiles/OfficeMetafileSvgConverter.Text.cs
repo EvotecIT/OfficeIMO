@@ -62,6 +62,11 @@ internal static partial class OfficeMetafileSvgConverter {
         _ => 1252
     };
 
+    // A Symbol font reads these characters as its own codes, which stand for other symbols there.
+    private static string TextFamily(string face, string text) =>
+        face.Length == 0 ? "Arial" :
+        face.Equals("Symbol", StringComparison.OrdinalIgnoreCase) && text.IndexOfAny(new[] { '×', '÷', '¬', '©', '®' }) >= 0 ? "Times New Roman" : face;
+
     /// <summary>Replaces the codes of a symbol font by the characters they stand for, which other fonts have too.</summary>
     private static string ResolveSymbols(string face, string text) {
         bool symbol = face.Equals("Symbol", StringComparison.OrdinalIgnoreCase), extra = face.Equals("MT Extra", StringComparison.OrdinalIgnoreCase);

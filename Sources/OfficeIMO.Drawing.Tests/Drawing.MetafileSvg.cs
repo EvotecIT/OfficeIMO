@@ -445,19 +445,20 @@ public partial class DrawingTests {
         Buffer.BlockCopy(chunk, 0, png, headerOffset, chunk.Length);
         byte[] repeated = StretchDibRecord(10, 10, 20, 10, png, compression: 5);
 
-        (int Images, bool Complete) Convert(int copies) {
+        (int Images, bool OverLimit) Convert(int copies) {
             var records = Enumerable.Repeat(repeated, copies).ToList();
             records.Add(StretchDibRecord(10, 10, 20, 10));
             records.Add(EmfRecord(43, 10, 10, 90, 90));                  // RECTANGLE
             Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg, out bool complete));
             XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
             Assert.Single(document.Descendants(SvgNamespace + "path"));
-            return (document.Descendants(SvgNamespace + "image").Count(), complete);
+            Assert.False(complete);
+            return (document.Descendants(SvgNamespace + "image").Count(), document.Root!.Attribute("data-omitted")!.Value.Contains("size limit"));
         }
 
-        // The unreadable bitmap is reported, and a readable one after it is still drawn until the total is used up.
+        // The ninth bitmap goes past the total and is not decoded; the small one after it still fits.
         Assert.Equal((1, false), Convert(1));
-        Assert.Equal((0, false), Convert(9));
+        Assert.Equal((1, true), Convert(9));
     }
 
     [Fact]

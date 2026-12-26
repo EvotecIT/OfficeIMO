@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "SVG pictures that contain bitmaps keep their shapes and text as vectors in PDF instead of being turned into pixels."
+}

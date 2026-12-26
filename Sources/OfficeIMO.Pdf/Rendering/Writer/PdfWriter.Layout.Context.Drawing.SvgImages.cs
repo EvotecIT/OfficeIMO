@@ -196,16 +196,25 @@ internal static partial class PdfWriter {
                 if (image.IsForeground) drawingToPage = drawingToPage.Then(image.ForegroundTransform);
                 int images = page.Images.Count, effects = page.EffectGroups.Count;
                 string content = CaptureSvgContent(vector, image.IsOpacityData, drawingToPage);
-                if (page.Images.Count == images && page.EffectGroups.Count == effects && !content.Contains(InlinePlaceholderMarker)) {
+                if (page.EffectGroups.Count == effects) {
+                    // Nested images are resources of the page. Their draws take the place of the tokens in this content.
+                    if (page.Images.Count > images) {
+                        image.SvgImages = page.Images.GetRange(images, page.Images.Count - images);
+                        double scale = Math.Max(image.W / vector.Width, image.H / vector.Height);
+                        foreach (PageImage nested in image.SvgImages) {
+                            nested.PlacementScale = scale;
+                            nested.IsInlineDecoration = true; // The alternative text belongs to the picture around it.
+                        }
+                    }
                     image.SvgContent = content;
                     continue;
                 }
 
-                // Nested images and transparency groups are page objects drawn where the page places them;
-                // an image's own content cannot carry them, so such a drawing keeps the raster route.
+                // Transparency groups are page objects drawn where the page places them; an image's own content
+                // cannot carry them, so such a drawing keeps the raster route.
                 page.Images.RemoveRange(images, page.Images.Count - images);
                 page.EffectGroups.RemoveRange(effects, page.EffectGroups.Count - effects);
-                RasterizeSvgPageImage(image, vector, "SVG image content with nested images or transparency groups was rasterized at its placed size.");
+                RasterizeSvgPageImage(image, vector, "SVG image content with transparency groups was rasterized at its placed size.");
             }
         }
 

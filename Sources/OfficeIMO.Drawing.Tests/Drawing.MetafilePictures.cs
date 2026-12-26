@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using Xunit;
 
@@ -79,6 +80,25 @@ public partial class DrawingTests {
         // A picture the converter draws completely needs no codec.
         Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, RedEllipse()), new OfficeRasterDecodeOptions { ImageCodec = new BlueMetafileCodec() }, out OfficeRasterImage? complete, out _));
         Assert.Equal(OfficeColor.Red, complete!.GetPixel(complete.Width / 2, complete.Height / 2));
+    }
+
+    [Fact]
+    public void SymbolFontCodesAreWrittenAsTheCharactersTheyStandFor() {
+        byte[] wmf = BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> {
+            // CREATEFONTINDIRECT: 40 units high, normal weight, symbol character set, face "Symbol"
+            WmfRecord(0x02FB, -40, 0, 0, 0, 400, 0, 0x0200, 0, 0, 0x7953, 0x626D, 0x6C6F, 0),
+            WmfRecord(0x012D, 0),                                              // SELECTOBJECT
+            WmfRecord(0x0521, 1, 0x0061, 100, 50),                             // TEXTOUT code 0x61
+            WmfRecord(0x0521, 1, 0x00B4, 100, 150)                             // TEXTOUT code 0xB4
+        });
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(wmf, out byte[] svg));
+
+        List<XElement> texts = XDocument.Load(new MemoryStream(svg)).Descendants().Where(element => element.Name.LocalName == "text").ToList();
+        Assert.Equal(new[] { "α", "×" }, texts.Select(text => text.Value));
+        // The multiplication sign has the code of a dot in a Symbol font, so another family has to draw it.
+        Assert.Equal("Symbol", (string?)texts[0].Attribute("font-family"));
+        Assert.NotEqual("Symbol", (string?)texts[1].Attribute("font-family"));
     }
 
     [Fact]
