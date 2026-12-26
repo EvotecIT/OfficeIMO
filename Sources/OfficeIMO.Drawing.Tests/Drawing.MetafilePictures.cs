@@ -103,31 +103,108 @@ public partial class DrawingTests {
 
     [Fact]
     public void EmfPlusRecordsAreDrawnWhenTheFileHasNoEmfRecordsToFallBackTo() {
-        // EmfPlusHeader, then EmfPlusFillRects with a solid blue brush over the picture, then EmfPlusEndOfFile.
-        byte[] plus = PlusRecord(0x4001, 1, unchecked((int)0xDBC01002), 1, 96, 96)
-            .Concat(PlusRecord(0x400A, 0x8000, unchecked((int)0xFF0000FF), 1, Single(0), Single(0), Single(100), Single(100)))
+        // EmfPlusFillRects with a solid blue brush over the picture, then EmfPlusEndOfFile.
+        byte[] plus = PlusRecord(0x400A, 0x8000, unchecked((int)0xFF0000FF), 1, Single(0), Single(0), Single(100), Single(100))
             .Concat(PlusRecord(0x4002, 0)).ToArray();
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+        Assert.Null(info.Diagnostic);
+        Assert.Equal(OfficeColor.Blue, image!.GetPixel(10, 10));
+    }
+
+    [Theory]
+    [InlineData("stored path")]
+    [InlineData("pictures inside the picture")]
+    [InlineData("mask larger than its bitmaps")]
+    public void WorkThatASmallMetafileAsksForAgainAndAgainEndsWithAnOmission(string content) {
+        var records = new List<byte[]> { EmfRecord(43, 10, 10, 90, 90) };      // RECTANGLE
+        if (content == "stored path") {
+            // One path of 50,000 points filled 20,000 times with a brush that shows nothing.
+            const int Points = 50_000;
+            byte[] path = Ints(unchecked((int)0xDBC01002), Points, 0x4000).Concat(new byte[Points * 4]).Concat(Enumerable.Repeat((byte)1, Points)).ToArray();
+            var plus = new List<byte>(PlusRecord(0x4008, 0x0300, path));
+            byte[] fill = PlusRecord(0x4014, 0x8000, Ints(0));
+            for (int index = 0; index < 20_000; index++) plus.AddRange(fill);
+            plus.AddRange(PlusRecord(0x400A, 0x8000, Ints(unchecked((int)0xFF0000FF), 1, Single(0), Single(0), Single(100), Single(100))));
+            records = new List<byte[]> { PlusComment(plus.ToArray()) };
+        } else if (content == "pictures inside the picture") {
+            // Each of the nine pictures stays below the limit on its own.
+            byte[] inner = BuildEmf(100, 100, new List<byte[]> { OversizedBitmapRecord(), EmfRecord(43, 10, 10, 90, 90) });
+            byte[] image = PlusRecord(0x4008, 0x0500, Ints(unchecked((int)0xDBC01002), 2, 3, inner.Length).Concat(inner).ToArray());
+            byte[] draw = PlusRecord(0x401A, 0, Ints(0, 2, Single(0), Single(0), Single(100), Single(100), Single(0), Single(0), Single(100), Single(100)));
+            records = new List<byte[]> { PlusComment(Enumerable.Repeat(image.Concat(draw), 9).SelectMany(part => part).ToArray()) };
+        } else {
+            for (int index = 0; index < 8; index++) records.Add(OversizedBitmapRecord());
+            records.Add(Mask(7000, 1, 0x008800C6));                            // SRCAND
+            records.Add(Mask(1, 7000, 0x00EE0086));                            // SRCPAINT
+        }
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out _, out string? omitted, CancellationToken.None));
+
+        Assert.Contains("size limit", omitted);
+
+        static byte[] Mask(int width, int height, int operation) {
+            byte[] record = StretchDibRecord(10, 10, 50, 50, new byte[(width * 3 + 3) / 4 * 4 * height]);
+            WriteInt32LittleEndian(record, 40, width);
+            WriteInt32LittleEndian(record, 44, height);
+            WriteInt32LittleEndian(record, 68, operation);
+            WriteInt32LittleEndian(record, 84, width);
+            WriteInt32LittleEndian(record, 88, height);
+            return record;
+        }
+    }
+
+    [Fact]
+    public void MetafileThatOnlySavesStatesIsNotDrawn() {
+        var records = Enumerable.Repeat(EmfRecord(33), 250_000).ToList();      // SAVEDC
+        records.Add(EmfRecord(43, 10, 10, 90, 90));
+
+        Assert.False(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out _));
+        // States that are restored again cost nothing in the end.
+        records = Enumerable.Repeat(new[] { EmfRecord(33), EmfRecord(34, -1) }, 250_000).SelectMany(pair => pair).ToList();
+        records.Add(EmfRecord(43, 10, 10, 90, 90));
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out _, out bool complete));
+        Assert.True(complete);
+    }
+
+    [Fact]
+    public void MetafileTextInAWideRectangleIsDrawnCompletely() {
+        string text = string.Join(" ", Enumerable.Repeat("word", 200_000));
+        byte[] font = Ints(unchecked((int)0xDBC01002), Single(10), 2, 0, 0, 5).Concat(Encoding.Unicode.GetBytes("Arial\0")).ToArray();
+        byte[] value = Ints(unchecked((int)0xFF000000), 9, text.Length, Single(0), Single(0), Single(1e9F), Single(50)).Concat(Encoding.Unicode.GetBytes(text)).ToArray();
+        byte[] plus = PlusRecord(0x4008, 0x0600, font).Concat(PlusRecord(0x401C, 0x8000, value)).ToArray();
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), out byte[] svg, out bool complete));
+
+        Assert.True(complete);
+        Assert.Equal(text, XDocument.Load(new MemoryStream(svg)).Descendants().Single(element => element.Name.LocalName == "text").Value);
+    }
+
+    private static int Single(float value) => BitConverter.ToInt32(BitConverter.GetBytes(value), 0);
+
+    private static byte[] Ints(params int[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();
+
+    private static byte[] PlusRecord(int type, int flags, params int[] values) => PlusRecord(type, flags, Ints(values));
+
+    private static byte[] PlusRecord(int type, int flags, byte[] data) {
+        var record = new byte[12 + (data.Length + 3) / 4 * 4];
+        WriteUInt16LittleEndian(record, 0, (ushort)type);
+        WriteUInt16LittleEndian(record, 2, (ushort)flags);
+        WriteInt32LittleEndian(record, 4, record.Length);
+        WriteInt32LittleEndian(record, 8, record.Length - 12);
+        Buffer.BlockCopy(data, 0, record, 12, data.Length);
+        return record;
+    }
+
+    // EMR_COMMENT that holds the EMF+ header and the given EMF+ records.
+    private static byte[] PlusComment(byte[] records) {
+        byte[] plus = PlusRecord(0x4001, 1, unchecked((int)0xDBC01002), 1, 96, 96).Concat(records).ToArray();
         var comment = new byte[16 + plus.Length];
-        WriteInt32LittleEndian(comment, 0, 70);                                // EMR_COMMENT
+        WriteInt32LittleEndian(comment, 0, 70);
         WriteInt32LittleEndian(comment, 4, comment.Length);
         WriteInt32LittleEndian(comment, 8, plus.Length + 4);
         WriteInt32LittleEndian(comment, 12, 0x2B464D45);                       // "EMF+"
         Buffer.BlockCopy(plus, 0, comment, 16, plus.Length);
-
-        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { comment }), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
-        Assert.Null(info.Diagnostic);
-        Assert.Equal(OfficeColor.Blue, image!.GetPixel(10, 10));
-
-        static int Single(float value) => BitConverter.ToInt32(BitConverter.GetBytes(value), 0);
-        static byte[] PlusRecord(int type, int flags, params int[] values) {
-            var record = new byte[12 + values.Length * 4];
-            WriteUInt16LittleEndian(record, 0, (ushort)type);
-            WriteUInt16LittleEndian(record, 2, (ushort)flags);
-            WriteInt32LittleEndian(record, 4, record.Length);
-            WriteInt32LittleEndian(record, 8, values.Length * 4);
-            for (int index = 0; index < values.Length; index++) WriteInt32LittleEndian(record, 12 + index * 4, values[index]);
-            return record;
-        }
+        return comment;
     }
 
     private sealed class BlueMetafileCodec : IOfficeRasterImageCodec {

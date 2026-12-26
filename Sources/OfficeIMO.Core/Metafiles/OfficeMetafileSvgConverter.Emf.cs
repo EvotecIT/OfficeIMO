@@ -4,7 +4,7 @@ using System.Threading;
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeMetafileSvgConverter {
-    private static string? ConvertEmf(byte[] data, int depth, out string? omitted, out double scale, CancellationToken cancellationToken) {
+    private static string? ConvertEmf(byte[] data, int depth, WorkBudget? budget, out string? omitted, out double scale, CancellationToken cancellationToken) {
         omitted = null;
         scale = 1D;
         int boundsLeft = ReadInt32(data, 8), boundsTop = ReadInt32(data, 12), boundsRight = ReadInt32(data, 16), boundsBottom = ReadInt32(data, 20);
@@ -62,14 +62,12 @@ internal static partial class OfficeMetafileSvgConverter {
             // A device with a fine grid, such as a printer, still shows a line of its thinnest pen.
             double hairline = Math.Max(1D, pixelsPerMillimeterX * 25.4D / 144D);
             var canvas = new SvgCanvas(pixelsPerMillimeterX, pixelsPerMillimeterY, viewLeft, viewTop, viewWidth, viewHeight, hairline) {
-                Depth = depth, CancellationToken = cancellationToken
+                Depth = depth, CancellationToken = cancellationToken, Budget = budget ?? new WorkBudget()
             };
             EmfPlusPlayer? player = plus ? new EmfPlusPlayer(canvas) : null;
             int offset = 0;
-            int records = 0;
             while (offset <= data.Length - 8) {
-                if (++records > MaximumRecordCount) throw new InvalidDataException("The metafile has too many records.");
-                if ((records & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+                canvas.Budget.CountRecord(cancellationToken);
                 int type = ReadInt32(data, offset);
                 int size = ReadInt32(data, offset + 4);
                 if (type == 14 || size < 8) break;

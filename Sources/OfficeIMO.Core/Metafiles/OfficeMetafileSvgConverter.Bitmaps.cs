@@ -78,9 +78,9 @@ internal static partial class OfficeMetafileSvgConverter {
                 return true;
             }
             OfficeRasterImage? combined = null;
-            if (_mask != null && operation == SourceInvert) combined = ApplyMask(image, _mask, opaqueWhite: false);
-            else if (_operation == SourceAnd && operation is SourcePaint or SourceInvert) combined = ApplyMask(image, _image, opaqueWhite: false);
-            else if (_operation == SourcePaint && operation == SourceAnd) combined = ApplyMask(image, _image, opaqueWhite: true);
+            if (_mask != null && operation == SourceInvert) combined = ApplyMask(canvas, image, _mask, opaqueWhite: false);
+            else if (_operation == SourceAnd && operation is SourcePaint or SourceInvert) combined = ApplyMask(canvas, image, _image, opaqueWhite: false);
+            else if (_operation == SourcePaint && operation == SourceAnd) combined = ApplyMask(canvas, image, _image, opaqueWhite: true);
             if (combined == null) return false;
             canvas.Pending = null;
             Draw(canvas, combined);
@@ -111,10 +111,12 @@ internal static partial class OfficeMetafileSvgConverter {
                 canvas.AddElement(element, _clipIds, _clipDepth);
         }
 
-        private static OfficeRasterImage ApplyMask(OfficeRasterImage image, OfficeRasterImage mask, bool opaqueWhite) {
+        private static OfficeRasterImage? ApplyMask(SvgCanvas canvas, OfficeRasterImage image, OfficeRasterImage mask, bool opaqueWhite) {
             // The finer of the two decides the size, so a detailed mask over a flat colour keeps its shape.
             int width = Math.Max(image.Width, mask.Width), height = Math.Max(image.Height, mask.Height);
             if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out _)) (width, height) = (image.Width, image.Height);
+            // A wide image and a tall mask are small on their own but not together.
+            if (!canvas.TryChargeBitmap((long)width * height, 0)) return null;
             var result = new OfficeRasterImage(width, height);
             byte[] target = result.PixelBuffer, colors = image.PixelBuffer, shape = mask.PixelBuffer;
             for (int y = 0; y < height; y++) {

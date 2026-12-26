@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const uint WmfPlaceableKey = 0x9AC6CDD7;
 
-    private static string? ConvertWmf(byte[] data, int depth, out string? omitted, out double scale, CancellationToken cancellationToken) {
+    private static string? ConvertWmf(byte[] data, int depth, WorkBudget? budget, out string? omitted, out double scale, CancellationToken cancellationToken) {
         omitted = null;
         scale = 1D;
         bool placeable = ReadUInt32(data, 0) == WmfPlaceableKey;
@@ -30,7 +30,7 @@ internal static partial class OfficeMetafileSvgConverter {
         int headerWords = ReadUInt16(data, header + 2);
         // Thin lines stay visible at 144 dots per inch, whatever unit the picture uses.
         var canvas = new SvgCanvas(1, 1, left, top, right - left, bottom - top, Math.Max(1D, unitsPerInch / 144D)) {
-            Depth = depth, CancellationToken = cancellationToken
+            Depth = depth, CancellationToken = cancellationToken, Budget = budget ?? new WorkBudget()
         };
         DeviceContext state = canvas.State;
         // The picture frame is the viewport; records place their logical window onto it.
@@ -42,10 +42,8 @@ internal static partial class OfficeMetafileSvgConverter {
         var objects = new WmfObjectTable();
 
         int offset = header + headerWords * 2;
-        int records = 0;
         while (offset <= data.Length - 6) {
-            if (++records > MaximumRecordCount) throw new InvalidDataException("The metafile has too many records.");
-            if ((records & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+            canvas.Budget.CountRecord(cancellationToken);
             long words = ReadUInt32(data, offset);
             int function = ReadUInt16(data, offset + 4);
             if (function == 0 || words < 3) break;
@@ -490,7 +488,7 @@ internal static partial class OfficeMetafileSvgConverter {
     private sealed class WmfRegion {
         internal List<(double Left, double Top, double Right, double Bottom)> Rectangles { get; } = new();
 
-        internal string Path(SvgCanvas canvas) => Rectangles.Count == 0 ? "M0 0Z"
+        internal string Path(SvgCanvas canvas) => Rectangles.Count == 0 || !canvas.TryChargePoints(Rectangles.Count * 4L) ? "M0 0Z"
             : string.Concat(Rectangles.Select(area => MappedRectanglePath(canvas, area.Left, area.Top, area.Right, area.Bottom)));
     }
 

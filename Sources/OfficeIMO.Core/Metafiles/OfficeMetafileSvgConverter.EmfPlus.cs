@@ -35,7 +35,7 @@ internal static partial class OfficeMetafileSvgConverter {
         private PlusState _state = new();
         private double _dotsPerInch = 96D;
         private bool _started;
-        private int _records;
+        private OfficeTextMeasurer? _measurer;
         private MemoryStream? _continued;
         private int _continuedSize;
 
@@ -70,8 +70,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 int position = offset + 16;
                 int end = (int)Math.Min(offset + size, offset + 12L + ReadUInt32(data, offset + 8));
                 while (position <= end - 12) {
-                    if (++_records > MaximumRecordCount) throw new InvalidDataException("The metafile has too many records.");
-                    if ((_records & 1023) == 0) _canvas.CancellationToken.ThrowIfCancellationRequested();
+                    _canvas.Budget.CountRecord(_canvas.CancellationToken);
                     int function = ReadUInt16(data, position), flags = ReadUInt16(data, position + 2);
                     int recordSize = ReadInt32(data, position + 4), dataSize = ReadInt32(data, position + 8);
                     if (recordSize < 12 || recordSize > end - position || dataSize < 0 || dataSize > recordSize - 12) break;
@@ -358,7 +357,7 @@ internal static partial class OfficeMetafileSvgConverter {
                     break;
                 }
                 case 0x4036: DrawDriverString(flags, reader); break;
-                case 0x4025: _saved[reader.UInt32()] = Snapshot(); break; // Save
+                case 0x4025: SaveState(reader.UInt32()); break; // Save
                 case 0x4026: // Restore
                 case 0x4029: { // EndContainer
                     uint index = reader.UInt32();
@@ -435,8 +434,13 @@ internal static partial class OfficeMetafileSvgConverter {
             return _state.Clone();
         }
 
-        private void BeginContainer(uint index) {
+        private void SaveState(uint index) {
+            if (!_saved.ContainsKey(index)) _canvas.ChargeSavedState();
             _saved[index] = Snapshot();
+        }
+
+        private void BeginContainer(uint index) {
+            SaveState(index);
             _state.Container = _canvas.State.World;
             _state.World = Matrix.Identity;
             _state.PageScale = 1D;
@@ -542,6 +546,8 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         private string PathData(PlusPath path) {
+            // Short records can draw one long stored path again and again, also with a pen or brush that shows nothing.
+            if (!_canvas.TryChargePoints(path.Points.Count)) return string.Empty;
             var data = new StringBuilder();
             for (int index = 0; index < path.Points.Count; index++) {
                 int type = path.Types[index] & 7;
@@ -658,13 +664,12 @@ internal static partial class OfficeMetafileSvgConverter {
 
         private void DrawImage(PlusImage image, PlusRectangle source, ImageFrame frame) {
             if (image.Picture != null) {
-                if (PlaceMarkup(frame) is not { } place) return;
+                if (source.Width <= 0 || source.Height <= 0 || PlaceMarkup(frame) is not { } place) return;
                 // The definitions of the inner picture get names of their own.
                 string prefix = _canvas.NextPrefix();
                 string inner = image.Picture.Replace(" id=\"", " id=\"" + prefix).Replace("url(#", "url(#" + prefix);
                 // The source rectangle selects the part of the inner picture to show, in its device pixels.
                 int attributes = inner.IndexOf(" preserveAspectRatio=", StringComparison.Ordinal);
-                if (source.Width <= 0 || source.Height <= 0) return;
                 double scale = image.PictureScale;
                 string element = "<svg" + place.Position + " viewBox=\"" + Number(source.X * scale) + " " + Number(source.Y * scale) + " " +
                     Number(source.Width * scale) + " " + Number(source.Height * scale) + "\"" + inner.Substring(attributes);
@@ -697,26 +702,31 @@ internal static partial class OfficeMetafileSvgConverter {
             SelectFont(font, size, color);
             // Text starts a sixth of the font size inside its rectangle.
             double padding = size / 6D, lineHeight = size * 1.15D;
-            OfficeTextMeasurer measurer = OfficeTextMeasurer.Create();
+            OfficeTextMeasurer measurer = _measurer ??= OfficeTextMeasurer.Create();
             OfficeTextMeasurementStyle style = measurer.CreateStyle(new OfficeFontInfo(font.Family, 72D, (font.Style & 1) != 0 ? OfficeFontStyle.Bold : OfficeFontStyle.Regular), 72D);
-            double width = area.Width - 2D * padding;
+            double width = area.Width - 2D * padding, space = Measure(" ");
             var lines = new List<string>();
             foreach (string paragraph in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')) {
                 if (format.NoWrap || width <= 0) {
                     lines.Add(paragraph);
                     continue;
                 }
-                string line = string.Empty;
+                var line = new StringBuilder();
+                double used = 0;
                 foreach (string word in paragraph.Split(' ')) {
-                    string longer = line.Length == 0 ? word : line + " " + word;
-                    if (line.Length > 0 && measurer.MeasureWidth(longer, style) / 72D * size > width * 1.02D) {
-                        lines.Add(line);
-                        line = word;
-                    } else {
-                        line = longer;
+                    double next = Measure(word);
+                    if (line.Length > 0 && used + space + next > width * 1.02D) {
+                        lines.Add(line.ToString());
+                        line.Clear();
                     }
+                    if (line.Length > 0) {
+                        line.Append(' ');
+                        next += used + space;
+                    }
+                    line.Append(word);
+                    used = next;
                 }
-                lines.Add(line);
+                lines.Add(line.ToString());
             }
 
             double x = format.Alignment switch { 1 => area.X + area.Width / 2D, 2 => area.X + area.Width - padding, _ => area.X + padding };
@@ -728,6 +738,8 @@ internal static partial class OfficeMetafileSvgConverter {
                 y += lineHeight;
             }
             _canvas.State.TextAlign = 24;
+
+            double Measure(string part) => part.Length == 0 ? 0 : measurer.MeasureWidth(part, style) / 72D * size;
         }
 
         private void DrawDriverString(int flags, Reader reader) {
@@ -1060,8 +1072,8 @@ internal static partial class OfficeMetafileSvgConverter {
         if (canvas.Depth + 1 >= MaximumPictureDepth || !IsMetafile(data)) return null;
         string? picture, omitted;
         try {
-            picture = IsEmf(data) ? ConvertEmf(data, canvas.Depth + 1, out omitted, out scale, canvas.CancellationToken)
-                : ConvertWmf(data, canvas.Depth + 1, out omitted, out scale, canvas.CancellationToken);
+            picture = IsEmf(data) ? ConvertEmf(data, canvas.Depth + 1, canvas.Budget, out omitted, out scale, canvas.CancellationToken)
+                : ConvertWmf(data, canvas.Depth + 1, canvas.Budget, out omitted, out scale, canvas.CancellationToken);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException or IndexOutOfRangeException) {
             return null;
         }

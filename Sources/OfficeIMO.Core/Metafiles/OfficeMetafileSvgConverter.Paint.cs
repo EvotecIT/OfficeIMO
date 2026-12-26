@@ -175,7 +175,10 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>Fixes the text and background colours a monochrome pattern takes at this point.</summary>
     private static MetafileBrush ResolveBrush(SvgCanvas canvas, MetafileBrush brush) {
-        if (brush.Pattern is not { DeviceColors: true } pattern) return brush;
+        if (brush.Pattern is not { } pattern) return brush;
+        // Every use reads the whole pattern; past the limit it is a plain gray.
+        if (!canvas.TryChargeBitmap(pattern.Pixels.Length, 0)) return new MetafileBrush { Color = 0x808080 };
+        if (!pattern.DeviceColors) return brush;
         int text = canvas.State.TextColor, background = canvas.State.BackgroundColor;
         return new MetafileBrush {
             Pattern = new MetafilePattern(pattern.Width, pattern.Height, pattern.Pixels.Select(bit => bit == 0 ? text : background).ToArray(), deviceColors: false)
@@ -211,7 +214,8 @@ internal static partial class OfficeMetafileSvgConverter {
     private static int AverageColor(SvgCanvas canvas, MetafileBrush brush) {
         if (brush.Pattern == null) return brush.Hatch >= 0 && canvas.State.BackgroundMode == 2 ? Blend(brush.Color, canvas.State.BackgroundColor, 0.25D) : brush.Color;
         long red = 0, green = 0, blue = 0;
-        int[] pixels = ResolveBrush(canvas, brush).Pattern!.Pixels;
+        if (ResolveBrush(canvas, brush).Pattern is not { } pattern) return 0x808080;
+        int[] pixels = pattern.Pixels;
         foreach (int pixel in pixels) {
             red += pixel & 0xFF;
             green += pixel >> 8 & 0xFF;
@@ -228,14 +232,15 @@ internal static partial class OfficeMetafileSvgConverter {
     private static string TiledPaint(SvgCanvas canvas, MetafileBrush brush) {
         MetafilePattern? pattern = brush.Pattern;
         int columns = pattern?.Width ?? 8, rows = pattern?.Height ?? 8;
-        if (pattern != null && pattern.Pixels.All(pixel => pixel == pattern.Pixels[0]) || !canvas.TryChargePattern())
+        MetafilePattern? resolved = pattern == null ? null : ResolveBrush(canvas, brush).Pattern;
+        if (pattern != null && (resolved == null || pattern.Pixels.All(pixel => pixel == pattern.Pixels[0])) || !canvas.TryChargePattern())
             return Color(AverageColor(canvas, brush));
         // Pattern pixels follow the device grid; a large page takes larger ones so the tiles stay countable.
         double pixel = Math.Max(canvas.Hairline, Math.Sqrt(canvas.ViewWidth * canvas.ViewHeight / (6000D * columns * rows)));
         double width = columns * pixel, height = rows * pixel;
         var tile = new StringBuilder();
         if (pattern != null) {
-            int[] pixels = ResolveBrush(canvas, brush).Pattern!.Pixels;
+            int[] pixels = resolved!.Pixels;
             int background = pixels.GroupBy(value => value).OrderByDescending(group => group.Count()).First().Key;
             tile.Append("<rect width=\"").Append(Number(width)).Append("\" height=\"").Append(Number(height)).Append("\" fill=\"").Append(Color(background)).Append("\"/>");
             foreach (IGrouping<int, int> color in Enumerable.Range(0, pixels.Length).Where(index => pixels[index] != background).GroupBy(index => pixels[index])) {

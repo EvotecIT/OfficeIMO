@@ -436,14 +436,7 @@ public partial class DrawingTests {
     [Fact]
     public void MetafileSvgConverterStopsDecodingBitmapsPastTheTotalOfOnePicture() {
         // A small PNG that declares 49 million pixels, repeated by several records of the same picture.
-        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 1, OfficeColor.SteelBlue));
-        int headerOffset = FindPngChunk(png, "IHDR");
-        byte[] header = png.Skip(headerOffset + 8).Take(ReadBigEndianInt32(png, headerOffset)).ToArray();
-        header[2] = header[6] = 7000 >> 8;
-        header[3] = header[7] = 7000 & 255;
-        byte[] chunk = CreatePngChunk("IHDR", header);
-        Buffer.BlockCopy(chunk, 0, png, headerOffset, chunk.Length);
-        byte[] repeated = StretchDibRecord(10, 10, 20, 10, png, compression: 5);
+        byte[] repeated = OversizedBitmapRecord();
 
         (int Images, bool OverLimit) Convert(int copies) {
             var records = Enumerable.Repeat(repeated, copies).ToList();
@@ -585,6 +578,17 @@ public partial class DrawingTests {
     public void MetafileSvgConverterLeavesAMetafileWithoutDrawingRecordsUnconverted() {
         Assert.False(OfficeMetafileSvgConverter.TryConvert(BuildEmf(10, 10, new List<byte[]>()), out _));
         Assert.False(OfficeMetafileSvgConverter.TryConvert(Encoding.ASCII.GetBytes("<svg/>"), out _));
+    }
+
+    private static byte[] OversizedBitmapRecord() {
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 1, OfficeColor.SteelBlue));
+        int headerOffset = FindPngChunk(png, "IHDR");
+        byte[] header = png.Skip(headerOffset + 8).Take(ReadBigEndianInt32(png, headerOffset)).ToArray();
+        header[2] = header[6] = 7000 >> 8;
+        header[3] = header[7] = 7000 & 255;
+        byte[] chunk = CreatePngChunk("IHDR", header);
+        Buffer.BlockCopy(chunk, 0, png, headerOffset, chunk.Length);
+        return StretchDibRecord(10, 10, 20, 10, png, compression: 5);
     }
 
     // EMR_STRETCHDIBITS of a 2x1 24-bit bottom-up DIB with one red and one blue pixel.

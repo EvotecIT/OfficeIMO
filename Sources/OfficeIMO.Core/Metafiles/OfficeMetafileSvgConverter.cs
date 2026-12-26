@@ -18,9 +18,13 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const int MaximumRecordCount = 2_000_000;
     private const int MaximumSvgCharacters = 64 * 1024 * 1024;
-    // Embedded bitmaps of one picture together. A few kilobytes can declare a bitmap of the largest accepted size,
-    // and every record can repeat it.
-    private const long MaximumBitmapWork = 8 * OfficeRasterGuards.MaxPixels;
+    // All work of one picture that its size does not show, in pixels. A few kilobytes can declare a bitmap of the largest
+    // accepted size, and every record can repeat that bitmap or a long path.
+    private const long MaximumWork = 8 * OfficeRasterGuards.MaxPixels;
+    // Mapping and writing one point takes about as long as decoding this many pixels.
+    private const int PointWork = 100;
+    // A saved state counts for the memory it holds until it is restored.
+    private const int SavedStateWork = 2048;
     // The SVG drawing reader rejects a document whose elements nest deeper than 64 levels below the root.
     private const int SvgReaderNestingDepth = 64;
     // The deepest element markup nests one level: a cropped bitmap is an inner svg around its image.
@@ -75,7 +79,7 @@ internal static partial class OfficeMetafileSvgConverter {
         if (!emf && !IsWmf(data)) return false;
         string? text;
         try {
-            text = emf ? ConvertEmf(data, depth, out omitted, out _, cancellationToken) : ConvertWmf(data, depth, out omitted, out _, cancellationToken);
+            text = emf ? ConvertEmf(data, depth, null, out omitted, out _, cancellationToken) : ConvertWmf(data, depth, null, out omitted, out _, cancellationToken);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException or IndexOutOfRangeException) {
             // A malformed record leaves the picture unconverted instead of failing the document.
             return false;
@@ -208,14 +212,40 @@ internal static partial class OfficeMetafileSvgConverter {
         internal DeviceContext Clone() => (DeviceContext)MemberwiseClone();
     }
 
+    /// <summary>What one playback of a picture may still do. The pictures inside it draw on the same budget.</summary>
+    private sealed class WorkBudget {
+        private long _work = MaximumWork;
+        private long _characters = MaximumSvgCharacters - SvgFrameCharacters;
+        private int _records = MaximumRecordCount;
+
+        internal bool HasRoom => _characters >= 0;
+
+        internal bool TrySpend(long work) {
+            if (work > _work) return false;
+            _work -= work;
+            return true;
+        }
+
+        internal void Return(long work) => _work += work;
+
+        /// <summary>Counts output before it is appended.</summary>
+        internal void SpendCharacters(long characters) {
+            _characters -= characters;
+            if (_characters < 0) throw new InvalidDataException("The metafile is too large to convert.");
+        }
+
+        internal void CountRecord(CancellationToken cancellationToken) {
+            if (--_records < 0) throw new InvalidDataException("The metafile has too many records.");
+            if ((_records & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+
     /// <summary>Collects SVG output for one metafile in device coordinates.</summary>
     private sealed class SvgCanvas {
         private readonly StringBuilder _definitions = new();
         private readonly StringBuilder _body = new();
         private readonly Stack<DeviceContext> _saved = new();
         private int _elementCount;
-        private long _outputCharacters = SvgFrameCharacters;
-        private long _bitmapWork;
         // Definitions written before, by their content: many files set the same clip for every element.
         private readonly Dictionary<string, string> _shared = new(StringComparer.Ordinal);
 
@@ -250,6 +280,7 @@ internal static partial class OfficeMetafileSvgConverter {
         internal double Hairline { get; }
         internal int Depth { get; set; }
         internal CancellationToken CancellationToken { get; set; }
+        internal WorkBudget Budget { get; set; } = new();
         internal DeviceContext State { get; set; } = new();
         /// <summary>Plays records for their state only: the EMF records of a picture that is drawn from its EMF+ records.</summary>
         internal bool Muted { get; set; }
@@ -265,7 +296,7 @@ internal static partial class OfficeMetafileSvgConverter {
         /// <summary>How many shapes and images were written, to compare two copies of one picture.</summary>
         internal int ShapeCount { get; private set; }
         /// <summary>Whether the output is still within its size limit.</summary>
-        internal bool HasRoom => _outputCharacters <= MaximumSvgCharacters;
+        internal bool HasRoom => Budget.HasRoom;
 
         /// <summary>The names of the drawing records that were skipped, or <c>null</c>.</summary>
         internal string? Omitted => _omitted.Count == 0 ? null : string.Join(", ", _omitted);
@@ -274,13 +305,23 @@ internal static partial class OfficeMetafileSvgConverter {
             if (!Muted) _omitted.Add(record);
         }
 
-        internal void Save() => _saved.Push(State.Clone());
+        internal void Save() {
+            ChargeSavedState();
+            _saved.Push(State.Clone());
+        }
+
+        internal void ChargeSavedState() {
+            if (!Budget.TrySpend(SavedStateWork)) throw new InvalidDataException("The metafile saves too many states.");
+        }
 
         internal void Restore(int relative) {
             if (_saved.Count == 0) return;
             int count = relative < 0 ? -relative : Math.Max(1, _saved.Count - relative + 1);
             DeviceContext? state = null;
-            for (int index = 0; index < count && _saved.Count > 0; index++) state = _saved.Pop();
+            for (int index = 0; index < count && _saved.Count > 0; index++) {
+                state = _saved.Pop();
+                Budget.Return(SavedStateWork);
+            }
             if (state != null) State = state;
         }
 
@@ -358,19 +399,15 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         /// <summary>Counts the pixels and stored bytes of one bitmap before it is decoded.</summary>
-        internal bool TryChargeBitmap(long pixels, long bytes) {
-            if (pixels > MaximumBitmapWork - _bitmapWork - bytes) {
-                Omit("bitmaps past the size limit");
-                return false;
-            }
-            _bitmapWork += pixels + bytes;
-            return true;
-        }
+        internal bool TryChargeBitmap(long pixels, long bytes) => TryCharge(pixels + bytes);
 
-        /// <summary>Counts output against the SVG budget before it is appended.</summary>
-        private void Charge(long characters) {
-            _outputCharacters += characters;
-            if (_outputCharacters > MaximumSvgCharacters) throw new InvalidDataException("The metafile is too large to convert.");
+        /// <summary>Counts the points of a stored shape before its path is written.</summary>
+        internal bool TryChargePoints(long points) => TryCharge(points * PointWork);
+
+        private bool TryCharge(long work) {
+            if (Budget.TrySpend(work)) return true;
+            Omit("content past the size limit");
+            return false;
         }
 
         /// <summary>Whether another fill with a tiled pattern still fits the surfaces the SVG reader allows.</summary>
@@ -382,7 +419,7 @@ internal static partial class OfficeMetafileSvgConverter {
             if (_shared.TryGetValue(content, out string? existing)) return existing;
             string id = "p" + (++_paintCount).ToString(CultureInfo.InvariantCulture);
             string definition = create(id);
-            Charge(definition.Length);
+            Budget.SpendCharacters(definition.Length);
             _definitions.Append(definition);
             // Only the short ones are kept for comparison; a long one is rarely repeated.
             if (content.Length <= 2048 && _shared.Count < 4096) _shared.Add(content, id);
@@ -405,7 +442,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 _strokeClipDepth = State.ClipDepth;
                 _strokeEnd = string.Empty;
             }
-            Charge(data.Length);
+            Budget.SpendCharacters(data.Length);
             int first = data.IndexOf('L');
             bool single = open && first > 1 && data.IndexOf('M', 1) < 0;
             string start = single ? data.Substring(1, first - 1) : string.Empty;
@@ -451,7 +488,7 @@ internal static partial class OfficeMetafileSvgConverter {
 
         private void WriteElement(string element, string? clipIds, int depth) {
             // Each clip adds '<g clip-path="url(#' + id + ')">' and '</g>'; the ids and their separators make up the id string.
-            Charge(element.Length + 1L + (clipIds == null ? 0 : clipIds.Length - (depth - 1) + depth * 26L));
+            Budget.SpendCharacters(element.Length + 1L + (clipIds == null ? 0 : clipIds.Length - (depth - 1) + depth * 26L));
             string[] clips = clipIds?.Split(' ') ?? Array.Empty<string>();
             foreach (string clip in clips) _body.Append("<g clip-path=\"url(#").Append(clip).Append(")\">");
             _body.Append(element);
