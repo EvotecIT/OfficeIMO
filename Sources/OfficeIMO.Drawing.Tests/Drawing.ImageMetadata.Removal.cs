@@ -9,10 +9,10 @@ public sealed class ImageMetadataRemovalTests {
     private static readonly OfficeRasterImage Picture = new(8, 8, OfficeColor.SteelBlue);
 
     public static TheoryData<string> Carriers => new() {
-        "jpeg-iptc", "jpeg-unknown-segment", "jpeg-thumbnail",
-        "png-unknown-chunk", "webp-unknown-chunk",
+        "jpeg-iptc", "jpeg-unknown-segment", "jpeg-thumbnail", "jpeg-appended", "jpeg-pictures-and-video",
+        "png-unknown-chunk", "png-appended", "webp-unknown-chunk",
         "tiff-artist", "tiff-iptc", "tiff-private", "bigtiff-artist",
-        "gif-application"
+        "gif-application", "gif-appended"
     };
 
     [Theory]
@@ -28,17 +28,47 @@ public sealed class ImageMetadataRemovalTests {
             Assert.Equal(OfficeImageOptimizationStatus.Optimized, result.Status);
             Assert.False(Holds(result.Bytes));
             Assert.NotEqual(OfficeImageMetadataKinds.None, result.Metadata.Stripped);
+            Assert.Equal(carrier.EndsWith("appended", StringComparison.Ordinal) || carrier.EndsWith("video", StringComparison.Ordinal),
+                result.Metadata.Diagnostics.Any(note => note.Code == "IMAGE_APPENDED_DATA_REMOVED"));
             Assert.Equal(OfficeImageOptimizationStatus.AlreadySuitable, OfficeImageOptimizer.Optimize(result.Bytes, request).Status);
         }
 
-        // Keeping everything needs no rewrite.
-        Assert.False(OfficeImageOptimizer.Optimize(encoded, Request(output, OfficeImageMetadataPolicy.Preserve)).Changed);
+        // Keeping everything never rewrites the file.
+        OfficeImageOptimizationResult kept = OfficeImageOptimizer.Optimize(encoded, Request(output, OfficeImageMetadataPolicy.Preserve));
+        Assert.Equal(encoded, kept.Bytes);
+        Assert.Empty(kept.Metadata.Diagnostics);
     }
 
     [Theory]
-    [InlineData("jpeg-appended", OfficeImageOptimizationStatus.DecodeFailed)]
+    [InlineData(OfficeImageFormat.Jpeg)]
+    [InlineData(OfficeImageFormat.Png)]
+    [InlineData(OfficeImageFormat.Webp)]
+    public void RemovingTheColorProfileAndRotationKeepsHowThePictureLooks(OfficeImageFormat format) {
+        byte[] profile = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", "icc-dci-p3-matrix.icc"));
+        var metadata = new OfficeImageMetadata { IccProfile = profile };
+        metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)6);
+        byte[] encoded = Join(OfficeImageMetadata.Apply(new OfficeRasterImage(16, 8, OfficeColor.FromRgb(200, 80, 40)).ToBytes(
+            format == OfficeImageFormat.Jpeg ? OfficeImageExportFormat.Jpeg : format == OfficeImageFormat.Png ? OfficeImageExportFormat.Png : OfficeImageExportFormat.Webp), metadata),
+            format == OfficeImageFormat.Webp ? [] : Encoding.ASCII.GetBytes(Secret));
+        Assert.Equal(OfficeIccRasterConversionStatus.Converted,
+            OfficeIccRasterConverter.TryConvertToSrgb([200, 80, 40], 1, 1, profile, null, out OfficeRasterImage? expected));
+        OfficeColor color = expected!.GetPixel(0, 0);
+        Assert.True(Math.Abs(color.R - 200) > 5); // the profile matters for this color
+
+        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(encoded, new OfficeImageOptimizationRequest(16, 16) {
+            OutputFormat = format, MetadataPolicy = OfficeImageMetadataPolicy.Strip, JpegQuality = 100
+        });
+
+        OfficeRasterImage image = OfficeRasterImage.Load(result.Bytes);
+        Assert.Equal((8, 16), (image.Width, image.Height));
+        OfficeColor actual = image.GetPixel(4, 8);
+        Assert.InRange(Math.Abs(actual.R - color.R) + Math.Abs(actual.G - color.G) + Math.Abs(actual.B - color.B), 0, 6);
+        Assert.Null(OfficeImageMetadata.Read(result.Bytes).IccProfile);
+    }
+
+    [Theory]
     [InlineData("gif-text", OfficeImageOptimizationStatus.DecodeFailed)]
-    [InlineData("gif-appended", OfficeImageOptimizationStatus.DecodeFailed)]
+    [InlineData("gif-frames-appended", OfficeImageOptimizationStatus.DecodeFailed)]
     [InlineData("heic-exif", OfficeImageOptimizationStatus.UnsupportedFormat)]
     public void RefusedFilesReportTheMetadataTheyStillHold(string carrier, OfficeImageOptimizationStatus expected) {
         byte[] encoded = Create(carrier, out OfficeImageFormat output);
@@ -67,10 +97,12 @@ public sealed class ImageMetadataRemovalTests {
             case "jpeg-unknown-segment": return InsertSegment(Clean(output), 0xEB, secret);
             case "jpeg-thumbnail": return InsertSegment(Clean(output), 0xE0, Join(Encoding.ASCII.GetBytes("JFXX\0\u0010"), secret));
             case "jpeg-appended": return Join(Clean(output), secret);
+            case "jpeg-pictures-and-video": return PicturesAndVideo(Clean(output), secret);
             case "png-unknown-chunk": {
                 byte[] png = Clean(output), chunk = Join(Encoding.ASCII.GetBytes("prVt"), secret);
                 return Join(Part(png, 0, 33), BigEndian(secret.Length), chunk, BigEndian((int)Crc(chunk)), Part(png, 33, png.Length));
             }
+            case "png-appended": return Join(Clean(output), secret);
             case "webp-unknown-chunk": {
                 byte[] webp = Clean(output), image = Part(webp, 12, webp.Length);
                 Assert.Equal("VP8L", Encoding.ASCII.GetString(image, 0, 4));
@@ -86,11 +118,31 @@ public sealed class ImageMetadataRemovalTests {
             default:
                 byte[] gif = Clean(OfficeImageFormat.Gif);
                 if (carrier == "gif-appended") return Join(gif, secret);
+                if (carrier == "gif-frames-appended") return Join(Part(gif, 0, gif.Length - 1), Part(gif, 13 + (gif[10] >= 128 ? 3 << (gif[10] & 7) + 1 : 0), gif.Length), secret);
                 byte[] extension = carrier == "gif-application"
                     ? Join([0x21, 0xFF, 11], Encoding.ASCII.GetBytes("PRIVATE 1.0"), [(byte)secret.Length], secret, [0])
                     : Join([0x21, 0x01, 12], new byte[12], [(byte)secret.Length], secret, [0]);
                 return Join(Part(gif, 0, gif.Length - 1), extension, [0x3B]);
         }
+    }
+
+    /// <summary>A phone photo: an index of two pictures, the second picture, and a video that the index does not mention.</summary>
+    private static byte[] PicturesAndVideo(byte[] jpeg, byte[] video) {
+        byte[] Index(int primaryLength) {
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write(Encoding.ASCII.GetBytes("MPF\0II*\0")); writer.Write(8); writer.Write((ushort)3);
+            writer.Write((ushort)0xB000); writer.Write((ushort)7); writer.Write(4); writer.Write(Encoding.ASCII.GetBytes("0100"));
+            writer.Write((ushort)0xB001); writer.Write((ushort)4); writer.Write(1); writer.Write(2);
+            writer.Write((ushort)0xB002); writer.Write((ushort)7); writer.Write(32); writer.Write(50); writer.Write(0);
+            writer.Write(0x20030000); writer.Write(primaryLength); writer.Write(0); writer.Write(0);
+            writer.Write(0); writer.Write(jpeg.Length); writer.Write(primaryLength - 10); writer.Write(0);
+            return stream.ToArray();
+        }
+        byte[] primary = InsertSegment(jpeg, 0xE2, Index(jpeg.Length + 4 + 86));
+        Assert.Equal(jpeg.Length + 4 + 86, primary.Length);
+        Assert.True(OfficeRasterImage.TryLoad(Join(primary, jpeg), out _)); // valid without the video
+        return Join(primary, jpeg, video);
     }
 
     /// <summary>An 8 by 8 gray picture with one extra ASCII tag.</summary>

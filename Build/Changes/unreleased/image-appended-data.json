@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Removing metadata while optimizing an image now also works for JPEG, PNG and GIF files with data after their end, such as motion photos with a video or photos with a gain map, depth picture or second picture. Only the main picture is saved, and the report says how many bytes were removed. These files used to be returned unchanged. When the removal drops a color profile, the pixels are converted to sRGB first, so photos in wide color such as Display P3 keep their colors. PNG and WebP pictures with a rotation tag are saved upright."
+}
