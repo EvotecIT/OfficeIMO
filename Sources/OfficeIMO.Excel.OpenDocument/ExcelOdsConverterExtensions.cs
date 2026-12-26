@@ -798,13 +798,21 @@ public static partial class ExcelOdsConverterExtensions {
                                     merges++;
                                 } else truncated = true;
                             }
-                            if (formatsRow) sheet.MoveCellFormatToRow(excelRow, excelColumn);
+                            if (formatsRow) {
+                                // The columns before the padding that have no cell get an empty one, within the same limit.
+                                long emptyCells = column - (expandedCells - expandedBeforeRow - 1);
+                                if (emptyCells <= effective.MaxCells - expandedCells) {
+                                    expandedCells += emptyCells;
+                                    sheet.MoveCellFormatToRow(excelRow, excelColumn);
+                                } else truncated = true;
+                            }
                         }
-                        if (expandedCells >= effective.MaxCells) break;
+                        // At the limit, reading goes on until a cell that no longer fits shows that something is left out.
+                        if (truncated && expandedCells >= effective.MaxCells) break;
                     }
                     if (unsupportedInheritedBlankStyles < int.MaxValue && inheritedUnserializedTail)
                         unsupportedInheritedBlankStyles++;
-                    if (expandedCells >= effective.MaxCells) break;
+                    if (truncated && expandedCells >= effective.MaxCells) break;
                     if (rejectedRuns.Count > 0) {
                         activeRuns.RemoveAll(rejectedRuns.Contains);
                         rejectedRuns.Clear();
@@ -826,7 +834,7 @@ public static partial class ExcelOdsConverterExtensions {
                         if (layoutEnd < lastRowExclusive) { lastRowExclusive = layoutEnd; truncated = true; }
                     }
                 }
-                if (expandedCells >= effective.MaxCells) break;
+                if (truncated && expandedCells >= effective.MaxCells) break;
             }
 
             sheet.AddImportedComments(sheetComments, default);

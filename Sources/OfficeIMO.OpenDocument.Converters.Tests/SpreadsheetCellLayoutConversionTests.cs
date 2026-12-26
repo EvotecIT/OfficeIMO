@@ -38,6 +38,47 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     }
 
     [Fact]
+    public void UnstyledCellsBeforePaintedPaddingDoNotTakeItsFill() {
+        using ExcelDocument output = PaintedPaddingAfterUnstyledCells(1).ConvertToExcelWithEvidence().Value;
+        using var saved = new MemoryStream();
+        output.Save(saved);
+        saved.Position = 0;
+        using ExcelDocument reopened = ExcelDocument.Load(saved);
+
+        ExcelSheet sheet = reopened.Sheets.Single();
+        Assert.True(Assert.Single(sheet.GetRowDefinitions(), item => item.Index == 1).CustomFormat);
+        Assert.Null(sheet.GetCellStyle(1, 1).FillColorArgb);
+        Assert.Null(sheet.GetCellStyle(1, 2).FillColorArgb);
+    }
+
+    [Fact]
+    public void EmptyCellsBeforePaintedPaddingCountTowardsTheCellLimit() {
+        OdfConversionResult<ExcelDocument> result = PaintedPaddingAfterUnstyledCells(3).ConvertToExcelWithEvidence(
+            new OdsExcelExportOptions { MaxCells = 4 });
+        using ExcelDocument output = result.Value;
+
+        Assert.InRange(output.Inspect().Worksheets.Single().Cells.Count, 1, 4);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    // A1 has text, B1 is blank without a style, and a red fill runs from C1 to the sheet edge.
+    private static OdsDocument PaintedPaddingAfterUnstyledCells(int rows) {
+        OdsDocument source = OdsDocument.Create();
+        OdfStyle red = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
+        red.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties",
+            new XAttribute(OdfNamespaces.Fo + "background-color", "#FF0000")));
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int row = 0; row < rows; row++) {
+            sheet.Cell(row, 0).Text("Value");
+            sheet.Cell(row, 2).StyleName = red.Name;
+        }
+        foreach (XElement row in source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row"))
+            row.Elements(OdfNamespaces.Table + "table-cell").Last().SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 16382);
+        source.Package.MarkXmlDirty("content.xml");
+        return source;
+    }
+
+    [Fact]
     public void TablesThatShareANameBecomeSeparateSheets() {
         OdsDocument source = OdsDocument.Create();
         source.AddSheet("Scenario1").Cell(0, 0).Text("First");
