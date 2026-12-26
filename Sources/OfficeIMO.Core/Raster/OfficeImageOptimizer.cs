@@ -294,6 +294,11 @@ public static class OfficeImageOptimizer {
         }
         long retainedResamplingBytes = checked(
             encodedBytes.LongLength + 24L + GetRetainedMetadataBytes(metadata));
+        int maximumDimension = OfficeRasterImageEncoder.GetMaximumDimension(ToExportFormat(outputFormat));
+        if (removesMetadata && Math.Max(width, height) > maximumDimension) {
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata,
+                $"{outputFormat} pictures can have at most {maximumDimension} pixels per side.");
+        }
         OfficeRasterImage candidateImage;
         try {
             candidateImage = width == decoded.Width && height == decoded.Height
@@ -302,7 +307,7 @@ public static class OfficeImageOptimizer {
                     decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
                     retainedResamplingBytes, cancellationToken);
         } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
-            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception);
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception.Message);
         }
         bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
             OfficeImageOrientationNormalizer.TryRead(picture, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
@@ -340,7 +345,7 @@ public static class OfficeImageOptimizer {
             candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
                 writeResolution, dpiX, dpiY, retainedEncodingBytes, cancellationToken);
         } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
-            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception);
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception.Message);
         }
         OfficeImageInfo final = OfficeImageReader.Identify(candidate);
         if (request.KeepOriginalWhenNotSmaller && !rewriteRequired &&
@@ -366,11 +371,11 @@ public static class OfficeImageOptimizer {
 
     /// <summary>Returns the original with its metadata, so a caller that asked for removal sees that it did not happen.</summary>
     private static OfficeImageOptimizationResult TooLargeToRewrite(byte[] encodedBytes, OfficeImageInfo original, OfficeImageOptimizationRequest request,
-        OfficeImageMetadataSnapshot metadata, OfficeImageMetadataKinds requestedMetadata, Exception reason) =>
+        OfficeImageMetadataSnapshot metadata, OfficeImageMetadataKinds requestedMetadata, string reason) =>
         Result(encodedBytes, OfficeImageOptimizationStatus.DecodeFailed, original, original,
             MetadataReport(request, metadata.Kinds, requestedMetadata, metadata.Kinds, OfficeImageMetadataKinds.None, policyApplied: false, notes: [
                 new OfficeDiagnostic("IMAGE_TOO_LARGE_TO_REWRITE", OfficeDiagnosticSeverity.Warning,
-                    "The image was returned unchanged with its metadata because it is too large to save again: " + reason.Message,
+                    "The image was returned unchanged with its metadata because it is too large to save again: " + reason,
                     format: "OfficeIMO.Drawing.ImageMetadata")
             ]),
             retainedManagedBytes: GetRetainedMetadataBytes(metadata));
@@ -571,8 +576,13 @@ public static class OfficeImageOptimizer {
         var components = new double[3];
         // Most profiles describe sRGB itself, where converting would only cost time and rounding.
         bool isSrgb = true;
-        for (int sample = 0; sample < 125; sample++) {
+        for (int sample = 0; sample < 125 + 3 * 256; sample++) {
+            // Mixed colors check how the channels combine, then every level of each channel checks its whole curve.
             int red = sample / 25 * 255 / 4, green = sample / 5 % 5 * 255 / 4, blue = sample % 5 * 255 / 4;
+            if (sample >= 125) {
+                int channel = (sample - 125) / 256, level = (sample - 125) % 256;
+                red = channel == 0 ? level : 0; green = channel == 1 ? level : 0; blue = channel == 2 ? level : 0;
+            }
             components[0] = red / 255D; components[1] = green / 255D; components[2] = blue / 255D;
             if (!profile.TryConvert(components, OfficeIccRenderingIntent.RelativeColorimetric, out OfficeColor color)) return false;
             isSrgb &= Math.Abs(color.R - red) <= 1 && Math.Abs(color.G - green) <= 1 && Math.Abs(color.B - blue) <= 1;

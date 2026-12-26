@@ -122,6 +122,55 @@ public sealed class ImageMetadataRemovalTests {
         Assert.Contains(refused.Metadata.Diagnostics, note => note.Code == "IMAGE_TOO_LARGE_TO_REWRITE");
     }
 
+    [Theory]
+    [InlineData(OfficeImageFormat.Webp, 16384)]
+    [InlineData(OfficeImageFormat.Jpeg, 65535)]
+    public void PictureLongerThanTheOutputFormatAllowsIsReturnedWithAReason(OfficeImageFormat output, int limit) {
+        var request = new OfficeImageOptimizationRequest(limit + 1, limit + 1) { OutputFormat = output, MetadataPolicy = OfficeImageMetadataPolicy.Strip };
+        byte[] tooLong = new OfficeRasterImage(1, limit + 1, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png);
+
+        OfficeImageOptimizationResult longest = OfficeImageOptimizer.Optimize(new OfficeRasterImage(1, limit, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png), request);
+        OfficeImageOptimizationResult refused = OfficeImageOptimizer.Optimize(tooLong, request);
+
+        Assert.Equal((OfficeImageOptimizationStatus.Optimized, limit), (longest.Status, longest.Final.Height));
+        Assert.Equal(tooLong, refused.Bytes);
+        Assert.False(refused.Metadata.PolicyApplied);
+        Assert.Contains(refused.Metadata.Diagnostics, note => note.Code == "IMAGE_TOO_LARGE_TO_REWRITE");
+    }
+
+    [Theory]
+    [InlineData(0, 32)]
+    [InlineData(32, 0)] // the red curve differs from sRGB only in its dark levels
+    public void ColorProfileCloseToSrgbIsStillApplied(int blackLevels, int expectedRed) {
+        byte[] encoded = Join(OfficeImageMetadata.Apply(new OfficeRasterImage(8, 8, OfficeColor.FromRgb(32, 0, 0)).ToBytes(OfficeImageExportFormat.Png),
+            new OfficeImageMetadata { IccProfile = SrgbProfile(blackLevels) }), Encoding.ASCII.GetBytes(Secret));
+
+        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(encoded, Request(OfficeImageFormat.Png, OfficeImageMetadataPolicy.Strip));
+
+        Assert.Equal(OfficeImageOptimizationStatus.Optimized, result.Status);
+        Assert.Equal(OfficeColor.FromRgb((byte)expectedRed, 0, 0), OfficeRasterImage.Load(result.Bytes).GetPixel(4, 4));
+    }
+
+    private static byte[] SrgbProfile(int blackLevels) {
+        byte[] profile = ColorProfile();
+        int end = profile.Length;
+        double[] columns = [0.4360747, 0.2225045, 0.0139322, 0.3850649, 0.7168786, 0.0971045, 0.1430804, 0.0606169, 0.7141733];
+        for (int index = 0; index < 9; index++) BigEndian((int)Math.Round(columns[index] * 65536)).CopyTo(profile, 524 + index / 3 * 20 + 8 + index % 3 * 4);
+        byte[] result = Join(profile, Curve(blackLevels), Curve(0));
+        BigEndian(result.Length).CopyTo(result, 0);
+        for (int channel = 0; channel < 3; channel++) { // the rTRC, gTRC and bTRC entries follow four other tags
+            BigEndian(channel == 0 ? end : end + 524).CopyTo(result, 132 + (4 + channel) * 12 + 4);
+            BigEndian(524).CopyTo(result, 132 + (4 + channel) * 12 + 8);
+        }
+        return result;
+
+        static byte[] Curve(int blackLevels) => Join(Encoding.ASCII.GetBytes("curv"), BigEndian(0), BigEndian(256), Enumerable.Range(0, 256).SelectMany(level => {
+            double value = level / 255D;
+            int linear = level <= blackLevels ? 0 : (int)Math.Round(65535 * (value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4)));
+            return new[] { (byte)(linear >> 8), (byte)linear };
+        }).ToArray());
+    }
+
     [Fact]
     public void OversizedColorProfileIsRemovedWithAWarning() {
         byte[] profile = ColorProfile();
