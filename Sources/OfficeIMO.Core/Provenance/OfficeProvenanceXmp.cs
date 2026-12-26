@@ -113,10 +113,13 @@ internal static class OfficeProvenanceXmp {
             .Select(value => value.Value).Distinct(StringComparer.Ordinal).ToArray();
         // Only the named product is kept; the rest of the field can hold unrelated or private text such as a path.
         // A settings record is the declaration itself, so it stays whole.
-        XElement[] generators = FindGeneratorFields(document).Where(field => keepDeclarations && field.IsStructurallyValid && !NamesAPerson(field.Name))
-            .GroupBy(field => field.Name).Select(group => group.First())
-            .Select(field => CreateGeneratorField(field.Name, KeptGeneratorText(field.Name, field.Value)))
-            .ToArray();
+        // Every distinct declaration stays. A property can appear only once in a description, so further values get their own.
+        XElement[][] generators = FindGeneratorFields(document).Where(field => keepDeclarations && field.IsStructurallyValid && !NamesAPerson(field.Name))
+            .SelectMany(field => (field.Element != null && TryReadPlainText(field.Element, out string[] texts) ? texts : new[] { field.Value })
+                .Select(text => new KeyValuePair<XName, string>(field.Name, KeptGeneratorText(field.Name, text).Trim())))
+            .Distinct().GroupBy(field => field.Key)
+            .SelectMany(group => group.Select((field, index) => new KeyValuePair<int, XElement>(index, CreateGeneratorField(field.Key, field.Value))))
+            .GroupBy(field => field.Key, field => field.Value).Select(group => group.ToArray()).ToArray();
         XElement[] auxiliary = keepAuxiliaryValues ? CopyAuxiliaryValues(document).ToArray() : Array.Empty<XElement>();
         if (values.Length == 0 && generators.Length == 0 && auxiliary.Length == 0) return null;
         XNamespace meta = "adobe:ns:meta/";
@@ -129,11 +132,11 @@ internal static class OfficeProvenanceXmp {
                 values.Select(value => new XElement(RdfNamespace + "Description",
                     new XAttribute(RdfNamespace + "about", string.Empty),
                     new XElement(iptc + "DigitalSourceType", new XAttribute(RdfNamespace + "resource", value)))),
-                generators.Length == 0 ? null : new XElement(RdfNamespace + "Description",
+                generators.Select(fields => new XElement(RdfNamespace + "Description",
                     new XAttribute(RdfNamespace + "about", string.Empty),
-                    GeneratorNamespaces.Where(item => generators.Any(field => field.Name.NamespaceName == item.Value))
+                    GeneratorNamespaces.Where(item => fields.Any(field => field.Name.NamespaceName == item.Value))
                         .Select(item => new XAttribute(XNamespace.Xmlns + item.Key, item.Value)),
-                    generators),
+                    fields)),
                 auxiliary));
         string text = "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>" +
             root.ToString(SaveOptions.DisableFormatting) + "<?xpacket end=\"w\"?>";

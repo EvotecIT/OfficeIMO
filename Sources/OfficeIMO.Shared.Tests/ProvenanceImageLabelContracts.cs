@@ -191,6 +191,20 @@ public sealed class ProvenanceImageLabelContracts {
     }
 
     [Fact]
+    public void EveryDistinctXmpDeclarationSurvivesAPrivateMetadataCleanup() {
+        byte[] packet = Packet("<dc:creator><rdf:Seq><rdf:li>Midjourney</rdf:li><rdf:li>ComfyUI</rdf:li></rdf:Seq></dc:creator>" +
+            "<photoshop:Credit>Midjourney</photoshop:Credit></rdf:Description><rdf:Description xmlns:photoshop=\"http://ns.adobe.com/photoshop/1.0/\">" +
+            "<photoshop:Credit>Made with Google AI</photoshop:Credit></rdf:Description><rdf:Description xmlns:photoshop=\"http://ns.adobe.com/photoshop/1.0/\">" +
+            "<photoshop:Credit>Midjourney</photoshop:Credit>");
+
+        byte[] reduced = OfficeProvenanceXmp.CreateDigitalSourceTypePacket(packet, new OfficeProvenanceOptions())!;
+
+        Assert.Equal(new[] { "ComfyUI", "Google AI", "Midjourney", "Midjourney" },
+            OfficeProvenanceInspector.InspectXmp(reduced).Evidence.Select(item => item.Value).OrderBy(value => value, StringComparer.Ordinal));
+        Assert.True(OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(reduced, new OfficeProvenanceOptions()));
+    }
+
+    [Fact]
     public void PromptWriterNameIsReportedWithoutTheNameAndNotKeptByPrivateMetadataCleanup() {
         byte[] packet = Packet("<Iptc4xmpExt:AIPromptWriterName>Alice Example</Iptc4xmpExt:AIPromptWriterName>");
 
