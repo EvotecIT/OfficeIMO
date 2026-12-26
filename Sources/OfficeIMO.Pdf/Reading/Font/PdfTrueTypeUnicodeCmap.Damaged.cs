@@ -49,9 +49,30 @@ internal static partial class PdfTrueTypeUnicodeCmap {
             if (pass == 1) return null;
         }
         if (!Array.TrueForAll(outlines, kept.ContainsKey)) return null;
+        if (flavor == OpenTypeCffFlavor) ExtendMetricsToCffGlyphs(kept);
         var bodies = kept.Values.ToList();
         bodies.Sort(static (left, right) => string.CompareOrdinal(left.Tag, right.Tag));
         return Assemble(bodies, flavor == OpenTypeCffFlavor ? OpenTypeCffFlavor : 0x00010000U);
+    }
+
+    /// <summary>A subset can keep all CFF outlines but only its own metrics; the other glyphs then repeat the last advance.</summary>
+    private static void ExtendMetricsToCffGlyphs(Dictionary<string, (string Tag, byte[] Source, int Offset, int Length)> tables) {
+        (_, byte[] source, int cff, int cffLength) = tables["CFF "];
+        var outlines = new byte[cffLength];
+        Buffer.BlockCopy(source, cff, outlines, 0, cffLength);
+        (_, _, int maxp, int maxpLength) = tables["maxp"];
+        (_, _, int hmtx, int hmtxLength) = tables["hmtx"];
+        if (maxpLength < 6 || PdfCffFontProgram.TryParse(outlines) is not PdfCffFontProgram program) return;
+        int missing = program.GlyphCount - ReadUInt16(source, maxp + 4);
+        if (missing <= 0) return;
+        var glyphs = new byte[maxpLength];
+        Buffer.BlockCopy(source, maxp, glyphs, 0, maxpLength);
+        WriteUInt16(glyphs, 4, (ushort)program.GlyphCount);
+        // The added entries are left side bearings of zero, which CFF outlines do not use.
+        var metrics = new byte[hmtxLength + missing * 2];
+        Buffer.BlockCopy(source, hmtx, metrics, 0, hmtxLength);
+        tables["maxp"] = ("maxp", glyphs, 0, glyphs.Length);
+        tables["hmtx"] = ("hmtx", metrics, 0, metrics.Length);
     }
 
     /// <summary>
