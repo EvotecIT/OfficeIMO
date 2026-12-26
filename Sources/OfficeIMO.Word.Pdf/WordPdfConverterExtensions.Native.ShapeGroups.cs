@@ -232,14 +232,14 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void AddNativeGroupCanvas(PdfCore.PdfParagraphStyle style, PdfCore.PdfPageCanvas canvas,
-            bool paragraphRelative, long zOrder, double? horizontalMarginOrigin = null, bool inFrontOfText = false, bool fromFirstLine = false) {
+            bool paragraphRelative, long zOrder, double? horizontalMarginOrigin = null, bool inFrontOfText = false, bool fromFirstLine = false, int lineCharacter = 0) {
             var combined = new PdfCore.PdfPageCanvas();
             if (style.AnchoredCanvas != null) combined.AddItems(style.AnchoredCanvas.Items);
             IReadOnlyList<PdfCore.PdfCanvasItem> items = canvas.Items;
             if (horizontalMarginOrigin.HasValue)
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) };
             if (paragraphRelative)
-                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, fromFirstLine) };
+                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, fromFirstLine, lineCharacter) };
             combined.AddItems(new PdfCore.PdfCanvasItem[] { inFrontOfText
                 ? new PdfCore.PdfCanvasInFrontOfTextItem(items, zOrder)
                 : new PdfCore.PdfCanvasBehindTextItem(items, zOrder) });
@@ -430,7 +430,7 @@ namespace OfficeIMO.Word.Pdf {
                 var placed = new PdfCore.PdfPageCanvas();
                 placed.Effect(OfficeTransform.Translate(placement.X, placement.Y), 1D, target => target.AddItems(content.Items));
                 AddNativeGroupCanvas(style, placed, placement.ParagraphY, layout.RelativeHeight, placement.MarginX ? margins.Left.ToPoints() : null,
-                    inFrontOfText: true, placement.FirstLineY);
+                    inFrontOfText: true, placement.FirstLineY, placement.LineCharacter);
                 return true;
             }
             if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);

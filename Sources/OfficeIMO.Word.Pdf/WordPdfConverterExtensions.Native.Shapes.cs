@@ -55,7 +55,6 @@ namespace OfficeIMO.Word.Pdf {
             if (!TryPrepareNativeAnchoredShape(shape, section, options, pdf.PageSize, out OfficeShape? nativeShape,
                     out WordDrawingLayoutInfo layout, out global::OfficeIMO.OfficeInsets margins,
                     out NativeAnchoredImagePlacement placement, out PdfCore.PdfImageTextExclusion? exclusion)) return false;
-            ReportNativeLineRelativeApproximation(shape._document, drawing, layout, options, "body shape", "shape");
 
             (double Width, double Height) size = GetNativeShapeDimensions(shape) ?? (nativeShape!.Width, nativeShape.Height);
             OfficeDrawing? filled = CreateNativePictureFilledShape(shape, nativeShape!, options, ref imageCount);
@@ -84,7 +83,7 @@ namespace OfficeIMO.Word.Pdf {
                     GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
                 nested => nested.AddItems(content.Items));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
-                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout), fromFirstLine: placement.FirstLineY);
+                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout), fromFirstLine: placement.FirstLineY, lineCharacter: placement.LineCharacter);
             return true;
         }
 

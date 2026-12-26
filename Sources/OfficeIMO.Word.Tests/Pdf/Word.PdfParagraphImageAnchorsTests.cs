@@ -14,8 +14,8 @@ public sealed class PdfParagraphImageAnchorsTests {
     [InlineData("First line\nAnchor line")]
     // Text long enough to wrap naturally can put the anchor on a later line too.
     [InlineData("Wrapping text before the picture runs past the width of one line, so its anchor can sit on a later " +
-        "line that the flow does not expose. Anchor line")]
-    public void LineRelativeImageOnALaterLineIsPlacedFromTheParagraphTopWithoutMovingText(string text) {
+        "line than the first one. Anchor line")]
+    public void LineRelativeImageOnALaterLineIsPlacedFromThatLineWithoutMovingText(string text) {
         using WordDocument word = WordDocument.Create();
         var paragraph = word.AddParagraph(text);
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
@@ -27,15 +27,16 @@ public sealed class PdfParagraphImageAnchorsTests {
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
         word.AddParagraph("After");
         var conversion = word.ConvertToPdfWithEvidence();
-        // A picture without wrapping moves no text, so it floats from the paragraph top instead of entering the flow.
+        // A picture without wrapping moves no text, so it floats beside its line instead of entering the flow.
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
-        Assert.Contains(conversion.Warnings, warning => warning.Code == "native-anchored-image-line-approximated");
         var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.GetPlacements());
         Assert.Equal(30D, placement.X, 3);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
         var page = pdf.GetPage(1);
         var after = Assert.Single(page.GetWords(), candidate => candidate.Text == "After").BoundingBox;
         var anchorLine = page.GetWords().Last(candidate => candidate.Text == "Anchor").BoundingBox;
+        // The picture's top is the top of the anchor's line, just above its letters, and not that of the first line.
+        Assert.InRange(placement.Y + placement.Height - anchorLine.Top, 0D, 8D);
         // Only the paragraph spacing separates the lines; the 24pt picture takes no room between them.
         Assert.InRange(anchorLine.Bottom - after.Top, 0D, 20D);
     }
@@ -67,8 +68,9 @@ public sealed class PdfParagraphImageAnchorsTests {
     [InlineData(WordPdfMarkupView.AllMarkup, true)]
     // The final view leaves deleted text out, so nothing comes before the anchor.
     [InlineData(WordPdfMarkupView.Final, false)]
-    public void LineRelativeImageAfterDeletedTextIsApproximatedOnlyWhenTheViewDrawsTheDeletion(WordPdfMarkupView view, bool approximated) {
+    public void LineRelativeImageAfterDeletedTextFollowsItsLineOnlyWhenTheViewDrawsTheDeletion(WordPdfMarkupView view, bool secondLine) {
         using WordDocument word = WordDocument.Create();
+        word.AddParagraph("Before");
         var paragraph = word.AddParagraph();
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
@@ -82,10 +84,15 @@ public sealed class PdfParagraphImageAnchorsTests {
         deletion.SetAttribute(WordXml.W, "id", "1");
         deletion.SetAttribute(WordXml.W, "author", "Anna Smith");
         OfficeXmlNode deletedRun = deletion.Append(deletion.CreateElement(WordXml.W, "r"));
-        deletedRun.Append(deletedRun.CreateElement(WordXml.W, "delText")).SetInnerText("Deleted text before the picture. ");
+        deletedRun.Append(deletedRun.CreateElement(WordXml.W, "delText")).SetInnerText(string.Concat(Enumerable.Repeat("Deleted text before the picture. ", 4)));
         imageRun.Parent.InsertBefore(deletion, imageRun);
         var conversion = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Markup = view });
-        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code == "native-anchored-image-line-approximated"));
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.GetPlacements());
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        double before = pdf.GetPage(1).GetWords().First(found => found.Text == "Before").BoundingBox.Bottom;
+        double depth = before - placement.Y - placement.Height;
+        if (secondLine) Assert.InRange(depth, 20D, 40D);
+        else Assert.InRange(depth, 0D, 15D);
     }
 
     [Theory]
