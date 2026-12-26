@@ -83,20 +83,63 @@ public sealed class LargePhotoTests {
         Assert.False(OfficePngReader.TryDecode(png, default, retained + 128L * 1024L, out _));
     }
 
+    [Theory]
+    [InlineData("split", true)]
+    [InlineData("header", false)]
+    [InlineData("trailing", false)]
+    [InlineData("checksum", false)]
+    public void PngDataIsCheckedAlikeWithLittleMemory(string change, bool valid) {
+        OfficeRasterImage photo = Photo(405, 299, gray: false);
+        byte[] png = OfficePngWriter.Encode(photo, OfficePngCompression.Optimal), data = Array.Empty<byte>();
+        int first = -1, end = 8;
+        while (Encoding.ASCII.GetString(png, end + 4, 4) is string type && type != "IEND") {
+            int length = png[end] << 24 | png[end + 1] << 16 | png[end + 2] << 8 | png[end + 3];
+            if (type == "IDAT") {
+                if (first < 0) first = end;
+                data = Join(data, png.AsSpan(end + 8, length).ToArray());
+            }
+            end += 12 + length;
+        }
+        if (change == "header") data[1] ^= 1;
+        if (change == "checksum") data[data.Length - 1] ^= 1;
+        if (change == "trailing") data = data.Take(data.Length - 4).Append((byte)0).Concat(data.Skip(data.Length - 4)).ToArray();
+        // One byte per chunk at both ends also splits the header and the checksum.
+        IEnumerable<byte> chunks = change != "split" ? Chunk(data)
+            : data.Take(5).SelectMany(value => Chunk(new[] { value })).Concat(Chunk(data.Skip(5).Take(data.Length - 10).ToArray())).Concat(data.Skip(data.Length - 5).SelectMany(value => Chunk(new[] { value })));
+        byte[] changed = png.Take(first).Concat(chunks).Concat(png.Skip(end)).ToArray();
+        long retained = OfficeRasterGuards.MaxDecodedBytes - changed.LongLength - photo.PixelBuffer.LongLength - 128L * 1024L;
+
+        Assert.Equal(valid, OfficePngReader.TryDecode(changed, default, 0L, out _));
+        Assert.Equal(valid, OfficePngReader.TryDecode(changed, default, retained, out OfficeRasterImage? low));
+        if (valid) Assert.Equal(photo.PixelBuffer, low!.PixelBuffer);
+
+        static byte[] Chunk(byte[] content) {
+            byte[] body = Join(Encoding.ASCII.GetBytes("IDAT"), content);
+            uint crc = OfficeIMO.Drawing.OfficeCrc32.Compute(body, 0, body.Length);
+            return Join(Join(BigEndian((uint)content.Length), body), BigEndian(crc));
+        }
+        static byte[] BigEndian(uint value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
+    }
+
     [Fact]
     public void AppendedVideoAndGainMapDoNotPreventReadingThePhoto() {
         byte[] jpeg = Photo(64, 48, gray: false).ToBytes(OfficeImageExportFormat.Jpeg);
         byte[] expected = OfficeRasterImage.Load(jpeg).PixelBuffer;
         byte[] video = Encoding.ASCII.GetBytes("\0\0\0\u0018ftypmp42 video data");
-        byte[] motionPhoto = OfficeImageMetadata.Apply(jpeg, new OfficeImageMetadata {
-            XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:GCamera=\"http://ns.google.com/photos/1.0/camera/\" GCamera:MotionPhoto=\"1\"/></rdf:RDF></x:xmpmeta>")
+        byte[] WithDescription(string property) => OfficeImageMetadata.Apply(jpeg, new OfficeImageMetadata {
+            XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:GCamera=\"http://ns.google.com/photos/1.0/camera/\" " + property + "</rdf:Description></rdf:RDF></x:xmpmeta>")
         });
+        byte[] motionPhoto = WithDescription("GCamera:MotionPhoto=\"1\">");
 
         foreach (byte[] photo in new[] { Join(motionPhoto, video), Join(jpeg, video), Join(jpeg, jpeg) }) {
             Assert.Equal(expected, OfficeRasterImage.Load(photo).PixelBuffer);
         }
         // The strict file check accepts data after the picture only when the file announces it.
         Assert.True(OfficeImageReader.TryValidateContent(Join(motionPhoto, video), "photo.jpg", out _));
+        Assert.True(OfficeImageReader.TryValidateContent(Join(WithDescription("><GCamera:MicroVideo>1</GCamera:MicroVideo>"), video), "photo.jpg", out _));
+        foreach (string other in new[] { "><!-- GCamera:MotionPhoto=\"1\" -->", "GCamera:MotionPhoto=\"10\">", "GCamera:MotionPhoto=\"0\">" }) {
+            Assert.False(OfficeImageReader.TryValidateContent(Join(WithDescription(other), video), "photo.jpg", out _), other);
+        }
         Assert.False(OfficeImageReader.TryValidateContent(Join(jpeg, video), "photo.jpg", out _));
         Assert.False(OfficeRasterImage.TryLoad(Join(jpeg.AsSpan(0, jpeg.Length - 2).ToArray(), video), out _));
     }

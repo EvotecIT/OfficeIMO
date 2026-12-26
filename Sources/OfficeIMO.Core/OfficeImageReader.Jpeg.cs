@@ -154,7 +154,8 @@ public static partial class OfficeImageReader {
         bool seenExif = false;
         bool seenJfif = false;
         bool seenXmp = false;
-        bool declaresVideo = false;
+        int xmpStart = 0;
+        int xmpLength = 0;
         int mpfStart = 0;
         int mpfLength = 0;
         byte[][]? iccSegments = null;
@@ -186,7 +187,8 @@ public static partial class OfficeImageReader {
                 if (!hasFrame || !hasScan || validateMetadata && !HasValidJpegIccProfile(iccSegments, cancellationToken)) return false;
                 if (decodeImages && !OfficeJpegCodec.TryDecode(new OfficeByteView(data).Slice(imageStart, offset - imageStart),
                     cancellationToken, data.LongLength - (offset - imageStart), out _)) return false;
-                if (allowAppendedData || allowMultiPicture && declaresVideo) return true;
+                if (allowAppendedData || allowMultiPicture && offset != imageEnd && xmpStart != 0 &&
+                    OfficeXmpPacketValidator.DeclaresMotionPhoto(data, xmpStart, xmpLength)) return true;
                 bool complete = mpfStart == 0 || !allowMultiPicture
                     ? offset == imageEnd
                     : HasCompleteMultiPictureJpeg(data, mpfStart, mpfLength, offset, imageEnd,
@@ -248,7 +250,8 @@ public static partial class OfficeImageReader {
                     return false;
                 }
                 seenXmp = true;
-                declaresVideo = DeclaresAppendedVideo(data, packetOffset, packetLength);
+                xmpStart = packetOffset;
+                xmpLength = packetLength;
             } else if (marker == 0xE2 && HasJpegSegmentPrefix(
                 data,
                 segmentStart,
@@ -289,22 +292,6 @@ public static partial class OfficeImageReader {
             offset += segmentLength;
         }
         return false;
-    }
-
-    // Motion photos say in their XMP that a video follows the picture: MotionPhoto, or MicroVideo in older files.
-    private static bool DeclaresAppendedVideo(byte[] data, int offset, int length) {
-        ReadOnlySpan<byte> packet = data.AsSpan(offset, length);
-        return HasFlag(packet, "MotionPhoto") || HasFlag(packet, "MicroVideo");
-
-        static bool HasFlag(ReadOnlySpan<byte> packet, string name) {
-            byte[] key = System.Text.Encoding.ASCII.GetBytes(name);
-            for (int at = packet.IndexOf(key); at >= 0; at = packet.IndexOf(key)) {
-                packet = packet.Slice(at + key.Length);
-                if (packet.Length > 2 && (packet[0] == '=' && packet[1] is (byte)'"' or (byte)'\'' && packet[2] == '1' ||
-                    packet[0] == '>' && packet[1] == '1')) return true;
-            }
-            return false;
-        }
     }
 
     private static bool HasJpegSegmentPrefix(

@@ -245,7 +245,7 @@ public static class OfficeImageOptimizer {
         }
 
         // A JPEG shows its main picture whatever follows it, so what a new file would leave out has to be looked up.
-        long appendedBytes = encodedBytes.LongLength - OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken, out _);
+        long appendedBytes = encodedBytes.LongLength - OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken);
         appendedDataRemoved |= removesMetadata && appendedBytes > 0L;
         OfficeImageOrientation appliedOrientation = OfficeImageOrientation.Normal;
         if (removesMetadata && original.Format is OfficeImageFormat.Png or OfficeImageFormat.Webp) {

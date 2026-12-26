@@ -103,6 +103,11 @@ namespace OfficeIMO.Core.Internal {
             return result;
         }
 
+        /// <summary>Whether the two bytes before the Deflate data are a valid zlib header without a preset dictionary.</summary>
+        internal static bool IsSupportedHeader(int compressionMethodAndInfo, int flags) =>
+            (compressionMethodAndInfo & 0x0F) == 8 && compressionMethodAndInfo >> 4 <= 7 &&
+            ((compressionMethodAndInfo << 8) + flags) % 31 == 0 && (flags & 0x20) == 0;
+
 #if NET8_0_OR_GREATER
         /// <summary>
         /// Inflates one complete zlib stream into the first <paramref name="outputLength"/> bytes of a caller's buffer.
@@ -113,8 +118,7 @@ namespace OfficeIMO.Core.Internal {
             if (count < 6 || offset < 0 || offset > bytes.Length - count) return false;
             int compressionMethodAndInfo = bytes[offset];
             int flags = bytes[offset + 1];
-            return (compressionMethodAndInfo & 0x0F) == 8 && compressionMethodAndInfo >> 4 <= 7 &&
-                ((compressionMethodAndInfo << 8) + flags) % 31 == 0 && (flags & 0x20) == 0 &&
+            return IsSupportedHeader(compressionMethodAndInfo, flags) &&
                 OfficeDeflateStreamValidator.TryInflateExact(
                     bytes, offset + 2, count - 6, output, outputLength, publish: null, cancellationToken) &&
                 Adler32(output, outputLength, cancellationToken) == ReadBigEndianUInt32(bytes, offset + count - 4);
