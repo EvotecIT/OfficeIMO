@@ -419,7 +419,7 @@ public sealed class ProvenanceHeifContracts {
 
     private static byte[] Box(string type, byte[] payload) => Join(UInt32(payload.Length + 8), Encoding.ASCII.GetBytes(type), payload);
     private static byte[] UInt32(int value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
-    private static byte[] LittleEndian(int value, int length) => UInt32(value).Reverse().Take(length).ToArray();
+    private static byte[] LittleEndian(int value, int length) => Enumerable.Reverse(UInt32(value)).Take(length).ToArray();
     private static int ReadUInt32(byte[] data, int offset) => data[offset] << 24 | data[offset + 1] << 16 | data[offset + 2] << 8 | data[offset + 3];
     private static byte[] Join(params byte[][] parts) => parts.SelectMany(static part => part).ToArray();
 }
