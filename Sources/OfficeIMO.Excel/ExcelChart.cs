@@ -229,6 +229,7 @@ namespace OfficeIMO.Excel {
                     if (!ReferenceEquals(chartData, allPoints)) selectVisibleAmountsFrom = sheet;
                     if (cells != null && selectVisibleAmountsFrom != null) cells.VisibleOffsets = ExcelChartUtils.CreateVisibleOffsetReader(sheet);
                 }
+                chartData = ExcelChartUtils.PairBubbles(chartData);
                 chartData = ApplyImageExportSeriesStyles(chartPart, chartData, ExcelPartRef.Workbook(_document),
                     selectVisibleAmountsFrom == null ? null : ExcelChartUtils.CreateVisibleNodeAmountSelector(selectVisibleAmountsFrom),
                     cells?.Cells);

@@ -30,15 +30,14 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF references. They show
 - The steps of the horizontal axis are at least 46 points apart, with at most eleven of them. The steps of the vertical
   axis may be 12.4 points apart.
 - Colours by point only apply to a single series without a stored fill. The legend lists its X values either way.
-- A point without X, Y or size has no bubble. Without numbers for X the points are counted. The shortest list ends a series.
+- A point without X, Y or size has no bubble. Without numbers for X the points are counted. The shortest list ends a
+  series, but sizes left over after it still count for the largest size.
 - Negative sizes are hidden, or shown in white with a black outline of 0.75 points. Only bubbles that are shown count for
   the largest size. Inverting negative values has no effect.
 - Bubbles without a stored outline have none.
 
 Not drawn that way yet:
 
-- Sizes left over after the shortest list still count for the largest size in Office (charts 30 and 31 of
-  `bubble-log-axes.pptx`).
 - Keys in the legend are squares.
 - Three-dimensional bubbles are drawn flat with a warning, and refused in strict mode. No chart here has them.
 

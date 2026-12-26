@@ -117,6 +117,7 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData("bubble-axes", 82, 2, 65.6D, "0", "5", "0", "70")]
     [InlineData("bubble-log-axes", 1, 3, 65.6D, "1", "100000", "0", "70")]
     [InlineData("bubble-log-axes", 17, 3, 65.6D, "1", "16384", "0", "70")]
+    [InlineData("bubble-log-axes", 30, 2, 32.8D, "0", "5", "0", "70")] // Sizes without a Y value count for the largest one.
     [InlineData("bubble-sizes", 4, 4, 66.9D, "0", "10", "0", "100")]
     [InlineData("bubble-sizes", 18, 4, 55.4D, "0", "10", "0", "100")]
     public void BubblesAndTheirAxesHaveTheSizesOfOffice(string file, int number, int count, double largest, string left, string right, string bottom, string top) {

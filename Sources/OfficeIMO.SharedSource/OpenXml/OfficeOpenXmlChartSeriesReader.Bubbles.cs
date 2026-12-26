@@ -62,11 +62,10 @@ namespace OfficeIMO.OpenXml.Internal {
                         names = SourceVisibility.Select(visibility, xSource, OfficeOpenXmlChartCacheReader.ReadCachedStrings(xSource, maximumPoints));
                     }
                     sizes = hasSizes ? SourceVisibility.Select(visibility, sizeSource, sizes) : new double[y.Count];
-                    // The shortest list ends the series.
+                    // The shortest list ends the series; sizes past it still count for the largest bubble.
                     int count = Math.Min(y.Count, Math.Min(x.Count, sizes.Count));
                     if (x.Count != count) x = x.Take(count).ToArray();
                     if (y.Count != count) y = y.Take(count).ToArray();
-                    if (sizes.Count != count) sizes = sizes.Take(count).ToArray();
                 }
                 if (x.Count == 0) continue;
                 projectionBudget.Reserve(x.Count);

@@ -255,6 +255,35 @@ public sealed class DrawingChartPlotDetailsTests {
         Assert.Equal(30, Shapes(drawing).Count(shape => shape.Shape.StrokeColor == LineColor));
     }
 
+    [Theory]
+    [InlineData(300)]
+    [InlineData(1000)]
+    public void BubblesOnVeryWideLogarithmicAxesAreDrawn(int power) {
+        double[] values = { 1D, Math.Pow(2D, power) };
+        OfficeDrawing drawing = RenderBubbles(OfficeSeries.CreateBubble("S", values, values, new[] { 1D, 1D }),
+            new OfficeChartLayout { ShowLegend = false, HorizontalAxisLogBase = 2D, VerticalAxisLogBase = 2D });
+
+        Assert.Equal(2, drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.Drawing.Shapes).Count(shape => shape.Shape.Kind == OfficeShapeKind.Ellipse));
+    }
+
+    [Fact]
+    public void ASingleBubbleKeepsTheStoredMajorUnit() {
+        OfficeDrawing drawing = RenderBubbles(OfficeSeries.CreateBubble("S", new[] { 7D }, new[] { 70D }, new[] { 1D }),
+            new OfficeChartLayout { ShowLegend = false, HorizontalAxisMajorUnit = 3D });
+
+        string[] labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+        foreach (string label in new[] { "0", "3", "6", "9" }) Assert.Contains(label, labels);
+        Assert.DoesNotContain("8", labels);
+    }
+
+    private static OfficeDrawing RenderBubbles(OfficeSeries series, OfficeChartLayout layout) =>
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Bubble, new OfficeChartData(series.XValues!.Select(value => value.ToString(System.Globalization.CultureInfo.InvariantCulture)), new[] { series })) {
+            Name = "Bubbles",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = layout with { PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true } }
+        });
+
     [Fact]
     public void ALongTitleLeavesRoomForThePlotOfASmallChart() {
         var diagnostics = new List<OfficeDiagnostic>();

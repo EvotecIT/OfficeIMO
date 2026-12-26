@@ -422,13 +422,15 @@ public static partial class OfficeChartDrawingRenderer {
         return any ? ExpandFlatRange(min, max) : new ValueRange(0D, 1D);
     }
 
+    private const int MaximumPowerTicks = 512;
+
     private static ValueRange ApplyValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         if (range.IsResolved) return range;
         ValueRange scaled = ResolveValueAxisScale(range, layout, horizontal);
         if (layout.PlotDetails?.OfficeAxisSteps != true || !GetLogBase(layout, horizontal).HasValue) return scaled;
         // Office skips powers whose labels would come too close along the horizontal axis of a bubble chart.
-        double powerStep = horizontal && layout.PlotDetails.BubbleAxisMargin.HasValue && layout.PlotDetails.MaximumHorizontalIntervals is int limit
-            ? Math.Max(1D, Math.Ceiling((scaled.Max - scaled.Min) / limit)) : 1D;
+        int limit = horizontal && layout.PlotDetails.BubbleAxisMargin.HasValue ? layout.PlotDetails.MaximumHorizontalIntervals ?? MaximumPowerTicks : MaximumPowerTicks;
+        double powerStep = Math.Max(1D, Math.Ceiling((scaled.Max - scaled.Min) / limit));
         return scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal), powerStep);
     }
 
@@ -459,7 +461,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double? explicitUnit = GetValueAxisMajorUnit(layout, horizontal);
-        if (explicitUnit.HasValue && (explicitUnit.Value <= 0D || ExceedsAxisUnitBudget(new ValueRange(min, max), explicitUnit, 32)))
+        ValueRange marked = singleBubble ? new ValueRange(Math.Min(0D, min), Math.Max(0D, max)) : new ValueRange(min, max);
+        if (explicitUnit.HasValue && (explicitUnit.Value <= 0D || ExceedsAxisUnitBudget(marked, explicitUnit, 32)))
             explicitUnit = null;
         return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
             horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals,
@@ -624,7 +627,7 @@ public static partial class OfficeChartDrawingRenderer {
             return new[] { range.Min, range.Max };
         }
 
-        if (range.PowerTicks && span >= 1D && span <= 512D) {
+        if (range.PowerTicks && span >= 1D && span / range.PowerStep <= MaximumPowerTicks) {
             // A logarithmic axis is marked at each power counted from its minimum; a maximum between powers is only the plot edge.
             int powers = (int)Math.Floor(span / range.PowerStep + 1E-9D);
             return Enumerable.Range(0, powers + 1).Select(power => range.PowersFromMax ? range.Max - (powers - power) * range.PowerStep : range.Min + power * range.PowerStep)

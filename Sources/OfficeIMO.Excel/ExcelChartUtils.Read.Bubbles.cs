@@ -33,30 +33,46 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode xSource = item.Child(C, "xVal"), sizeSource = item.Child(C, "bubbleSize");
                 IReadOnlyList<string>? names = null;
                 IReadOnlyList<double>? x, sizes;
-                if (!xSource.Child(C, "numRef").Exists && !xSource.Child(C, "numLit").Exists) {
+                if (CountsBubbles(xSource)) {
                     // Without numbers the points are counted; their names only appear in the legend.
                     x = Enumerable.Range(1, y!.Count).Select(position => (double)position).ToArray();
                     OfficeXmlNode reference = xSource.Child(C, "strRef");
-                    if (!TryReadReferencedTextValues(sheet, reference.ChildText(C, "f"), budget, out names))
-                        TryReadCachedStringValues(reference, budget, out names);
+                    if (!TryReadReferencedTextValues(sheet, reference.ChildText(C, "f"), budget, out names)) {
+                        // A name missing from the cache leaves its position empty.
+                        IReadOnlyList<string> cached = OfficeOpenXmlChartCacheReader.ReadCachedStrings(xSource, MaxChartDataPoints);
+                        if (cached.Count > 0 && budget.TryCharge(cached.Count)) names = cached.Select(Utilities.ExcelSanitizer.DecodeXString).ToArray();
+                    }
                 } else if (!TryReadBubbleNumbers(xSource, sheet, budget, double.NaN, out x)) return null;
                 if (!sizeSource.Child(C, "numRef").Exists && !sizeSource.Child(C, "numLit").Exists) sizes = new double[y!.Count];
                 else if (!TryReadBubbleNumbers(sizeSource, sheet, budget, 0D, out sizes)) return null;
-                // The shortest list ends the series.
-                int count = Math.Min(y!.Count, Math.Min(x!.Count, sizes!.Count));
-                x = x.Take(count).ToArray();
-                y = y.Take(count).ToArray();
-                sizes = sizes.Take(count).ToArray();
-
-                categories ??= x.Select((value, point) => names != null && point < names.Count ? names[point] :
-                    double.IsNaN(value) ? string.Empty : value.ToString(CultureInfo.InvariantCulture)).ToArray();
+                categories ??= names ?? x!.Select(NameBubble).ToArray();
                 string name = TryReadSeriesName(item, sheet, out string? resolved) && !string.IsNullOrWhiteSpace(resolved)
                     ? resolved! : "Series " + (series.Count + 1).ToString(CultureInfo.InvariantCulture);
-                series.Add(new ExcelChartSeries(name, y, x, OfficeChartType.Bubble, axisGroup)
+                series.Add(new ExcelChartSeries(name, y!, x!, OfficeChartType.Bubble, axisGroup)
                     .WithImageExportStyle(null, null, null, null, true, false, null, null, null, null)
-                    .WithBubbleSizes(sizes));
+                    .WithBubbleSizes(sizes!));
             }
             return categories == null ? null : new ExcelChartData(categories, series);
+        }
+
+        /// <summary>Whether the bubbles of a series are counted, because their X source holds no numbers.</summary>
+        private static bool CountsBubbles(OfficeXmlNode xSource) => !xSource.Child(C, "numRef").Exists && !xSource.Child(C, "numLit").Exists;
+
+        private static string NameBubble(double x) => double.IsNaN(x) ? string.Empty : x.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>Ends every bubble series with its shortest list. Sizes past it stay, since they count for the largest bubble.</summary>
+        internal static ExcelChartData PairBubbles(ExcelChartData data) {
+            if (data.Series.All(item => item.BubbleSizes == null)) return data;
+            var series = data.Series.Select(item => {
+                if (item.BubbleSizes == null || item.XValues == null) return item;
+                int count = Math.Min(item.Values.Count, Math.Min(item.XValues.Count, item.BubbleSizes.Count));
+                return item.Values.Count == count && item.XValues.Count == count ? item
+                    : item.WithValuesAndXValues(item.Values.Take(count).ToArray(), item.XValues.Take(count).ToArray());
+            }).ToArray();
+            ExcelChartSeries named = series.FirstOrDefault(item => item.Values.Count > 0) ?? series[0];
+            string[] categories = named.XValues == null ? data.Categories.ToArray()
+                : named.XValues.Select((value, point) => point < data.Categories.Count ? data.Categories[point] : NameBubble(value)).ToArray();
+            return new ExcelChartData(categories, series);
         }
 
         private static bool TryReadBubbleNumbers(OfficeXmlNode container, ExcelSheet sheet,

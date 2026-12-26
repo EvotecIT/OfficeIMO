@@ -157,10 +157,11 @@ public static partial class OfficeChartDrawingRenderer {
         System.Collections.Generic.IReadOnlyList<OfficeSeries> series, bool showNegative) {
         double maximum = 0D;
         for (int seriesIndex = 0; seriesIndex < series.Count; seriesIndex++) {
-            IReadOnlyList<double>? sizes = series[seriesIndex].BubbleSizes;
-            if (sizes == null) continue;
-            for (int pointIndex = 0; pointIndex < sizes.Count; pointIndex++) {
-                maximum = Math.Max(maximum, showNegative ? Math.Abs(sizes[pointIndex]) : sizes[pointIndex]);
+            OfficeSeries item = series[seriesIndex];
+            foreach (IReadOnlyList<double>? sizes in new[] { item.BubbleSizes, item.UnpairedBubbleSizes }) {
+                if (sizes == null) continue;
+                for (int pointIndex = 0; pointIndex < sizes.Count; pointIndex++)
+                    maximum = Math.Max(maximum, showNegative ? Math.Abs(sizes[pointIndex]) : sizes[pointIndex]);
             }
         }
         return maximum;

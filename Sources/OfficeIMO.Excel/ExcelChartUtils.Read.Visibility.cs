@@ -40,11 +40,13 @@ namespace OfficeIMO.Excel {
                     ? element.Child(C, "yVal")
                     : element.Child(C, "val");
                 int[]? valueOffsets = VisibleOffsets(valueSource, current.Values.Count);
-                int[]? xOffsets = current.XValues == null ? null : VisibleOffsets(element.Child(C, "xVal"), current.XValues.Count);
+                bool counted = current.BubbleSizes != null && CountsBubbles(element.Child(C, "xVal"));
+                int[]? xOffsets = current.XValues == null || counted ? null : VisibleOffsets(element.Child(C, "xVal"), current.XValues.Count);
                 int[]? sizeOffsets = current.BubbleSizes == null ? null : VisibleOffsets(element.Child(C, "bubbleSize"), current.BubbleSizes.Count);
                 changed |= valueOffsets != null || xOffsets != null || sizeOffsets != null;
                 series[index] = Select(current.Values, valueOffsets);
-                xValues[index] = current.XValues == null ? null : Select(current.XValues, xOffsets);
+                xValues[index] = current.XValues == null ? null
+                    : counted ? Enumerable.Range(1, series[index].Count).Select(position => (double)position).ToArray() : Select(current.XValues, xOffsets);
                 sizes[index] = current.BubbleSizes == null ? null : Select(current.BubbleSizes, sizeOffsets);
                 hidden[index] = series[index].Count == 0;
                 if (xValues[index] is IReadOnlyList<double> x && x.Count != series[index].Count) {
@@ -53,11 +55,10 @@ namespace OfficeIMO.Excel {
                     xValues[index] = x.Take(count).ToArray();
                     series[index] = series[index].Take(count).ToArray();
                 }
-                if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count != series[index].Count) {
-                    int count = Math.Min(bubbleSizes.Count, series[index].Count);
+                if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count < series[index].Count) {
+                    int count = bubbleSizes.Count;
                     xValues[index] = xValues[index]!.Take(count).ToArray();
                     series[index] = series[index].Take(count).ToArray();
-                    sizes[index] = bubbleSizes.Take(count).ToArray();
                 }
             }
             // The groups of nested categories cannot leave out single cells.

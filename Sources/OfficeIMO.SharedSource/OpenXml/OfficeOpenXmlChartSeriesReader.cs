@@ -224,6 +224,8 @@ namespace OfficeIMO.OpenXml.Internal {
             if (forDataUpdate) pointOverrides = Array.Empty<OfficeXmlNode>();
             // Points are formatted by their position in the cache; hidden ones are left out and the others move up.
             int[]? shown = SourceVisibility.VisibleOffsets(visibility, element.Child(NsC, xValues == null ? "val" : "yVal"));
+            // A scatter series ends with its shorter list.
+            if (shown?.Length > values.Count) shown = shown.Take(values.Count).ToArray();
             int cachedPoints = shown == null ? values.Count : shown.Length == 0 ? 0 : shown[shown.Length - 1] + 1;
             if (shown != null) pointOverrides = pointOverrides.Where(point =>
                 point.Child(NsC, "idx").UIntVal() is not uint index || index <= int.MaxValue && Array.BinarySearch(shown, (int)index) >= 0).ToArray();

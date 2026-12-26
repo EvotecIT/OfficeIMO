@@ -631,14 +631,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         series.AddChild(point, true);
         series.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 1U }, new C.Delete { Val = true }), new C.ShowValue { Val = true }), true);
         // Bubbles with text for X are counted, and the legend shows the text.
-        if (type == OfficeChartType.Bubble)
-            foreach (C.XValues source in series.Elements<C.XValues>()) {
-                string formula = source.Descendants<C.Formula>().Single().Text;
-                source.RemoveAllChildren();
-                source.Append(new C.StringReference(new C.Formula(formula), new C.StringCache(new C.PointCount { Val = 3U },
-                    new C.StringPoint(new C.NumericValue("1")) { Index = 0U }, new C.StringPoint(new C.NumericValue("2")) { Index = 1U },
-                    new C.StringPoint(new C.NumericValue("3")) { Index = 2U })));
-            }
+        if (type == OfficeChartType.Bubble) UseTextForX(series);
         PowerPointPackageFixture.WriteChartSpace(chart, space);
         EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.Elements(x + "row").ElementAt(1).SetAttributeValue("hidden", "1"));
 
@@ -650,6 +643,35 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.NotEqual(OfficeColor.FromRgb(255, 0, 0), drawn.PointColors[1]);
         Assert.Equal(new[] { 0 }, snapshot.Layout.HiddenDataLabelPointIndexes![0]);
         if (type == OfficeChartType.Pie) Assert.Equal(new[] { 20, 0 }, drawn.PointExplosions);
+    }
+
+    [Fact]
+    public void CountedBubblesKeepTheirLabelsWhenTheirNamesAreHidden() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2", "3" }, new[] {
+            CreateSeries(OfficeChartType.Bubble, "Series", 3D, 4D, 5D)
+        }));
+        C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
+        var series = NativeSeries(space).Single();
+        UseTextForX(series);
+        series.RemoveAllChildren<C.DataLabels>();
+        series.AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, space);
+        EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.AddBeforeSelf(new XElement(x + "cols",
+            new XElement(x + "col", new XAttribute("min", "1"), new XAttribute("max", "1"), new XAttribute("width", "9"), new XAttribute("hidden", "1")))));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal(new[] { 1D, 2D, 3D }, Assert.Single(snapshot.Data.Series).XValues);
+        Assert.True(snapshot.Layout.ShowDataLabelValues);
+    }
+
+    private static void UseTextForX(DocumentFormat.OpenXml.OpenXmlCompositeElement series) {
+        C.XValues source = series.Elements<C.XValues>().Single();
+        string formula = source.Descendants<C.Formula>().Single().Text;
+        source.RemoveAllChildren();
+        source.Append(new C.StringReference(new C.Formula(formula), new C.StringCache(new C.PointCount { Val = 3U },
+            new C.StringPoint(new C.NumericValue("1")) { Index = 0U }, new C.StringPoint(new C.NumericValue("2")) { Index = 1U },
+            new C.StringPoint(new C.NumericValue("3")) { Index = 2U })));
     }
 
     private static OfficeSeries CreateSeries(OfficeChartType type, string name, params double[] values) => type == OfficeChartType.Bubble
