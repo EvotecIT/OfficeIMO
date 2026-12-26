@@ -7,6 +7,13 @@ internal static class HtmlCssFilterColors {
     internal static bool IsColorFunction(HtmlCssFilterKind kind) =>
         kind is not (HtmlCssFilterKind.Blur or HtmlCssFilterKind.DropShadow or HtmlCssFilterKind.Opacity);
 
+    internal static bool IsIdentity(HtmlCssFilter filter) => filter.Kind switch {
+        HtmlCssFilterKind.Brightness or HtmlCssFilterKind.Contrast or HtmlCssFilterKind.Saturate => filter.Amount == 1D,
+        HtmlCssFilterKind.Grayscale or HtmlCssFilterKind.Sepia or HtmlCssFilterKind.Invert => filter.Amount == 0D,
+        HtmlCssFilterKind.HueRotate => filter.Amount % 360D == 0D,
+        _ => false
+    };
+
     internal static Func<OfficeColor, OfficeColor> CreateMap(HtmlCssFilter filter) {
         double amount = filter.Amount;
         switch (filter.Kind) {

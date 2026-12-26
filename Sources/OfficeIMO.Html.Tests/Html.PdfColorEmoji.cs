@@ -72,6 +72,13 @@ public sealed class HtmlPdfColorEmojiTests {
         Assert.InRange(overlapping, alone * 0.9D, alone * 1.1D);
     }
 
+    [Fact]
+    public void StrokedPngGlyphKeepsItsArtworkWhenShapingIsRetained() {
+        byte[] font = ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false);
+
+        Assert.True(CountRed(ConvertHtml(font, Text, "-webkit-text-stroke:1px #000;font-feature-settings:'liga' 0")) > 0, "The color glyph artwork is painted.");
+    }
+
     // The opacity of the fill must not fade the stroke, also when the font holds color artwork.
     [Theory]
     [InlineData("transparent")]
@@ -86,12 +93,14 @@ public sealed class HtmlPdfColorEmojiTests {
     }
 
     [Theory]
-    [InlineData("\U0001F600", 1)]
-    [InlineData("A", 0)]
-    public void ColorFilterThatCannotChangeAColorGlyphIsReported(string text, int expected) {
+    [InlineData("\U0001F600", "filter:grayscale(1)", 1)]
+    [InlineData("A", "filter:grayscale(1)", 0)]
+    [InlineData("\U0001F600", "filter:grayscale(0) brightness(1)", 0)]
+    [InlineData("\U0001F600", "filter:blur(1px) grayscale(1)", 0)]
+    public void ColorFilterThatCannotChangeAColorGlyphIsReported(string text, string style, int expected) {
         byte[] font = ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, overlappingLetter: 'A');
 
-        Assert.Equal(expected, HtmlRenderTestDriver.Render(EmojiHtml(font, text, "filter:grayscale(1)")).Diagnostics
+        Assert.Equal(expected, HtmlRenderTestDriver.Render(EmojiHtml(font, text, style)).Diagnostics
             .Count(item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported));
     }
 

@@ -24,6 +24,11 @@ public sealed class HtmlPaintEffectTests {
     // Percentages in object units are parts of the masked box.
     [InlineData("<svg style='display:block' width='80' height='80'><mask id='m' maskContentUnits='objectBoundingBox'><g><rect width='50%' height='100%' fill='white'/></g></mask><rect width='80' height='80' fill='red' mask='url(#m)'/></svg>",
         20, 40, "#f00", 60, 40, "#fff")]
+    [InlineData("<svg style='display:block' width='80' height='80'><mask id='m' maskContentUnits='objectBoundingBox'><rect id='t' width='50%' height='100%' fill='white'/></mask><rect width='80' height='40' fill='red' mask='url(#m)'/><rect y='40' width='80' height='40' fill='blue' mask='url(#n)'/><mask id='n' maskUnits='userSpaceOnUse' x='0' y='0' width='80' height='80'><use href='#t'/></mask></svg>",
+        20, 60, "#00f", 60, 60, "#fff")]
+    // A masked tile that itself holds a pattern.
+    [InlineData("<svg style='display:block' width='80' height='80'><pattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'><rect width='10' height='10' fill='red'/></pattern><mask id='m' maskContentUnits='objectBoundingBox'><rect width='50%' height='100%' fill='white'/></mask><pattern id='q' width='40' height='40' patternUnits='userSpaceOnUse'><rect width='40' height='40' fill='url(#p)' mask='url(#m)'/></pattern><rect width='80' height='80' fill='url(#q)'/></svg>",
+        54, 24, "#f00", 74, 24, "#fff")]
     // A mask moves with content that is placed after its layout.
     [InlineData("<div style='height:40px'></div><table style='border-spacing:0'><td style='padding:0'><div style='width:80px;height:40px;background:red;mask-image:linear-gradient(#000 50%,transparent 50%)'></div></table>",
         40, 50, "#f00", 40, 70, "#fff")]
@@ -59,8 +64,8 @@ public sealed class HtmlPaintEffectTests {
     // Shadow styles reach the shadow tree only, and cannot depend on the page around the host.
     [InlineData("<div style='height:40px;background:lime'></div><div><template shadowrootmode='open'><style>:not(:host){visibility:hidden}b,body b{height:40px}b{visibility:visible!important;display:block;background:blue}body b{display:none}</style><b></b></template></div>",
         40, 20, "#0f0", 40, 60, "#00f")]
-    // Host selectors inside lists style both sides, and an address that looks like one is left alone.
-    [InlineData("<div><template shadowrootmode='open'><style>:is(:host,.item){background:lime}:host{height:80px}.item{height:40px;background:blue url(/assets/:host/icon.png)}</style><div class='item'></div></template></div>",
+    // An address that looks like a host selector is left alone.
+    [InlineData("<div><template shadowrootmode='open'><style>:host{background:lime;height:80px}.item{height:40px;background:blue url(/assets/:host/icon.png)}</style><div class='item'></div></template></div>",
         40, 20, "#00f", 40, 60, "#0f0")]
     // Layers of a shadow tree do not order those of the page, and a slot named before ::slotted() counts.
     [InlineData("<style>@layer a,b;@layer a{p{background:red}}@layer b{p{background:lime}}p{margin:0;height:40px}</style><p></p><div><template shadowrootmode='open'><style>@layer b{i{color:red}}::slotted(b){display:block;height:40px;background:red}slot[name=x]::slotted(b){background:blue}</style><slot name='x'></slot></template><b slot='x'></b></div>",

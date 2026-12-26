@@ -82,10 +82,9 @@ public static partial class OfficeSvgDrawingReader {
                 ? OfficeTransform.Scale(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)
                     .Then(OfficeTransform.Translate(bounds.Left, bounds.Top)).Then(transform)
                 : transform;
-            if (objectContent) NormalizeObjectPercentages(mask, 0);
             double originX = objectContent ? 0D : viewX, originY = objectContent ? 0D : viewY;
             OfficeTransform maskTransform = ResolveTransform(mask, units, originX, originY, ref unsupported);
-            AddChildren(mask, maskContent, maskStyle, paintServers, references, maskTransform, originX, originY,
+            AddChildren(objectContent ? references.GetObjectUnitContent(mask) : mask, maskContent, maskStyle, paintServers, references, maskTransform, originX, originY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
             OfficeDrawing maskDrawing = ClipMaskToRegion(maskContent, regionX, regionY, regionWidth, regionHeight, transform);

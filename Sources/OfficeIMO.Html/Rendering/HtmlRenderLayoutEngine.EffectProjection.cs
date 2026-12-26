@@ -41,6 +41,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IReadOnlyList<HtmlRenderVisual> ApplyFilters(IReadOnlyList<HtmlRenderVisual> visuals, IReadOnlyList<HtmlCssFilter> filters, HtmlRenderEffectGroup group) {
         string source = group.Source ?? "filter";
+        // Functions such as brightness(1) change nothing, and images need not be decoded for them.
+        filters = filters.Where(filter => !HtmlCssFilterColors.IsIdentity(filter)).ToArray();
         for (int index = 0; index < filters.Count && visuals.Count > 0; index++) {
             HtmlCssFilter filter = filters[index];
             switch (filter.Kind) {
@@ -83,11 +85,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool ContainsColorGlyphs(IReadOnlyList<HtmlRenderVisual> visuals) {
         foreach (HtmlRenderVisual visual in visuals) {
             if (visual is HtmlRenderText text) {
+                if (text.Color.A == 0) continue;
                 foreach (OfficeFontFallbackRun run in _fonts.PlanFallbackRuns(text.Text, text.Font.FamilyName, text.FontDescriptor)) {
                     if (_fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, text.FontDescriptor)
                         && face?.Program is OfficeTrueTypeFont font && font.ContainsPaintedColorGlyph(run.Text, _cancellationToken)) return true;
                 }
-            } else if (GetGroupChildren(visual) is { } children && ContainsColorGlyphs(children)) return true;
+            } else if (visual is not HtmlRenderEffectGroup { Opacity: <= 0D } && GetGroupChildren(visual) is { } children && ContainsColorGlyphs(children)) return true;
         }
         return false;
     }

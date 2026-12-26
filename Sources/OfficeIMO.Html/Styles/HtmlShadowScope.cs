@@ -73,26 +73,12 @@ internal static class HtmlShadowScope {
                 else if (depth == 0 && current is ('{' or '}' or ';')) {
                     // Only what stands before a block is a selector. Declarations keep their values.
                     string text = css.Substring(start, index - start - 1);
-                    result.Append(current == '{' ? RewritePrelude(text, scope) : text).Append(current);
+                    result.Append(current == '{' && text.IndexOf(':') >= 0 ? RewriteMarks(text, scope) : text).Append(current);
                     start = index;
                 }
             }
         }
         return result.Append(css, start, css.Length - start).ToString();
-    }
-
-    private static string RewritePrelude(string prelude, string scope) {
-        if (prelude.IndexOf(':') < 0) return prelude;
-        string rewritten = RewriteMarks(prelude, scope);
-        if (!MentionsHostOrSlotted(rewritten) || rewritten.TrimStart().StartsWith("@", StringComparison.Ordinal)) return rewritten;
-        // The host is outside the tree, so a list that names it beside elements of the tree needs a selector for each side.
-        var selectors = new List<string>(HtmlComputedStyleEngine.SplitSelectorList(rewritten));
-        var known = new HashSet<string>(selectors, StringComparer.Ordinal);
-        int count = selectors.Count;
-        for (int index = 0; index < count; index++) {
-            if (HtmlComputedStyleEngine.KeepHostAlternatives(selectors[index]) is { } host && known.Add(host)) selectors.Add(host);
-        }
-        return selectors.Count == count ? rewritten : string.Join(",", selectors);
     }
 
     private static string RewriteMarks(string css, string scope) {
