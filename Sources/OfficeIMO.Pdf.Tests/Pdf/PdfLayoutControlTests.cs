@@ -227,7 +227,7 @@ public class PdfLayoutControlTests {
 
         IReadOnlyList<PdfFormWidget> widgets = Assert.Single(PdfInspector.Inspect(bytes).FormFields).Widgets;
         Assert.Equal(new[] { 14D, 14D, 30D }, widgets.Select(widget => widget.Width).OrderBy(width => width));
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.Latin1.GetString(bytes), @"/R (90|270)\b").Count);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(PdfEncoding.Latin1GetString(bytes), @"/R (90|270)\b").Count);
     }
 
     [Fact]
@@ -301,6 +301,50 @@ public class PdfLayoutControlTests {
         PdfTextSpan item = FindText(bytes, 1, "It");
         Assert.True(item.X < 70D, "The item continues in the second column.");
         Assert.InRange(FindText(bytes, 1, "1").X - item.X - item.Advance, 0D, 12D);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedContentReportsEveryPlaceItIsPainted(bool rowColumn) {
+        var capture = new PdfLayoutPositionCapture();
+        byte[] bytes = Create(content => {
+            if (rowColumn) content.Row(row => row.RelativeColumn(column => column.Flow(flow => flow.Paragraph("Heading"), Occurs(PdfFlowOccurrence.Repeat), capture: capture).Paragraph(LongText)));
+            else content.Element(element => element.Content(box => box.Flow(flow => flow.Paragraph("Heading"), Occurs(PdfFlowOccurrence.Repeat), capture: capture).Paragraph(LongText)));
+        });
+
+        using UglyToad.PdfPig.PdfDocument painted = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        int pages = painted.NumberOfPages;
+        Assert.True(pages > 1);
+        Assert.Equal(Enumerable.Range(1, pages), capture.Regions.Select(region => region.PageNumber));
+        Assert.All(capture.Regions, region => {
+            double baseline = painted.GetPage(region.PageNumber).Letters.First(letter => letter.Value == "H").StartBaseLine.Y;
+            Assert.InRange(baseline, region.Y.ToPoints(), region.Y.ToPoints() + region.Height.ToPoints());
+        });
+    }
+
+    [Fact]
+    public void RepeatedContentInAScaledRowReportsItsPlaceOnThePage() {
+        var capture = new PdfLayoutPositionCapture();
+        Create(content => content.Element(element => element.Scale(0.5).Content(box => box.Row(row => row.RelativeColumn(column => column
+            .Flow(flow => flow.Rectangle(Points(40), Points(30), OfficeColor.Black), Occurs(PdfFlowOccurrence.Repeat), capture: capture))))));
+
+        Assert.Equal(15D, Assert.Single(capture.Regions).Height.ToPoints(), 1);
+    }
+
+    [Theory]
+    [InlineData(OfficeTextDirection.LeftToRight)]
+    [InlineData(OfficeTextDirection.RightToLeft)]
+    public void TableUsesThePageDefaultStyleSetAfterItsContent(OfficeTextDirection direction) {
+        byte[] bytes = PdfDocument.Create(document => document.Page(page => {
+            page.Content(content => content.Table(new[] { new[] { "First", "Second" } }));
+            page.DefaultTableStyle(new PdfTableStyle { HeaderRowCount = 0, Caption = "Late caption", ColumnWidths = new List<OfficeLength?> { Points(100), Points(50) } });
+        }), Options(direction)).ToBytes();
+
+        Assert.Contains("Late caption", PageTexts(bytes)[0], StringComparison.Ordinal);
+        double first = FindText(bytes, 1, "First").X, second = FindText(bytes, 1, "Second").X;
+        if (direction == OfficeTextDirection.LeftToRight) Assert.Equal(100D, second - first, 1);
+        else Assert.True(first > second);
     }
 
     [Theory]

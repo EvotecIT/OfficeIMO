@@ -123,7 +123,7 @@ internal static partial class PdfWriter {
 
                     items.AddRange(listItems);
                 } else if (cb is TableBlock tb2) {
-                    PdfTableStyle style = tb2.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+                    PdfTableStyle style = tb2.GetLayoutStyle(currentOpts);
                     if (style.Position != null) throw new NotSupportedException("Positioned tables are not supported in row columns. Place the table in document flow or remove Position.");
                     ThrowIfTablePageSummaryUnsupported(style, "row columns");
                     int cols = GetTableColumnCount(tb2);

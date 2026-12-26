@@ -38,7 +38,7 @@ internal static partial class PdfWriter {
         }
 
         private void RenderTableFlowBlock(TableBlock tb, IPdfBlock? nextBlock, System.Collections.Generic.IList<IPdfBlock> blockList, int blockIndex, bool skipInitialHeaderRows = false, int bodyRowOffset = 0, bool logicalTopBoundary = true, bool logicalBottomBoundary = true, bool restoreVerticalFlow = true, PdfTableStyle? preparedPairedStyle = null, StringBuilder? deferredPairedBorders = null) {
-            PdfTableStyle style = AlignNumericColumnHeaders(tb, tb.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light());
+            PdfTableStyle style = AlignNumericColumnHeaders(tb, tb.GetLayoutStyle(currentOpts));
             if (HasContainedCellBlocks(tb)) {
                 ThrowIfTablePageSummaryUnsupported(style, "tables with block content in cells");
                 if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)

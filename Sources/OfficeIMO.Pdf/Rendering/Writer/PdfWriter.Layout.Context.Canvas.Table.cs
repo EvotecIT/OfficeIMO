@@ -20,7 +20,7 @@ internal static partial class PdfWriter {
                 throw new InvalidOperationException($"Canvas table grid contains {gridCells} logical cells, exceeding the supported limit of {MaximumCanvasTableGridCells}.");
             }
 
-            PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             ValidateCanvasTableStyle(style, rows, columns);
             style = PreparePairedTableBorders(table, style);
             StringBuilder? pairedBorders = null;

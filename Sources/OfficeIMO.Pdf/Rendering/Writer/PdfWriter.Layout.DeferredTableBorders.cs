@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
         contextStyle.CellPaddings = RemapSource(sourceStyle.CellPaddings);
         var contextTable = new TableBlock(rows, table.Alignment, contextStyle);
         if (table.Style.IsRightToLeft) {
-            contextTable = contextTable.ToRightToLeft(contextStyle);
+            contextTable = contextTable.ToRightToLeft();
             contextStyle = contextTable.Style!;
         }
         PdfTableStyle context = PreparePairedTableBorders(contextTable, contextStyle);

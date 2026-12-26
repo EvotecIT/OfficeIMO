@@ -61,8 +61,29 @@ internal sealed class TableBlock : IPdfBlock {
         ColumnCount = GetColumnCount(Cells);
     }
 
+    /// <summary>Whether the first column is drawn on the right.</summary>
+    internal bool IsRightToLeft => Style?.IsRightToLeft ?? _mirrorsDefaultStyle;
+
+    // Set when the first column is drawn on the right and the style is the page default, which is only known during layout.
+    private bool _mirrorsDefaultStyle;
+    private System.Tuple<PdfTableStyle, PdfTableStyle>? _mirroredDefaultStyle;
+
+    /// <summary>The style this table is laid out with: its own, or the default of the page it is on.</summary>
+    internal PdfTableStyle GetLayoutStyle(PdfCreateOptions options) {
+        if (Style != null) return Style;
+        PdfTableStyle style = options.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+        if (!_mirrorsDefaultStyle) return style;
+        System.Tuple<PdfTableStyle, PdfTableStyle>? mirrored = _mirroredDefaultStyle;
+        if (mirrored == null || !ReferenceEquals(mirrored.Item1, style))
+            _mirroredDefaultStyle = mirrored = System.Tuple.Create(style, MirrorStyle(style));
+        return mirrored.Item2;
+    }
+
     /// <summary>The same rows with the first column drawn on the right. Rows and cells keep their logical order.</summary>
-    internal TableBlock ToRightToLeft(PdfTableStyle style) {
+    internal TableBlock ToRightToLeft() =>
+        new(Cells.Select(row => row.ToArray()), Alignment, Style == null ? null : MirrorStyle(Style)) { _mirrorsDefaultStyle = Style == null };
+
+    private PdfTableStyle MirrorStyle(PdfTableStyle style) {
         var spans = new System.Collections.Generic.Dictionary<(int Row, int Column), int>();
         var occupied = new int[ColumnCount];
         for (int row = 0; row < Cells.Count; row++) {
@@ -75,11 +96,11 @@ internal sealed class TableBlock : IPdfBlock {
             }
             for (int index = 0; index < occupied.Length; index++) if (occupied[index] > 0) occupied[index]--;
         }
-        return new TableBlock(Cells.Select(row => row.ToArray()), Alignment, style.ToRightToLeft(ColumnCount, spans));
+        return style.ToRightToLeft(ColumnCount, spans);
     }
 
     internal TableBlock Clone() {
-        return new TableBlock(Cells.Select(row => row.ToArray()), Alignment, Style);
+        return new TableBlock(Cells.Select(row => row.ToArray()), Alignment, Style) { _mirrorsDefaultStyle = _mirrorsDefaultStyle };
     }
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<string[]> CreateTextRows(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<PdfTableCell>> rows) {

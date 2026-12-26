@@ -75,7 +75,7 @@ public sealed partial class PdfDocument {
 
     /// <summary>Admits eager inline tables whose cell content has a resumable, inert PDF fragment contract.</summary>
     private static void ValidateFootnoteTable(TableBlock table, PdfCreateOptions options) {
-        PdfTableStyle style = table.Style ?? options.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+        PdfTableStyle style = table.GetLayoutStyle(options);
         if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null)
             throw new NotSupportedException("Footnote tables require inline flow without floating placement or captions.");
         for (int row = 0; row < table.Cells.Count; row++) {

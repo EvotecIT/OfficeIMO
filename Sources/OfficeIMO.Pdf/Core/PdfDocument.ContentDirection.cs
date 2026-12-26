@@ -65,8 +65,7 @@ public sealed partial class PdfDocument {
                 table.IsRightToLeft = true;
                 return table;
             case TableBlock table:
-                PdfTableStyle style = table.Style ?? CompositionOptions.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
-                return table.ToRightToLeft(style);
+                return table.ToRightToLeft();
             default:
                 return block;
         }

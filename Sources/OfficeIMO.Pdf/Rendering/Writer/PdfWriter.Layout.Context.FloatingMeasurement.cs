@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
         // A table that goes to the next page and takes the text kept with it along, which is what keptBlock
         // stands for, ends below this page.
         private bool TryMeasureFloatingTable(TableBlock table, double frameWidth, double fontSize, out double bottom, IPdfBlock? keptBlock = null) {
-            var style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            var style = table.GetLayoutStyle(currentOpts);
             bottom = y;
             if (style.Position is not { } position) return false;
             double height = MeasureTableBlockHeight(table, frameWidth, fontSize, firstVisualOnly: false);
@@ -60,7 +60,7 @@ internal static partial class PdfWriter {
         /// when that block cannot begin beside it, so it stays with the text it belongs to.
         /// </summary>
         private void KeepFloatingTableWithNext(TableBlock table, IList<IPdfBlock> blocks, int blockIndex) {
-            PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             if (isRunningContent || !style.KeepWithNext || style.Position is not { VerticalAnchor: PdfTableAnchor.Flow }) return;
             double keepHeight = MeasureKeepWithNextChainHeight(blocks, blockIndex, currentOpts.MarginLeft.ToPoints(), width,
                 currentOpts.DefaultFontSize.ToPoints(), 0D);

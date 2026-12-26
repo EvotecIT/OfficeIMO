@@ -547,7 +547,7 @@ internal static partial class PdfWriter {
     private static System.Collections.Generic.List<TableCellLayout>[] GetTableCellLayoutsByRow(TableBlock table, int columnCount) {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
-        bool rightToLeft = table.Style?.IsRightToLeft == true;
+        bool rightToLeft = table.IsRightToLeft;
         for (int currentRow = 0; currentRow < table.Cells.Count; currentRow++) {
             var row = table.Cells[currentRow];
             var rowLayouts = new System.Collections.Generic.List<TableCellLayout>(System.Math.Min(row.Count, columnCount));

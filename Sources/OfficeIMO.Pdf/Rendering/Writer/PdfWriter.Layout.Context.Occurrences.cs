@@ -123,7 +123,7 @@ internal static partial class PdfWriter {
             ConsumeColumnSpace(item.Height, ref cursor, ref remaining, ref consumed);
             if (flow.Capture is { } capture) {
                 if (initializedPositionCaptures.Add(capture)) capture.BeginLayoutPass();
-                capture.Add(new PdfLayoutRegion(pages.Count + 1, left, cursor, item.ColumnWidth, top - cursor));
+                capture.Add(ToPageRegion(new PdfLayoutRegion(pages.Count + 1, left, cursor, item.ColumnWidth, top - cursor)));
             }
             if (!TracksRepeatedContent) return true;
             ColumnGroup? element = activeGroups.LastOrDefault(group => group.Container != null);
@@ -189,6 +189,7 @@ internal static partial class PdfWriter {
                     page.NamedDestinations.RemoveRange(firstDestination, page.NamedDestinations.Count - firstDestination);
                     pageDirty = true;
                     top -= item.Height;
+                    item.Flow.Capture?.Add(ToPageRegion(new PdfLayoutRegion(pages.Count + 1, left, top, frameWidth, item.Height)));
                 }
                 item.Copies++;
             }
