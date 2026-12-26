@@ -203,7 +203,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             children,
                             fragment.Count,
                             effectGroup.Source,
-                            Math.Max(start, effectGroup.LayoutY) - start));
+                            Math.Max(start, effectGroup.LayoutY) - start,
+                            effectGroup.Effects?.Translate(0D, -start)));
                     }
                     continue;
                 }

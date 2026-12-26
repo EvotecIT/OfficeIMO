@@ -187,6 +187,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             } else if (GetGroupChildren(visual) is { } children) {
                 IReadOnlyList<HtmlRenderVisual> renamedChildren = RenameFrameFonts(children, fonts);
                 if (!ReferenceEquals(renamedChildren, children)) renamed[index] = CloneGroupWithChildren(visual, renamedChildren);
+                if (renamed[index] is HtmlRenderEffectGroup { Effects: { Mask: { } mask } effects } group
+                    && RenameFrameFonts(mask, fonts) is { } renamedMask && !ReferenceEquals(renamedMask, mask)) {
+                    renamed[index] = group.CopyStackingContextTo(new HtmlRenderEffectGroup(group.X, group.Y, group.Width, group.Height, group.Transform,
+                        group.Opacity, renamedChildren, group.PaintOrder, group.Source, group.LayoutY, effects with { Mask = renamedMask }));
+                }
             }
             changed |= !ReferenceEquals(renamed[index], visual);
         }

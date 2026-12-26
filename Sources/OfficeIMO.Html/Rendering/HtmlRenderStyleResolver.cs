@@ -478,8 +478,10 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
+        ReportUnimplementedProperties(element, computed);
         if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
         ApplyInheritedTextShadows(computed, style, parent);
+        if (declarationFacts.HasPaintState) ApplyTextPaint(computed, style, parent);
         if (style.OutlineColorInvert) {
             OfficeColor backdrop = style.BackgroundColor ?? parent?.BackgroundColor ?? OfficeColor.White;
             style.OutlineColor = OfficeColor.FromRgba((byte)(255 - backdrop.R), (byte)(255 - backdrop.G), (byte)(255 - backdrop.B), backdrop.A);
@@ -1390,7 +1392,6 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         ApplyBackgroundLayers(computed, style, backgroundShorthand);
         ApplyBorderImage(computed, style);
-        ReportUnimplementedProperties(element, computed);
         ApplyOpacity(computed.GetValue("opacity"), style);
         style.Transform = NormalizeCssValue(computed.GetValue("transform"), "none");
         if (HtmlCssTransformParser.TryParseIndividualScale(computed.GetValue("scale"), out string scale)
@@ -1398,6 +1399,12 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.IndividualScale = scale;
             style.Transform = style.Transform == "none" ? scale : scale + " " + style.Transform;
         }
+        // CSS applies translate, then rotate, then scale, before the transform list.
+        if (HtmlCssTransformParser.TryParseIndividualRotate(computed.GetValue("rotate"), out string rotate) && rotate.Length > 0)
+            style.Transform = style.Transform == "none" ? rotate : rotate + " " + style.Transform;
+        if (HtmlCssTransformParser.TryParseIndividualTranslate(computed.GetValue("translate"), out string translate) && translate.Length > 0)
+            style.Transform = style.Transform == "none" ? translate : translate + " " + style.Transform;
+        ApplyBoxEffects(computed, style);
         style.TransformOrigin = NormalizeCssValue(computed.GetValue("transform-origin"), "50% 50%");
         style.ClipPath = NormalizeCssValue(computed.GetValue("clip-path"), "none");
         style.BoxDecorationBreak = NormalizeCssValue(computed.GetValue("box-decoration-break"), "slice");
@@ -1476,19 +1483,19 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (urls.Count == 0) {
                 if (HtmlCssLinearGradientParser.TryParse(sourceLayer, _options.MaxGradientStops, out HtmlCssLinearGradientDefinition? linearGradient, out bool linearStopLimitExceeded)
                     && linearGradient != null) {
-                    layers.Add(new HtmlRenderBackgroundLayer(linearGradient, position, repeat, size, origin, clip, attachment));
+                    layers.Add(new HtmlRenderBackgroundLayer(linearGradient, position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
                     continue;
                 }
 
                 if (HtmlCssRadialGradientParser.TryParse(sourceLayer, _options.MaxGradientStops, out HtmlCssRadialGradientDefinition? radialGradient, out bool radialStopLimitExceeded)
                     && radialGradient != null) {
-                    layers.Add(new HtmlRenderBackgroundLayer(radialGradient, position, repeat, size, origin, clip, attachment));
+                    layers.Add(new HtmlRenderBackgroundLayer(radialGradient, position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
                     continue;
                 }
 
                 if (HtmlCssConicGradientParser.TryParse(sourceLayer, _options.MaxGradientStops, out HtmlCssConicGradientDefinition? conicGradient, out bool conicStopLimitExceeded)
                     && conicGradient != null) {
-                    layers.Add(new HtmlRenderBackgroundLayer(conicGradient, position, repeat, size, origin, clip, attachment));
+                    layers.Add(new HtmlRenderBackgroundLayer(conicGradient, position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
                     continue;
                 }
 
@@ -1501,7 +1508,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 continue;
             }
 
-            layers.Add(new HtmlRenderBackgroundLayer(urls[0], position, repeat, size, origin, clip, attachment));
+            layers.Add(new HtmlRenderBackgroundLayer(urls[0], position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
         }
 
         style.BackgroundImageLayerCount = declaredLayerCount;
@@ -1522,7 +1529,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (clipsSolidColor) style.BackgroundColor = null;
         string textFill = computed.GetValue("-webkit-text-fill-color").Trim();
         if (fill.HasValue && (style.Color.A == 0 || string.Equals(textFill, "transparent", StringComparison.OrdinalIgnoreCase))) {
-            style.Color = fill.Value;
+            if (style.Color.A == 0) style.Color = fill.Value;
+            style.TextPaint = new HtmlRenderTextPaint { Fill = fill.Value };
         }
         _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
             "background-clip:text is approximated: text takes the gradient's mean color, and other backgrounds are omitted.",
@@ -1556,35 +1564,39 @@ internal sealed partial class HtmlRenderStyleResolver {
     }
 
     private static readonly string[] UnimplementedProperties = {
-        "shape-outside", "text-emphasis", "text-emphasis-style", "-webkit-text-emphasis", "-webkit-text-emphasis-style"
+        "shape-outside"
     };
 
     private void ReportUnimplementedProperties(IElement element, HtmlComputedStyle computed) {
-        if (computed.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) return;
         foreach (string property in UnimplementedProperties) {
             string value = computed.GetValue(property).Trim();
-            if (value.Length == 0 || value.Equals("none", StringComparison.OrdinalIgnoreCase)
-                || !_reportedUnimplementedProperties.Add(property)) continue;
-            _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.CssPropertyUnsupported,
-                "The CSS property " + property + " is not implemented and had no effect.",
-                OfficeDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
+            if (value.Length > 0 && !value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                ReportUnsupportedDeclaration(element, computed, property, value, "is not implemented and had no effect.");
         }
+        if (computed.IgnoredDeclarations == null) return;
+        foreach (KeyValuePair<string, string> declaration in computed.IgnoredDeclarations) {
+            ReportUnsupportedDeclaration(element, computed, declaration.Key, declaration.Value,
+                HtmlComputedStyleEngine.IsSupportedProperty(declaration.Key)
+                    ? "has a value that is not supported. The declaration had no effect."
+                    : "is not implemented and had no effect.");
+        }
+    }
+
+    private const int MaximumReportedProperties = 128;
+
+    /// <summary>Reports a declaration that is not drawn, once for each property.</summary>
+    private void ReportUnsupportedDeclaration(IElement element, HtmlComputedStyle computed, string property, string value, string reason) {
+        if (_reportedUnimplementedProperties.Count >= MaximumReportedProperties
+            || computed.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)
+            || !_reportedUnimplementedProperties.Add(property)) return;
+        _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "The CSS property " + property + " " + reason,
+            OfficeDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
     }
 
     private readonly HashSet<string> _reportedUnimplementedProperties = new(StringComparer.Ordinal);
 
-    private HtmlRenderBackgroundLayer? TryCreateGradientLayer(string value) {
-        const string position = "0% 0%", repeat = "no-repeat", size = "100% 100%", box = "border-box", attachment = "scroll";
-        if (HtmlCssLinearGradientParser.TryParse(value, _options.MaxGradientStops, out HtmlCssLinearGradientDefinition? linear, out _) && linear != null) {
-            return new HtmlRenderBackgroundLayer(linear, position, repeat, size, box, box, attachment);
-        }
-        if (HtmlCssRadialGradientParser.TryParse(value, _options.MaxGradientStops, out HtmlCssRadialGradientDefinition? radial, out _) && radial != null) {
-            return new HtmlRenderBackgroundLayer(radial, position, repeat, size, box, box, attachment);
-        }
-        return HtmlCssConicGradientParser.TryParse(value, _options.MaxGradientStops, out HtmlCssConicGradientDefinition? conic, out _) && conic != null
-            ? new HtmlRenderBackgroundLayer(conic, position, repeat, size, box, box, attachment)
-            : null;
-    }
+    private HtmlRenderBackgroundLayer? TryCreateGradientLayer(string value) =>
+        TryCreateImageLayer(value, "0% 0%", "no-repeat", "100% 100%", "border-box", "border-box");
 
     private static string GetLayerValue(IReadOnlyList<string> values, int index, string shorthandValue, string fallback) {
         if (values.Count > 0) {

@@ -24,7 +24,7 @@ public static partial class HtmlComputedStyleEngine {
                 int open = end - 1;
                 if (!TryFindFunctionEnd(layer, open, out int close)) continue;
                 skipThrough = close;
-                if (!IsKnownKeyword(token.Value ?? "", "calc", "min", "max", "clamp")) continue;
+                if (!HtmlCssMathParser.IsMathFunction(token.Value)) continue;
                 end = close + 1;
                 value = layer.Substring(token.Offset, end - token.Offset);
             } else if (token.Kind == HtmlCssTokenKind.Dimension) value = token.GetText(layer);

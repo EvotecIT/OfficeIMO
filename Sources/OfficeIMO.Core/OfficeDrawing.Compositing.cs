@@ -65,10 +65,17 @@ public sealed partial class OfficeDrawing {
 
     private readonly struct PaintTint {
         internal PaintTint(OfficeColor color, bool fullOpacity) { Color = color; FullOpacity = fullOpacity; }
+        internal PaintTint(Func<OfficeColor, OfficeColor> map, Func<byte[], byte[]?> imageMap) : this(OfficeColor.Black, fullOpacity: false) {
+            Map = map;
+            ImageMap = imageMap;
+        }
         internal OfficeColor Color { get; }
         internal bool FullOpacity { get; }
+        /// <summary>Replaces each colour on its own instead of tinting everything with one colour.</summary>
+        internal Func<OfficeColor, OfficeColor>? Map { get; }
+        internal Func<byte[], byte[]?>? ImageMap { get; }
         internal double Opacity(double opacity) => FullOpacity ? 1D : opacity;
-        internal OfficeColor Apply(OfficeColor source) =>
+        internal OfficeColor Apply(OfficeColor source) => Map != null ? Map(source) :
             OfficeColor.FromRgba(Color.R, Color.G, Color.B, FullOpacity && source.A > 0 ? (byte)255 : source.A);
     }
 }

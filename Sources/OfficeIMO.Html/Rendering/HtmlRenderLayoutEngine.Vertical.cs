@@ -337,7 +337,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 visual.FeatureSettings,
                 visual.FontPalette,
                 fontDescriptor: visual.FontDescriptor, estimatedFontMetrics: visual.EstimatedFontMetrics)
-                { SemanticSourceOrder = visual.SemanticSourceOrder };
+                { SemanticSourceOrder = visual.SemanticSourceOrder }.SetOutline(visual.Outline);
             if (upright) {
                 destination.Add(glyph.Translate(0D, 0D, destination.Count));
                 continue;

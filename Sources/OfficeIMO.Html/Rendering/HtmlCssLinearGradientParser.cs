@@ -29,7 +29,7 @@ internal static class HtmlCssLinearGradientParser {
             stopLimitExceeded = true;
             return false;
         }
-        if (arguments.Count < 2) return false;
+        if (arguments.Count < 1) return false;
 
         double officeAngle = 90D;
         bool explicitAngle = false;

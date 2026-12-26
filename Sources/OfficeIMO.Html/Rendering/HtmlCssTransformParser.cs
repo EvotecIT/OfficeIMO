@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Html;
 
-internal static class HtmlCssTransformParser {
+internal static partial class HtmlCssTransformParser {
     internal static bool TryParse(
         string transformValue,
         string transformOriginValue,
@@ -85,7 +85,8 @@ internal static class HtmlCssTransformParser {
     }
 
     internal static bool IsSupportedTransformSyntax(string value) =>
-        TryParseFunctionList(value.Trim().ToLowerInvariant(), 100D, 100D, 16D, 16D, 100D, 100D, 100D, 100D, out _, out _);
+        TryParseFunctionList(value.Trim().ToLowerInvariant(), 100D, 100D, 16D, 16D, 100D, 100D, 100D, 100D, out _, out _)
+        || TryParse3D(value, "0 0", 0D, 0D, 100D, 100D, new HtmlCssTransformLengths(16D, 16D, 100D, 100D, 100D, 100D, double.NaN), out _);
 
     internal static bool TryParseIndividualScale(string value, out string transformFunction) {
         transformFunction = string.Empty;
@@ -93,10 +94,14 @@ internal static class HtmlCssTransformParser {
         if (normalized.Length == 0 || normalized == "none") return true;
         if (normalized.Contains(',')) return false;
         IReadOnlyList<string> parts = HtmlRenderCssValues.SplitWhitespace(normalized);
-        if (parts.Count < 1 || parts.Count > 2
+        if (parts.Count < 1 || parts.Count > 3
             || !TryScaleFactor(parts[0], out double x)) return false;
-        double y = x;
-        if (parts.Count == 2 && !TryScaleFactor(parts[1], out y)) return false;
+        double y = x, z = 1D;
+        if (parts.Count >= 2 && !TryScaleFactor(parts[1], out y) || parts.Count == 3 && !TryScaleFactor(parts[2], out z)) return false;
+        if (z != 1D) {
+            transformFunction = "scale3d(" + string.Join(",", new[] { x, y, z }.Select(factor => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(factor, CultureInfo.InvariantCulture))) + ")";
+            return true;
+        }
         transformFunction = "scale(" + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(x, CultureInfo.InvariantCulture) + "," + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(y, CultureInfo.InvariantCulture) + ")";
         return true;
     }
@@ -273,10 +278,7 @@ internal static class HtmlCssTransformParser {
         return true;
     }
 
-    private static bool TryNumber(string value, out double number) =>
-        OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
-        && !double.IsNaN(number)
-        && !double.IsInfinity(number);
+    private static bool TryNumber(string value, out double number) => HtmlRenderCssValues.TryNumber(value, out number);
 
     private static bool TryScaleFactor(string value, out double factor) {
         string normalized = value.Trim();
@@ -296,7 +298,7 @@ internal static class HtmlCssTransformParser {
         && !double.IsNaN(length)
         && !double.IsInfinity(length);
 
-    private static bool TryAngle(string value, out double degrees) {
+    internal static bool TryAngle(string value, out double degrees) {
         degrees = 0D;
         string normalized = value.Trim().ToLowerInvariant();
         double factor;
@@ -343,9 +345,11 @@ internal static class HtmlCssTransformParser {
         x = width / 2D;
         y = height / 2D;
         IReadOnlyList<string> parts = HtmlRenderCssValues.SplitWhitespace(string.IsNullOrWhiteSpace(value) ? "50% 50%" : value.Trim().ToLowerInvariant());
-        if (parts.Count == 0 || parts.Count > 2) return false;
+        if (parts.Count == 0 || parts.Count > 3) return false;
+        // The depth of the origin is a length, never a percentage. It does not change a 2D transform.
+        if (parts.Count == 3 && (parts[2].Contains('%') || !TryLength(parts[2], 0D, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out _, characterAdvance))) return false;
         string first = parts[0];
-        string second = parts.Count == 2 ? parts[1] : "center";
+        string second = parts.Count >= 2 ? parts[1] : "center";
         if (IsVerticalKeyword(first) && IsHorizontalKeyword(second)) {
             string swap = first;
             first = second;

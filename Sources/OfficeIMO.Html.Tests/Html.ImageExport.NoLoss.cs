@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(OfficeImageExportFormat.Webp)]
     public async Task HtmlImageExport_StrictPoliciesRejectTheSameTransformLossBeforeWriting(OfficeImageExportFormat format) {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
-            "<div style='width:40px;height:20px;background:red;transform:perspective(200px) rotateY(30deg)'></div>");
+            "<div style='width:40px;height:20px;background:red;transform:warp(2)'></div>");
         var options = new HtmlRenderOptions { ViewportWidth = 64D, Margins = HtmlRenderMargins.All(0D) };
         OfficeImageExportResult permissive = document.ToImage(options.WithFormat(format));
         Assert.Contains(permissive.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported
