@@ -10,16 +10,21 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
     [Theory]
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Doughnut)]
-    public void OutsideLabelsRejectNamesThatCannotFitWithoutTruncation(OfficeChartType kind) {
+    public void OutsideLabelsThatCannotFitAreLeftOutInsteadOfShortened(OfficeChartType kind) {
         using var presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(kind,
-            new OfficeChartData(new[] { "A category name that cannot fit the outside gutter", "B" },
+            new OfficeChartData(new[] { "A category name that is far too long for the room beside the slices, " + new string('x', 200), "B" },
                 new[] { new OfficeSeries("Status", new[] { 3d, 4d }) }));
         chart.DataLabels(showValue: false, showCategoryName: true)
             .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd);
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        Assert.Throws<NotSupportedException>(() => OfficeChartDrawingRenderer.Render(snapshot));
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, null, diagnostics);
+        string[] texts = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+        // The legend still names the slice.
+        Assert.All(texts.Where(text => text.StartsWith("A ", StringComparison.Ordinal)), text => Assert.Equal(snapshot.Data.Categories[0], text));
+        Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
     }
 
     [Fact]
