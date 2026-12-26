@@ -369,6 +369,18 @@ public sealed class SqliteDatabaseTests {
         ring[(overflow - 1) * 512 + 2] = (byte)(overflow >> 8);
         Assert.Contains("used twice", Assert.Throws<InvalidDataException>(() => Rows(ring)).Message);
 
+        // Two rows point to one overflow page. Each reads well alone, also twice.
+        int page = (first - 1) * 512, other = page + (file[page + 10] << 8 | file[page + 11]);
+        int otherChain = Enumerable.Range(other, 512).First(at => SqliteDatabase.Number(file, at) is > 2 and < 200 && file[at] == 0 && file[at + 1] == 0 && at > other + 30);
+        byte[] shared = (byte[])file.Clone();
+        Array.Copy(file, chain, shared, otherChain, 4);
+        using (SqliteDatabase database = SqliteEngine.Open(shared)) {
+            SqliteTable table = database.Find("t")!;
+            Assert.NotNull(database.Find(table, 1));
+            Assert.NotNull(database.Find(table, 1));
+            Assert.Contains("used twice", Assert.Throws<InvalidDataException>(() => database.Find(table, 2)).Message);
+        }
+
         static int Rows(byte[] bytes) {
             using SqliteDatabase database = SqliteEngine.Open(bytes);
             return SqliteEngine.Read(database, "t").Length;

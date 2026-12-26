@@ -25,6 +25,7 @@ internal sealed class OlmSalvage {
     // Bounds the entry names held at once while the archive is cataloged.
     private const long MaximumRetainedNameBytes = 128L * 1024 * 1024;
     private const long DescriptorSearchAllowance = 1024 * 1024;
+    private const long PayloadReadAllowance = 64L * 1024 * 1024;
     private const int LocalHeaderLength = 30;
     private const int SearchBufferLength = 1 << 16;
     private const string ItemPrefix = "olm:item:";
@@ -57,6 +58,9 @@ internal sealed class OlmSalvage {
     // of the file; the bound keeps many such entries from rescanning the file each time.
     private long _descriptorSearchBudget;
     private bool _descriptorSearchExhausted;
+    // False headers can each claim the rest of the file. Entries that do not overlap are read a few times at most.
+    private long _payloadReadBudget;
+    private bool _payloadReadsExhausted;
 
     internal OlmSalvage(Stream source, string? sourceName, EmailStoreSalvageOptions options,
         EmailStoreSalvageWriter output, CancellationToken cancellationToken) {
@@ -67,6 +71,7 @@ internal sealed class OlmSalvage {
         _cancellationToken = cancellationToken;
         _length = source.Length;
         _descriptorSearchBudget = 4 * _length + DescriptorSearchAllowance;
+        _payloadReadBudget = 8 * _length + PayloadReadAllowance;
         string baseName = string.IsNullOrWhiteSpace(sourceName)
             ? "Archive" : Path.GetFileNameWithoutExtension(sourceName) ?? "Archive";
         _archiveName = (baseName.Length == 0 ? "Archive" : baseName) + ".olm";
@@ -426,6 +431,16 @@ internal sealed class OlmSalvage {
             DecodedLimit(entry);
             if (isXml) EntryNotRecovered(normalized, entry, "EMAIL_STORE_OLM_SALVAGE_DECODED_LIMIT",
                 "The archive reached " + nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes) + " before this entry.");
+            return;
+        }
+        if (_payloadReadBudget <= 0) {
+            const string message = "The archive's entries overlap so much that recovery stopped reading them; this entry was not recovered.";
+            _stoppedAtLimit = true;
+            if (!_payloadReadsExhausted) {
+                _payloadReadsExhausted = true;
+                Add("EMAIL_STORE_OLM_SALVAGE_READ_LIMIT", message, OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, location);
+            }
+            if (isXml) EntryNotRecovered(normalized, entry, "EMAIL_STORE_OLM_SALVAGE_READ_LIMIT", message);
             return;
         }
         string? failure = Verify(entry, dataOffset, out long decoded, out uint verifiedCrc);
@@ -897,7 +912,7 @@ internal sealed class OlmSalvage {
         long length = Math.Max(0, Math.Min(entry.CompressedSize, _length - dataOffset));
         if (!tolerateTruncation && length != entry.CompressedSize)
             throw new InvalidDataException("The file ends inside the entry data.");
-        Stream raw = new SliceStream(_source, dataOffset, length);
+        Stream raw = new SliceStream(this, dataOffset, length);
         return entry.Method == 8 ? new DeflateStream(raw, CompressionMode.Decompress) : raw;
     }
 
@@ -1208,13 +1223,13 @@ internal sealed class OlmSalvage {
 
     /// <summary>Read-only view of one byte range of the shared source.</summary>
     private sealed class SliceStream : Stream {
-        private readonly Stream _source;
+        private readonly OlmSalvage _owner;
         private readonly long _start;
         private readonly long _length;
         private long _position;
 
-        internal SliceStream(Stream source, long start, long length) {
-            _source = source;
+        internal SliceStream(OlmSalvage owner, long start, long length) {
+            _owner = owner;
             _start = start;
             _length = length;
         }
@@ -1228,9 +1243,10 @@ internal sealed class OlmSalvage {
         public override int Read(byte[] buffer, int offset, int count) {
             long remaining = _length - _position;
             if (remaining <= 0 || count == 0) return 0;
-            _source.Position = _start + _position;
-            int read = _source.Read(buffer, offset, (int)Math.Min(count, remaining));
+            _owner._source.Position = _start + _position;
+            int read = _owner._source.Read(buffer, offset, (int)Math.Min(count, remaining));
             _position += read;
+            _owner._payloadReadBudget -= read;
             return read;
         }
 

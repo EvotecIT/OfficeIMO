@@ -280,8 +280,8 @@ public sealed class CalendarOutlookLossTests {
         Assert.Equal(2, result.Document.Appointment!.Recurrence!.Exceptions.Count);
         Assert.All(result.Document.Appointment.Recurrence.Exceptions, exception => Assert.Null(exception.Description));
         using var message = new MemoryStream();
-        Assert.DoesNotContain(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(result.Document, message, EmailFileFormat.OutlookMsg).Diagnostics.Select(diagnostic => diagnostic.Code)
-            .Concat(result.Diagnostics.Select(diagnostic => diagnostic.Code)), code => code.StartsWith("EMAIL_CALENDAR_", StringComparison.Ordinal));
+        Assert.DoesNotContain(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(result.Document, message, EmailFileFormat.OutlookMsg).Diagnostics.Select(diagnostic => (diagnostic.Code, diagnostic.LossKind))
+            .Concat(result.Diagnostics.Select(diagnostic => (diagnostic.Code, diagnostic.LossKind))), diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
         // The calendar for other programs still has the text in every occurrence.
         Assert.All(EmailPortableContentExport.ToCalendar(new EmailDocumentReader().ReadDocument(message.ToArray()).Document).Document.GetComponents("VEVENT"), value => Assert.Equal("Agenda", value.GetFirstProperty("DESCRIPTION")!.Value));
     }

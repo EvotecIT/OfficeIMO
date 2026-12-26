@@ -58,6 +58,9 @@ public sealed class BrowserBookmark : BrowserBookmarkNode {
 
     internal BrowserBookmark(string url) => _url = BookmarkText.Valid(url ?? throw new ArgumentNullException(nameof(url)));
 
+    /// <summary>A bookmark whose address went through <see cref="BookmarkText.Valid"/> before.</summary>
+    internal static BrowserBookmark FromValidAddress(string title, string url) => new(string.Empty) { Title = title, _url = url };
+
     /// <summary>The address as text. It can use any scheme, <c>javascript:</c> and <c>data:</c> included, and is never opened.</summary>
     public string Url {
         get => _url;

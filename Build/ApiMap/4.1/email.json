@@ -183,6 +183,19 @@
       "replacement": "Every search now leaves out an item that cannot be read, counts it in `ItemsSkipped` and lists it in `Diagnostics`. Set `EmailStoreQuery.ContinueOnError = false` to stop at it, as metadata and table searches did before. `EnumerateMatches` has no report and still throws."
     },
     {
+      "id": "olm-folder-depth",
+      "title": "OLM archives with very deep folders",
+      "action": "behavior",
+      "group": "Mail stores",
+      "old": [
+        "EmailStoreReaderOptions.MaxDirectoryDepth"
+      ],
+      "new": [
+        "EmailStoreReaderOptions.MaxDirectoryDepth"
+      ],
+      "replacement": "`MaxDirectoryDepth` (64 by default) now also applies to the folders of an OLM archive, as it already did for Zimbra exports. An archive with deeper folders is refused with `OfficeLimitExceededException`. Raise the option to open it."
+    },
+    {
       "id": "saved-checkpoints",
       "title": "Saved checkpoints from 4.0",
       "action": "behavior",

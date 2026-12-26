@@ -1,3 +1,4 @@
+using System.Globalization;
 using Xunit;
 
 namespace OfficeIMO.Email.Store.Tests;
@@ -150,6 +151,33 @@ public sealed class ThunderbirdSummaryReaderTests {
         ThunderbirdSummary summary = Read(text);
 
         Assert.Equal(new[] { "Third", "Second", "First edited" }, summary.Messages.Select(message => message.Subject));
+    }
+
+    [Fact]
+    public void RowPositionsHoldInATableOfThousandsOfRows() {
+        const int count = 5000;
+        var expected = new List<string>();
+        var rows = new StringBuilder();
+        for (int id = 1; id <= count; id++) {
+            // Every row goes to the front, the middle or the end, and every seventh one moves again later.
+            int position = (id % 3) switch { 0 => 0, 1 => expected.Count / 2, _ => expected.Count };
+            string name = id.ToString("X", CultureInfo.InvariantCulture);
+            expected.Insert(position, name);
+            rows.Append(name).Append('!').Append(position.ToString("X", CultureInfo.InvariantCulture)).Append(' ');
+        }
+        for (int id = 7; id <= count; id += 7) {
+            string name = id.ToString("X", CultureInfo.InvariantCulture);
+            expected.Remove(name);
+            expected.Insert(id / 2, name);
+            rows.Append(name).Append('!').Append((id / 2).ToString("X", CultureInfo.InvariantCulture)).Append(' ');
+        }
+        const string head = Header + "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)>\n[1:^80 (^81=First)]\n";
+
+        ThunderbirdSummary summary = Read(head + "{1:^80 " + rows + "}\n{2:^80 1 }\n");
+
+        Assert.Equal(expected, summary.Tables[0].Rows.Select(row => row.Id));
+        // Tables that list one row share it. Copies would let a small file fill the memory.
+        Assert.Same(summary.Tables[0].Rows.Single(row => row.Id == "1"), Assert.Single(summary.Tables[1].Rows));
     }
 
     [Fact]

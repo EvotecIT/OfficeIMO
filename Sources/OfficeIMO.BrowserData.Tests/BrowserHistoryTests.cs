@@ -252,6 +252,24 @@ public sealed class BrowserHistoryTests {
     }
 
     [Fact]
+    public void AnAddressSharedByManyRowsIsReadOnce() {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Firefox,
+            engine => engine.Run("INSERT INTO moz_bookmarks(id,type,fk,parent,position,title) VALUES(20,1,1,3,3,'Again')")
+                .Run("UPDATE moz_places SET url='https://example.com/a?q=1' WHERE id=1"));
+
+        string[] addresses = profile.LoadBookmarks().GetBookmarks().Select(bookmark => bookmark.Url).Where(url => url == "https://example.com/a?q=1").ToArray();
+        Assert.Equal(2, addresses.Length);
+        Assert.Same(addresses[0], addresses[1]);
+
+        // Leaving out the query string makes a new text, once for each page.
+        using BrowserHistory history = profile.LoadHistory(new BrowserHistoryLoadOptions { RemoveQueryStrings = true });
+        string[] shown = history.GetVisits().Select(visit => visit.Url).Where(url => url == "https://example.com/a").ToArray();
+        Assert.Equal(2, shown.Length);
+        Assert.Same(shown[0], shown[1]);
+    }
+
+    [Fact]
     public void FirefoxBookmarksAreReadAsTheyAreNow() {
         using var folder = new TemporaryFolder();
         BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Firefox);

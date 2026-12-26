@@ -181,7 +181,7 @@ internal sealed class PstHeap {
     /// <summary>Streams leaf records as segments of their heap block. The caller must not change them.</summary>
     internal IEnumerable<ArraySegment<byte>> EnumerateBthLeafRecords(uint rootHid, int keySize, int valueSize,
         int indexLevels) => EnumerateBthLeafRecordsCore(rootHid, keySize, valueSize, indexLevels, 0,
-            // A single leaf allocation cannot form a cycle.
+            // Every allocation of a tree has one parent. A repeated one is a cycle, or shared children that double with each level.
             indexLevels > 0 ? new HashSet<uint>() : null, parentHid: 0, parentRecordIndex: -1);
 
     private IEnumerable<ArraySegment<byte>> EnumerateBthLeafRecordsCore(uint hid, int keySize, int valueSize,
@@ -192,7 +192,7 @@ internal sealed class PstHeap {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
                 depth, _options.MaxBTreeDepth);
         }
-        if (visited != null && !visited.Add(hid)) throw new InvalidDataException("The PST BTree-on-Heap contains a cycle.");
+        if (visited != null && hid != 0 && !visited.Add(hid)) throw new InvalidDataException("The PST BTree-on-Heap uses an allocation more than once.");
         ArraySegment<byte> allocation;
         try {
             allocation = LocateAllocation(hid);
@@ -223,6 +223,5 @@ internal sealed class PstHeap {
                 yield return new ArraySegment<byte>(allocation.Array!, offset, recordSize);
             }
         }
-        visited?.Remove(hid);
     }
 }
