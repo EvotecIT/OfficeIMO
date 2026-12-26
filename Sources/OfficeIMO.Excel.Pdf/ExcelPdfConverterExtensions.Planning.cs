@@ -575,7 +575,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static WorksheetGeometryData CreateWorksheetGeometry(ExcelSheet? workbookSheet, string normalizedRange, ExcelPdfExportOptions options) {
             ExcelA1.TryParseRange(normalizedRange, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn);
-            return new WorksheetGeometryData(
+            var geometry = new WorksheetGeometryData(
                 Math.Max(1, firstRow),
                 Math.Max(1, firstColumn),
                 Math.Max(Math.Max(1, firstRow), lastRow),
@@ -588,6 +588,8 @@ namespace OfficeIMO.Excel.Pdf {
                 options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
                 options.Uses(ExcelPdfWorksheetFeatures.RowHeights),
                 options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns));
+            if (workbookSheet?.Document.PhysicalColumnDigitWidth is double digitWidth) geometry.MaximumDigitWidthPoints = digitWidth * 72D / 96D;
+            return geometry;
         }
 
         private static IReadOnlyDictionary<string, string> BuildSheetDestinationMap(IReadOnlyList<WorksheetPdfExportPlan> exportPlans) {

@@ -20,6 +20,7 @@ namespace OfficeIMO.Excel.Pdf {
                 document.Save(stream);
                 stream.Position = 0;
                 copy = ExcelDocument.Load(stream);
+                copy.PhysicalColumnDigitWidth = document.PhysicalColumnDigitWidth;
             } catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException) {
                 foreach ((string sheet, string pivot) in pending) ReportPivotNotRendered(options, sheet, pivot, ex.Message);
                 return null;

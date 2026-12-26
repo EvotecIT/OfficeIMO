@@ -24,6 +24,7 @@ public static partial class ExcelOdsConverterExtensions {
         target.Properties.Author = snapshot.Author;
         target.Properties.Subject = snapshot.Subject;
         ExportWorkbookDefaultFont(source, target);
+        double columnDigitWidth = GetColumnDigitWidth(source);
         NamedRangeConversionPlan namedRangePlan = BuildNamedRangeConversionPlan(snapshot.NamedRanges);
 
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
@@ -52,7 +53,7 @@ public static partial class ExcelOdsConverterExtensions {
                 if (first > last) continue;
                 foreach (OdsColumn converted in sheet.ColumnRange(first - 1L, last - first + 1L)) {
                     converted.Hidden = column.Hidden;
-                    if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value));
+                    if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value, columnDigitWidth));
                 }
                 columns += last - first + 1;
             }
@@ -421,6 +422,7 @@ public static partial class ExcelOdsConverterExtensions {
         target.Properties.Author = source.Properties.Author;
         target.Properties.Subject = source.Properties.Subject;
         ImportWorkbookDefaultFont(source, target);
+        double columnDigitWidth = GetColumnDigitWidth(target);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         IReadOnlyDictionary<string, string> textFormats = ReadOdsTextFormats(source);
@@ -524,9 +526,9 @@ public static partial class ExcelOdsConverterExtensions {
                 (defaultCellStyle.Element.Elements().Any(properties => properties.HasAttributes || properties.HasElements) ||
                  defaultCellStyle.Element.Attribute(OdfNamespaces.Style + "data-style-name") != null);
             double? uniformDefaultColumnWidth = effective.MaxColumns == 16_384
-                ? TryGetUniformColumnWidth(columnRuns) : null;
+                ? TryGetUniformColumnWidth(columnRuns, columnDigitWidth) : null;
             double? defaultColumnWidth = uniformDefaultColumnWidth ??
-                (effective.MaxColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns) : null);
+                (effective.MaxColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns, columnDigitWidth) : null);
             if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
             if (uniformDefaultColumnWidth.HasValue)
                 columnLayouts = (int)Math.Min(int.MaxValue, (long)columnLayouts + effective.MaxColumns);
@@ -537,7 +539,7 @@ public static partial class ExcelOdsConverterExtensions {
                 long lastExclusive = Math.Min(columnEnd, effective.MaxColumns);
                 if (defaultColumnWidth.HasValue && !columnRun.Hidden && columnRun.Width.HasValue
                     && TryGetPoints(columnRun.Width, out double defaultPoints)
-                    && Math.Abs(PointsToExcelWidth(defaultPoints) - defaultColumnWidth.Value) <= 0.0001D) {
+                    && Math.Abs(PointsToExcelWidth(defaultPoints, columnDigitWidth) - defaultColumnWidth.Value) <= 0.0001D) {
                     columnLayouts = (int)Math.Min(int.MaxValue,
                         (long)columnLayouts + Math.Max(0, lastExclusive - columnRun.StartColumn));
                     if (columnEnd > effective.MaxColumns) truncated = true;
@@ -549,7 +551,7 @@ public static partial class ExcelOdsConverterExtensions {
                     if (columnRun.Hidden) sheet.ColumnHidden(excelColumn, true);
                     if (columnRun.Width.HasValue) {
                         if (TryGetPoints(columnRun.Width, out double points)) {
-                            double characters = PointsToExcelWidth(points);
+                            double characters = PointsToExcelWidth(points, columnDigitWidth);
                             if (characters > 0D) columnWidths[excelColumn] = ExcelColumnWidth.Characters(characters);
                             else sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(characters));
                         }
@@ -1008,6 +1010,7 @@ public static partial class ExcelOdsConverterExtensions {
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
         target = Normalize(target);
+        target.PhysicalColumnDigitWidth = columnDigitWidth;
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
@@ -1215,13 +1218,13 @@ public static partial class ExcelOdsConverterExtensions {
         return height;
     }
 
-    private static double? TryGetUniformColumnWidth(IReadOnlyList<OdsColumnRun> runs) {
+    private static double? TryGetUniformColumnWidth(IReadOnlyList<OdsColumnRun> runs, double columnDigitWidth) {
         if (runs.Count == 0 || runs[0].StartColumn != 0
             || SaturatingAdd(runs[runs.Count - 1].StartColumn, runs[runs.Count - 1].RepeatCount) != 16_384) return null;
         double? width = null;
         foreach (OdsColumnRun run in runs) {
             if (run.Hidden || !run.Width.HasValue || !TryGetPoints(run.Width, out double points)) return null;
-            double converted = PointsToExcelWidth(points);
+            double converted = PointsToExcelWidth(points, columnDigitWidth);
             if (converted <= 0 || converted > 255 ||
                 (width.HasValue && Math.Abs(width.Value - converted) > 0.0001D)) return null;
             width = converted;
@@ -1229,16 +1232,16 @@ public static partial class ExcelOdsConverterExtensions {
         return width;
     }
 
-    private static double? TryGetDominantColumnWidth(IReadOnlyList<OdsColumnRun> runs) {
+    private static double? TryGetDominantColumnWidth(IReadOnlyList<OdsColumnRun> runs, double columnDigitWidth) {
         if (runs.Count < 2 || runs[0].StartColumn != 0) return null;
         OdsColumnRun tail = runs[runs.Count - 1];
         if (tail.RepeatCount < 4096 || SaturatingAdd(tail.StartColumn, tail.RepeatCount) != 16_384
             || tail.Hidden || !tail.Width.HasValue || !TryGetPoints(tail.Width, out double tailPoints)) return null;
-        double width = PointsToExcelWidth(tailPoints);
+        double width = PointsToExcelWidth(tailPoints, columnDigitWidth);
         if (width <= 0 || width > 255) return null;
         foreach (OdsColumnRun run in runs) {
             if (run.Hidden || !run.Width.HasValue || !TryGetPoints(run.Width, out double points)) return null;
-            double converted = PointsToExcelWidth(points);
+            double converted = PointsToExcelWidth(points, columnDigitWidth);
             if (converted <= 0 || converted > 255) return null;
         }
         return width;
@@ -1275,8 +1278,9 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static string ValueText(object? value) => OfficeIMO.OfficeRoundTripNumberText.FormatObject(value, CultureInfo.InvariantCulture) ?? string.Empty;
-    private static double ExcelWidthToPoints(double width) => Math.Max(0D, (width * 7D + 5D) * 72D / 96D);
-    private static double PointsToExcelWidth(double points) => Math.Max(0D, Math.Min(255D, (points * 96D / 72D - 5D) / 7D));
+    // A stored Excel width includes the padding of the cell, so it is the width of the column in digits of the default font.
+    private static double ExcelWidthToPoints(double width, double digitWidth) => Math.Max(0D, width * digitWidth * 72D / 96D);
+    private static double PointsToExcelWidth(double points, double digitWidth) => Math.Max(0D, Math.Min(255D, points * 96D / 72D / digitWidth));
 
     private static long SaturatingAdd(long left, long right) => right > long.MaxValue - left ? long.MaxValue : left + right;
 

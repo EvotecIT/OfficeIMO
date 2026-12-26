@@ -1,4 +1,6 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenDocument;
 
 namespace OfficeIMO.Excel.OpenDocument;
@@ -14,8 +16,13 @@ public static partial class ExcelOdsConverterExtensions {
         style.Italic = font.IsItalic;
     }
 
+    private static double GetColumnDigitWidth(ExcelDocument document) =>
+        ExcelColumnGeometry.GetMaximumDigitWidth(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)), out _);
+
     private static void ImportWorkbookDefaultFont(OdsDocument source, ExcelDocument target) {
-        OdfStyle? style = source.Styles.FindDefault(OdfStyleFamily.TableCell);
+        // Unstyled cells use the style called Default, as cells of an Excel workbook use its first font.
+        OdfStyle? style = source.Styles.Find(OdfStyleFamily.TableCell, "Default") is { FontFamily: not null } named
+            ? named : source.Styles.FindDefault(OdfStyleFamily.TableCell);
         if (style == null) return;
         string? family = OdfFontFamilySyntax.TryParse(style.FontFamily, out OdfFontFamilySyntax? parsed)
             ? parsed!.PrimaryFamily : null;
