@@ -24,7 +24,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         HtmlRenderFlowBlock atomic = LayoutVerticalAtomic(element, outerWidth, blockStyle, parentStyle, depth + 1,
             atomic: IsVerticalWritingMode(parentStyle.WritingMode));
-        atomic = OrientAtomicInVerticalLine(atomic, outerWidth, parentStyle.WritingMode, HtmlRenderStyleResolver.DescribeSource(element));
+        // The length of a vertical line limits the height of the box, not its width, so the box is turned by the width it is painted with.
+        double usedWidth = blockStyle.MarginLeft + ResolveBoxWidth(outerWidth, blockStyle) + blockStyle.MarginRight;
+        atomic = OrientAtomicInVerticalLine(atomic, usedWidth, parentStyle.WritingMode, HtmlRenderStyleResolver.DescribeSource(element));
         var run = new HtmlInlineRun(
             atomic,
             inlineStyle,

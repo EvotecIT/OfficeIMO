@@ -200,6 +200,22 @@ public sealed class HtmlVerticalTextTests {
     }
 
     [Theory]
+    [InlineData("vertical-lr", "<span style='display:inline-block;width:100px;height:10px;background:red'></span>")]
+    [InlineData("vertical-rl", "<span style='display:inline-block;width:100px;height:10px;background:red'></span>")]
+    [InlineData("vertical-lr", "<span style='display:inline-block;min-width:100px;height:10px;background:red'></span>")]
+    [InlineData("vertical-lr", "<span style='display:inline-block;box-sizing:border-box;width:100px;padding:2px;margin:0 3px;background:red'></span>")]
+    [InlineData("vertical-lr", "<img width='100' height='10' src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%2210%22%3E%3Crect width=%22100%22 height=%2210%22 fill=%22red%22/%3E%3C/svg%3E'>")]
+    public void HtmlRender_UprightBoxWiderThanTheLineLengthKeepsItsColumn(string mode, string box) {
+        List<Painted> painted = Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='writing-mode:" + mode + ";height:20px'>a<br>" + box + "<br>b</div>")));
+        OfficeRectangle Letter(string letter) => painted.Single(item => (item.Visual as HtmlRenderText)?.Text == letter).Bounds;
+
+        // The letters stand on both sides of the box.
+        double gap = mode == "vertical-lr" ? Letter("b").Left - Letter("a").Right : Letter("a").Left - Letter("b").Right;
+        Assert.True(gap >= 99.5D);
+    }
+
+    [Theory]
     [InlineData("vertical-rl", "")]
     [InlineData("vertical-lr", "")]
     [InlineData("sideways-lr", "")]
