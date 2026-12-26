@@ -79,6 +79,18 @@
     },
     {
       "task": "exec",
+      "id": "build-roadmap",
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Build-Roadmap.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
+      "task": "exec",
       "id": "build-capability-catalog",
       "dependsOn": [
         "build-documentation-catalog"
@@ -851,6 +863,7 @@
       "id": "build-site",
       "dependsOn": [
         "build-releases",
+        "build-roadmap",
         "test-documentation-contracts",
         "update-cli-catalog",
         "build-api-net10-0-optional",

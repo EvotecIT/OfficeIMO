@@ -44,5 +44,5 @@ dotnet test Sources/OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj -c Rele
 
 ## Learn more
 
-- Planned work is in the **Desktop Studio** section of the [roadmap](../../Docs/ROADMAP.md#desktop-studio).
+- Planned work is in the **Desktop Studio** section of the [roadmap](../../Docs/Roadmap/studio.md).
 - Studio has no document engine of its own: PDF, conversion, workflow, security and OCR behaviour lives in the OfficeIMO packages it calls. The [Studio guide](../../Docs/officeimo.studio-guide.md#capability-ownership) lists which package owns what.

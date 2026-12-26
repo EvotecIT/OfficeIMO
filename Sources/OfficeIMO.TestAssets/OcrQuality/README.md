@@ -38,4 +38,4 @@ CER uses Unicode code points; WER uses whitespace-separated tokens. Both apply N
 
 A confidence false pass means the word-evidence checks passed while CER or WER exceeded the gold limit. It does not measure whether a human would accept the result. Host peak working set is cumulative across the run and excludes the native child process; it is not per-document or provider peak memory. This small corpus is not a held-out calibration set. Thresholds should be evaluated on the intended workload before adoption.
 
-Remaining product work belongs in the [single roadmap](../../../Docs/ROADMAP.md#document-assistant): filled invoices and independent structured labels, broader scripts and layouts, semantic support and omission, hosted model profiles, provider memory, and native Studio journeys.
+Remaining product work belongs in the [single roadmap](../../../Docs/Roadmap/document-assistant.md): filled invoices and independent structured labels, broader scripts and layouts, semantic support and omission, hosted model profiles, provider memory, and native Studio journeys.

@@ -1,6 +1,6 @@
 # Structured-data conversions design
 
-OfficeIMO converts structured data between JSON, YAML, TOML, XML, CSV/TSV and Excel worksheets. Conversions stream with bounded memory, follow the [unified API design](officeimo.api-design.md#conversion), and report every loss through `OfficeConversionReport`. This document owns the architecture and the mapping rules. Package READMEs will own the supported API, and open work belongs in the [roadmap](ROADMAP.md#yaml-engine).
+OfficeIMO converts structured data between JSON, YAML, TOML, XML, CSV/TSV and Excel worksheets. Conversions stream with bounded memory, follow the [unified API design](officeimo.api-design.md#conversion), and report every loss through `OfficeConversionReport`. This document owns the architecture and the mapping rules. Package READMEs will own the supported API, and open work belongs in the [roadmap](Roadmap/structured-data.md).
 
 ## Decisions
 
