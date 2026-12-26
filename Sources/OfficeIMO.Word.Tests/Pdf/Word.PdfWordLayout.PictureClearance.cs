@@ -49,6 +49,29 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "BODY") > 60D);
     }
 
+    // An inserted picture in the header is drawn on its line like an underlined one, beside a page number.
+    [Fact]
+    public void SaveAsPdf_InsertedHeaderPictureIsDrawnInItsLine() {
+        string beside = "<w:r><w:tab/></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        string picture = "<w:r>" + InlinePicture(0D) + "</w:r>";
+        using PdfPigDocument plain = Render(Exact("BODY", 20D), "<w:p>" + picture.Replace("<w:r>", "<w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>") + beside + "</w:p>" + Exact("AFTER", 20D));
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p><w:ins w:id=\"1\" w:author=\"A\">" + picture + "</w:ins>" + beside + "</w:p>" + Exact("AFTER", 20D));
+
+        Assert.Equal(Assert.Single(plain.GetPage(1).GetImages()).BoundingBox.Top, Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Top, 1);
+        Assert.Equal(Baseline(plain, "AFTER"), Baseline(pdf, "AFTER"), 1);
+    }
+
+    // A positional tab to the left margin ends the line of an underlined picture before it, like a line break. That line has the line spacing of the text.
+    [Fact]
+    public void SaveAsPdf_PictureBeforeAPositionalTabStandsOnItsOwnLine() {
+        double After(string separator) {
+            using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>" +
+                InlinePicture(0D) + "</w:r><w:r>" + separator + "</w:r><w:r><w:t>AFTER</w:t></w:r></w:p>");
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(After("<w:br/>"), After("<w:ptab w:relativeTo=\"margin\" w:alignment=\"left\" w:leader=\"none\"/>"), 1);
+    }
+
     // Placed 100 points above the page's end, the 200 points tall picture moves up to the bottom margin at 805.9 points, or in
     // earlier layouts to the edge of the page at 841.9. One that no text wraps around runs off the page.
     [Theory]

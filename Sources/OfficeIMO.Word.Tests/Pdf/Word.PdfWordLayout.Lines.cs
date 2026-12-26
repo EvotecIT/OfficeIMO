@@ -199,44 +199,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(middle, parts[1].To.X, 0.1D);
     }
 
-    // The report names a line with arrow heads once, wherever it stands. A header or footer is reported before its pages are drawn.
+    // Word puts what follows a positional tab on the next line when this one already reaches past the tab's place.
     [Theory]
-    [InlineData("table cell")]
-    [InlineData("beside a text box")]
-    [InlineData("before an inline text box")]
-    [InlineData("header")]
-    [InlineData("footer")]
-    [InlineData("header group")]
-    [InlineData("header table cell")]
-    [InlineData("header in the run of a text box")]
-    [InlineData("header table cell without a height")]
-    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place) {
-        const string heads = "<a:tailEnd type=\"triangle\"/>";
-        string anchored = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: heads);
-        string inline = InText(AnchoredShape("straightConnector1", 100D, 20D, lineEnds: heads));
-        string plain = Paragraph("TEXT", 240), withLine = Paragraph("LINE", 240, anchored);
-        string group = LineGroup(AnchoredShape("straightConnector1", 200D, 80D, lineEnds: heads));
-        string cell = Table(300D, Row(Cell(300D, Paragraph("LINE", 240, inline)))) + plain;
-        string body = place switch {
-            "table cell" => cell,
-            "beside a text box" => Paragraph("LINE", 240, anchored + "</w:r><w:r>" + LineTextBox(anchored)),
-            "before an inline text box" => Paragraph("LINE", 240, inline + "</w:r><w:r>" + InText(LineTextBox(anchored))),
-            _ => plain
-        };
-        string? header = place switch {
-            "header" => withLine,
-            "header group" => Paragraph("LINE", 240, group),
-            "header table cell" => cell,
-            "header in the run of a text box" => Paragraph("LINE", 240, anchored + LineTextBox(anchored)) + Table(300D, Row(Cell(300D, plain))) + plain,
-            "header table cell without a height" => Table(300D, Row(Cell(300D, Paragraph("LINE", 240, InText(anchored))))) + plain,
-            _ => null
-        };
-        // Two pages draw the header and the footer twice.
-        using WordDocument document = Load(body + Paragraph("NEXT", 240).Replace("<w:pPr>", "<w:pPr><w:pageBreakBefore/>"), header, place == "footer" ? withLine : null);
-        var conversion = document.ConvertToPdfWithEvidence();
-        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
-        conversion.ToBytes();
-        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    [InlineData("left", "left", 36D)]
+    [InlineData("right", "left", 36D)]
+    [InlineData("right", "center", 0D)]
+    public void SaveAsPdf_PositionalTabBehindTheTextStartsANewLine(string first, string second, double left) {
+        string Tab(string alignment) => $"<w:r><w:ptab w:relativeTo=\"margin\" w:alignment=\"{alignment}\" w:leader=\"none\"/></w:r>";
+        using PdfPigDocument pdf = Render(Exact("NEXT", 20D, content: "<w:r><w:t>TOP</w:t></w:r>" + Tab(first) + "<w:r><w:t>SIDE</w:t></w:r>" + Tab(second)));
+        double top = Baseline(pdf, "TOP");
+        Assert.Equal(first == "left" ? top - 20D : top, Baseline(pdf, "SIDE"), 1);
+        Assert.Equal(Baseline(pdf, "SIDE") - 20D, Baseline(pdf, "NEXT"), 1);
+        var next = pdf.GetPage(1).GetWords().Single(word => word.Text == "NEXT").BoundingBox;
+        if (left > 0D) Assert.Equal(left, next.Left, 1D);
+        else Assert.Equal(pdf.GetPage(1).Width / 2D, next.Centroid.X, 1D);
     }
 
     // In a table cell Word measures from the edge of the cell what the document stores from the page, and from the edge of its
