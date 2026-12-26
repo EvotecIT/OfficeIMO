@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth), allowZero: true);
             OfficeXmlNode existingMajor = axis.Child(C, "majorGridlines");
             if (showMajor == true || showMajor == null && existingMajor.Exists) {
-                OfficeXmlNode major = existingMajor.Exists ? existingMajor : axis.Append(axis.New(C, "majorGridlines"));
+                OfficeXmlNode major = existingMajor.Exists ? existingMajor : InsertGridlines(axis, "majorGridlines", axis.Child(C, "axPos"));
                 ApplyGridlineStyle(major, lineColor, lineWidth);
             } else if (existingMajor.Exists) {
                 existingMajor.Remove();
@@ -38,11 +38,19 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode existingMinor = axis.Child(C, "minorGridlines");
             if (showMinor == true || showMinor == null && existingMinor.Exists) {
-                OfficeXmlNode minor = existingMinor.Exists ? existingMinor : axis.Append(axis.New(C, "minorGridlines"));
+                OfficeXmlNode minor = existingMinor.Exists ? existingMinor
+                    : InsertGridlines(axis, "minorGridlines", axis.Child(C, "majorGridlines") is { IsNone: false } before ? before : axis.Child(C, "axPos"));
                 ApplyGridlineStyle(minor, lineColor, lineWidth);
             } else if (existingMinor.Exists) {
                 existingMinor.Remove();
             }
+        }
+
+        // The schema puts gridlines right after the axis position.
+        private static OfficeXmlNode InsertGridlines(OfficeXmlNode axis, string name, OfficeXmlNode previous) {
+            OfficeXmlNode gridlines = axis.New(C, name);
+            if (previous.IsNone) return axis.Append(gridlines);
+            return previous.InsertAfterSelf(gridlines);
         }
 
         private static void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendlineType type, int? order, int? period,
