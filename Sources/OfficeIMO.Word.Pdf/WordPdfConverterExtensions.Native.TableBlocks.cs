@@ -163,7 +163,7 @@ namespace OfficeIMO.Word.Pdf {
                 tableStyleDefaults,
                 layout,
                 nativeFontMap);
-            OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
+            OfficeXmlNode tablePosition = GetNativeTablePosition(table);
             if (IsNativeFloatingTablePosition(tablePosition)) {
                 // A nested table floats in its cell.
                 style.ConsumesVerticalFlow = tableNestingDepth > 0;

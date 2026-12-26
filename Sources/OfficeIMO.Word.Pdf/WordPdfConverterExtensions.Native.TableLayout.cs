@@ -247,7 +247,7 @@ namespace OfficeIMO.Word.Pdf {
             if (ShouldUseNativeAutoFitTableLayout(properties, tableStyleDefaults)) {
                 style.AutoFitColumns = true;
             }
-            style.ImportedColumnWidthFractions = CreateNativeColumnWidthFractions(layout);
+            if (style.AutoFitColumns || !layout.StoredWidthsAreFinal) style.ImportedColumnWidthFractions = CreateNativeColumnWidthFractions(layout);
 
             double? cellSpacing = GetNativeTableCellSpacing(properties.WChild("tblCellSpacing")) ?? tableStyleDefaults.CellSpacing;
             if (cellSpacing.HasValue) {
@@ -323,7 +323,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // tblInd applies only to left-aligned tables. A floating coordinate
             // remains a placement coordinate even in the column fallback path.
-            double? leftIndent = GetNativeTableHorizontalPositionIndent(properties.WChild("tblpPr")) ??
+            double? leftIndent = GetNativeTableHorizontalPositionIndent(GetNativeTablePosition(table)) ??
                 (MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)) == global::OfficeIMO.OfficeAlignment.Left
                     ? GetNativeTableLeftIndent(properties.WChild("tblInd")) ?? tableStyleDefaults.LeftIndent
                     : null);
@@ -674,7 +674,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeTableAlignment(WordTable table, NativeTableStyleDefaults tableStyleDefaults) =>
-            ResolveNativeTablePositionAlignment(table.PropertiesNode().WChild("tblpPr")) ??
+            ResolveNativeTablePositionAlignment(GetNativeTablePosition(table)) ??
             WordConverterNodes.ReadTableAlignment(table.PropertiesNode().WChild("jc"), tableStyleDefaults.RightToLeft) ??
             tableStyleDefaults.Alignment;
 

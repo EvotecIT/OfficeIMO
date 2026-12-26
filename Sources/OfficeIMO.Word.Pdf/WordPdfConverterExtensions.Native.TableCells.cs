@@ -141,13 +141,15 @@ namespace OfficeIMO.Word.Pdf {
             cell.HorizontalMerge == WordCellMerge.Continue;
 
         private static bool IsNativeVerticalMergeContinuation(WordTableCell cell) =>
-            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell);
+            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell) &&
+            ActiveNativeTableRowGroup.Value?.RowSpans?.ContainsKey(cell.Node()) != true;
 
         private static int GetNativeCellColumnSpan(WordTableCell cell) =>
             Math.Max(1, cell.ColumnSpan);
 
         private static int GetNativeCellRowSpan(WordTableCell cell) =>
-            Math.Max(1, cell.RowSpan);
+            ActiveNativeTableRowGroup.Value?.RowSpans is { } spans && spans.TryGetValue(cell.Node(), out int span)
+                ? span : Math.Max(1, cell.RowSpan);
 
         private static PdfCore.PdfCellBorderSide? CreateNativeCellBorderSide(string? borderStyle, string? color, uint? size) {
             if (!HasNativeBorder(borderStyle)) {

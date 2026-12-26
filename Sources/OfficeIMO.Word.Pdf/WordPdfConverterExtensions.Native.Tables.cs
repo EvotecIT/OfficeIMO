@@ -8,6 +8,11 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static void RenderNativeTable(INativePdfFlow pdf, WordTable table, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             RecordNativeBodyTableDiagnostics(table, options, "body table");
+            RenderNativeTableRowGroups(table, () => RenderNativeTableRows(pdf, table, getMarker, footnoteNumbersById, options,
+                contentWidth, nativeDefaults, nativeFontMap));
+        }
+
+        private static void RenderNativeTableRows(INativePdfFlow pdf, WordTable table, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
                 contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables, flow: pdf);
             if (block == null) return;
