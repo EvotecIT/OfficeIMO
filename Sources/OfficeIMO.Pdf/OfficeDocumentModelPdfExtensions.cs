@@ -248,9 +248,11 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         // The first TIFF page can have different dimensions and cannot preflight that selection.
         if (!identified) return false;
 
+        OfficeRasterDecodeOptions conversionOptions = rasterDecodeOptions.Clone();
+        conversionOptions.KeepDeepSamples = true;
         bool converted = OfficeImagePngConverter.TryConvertToPng(
             sourceBytes,
-            rasterDecodeOptions,
+            conversionOptions,
             out byte[] normalizedPng,
             out OfficeRasterDecodeInfo decodeInfo);
         if (decodeInfo.IsAnimated) {
@@ -268,6 +270,9 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         }
         if (converted && decodeInfo.HdrToneMapped)
             report.Add(Warning(global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel, OfficeRasterDecodeInfo.HdrToneMappedMessage));
+        if (converted && decodeInfo.ReducedFromBits > 0)
+            report.Add(new PdfConversionWarning("OfficeIMO.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel,
+                OfficeDeepSamples.ReducedMessage(decodeInfo.ReducedFromBits), OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));
         if (!converted || !OfficeImagePdfCompatibility.TryValidate(normalizedPng, out OfficeImageInfo? normalizedInfo, out _)) return false;
 
         imageBytes = normalizedPng;

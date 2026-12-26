@@ -35,13 +35,16 @@ public sealed class PdfImageColorPreservationTests {
     }
 
     [Theory]
-    [InlineData(PdfFileVersion.Pdf14, 8)]
-    [InlineData(PdfFileVersion.Pdf15, 16)]
-    [InlineData(PdfFileVersion.Pdf20, 16)]
-    public void SixteenBitColorAndAlphaRespectTargetVersion(PdfFileVersion version, int bits) {
+    [InlineData(PdfFileVersion.Pdf14, 8, false)]
+    [InlineData(PdfFileVersion.Pdf15, 16, false)]
+    [InlineData(PdfFileVersion.Pdf20, 16, false)]
+    [InlineData(PdfFileVersion.Pdf14, 8, true)]
+    [InlineData(PdfFileVersion.Pdf17, 16, true)]
+    public void SixteenBitColorAndAlphaRespectTargetVersion(PdfFileVersion version, int bits, bool tiff) {
         // Reuse the same source across versions to protect the immutable preparation cache.
-        byte[] png = PdfPngTestImages.Create16BitRgbaPng();
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { FileVersion = version }).Image(png, 10, 10).ToBytes();
+        byte[] source = tiff ? Create16BitRgbaTiff() : PdfPngTestImages.Create16BitRgbaPng();
+        var report = new PdfConversionReport();
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { FileVersion = version }.ReportDiagnosticsTo(report)).Image(source, 10, 10).ToBytes();
         var objects = PdfSyntax.ParseObjects(pdf).Map;
         PdfStream image = Images(objects).Single(stream => stream.Dictionary.Items.ContainsKey("SMask"));
         PdfReference maskRef = Assert.IsType<PdfReference>(image.Dictionary.Items["SMask"]);
@@ -52,6 +55,54 @@ public sealed class PdfImageColorPreservationTests {
         Assert.Equal(bits == 16 ? new byte[] { 0, 0x12, 0x34, 0x80, 0, 0xff, 0xff } : new byte[] { 0, 18, 128, 255 },
             FlateDecoder.Decode(image.Data));
         Assert.Equal(bits == 16 ? new byte[] { 0, 0x40, 0 } : new byte[] { 0, 64 }, FlateDecoder.Decode(mask.Data));
+        AssertReduction(report, bits == 16 ? 0 : 16);
+    }
+
+    [Theory]
+    [InlineData(PdfFileVersion.Pdf14, 8)]
+    [InlineData(PdfFileVersion.Pdf17, 16)]
+    public void TenBitAvifRespectsTargetVersion(PdfFileVersion version, int bits) {
+        byte[] avif = File.ReadAllBytes(System.IO.Path.Combine(AppContext.BaseDirectory, "TestAssets", "Avif", "avif-main10-420-full-alpha.avif"));
+        var report = new PdfConversionReport();
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { FileVersion = version }.ReportDiagnosticsTo(report)).Image(avif, 49, 33).ToBytes();
+        Assert.All(Images(PdfSyntax.ParseObjects(pdf).Map), image => Assert.Equal(bits, image.Dictionary.Get<PdfNumber>("BitsPerComponent")!.Value));
+        AssertReduction(report, bits == 16 ? 0 : 10);
+    }
+
+    [Fact]
+    public void DownsamplingASixteenBitPictureIsReportedInPdf17() {
+        byte[] png = OfficePngWriter.EncodeRgba64(64, 64, Enumerable.Range(0, 64 * 64 * 4).Select(i => (ushort)(i * 13)).ToArray());
+        var report = new PdfConversionReport();
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
+            FileVersion = PdfFileVersion.Pdf17, ImageOptimization = new() { Enabled = true, TargetDpi = 72, KeepOriginalWhenNotSmaller = false }
+        }.ReportDiagnosticsTo(report)).Image(png, 16, 16).ToBytes();
+        Assert.All(Images(PdfSyntax.ParseObjects(pdf).Map), image => Assert.Equal(8, image.Dictionary.Get<PdfNumber>("BitsPerComponent")!.Value));
+        AssertReduction(report, 16);
+    }
+
+    // The save has the default settings, which refuse loss: reduced depth is told, not refused.
+    private static void AssertReduction(PdfConversionReport report, int sourceBits) {
+        var findings = report.Warnings.Where(item => item.Code == OfficeDiagnosticCodes.ContentApproximated).ToArray();
+        if (sourceBits == 0) Assert.Empty(findings);
+        else Assert.Contains(sourceBits + " bits", Assert.Single(findings).Message);
+        Assert.False(report.HasLoss);
+    }
+
+    // One little-endian RGBA pixel with the samples of Create16BitRgbaPng.
+    private static byte[] Create16BitRgbaTiff() {
+        var output = new MemoryStream();
+        var writer = new BinaryWriter(output);
+        (ushort Tag, ushort Type, uint Count, uint Value)[] entries = {
+            (256, 3, 1, 1), (257, 3, 1, 1), (258, 3, 4, 138), (259, 3, 1, 1), (262, 3, 1, 2),
+            (273, 4, 1, 146), (277, 3, 1, 4), (278, 3, 1, 1), (279, 4, 1, 8), (338, 3, 1, 2)
+        };
+        writer.Write(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0 });
+        writer.Write((ushort)entries.Length);
+        foreach (var (tag, type, count, value) in entries) { writer.Write(tag); writer.Write(type); writer.Write(count); writer.Write(value); }
+        writer.Write(0U);
+        writer.Write(new byte[138 - output.Length]);
+        foreach (ushort value in new ushort[] { 16, 16, 16, 16, 0x1234, 0x8000, 0xffff, 0x4000 }) writer.Write(value);
+        return output.ToArray();
     }
 
     [Fact]

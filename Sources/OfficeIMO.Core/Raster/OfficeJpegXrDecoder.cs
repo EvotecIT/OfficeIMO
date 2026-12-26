@@ -34,6 +34,7 @@ internal static partial class OfficeJpegXrDecoder {
             workingBytes = checked(workingBytes + FrameWorkingBytes(container.Frame));
             if (container.SeparateAlpha != null) workingBytes = checked(workingBytes + FrameWorkingBytes(container.SeparateAlpha));
             if (workingBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
+            if (options.DeepSamples != null) options.DeepSamples.SourceBits = container.BitDepth == 1 ? 8 : 16;
             int[][] primary = DecodeFrame(bytes, container.ImageOffset, container.ImageLength, container.Frame,
                 options.CancellationToken, out int[][]? alpha);
             FrameHeader? alphaFrame = container.Frame.Alpha ? container.Frame : null;
