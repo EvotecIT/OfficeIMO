@@ -119,15 +119,24 @@ internal static partial class PdfWriter {
                 style.Position?.VerticalAnchor == PdfTableAnchor.Margin && rowHeights.Length == 1 &&
                 logicalTopBoundary && logicalBottomBoundary &&
                 remainingRowHeights[0] > GetFullPageContentHeight() + .001D;
+            // Where the rows on this page end, when Word splits a table that it places on the page.
+            double? fragmentBottom = null;
             double TableBaseBottom() => unboundedFloat ? -currentOpts.PageHeight.ToPoints()
+                : fragmentBottom.HasValue ? fragmentBottom.Value
                 : pageBounded ? 0
                 : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom;
             double TableBottom() => TableBaseBottom() + summaryReserve;
+            // The pages after the split hold the table between the edges of their text area.
+            void LeaveSplitFragment() {
+                if (fragmentBottom == null) return;
+                fragmentBottom = null;
+                pageBounded = false;
+            }
             double ResolveTableMaxContentHeight() => unboundedFloat ? 2D * currentOpts.PageHeight.ToPoints()
                 : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
             double maxContentHeight = ResolveTableMaxContentHeight();
             bool tableFrameHasBodyContent = y < GetCurrentFramePageStartY() - .001D;
-            if (style.Position is { VerticalAnchor: not PdfTableAnchor.Flow, VerticalAlignment: PdfTableVerticalAlignment.Top } capacityPosition && capacityPosition.VerticalOffset.ToPoints() > 0D) {
+            if (style.Position is { VerticalAnchor: not PdfTableAnchor.Flow, VerticalAlignment: PdfTableVerticalAlignment.Top, UsesWordOutsideEdges: false } capacityPosition && capacityPosition.VerticalOffset.ToPoints() > 0D) {
                 // Offset-preserving anchors cannot use space above their resolved top.
                 maxContentHeight = Math.Min(maxContentHeight,
                     Math.Max(0, PositionTableY(capacityPosition, maxContentHeight) - TableBottom()));
@@ -203,6 +212,17 @@ internal static partial class PdfWriter {
                 }
                 tableContentHeight = (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints()) + GetTableRowsHeight(rowHeights, 0, rowHeights.Length, rowGapPx);
             }
+            int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
+            void PlaceTableOnPage(PdfTablePosition position) {
+                y = PositionTableY(position, Math.Min(maxContentHeight, tableContentHeight));
+                // Word keeps such a frame on the page, moving it up rather than past the edge.
+                if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                else if (PlaceSplitWordTable(position, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow,
+                    GetRequiredSegmentHeight(0, 0, !GetTableRowAllowBreakAcrossPages(style, 0))) is { } fragmentEnd) {
+                    fragmentBottom = fragmentEnd;
+                    maxContentHeight = Math.Min(maxContentHeight, y - fragmentEnd);
+                }
+            }
             if (logicalTopBoundary && style.Position is { } verticalPosition) {
                 if (CoversEarlierParagraphs(verticalPosition, GetPrecedingFlowBlock(blockList, blockIndex), xOrigin, tableWidth, tableContentHeight)) {
                     NewBlockFrame(forcePhysicalPage: true);
@@ -212,13 +232,9 @@ internal static partial class PdfWriter {
                     // Margins and alignment can change sides between odd and even pages.
                     xOrigin = PositionTableX(verticalPosition, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
                 }
-                y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
-                // Word keeps such a frame on the page, moving it up rather than past the edge.
-                if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
-                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow)) pageBounded = false;
+                PlaceTableOnPage(verticalPosition);
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
-            int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
             // The top of a frame that a wrapped picture covers, where the table starts below the picture.
             double? clearedFrameTop = null;
             (double[] Tops, double[] Bottoms)? borderOutsets = null;
@@ -262,15 +278,14 @@ internal static partial class PdfWriter {
                 QueueColumnBalanceRemainder(tb, blockList, blockIndex);
                 NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: physical);
                 tableFrameHasBodyContent = false;
+                LeaveSplitFragment();
                 ReflowTableForCurrentFrame();
                 xOrigin = ResolveTableX(tb.Alignment, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
                 if (style.Position is { } position) {
                     flowYBeforeTable = y;
                     pageBeforeTable = currentPage;
                     xOrigin = PositionTableX(position, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
-                    y = PositionTableY(position, Math.Min(maxContentHeight, tableContentHeight));
-                    // Word keeps such a frame on the page, moving it up rather than past the edge.
-                    if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                    PlaceTableOnPage(position);
                 }
                 ClearPictures(0);
             }
@@ -708,6 +723,7 @@ internal static partial class PdfWriter {
                     }
                     NewPage(preserveEmptyPage: preserve, forcePhysicalPage: forcePhysicalPage);
                     tableFrameHasBodyContent = false;
+                    LeaveSplitFragment();
                     PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex);
                     bool paddingChanged = !ReferenceEquals(style, continuationStyle);
                     style = continuationStyle;
@@ -730,8 +746,9 @@ internal static partial class PdfWriter {
                         if (startLine > 0)
                             continuationHeight += MeasureTableRowSegmentHeight(rowIndex, startLine, rowLineCounts[rowIndex] - startLine, suppressCellObjects: false) - rowHeights[rowIndex];
                         if (hasRepeatableHeader && rowIndex >= headerRowCount) continuationHeight += repeatHeaderHeight;
-                        // A page-anchored table that split goes on from the top of the next text area.
-                        if (pageBounded && continuationPosition.SplitsAtTextBottom || continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
+                        // A Word table that split goes on from the top of the next text area.
+                        if (continuationPosition.UsesWordOutsideEdges ? rowIndex == 0 && startLine == 0
+                            : continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
                             y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
                     }
                     ClearPictures(rowIndex, startLine);

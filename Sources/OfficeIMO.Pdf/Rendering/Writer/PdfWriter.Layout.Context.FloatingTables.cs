@@ -55,6 +55,7 @@ internal static partial class PdfWriter {
 
         private const double WordBorderlessFloatingTableRightEdge = 0.75D;
         private const double WordMinimumFloatingTableTextDistance = 0.5D;
+        private const double WordFloatingTableContact = 0.05D;
 
         private readonly record struct FloatingTableOutsideEdges(double Placement, double Left, double Right);
 
@@ -164,21 +165,26 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// Moves a table placed at an offset from the page top, and too tall to end on the page, up until what the
-        /// page holds of it, part of a split row included, stands on the bottom of the text area. It never rises over
-        /// the text before it: rows that find no room below that text go to the next page. Returns false for a table that keeps its place.
+        /// Places a Word table anchored to the page or its margins. Word first breaks the table as if it stood in the text,
+        /// from the flow position to the end of the text area, and puts what that page holds of it at the table's own
+        /// position, moved up where it would run past the page edge. Since Word 2013 layout, the rows that then stand below the text
+        /// area go to the next page, apart from the first row or its first lines. Returns the lowest place the
+        /// rows on this page may reach, or null when the page holds none of them.
         /// </summary>
-        private bool LiftSplitPageTable(PdfTablePosition position, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
-            Func<int, double, double> measureSplitRow) {
-            if (!position.SplitsAtTextBottom || position.VerticalAnchor != PdfTableAnchor.Page || position.VerticalAlignment != PdfTableVerticalAlignment.Top) return false;
-            double top = Math.Max(y, flowTop), bottom = y, pageBottom = Math.Max(0D, bodyBottom - (top - y));
+        private double? PlaceSplitWordTable(PdfTablePosition position, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
+            Func<int, double, double> measureSplitRow, double firstUnitHeight) {
+            if (!position.UsesWordOutsideEdges || position.VerticalAnchor == PdfTableAnchor.Flow || isRunningContent) return null;
+            double room = flowTop - bodyBottom - position.BorderOutsets.Bottom, height = 0D;
             int row = 0;
-            for (; row < rowHeights.Length && bottom - rowHeights[row] >= pageBottom - .001D; row++)
-                bottom -= rowHeights[row] + GetTableRowGapAfter(row, rowHeights.Length, rowGap);
-            if (row == 0 || row == rowHeights.Length) return false;
-            bottom -= measureSplitRow(row, bottom - pageBottom);
-            y = Math.Max(y, Math.Min(top, y + bodyBottom - bottom));
-            return true;
+            for (; row < rowHeights.Length && height + rowHeights[row] <= room + .001D; row++)
+                height += rowHeights[row] + GetTableRowGapAfter(row, rowHeights.Length, rowGap);
+            bool whole = row == rowHeights.Length;
+            if (!whole) height += measureSplitRow(row, room - height);
+            if (height <= 0D) return null;
+            y = Math.Max(PositionTableY(position, height), height + position.BorderOutsets.Bottom);
+            double end = y - height;
+            if (position.SplitsAtTextBottom && end < bodyBottom - .001D) return Math.Max(end, Math.Min(bodyBottom, y - firstUnitHeight));
+            return whole ? Math.Min(end, bodyBottom) : end;
         }
 
         /// <summary>The narrowest room beside a page-anchored table where Word lets the text before it run.</summary>
@@ -220,6 +226,8 @@ internal static partial class PdfWriter {
             }
             if (KeepsFloatOnPage(position) && top >= flowTop - .001D && bottom <= currentOpts.MarginBottom.ToPoints() &&
                 left <= currentOpts.MarginLeft.ToPoints() + .001D && right >= currentOpts.MarginLeft.ToPoints() + width - .001D) return;
+            // A line of Word that ends exactly where the table starts already goes beside it.
+            if (position.UsesWordOutsideEdges) top += WordFloatingTableContact;
             floatingTables.Add((currentPage, left, right, top, bottom, position.AllowOverlap));
         }
 

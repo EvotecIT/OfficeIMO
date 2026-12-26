@@ -110,8 +110,11 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults = default) {
             double? minimum = null;
             bool endsWithLineBreak = false;
+            // Headers and footers have no pages to break, so a page break in them ends a line like any other break.
+            bool running = paragraph.Node().Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
             foreach (WordParagraph run in GetNativeRuns(paragraph)) {
                 string text = run.IsImage || IsNativeHiddenTextRun(run, paragraph) ? string.Empty : run.Text ?? string.Empty;
+                if (running) text = text.Replace('\u2028', '\n');
                 if (run.IsImage || !IsNativeTrailingSpacingOnly(text)) endsWithLineBreak = EndsWithNativeLineBreak(text);
                 if (text.IndexOf('\n') < 0 && !IsNativeParagraphMetricBearingRun(run, paragraph, nativeDefaults.NoteContentSection != null)) continue;
                 double size = ResolveNativeTextRunStyle(run, paragraph, tableRunStyleDefaults, nativeDefaults).FontSize ?? nativeDefaults.FontSize;

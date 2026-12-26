@@ -114,7 +114,8 @@ internal static partial class PdfWriter {
         // Word permits hyphen and multilingual breaks but keeps a slash token
         // whole when finding a table minimum. Generic technical-token wrapping
         // remains independent of this imported-grid policy.
-        int[] hyphens = GetValidHyphenationBreakpoints(text, options);
+        int[] hyphens = GetValidHyphenationBreakpoints(text, options)
+            .Concat(Enumerable.Range(1, text.Length - 1).Where(index => text[index - 1] == PdfTextLineBreakRules.OptionalHyphen)).Distinct().OrderBy(point => point).ToArray();
         int[] points = MergeImportedTableWordBreakpoints(text, GetValidSoftLineBreakpoints(text, options), hyphens,
             OfficeIMO.Drawing.OfficeTextLineBreaks.GetBreakPositions(text));
         double minimum = 0D;

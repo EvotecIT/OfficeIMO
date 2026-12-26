@@ -161,16 +161,16 @@ internal static partial class PdfWriter {
         return consumed > 0;
     }
 
-    // Positions in the token. The rules decide after which dashes imported text breaks; the text before the token in the same
+    // Positions in the token, and whether a line that ends there shows a hyphen the text does not have. The rules decide after which dashes imported text breaks; the text before the token in the same
     // word matters between ideographs. A word of several runs can follow different rules at each character.
     private static SortedDictionary<int, bool> GetLineEndBreakPositions(string token, string precedingText, bool dashBreaksOnly,
         bool ideographicBreaks, PdfTextLineBreakRules rules, System.Threading.CancellationToken cancellationToken,
         Func<int, PdfTextLineBreakRules>? rulesAt = null) {
         var candidates = new SortedDictionary<int, bool>();
         if (dashBreaksOnly && precedingText.Length > 0) {
-            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, rules, cancellationToken,
-                         rulesAt == null ? null : index => rulesAt(Math.Max(0, index - precedingText.Length))).Keys)
-                if (position > precedingText.Length) candidates[position - precedingText.Length] = false;
+            foreach (KeyValuePair<int, bool> candidate in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, rules, cancellationToken,
+                         rulesAt == null ? null : index => rulesAt(Math.Max(0, index - precedingText.Length))))
+                if (candidate.Key > precedingText.Length) candidates[candidate.Key - precedingText.Length] = candidate.Value;
             return candidates;
         }
         foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
@@ -183,7 +183,7 @@ internal static partial class PdfWriter {
                         // The Unicode rules keep 2023-2024 together; joiners and combining marks after the hyphen are not digits.
                         ? index > 1 && IsHyphenCharacter(token[index - 1]) && token[index - 1] != '\u2011' &&
                             char.IsLetterOrDigit(token[index - 2]) && char.IsDigit(token[index])
-                        : (rulesAt?.Invoke(index - 1) ?? rules).BreaksBetween(token[index - 1], token, index, rulesAt?.Invoke(index) ?? rules)) candidates[index] = false;
+                        : (rulesAt?.Invoke(index - 1) ?? rules).BreaksBetween(token[index - 1], token, index, rulesAt?.Invoke(index) ?? rules)) candidates[index] = token[index - 1] == PdfTextLineBreakRules.OptionalHyphen;
         }
         return candidates;
     }
@@ -222,16 +222,19 @@ internal static partial class PdfWriter {
         }
         int found = 0;
         double foundWidth = 0D;
-        foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true,
-                     rules, cancellationToken, wordRules == null ? null : index => wordRules[index]).Keys) {
+        foreach (KeyValuePair<int, bool> candidate in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true,
+                     rules, cancellationToken, wordRules == null ? null : index => wordRules[index])) {
+            int position = candidate.Key;
+            string hyphen = candidate.Value ? "-" : string.Empty;
             if (position <= 0 || position >= word.Length) continue;
             bool endsInToken = position < token.Length || position == token.Length && PdfTextLineBreakRules.IsWideSpace(word[position - 1]);
-            double width = endsInToken ? measureToken(PdfTextLineBreakRules.WithoutEndingWideSpaces(word.Substring(0, position))) : tokenWidth;
+            double width = endsInToken || candidate.Value && position == token.Length
+                ? measureToken(PdfTextLineBreakRules.WithoutEndingWideSpaces(word.Substring(0, position)) + hyphen) : tokenWidth;
             int start = token.Length;
             for (int index = 0; index < parts.Count && start < position && width <= available; index++) {
                 RichSeg part = parts[index];
                 string fragment = position - start > part.Text.Length ? part.Text
-                    : PdfTextLineBreakRules.WithoutEndingWideSpaces(part.Text.Substring(0, position - start));
+                    : PdfTextLineBreakRules.WithoutEndingWideSpaces(part.Text.Substring(0, position - start)) + hyphen;
                 width += MeasureRichText(fragment, part.Font, part.NamedFont, part.FontSize, part.Baseline, options,
                     part.FeatureSettings, part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
                 start += part.Text.Length;

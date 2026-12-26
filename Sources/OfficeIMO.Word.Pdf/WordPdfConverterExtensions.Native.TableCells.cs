@@ -416,8 +416,7 @@ namespace OfficeIMO.Word.Pdf {
             return null;
         }
 
-        // Word compares the last paragraph of a cell with the paragraph that follows it in the document, which is the first
-        // paragraph of the next cell, of the next row or after the table.
+        // Word compares the last paragraph of a cell with the first paragraph of the next cell in the row.
         private static WordParagraph? GetNativeNextCellParagraphInRow(
             WordTableCell cell,
             IReadOnlyList<WordElement> elements,
@@ -437,21 +436,7 @@ namespace OfficeIMO.Word.Pdf {
             int position = -1;
             for (int i = 0; i < cells.Count; i++) if (cells[i].Node() == source) { position = i; break; }
             if (position < 0) return null;
-            if (position + 1 >= cells.Count) return GetNativeParagraphAfterRow(cell);
-            return EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
-        }
-
-        private static WordParagraph? GetNativeParagraphAfterRow(WordTableCell cell) {
-            WordTable table = cell.ParentTable;
-            OfficeXmlNode source = cell.Parent.Node();
-            IReadOnlyList<WordTableRow> rows = table.Rows;
-            for (int i = 0; i + 1 < rows.Count; i++) {
-                if (rows[i].Node() != source) continue;
-                return rows[i + 1].Cells.Count == 0 ? null
-                    : EnumerateNativeTableCellElements(rows[i + 1].Cells[0]).FirstOrDefault() as WordParagraph;
-            }
-            OfficeXmlNode next = table.Node().NextSibling;
-            return next.IsW("p") ? cell.Document.ParagraphView(next) : null;
+            return position + 1 >= cells.Count ? null : EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>

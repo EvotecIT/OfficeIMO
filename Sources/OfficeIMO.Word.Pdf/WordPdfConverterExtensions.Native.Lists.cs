@@ -110,8 +110,11 @@ namespace OfficeIMO.Word.Pdf {
             if (GetNativeListMarkerRevision(paragraph) != null) return false;
             // A list block keeps its markers at the left.
             if (IsNativeBiDiParagraph(paragraph)) return false;
-            // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
-            if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
+            // List blocks have no paragraph fill or borders; such items use the panel-backed paragraph path.
+            NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+            if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue || HasNativeParagraphBorder(borders) ||
+                GetNativeUndrawnBorderSpace(paragraph, borders.Top, next: false) > 0D ||
+                GetNativeUndrawnBorderSpace(paragraph, borders.Bottom, next: true) > 0D) return false;
 
             // A list block spans its frame; an item that stops short of the right margin is laid out as a paragraph.
             if (Math.Abs(paragraph.IndentEnd?.ToPoints() ?? GetNativeParagraphStyleDefaults(paragraph).RightIndent ??
