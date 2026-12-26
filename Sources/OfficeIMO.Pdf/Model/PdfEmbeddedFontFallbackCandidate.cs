@@ -106,6 +106,7 @@ public sealed class PdfEmbeddedFontFallbackCandidate {
         _regularFaceCandidate = source._regularFaceCandidate;
         _styledFaceCoverageTests = source._styledFaceCoverageTests;
         IsRegularFaceCandidate = source.IsRegularFaceCandidate;
+        KeepsLineMetrics = source.KeepsLineMetrics;
     }
 
     internal PdfEmbeddedFontFallbackCandidate WithRegisteredFamilyName(string familyName) =>
@@ -140,6 +141,9 @@ public sealed class PdfEmbeddedFontFallbackCandidate {
     /// </summary>
     internal bool IsRegularFaceCandidate { get; private set; }
 
+    /// <summary>True for a companion with the line metrics of the document font it stands beside, East Asian leading included.</summary>
+    internal bool KeepsLineMetrics { get; private set; }
+
     /// <summary>
     /// A companion holding only the regular face. Styled text whose glyphs are missing from the matching
     /// styled face is painted with it, so the style is synthesized for those glyphs alone.
@@ -153,8 +157,8 @@ public sealed class PdfEmbeddedFontFallbackCandidate {
 
     /// <summary>Creates a single-face companion that is registered the first time text needs it.</summary>
     internal static PdfEmbeddedFontFallbackCandidate CreateCompanion(PdfEmbeddedFontFamily family,
-        OfficeFontUnicodeRangeSet? unicodeRanges = null, string? plannerFamilyName = null) =>
-        new(family, unicodeRanges, OfficeFontStyle.Regular, plannerFamilyName) { IsRegularFaceCandidate = true };
+        OfficeFontUnicodeRangeSet? unicodeRanges = null, string? plannerFamilyName = null, bool keepsLineMetrics = false) =>
+        new(family, unicodeRanges, OfficeFontStyle.Regular, plannerFamilyName) { IsRegularFaceCandidate = true, KeepsLineMetrics = keepsLineMetrics };
 
 
     /// <summary>

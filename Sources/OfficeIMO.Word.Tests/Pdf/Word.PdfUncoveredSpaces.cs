@@ -49,4 +49,31 @@ public sealed class WordPdfUncoveredSpaceTests {
         Assert.Equal(20D, letters[start + 3].StartBaseLine.X - letters[start + 1].EndBaseLine.X, 1);
         Assert.Equal(4D, letters[start + 6].StartBaseLine.X - letters[start + 4].EndBaseLine.X, 1);
     }
+
+    // Word gives East Asian fonts more line spacing, which a line of nothing but such spaces keeps.
+    [Fact]
+    public void ALineOfSpacesNoFontCoversKeepsTheHeightOfItsFont() {
+        Assert.Equal(FollowingBaseline(0x3000), FollowingBaseline(), 2);
+
+        static double FollowingBaseline(params int[] spaces) {
+            using var document = WordDocument.Create();
+            foreach (string text in new[] { "\u3000\u3000", "Next" }) {
+                WordParagraph run = document.AddParagraph().AddText(text);
+                run.FontFamily = ManagedTextShapingTestAssets.FamilyName;
+                run.FontSize = OfficeLength.Points(20);
+            }
+            var options = new PdfCreateOptions();
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
+                ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 0, 200, "Next".Select(character => (int)character).Concat(spaces).ToArray())));
+            options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+                new PdfEmbeddedFontFallbackCandidate("Ideograph", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(0x4E2D))
+            }));
+            byte[] bytes = document.ToPdf(new WordPdfExportOptions {
+                IncludePageNumbers = false,
+                PdfOptions = options.With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+            }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            using var pdf = PdfPigDocument.Open(bytes);
+            return pdf.GetPage(1).Letters.First(letter => letter.Value == "N").StartBaseLine.Y;
+        }
+    }
 }

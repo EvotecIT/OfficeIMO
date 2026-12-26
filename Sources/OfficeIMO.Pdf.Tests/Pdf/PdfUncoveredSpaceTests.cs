@@ -80,6 +80,17 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(0.7D * Size, letters[2].StartBaseLine.X - letters[0].EndBaseLine.X, 2);
         }
 
+        [Fact]
+        public void ARunOfSpacesCanBeReusedForOtherText() {
+            var spaces = new PdfTextRun("\u3000\u3000");
+            Export(BodyFont(), pdf => pdf.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { spaces })));
+
+            Letter[] letters = Read(Export(BodyFont(), pdf => pdf.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { spaces.WithText("AB") }))));
+
+            Assert.Equal("AB", string.Concat(letters.Select(letter => letter.Value)));
+            Assert.All(letters, letter => Assert.Equal(Size / 2D, letter.Width, 2));
+        }
+
         private static byte[] BodyFont(params int[] spaces) =>
             ManagedTextShapingTestAssets.CreateSpacedFont(1000, Enumerable.Range(32, 95).Concat(spaces).ToArray());
 

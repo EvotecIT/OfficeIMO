@@ -117,7 +117,7 @@ internal static class PdfBlankSpaceFont {
         tables["maxp"] = profile;
         tables["name"] = CreateNames(familyName);
         return PdfEmbeddedFontFallbackCandidate.CreateCompanion(
-            PdfEmbeddedFontFamily.FromOwnedFaces(familyName, OfficeTrueTypeFont.WriteFontFile(tables), null, null, null));
+            PdfEmbeddedFontFamily.FromOwnedFaces(familyName, OfficeTrueTypeFont.WriteFontFile(tables), null, null, null), keepsLineMetrics: true);
     }
 
     private static byte[] CreateNames(string familyName) {

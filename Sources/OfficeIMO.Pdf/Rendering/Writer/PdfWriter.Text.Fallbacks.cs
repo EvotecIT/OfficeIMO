@@ -279,33 +279,20 @@ internal static partial class PdfWriter {
         string text = run.Text ?? string.Empty;
         System.Collections.Generic.List<PdfTextRun>? runs = null;
         var replacements = new System.Collections.Generic.Dictionary<string, string?>(StringComparer.Ordinal);
-        PdfEmbeddedFontFallbackCandidate? blanks = null;
+        var uncoveredBlanks = new System.Collections.Generic.Dictionary<string, bool>(StringComparer.Ordinal);
+        string? blankFamily = null;
         int covered = 0;
         int blankStart = -1;
         int position = 0;
         foreach (string element in OfficeIMO.Drawing.OfficeTextElements.Enumerate(text)) {
             int start = position;
             position += element.Length;
-            if (element.All(IsFallbackLayoutSeparator)) continue;
-            if (PdfBlankSpaceFont.IsBlankSpace(element) && !IsCovered(element)) {
-                blanks ??= ResolveBlankSpaceFont(run, baseFont, options);
-                // Neighbouring spaces share one run.
-                bool extends = runs != null && blankStart >= 0 && covered == start;
-                PdfTextRun space = options.ResolvePlannedNamedFallbackRun(
-                    run.WithText(text.Substring(extends ? blankStart : start, position - (extends ? blankStart : start))).WithPlannedFontFallback(blanks));
-                if (space.PlannedFontFallback == null) {
-                    runs ??= new System.Collections.Generic.List<PdfTextRun>();
-                    if (extends) {
-                        runs[runs.Count - 1] = space;
-                    } else {
-                        if (start > covered) runs.Add(run.WithText(text.Substring(covered, start - covered)));
-                        runs.Add(space);
-                        blankStart = start;
-                    }
-                    covered = position;
-                    continue;
-                }
+            if (IsUncoveredBlank(element)) {
+                if (blankStart < 0) blankStart = start;
+                continue;
             }
+            AddBlanks(start);
+            if (element.All(IsFallbackLayoutSeparator)) continue;
             if (!replacements.TryGetValue(element, out string? replacement)) {
                 replacement = IsCovered(element) ? null : PdfUncoveredText.ChooseReplacement(element, IsCovered);
                 replacements.Add(element, replacement);
@@ -318,7 +305,6 @@ internal static partial class PdfWriter {
             runs ??= new System.Collections.Generic.List<PdfTextRun>();
             if (start > covered) runs.Add(run.WithText(text.Substring(covered, start - covered)));
             covered = position;
-            blankStart = -1;
             // A compatibility form can have several characters; the first carries the source text for all of them.
             string source = element;
             foreach (string painted in OfficeIMO.Drawing.OfficeTextElements.Enumerate(replacement)) {
@@ -326,10 +312,35 @@ internal static partial class PdfWriter {
                 source = string.Empty;
             }
         }
+        AddBlanks(position);
         if (runs == null) return null;
         if (covered < text.Length) runs.Add(run.WithText(text.Substring(covered)));
         PdfTextFallbackPlan.KeepHorizontalOffsetOnFirstGeneratedRun(runs);
         return runs;
+
+        // A blank whose font cannot be registered is handled as any other uncovered character.
+        bool IsUncoveredBlank(string element) {
+            if (!PdfBlankSpaceFont.IsBlankSpace(element)) return false;
+            if (!uncoveredBlanks.TryGetValue(element, out bool uncovered)) {
+                uncovered = !IsCovered(element);
+                if (uncovered && blankFamily == null) {
+                    uncovered = options.TryResolvePlannedNamedFallback(ResolveBlankSpaceFont(run, baseFont, options), out string familyName);
+                    if (uncovered) blankFamily = familyName;
+                }
+                uncoveredBlanks.Add(element, uncovered);
+            }
+            return uncovered;
+        }
+
+        // Neighbouring spaces share one run.
+        void AddBlanks(int end) {
+            if (blankStart < 0) return;
+            runs ??= new System.Collections.Generic.List<PdfTextRun>();
+            if (blankStart > covered) runs.Add(run.WithText(text.Substring(covered, blankStart - covered)));
+            runs.Add(run.WithText(text.Substring(blankStart, end - blankStart)).WithResolvedFallbackFontFamily(blankFamily!));
+            covered = end;
+            blankStart = -1;
+        }
 
         // Covered means the run's font writes the text, or the fallbacks expand it into runs that can be written,
         // which also requires a free font resource for a slot-based fallback.
