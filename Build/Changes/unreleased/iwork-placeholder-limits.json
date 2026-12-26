@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.IWork"
+  ],
+  "description": "Keynote layout placeholders and Pages text references count toward the reading limits, and an iWork picture that cannot be read is tried once."
+}

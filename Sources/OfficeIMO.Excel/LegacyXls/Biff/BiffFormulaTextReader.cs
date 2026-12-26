@@ -7,6 +7,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     /// Unsupported tokens return false so callers can preserve the cached result only.
     /// </summary>
     internal static class BiffFormulaTextReader {
+        // The longest formula Excel stores. The cached result of a longer one is kept instead of a shortened formula.
+        private const int MaxFormulaCharacters = 8192;
+
         internal static bool TryRead(byte[] formulaPayload, int parsedFormulaOffset, out string? formulaText) {
             return TryRead(
                 formulaPayload,
@@ -333,6 +336,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     default:
                         return false;
                 }
+
+                if (stack.Count != 0 && stack.Peek().Text.Length > MaxFormulaCharacters) return false;
             }
 
             if (stack.Count != 1) {

@@ -5,6 +5,11 @@ internal sealed class ReaderReadScope : IDisposable {
     // Applies when no depth limit is set. Nested content is read recursively, and an email inside an email, or an archive
     // inside an archive, can otherwise repeat until the process runs out of stack.
     private const int DefaultMaxNestedDepth = 64;
+    // Applies when no document count is set, to documents at least this deep: each level can multiply the ones before it.
+    // The members of an archive and their attachments are not counted.
+    private const int CountedNestedDepth = 3;
+    private const int DefaultMaxDeepDocuments = 100_000;
+    private readonly int[] _deepDocuments;
     private static readonly AsyncLocal<ReaderReadScope?> Active = new AsyncLocal<ReaderReadScope?>();
     private readonly ReaderReadScope? _previous;
     private readonly List<OfficeDocumentNestedResult> _nested;
@@ -19,6 +24,7 @@ internal sealed class ReaderReadScope : IDisposable {
         List<OfficeDocumentNestedResult>? nestedResults = null, ReaderProjection projection = ReaderProjection.Full,
         bool captureDiagnostics = false) {
         Budget = budget; Depth = depth; Projection = projection;
+        _deepDocuments = Active.Value?._deepDocuments ?? new int[1];
         _captureDiagnostics = captureDiagnostics;
         _nested = nestedResults ?? new List<OfficeDocumentNestedResult>();
         if (activate) { _previous = Active.Value; Active.Value = this; }
@@ -28,6 +34,9 @@ internal sealed class ReaderReadScope : IDisposable {
         var budget = previous?.Budget ?? CreateBudget(options);
         int depth = (previous?.Depth ?? 0) + (nested ? 1 : 0);
         CheckDepth(budget, depth);
+        if (nested && previous != null && depth >= CountedNestedDepth && budget?.NestedDocumentsMaximum == null
+            && Interlocked.Increment(ref previous._deepDocuments[0]) > DefaultMaxDeepDocuments)
+            throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedDocuments), DefaultMaxDeepDocuments);
         return new ReaderReadScope(budget, depth, activate: true,
             projection: ResolveProjection(options), captureDiagnostics: captureDiagnostics);
     }

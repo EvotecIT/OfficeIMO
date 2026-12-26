@@ -71,6 +71,11 @@ namespace OfficeIMO.Visio {
 
             // Load masters (if exist) to populate references on shapes
             Dictionary<string, VisioMaster> masters = new();
+            // A master or page has a part of its own; a part that several of them name would be read again for each.
+            HashSet<string> contentParts = new(StringComparer.OrdinalIgnoreCase);
+            void RequireOwnPart(VisioPackagePart part) {
+                if (!contentParts.Add(part.Name)) throw new InvalidDataException($"More than one Visio master or page uses the part '{part.Name}'.");
+            }
             if (documentPart.GetRelationships(MastersRelationshipType).FirstOrDefault() is OfficeOpcRelationship mastersRel) {
                 VisioPackagePart mastersPart = package.GetTargetPart(mastersRel);
                 XDocument mastersDoc = LoadPackageXml(mastersPart, "Visio masters XML part", cancellationToken, maxPackageXmlCharacters);
@@ -103,6 +108,7 @@ namespace OfficeIMO.Visio {
                     string mRelId = mRelIdValue!;
 
                     VisioPackagePart masterPart = package.GetTargetPart(mastersPart.GetRelationship(mRelId));
+                    RequireOwnPart(masterPart);
                     XDocument masterDoc = LoadPackageXml(masterPart, "Visio master XML part", cancellationToken, maxPackageXmlCharacters);
                     if (masterDoc.Root != null) fontWire?.DecodeCells(masterDoc.Root, nativeCells, VisioNativeCellMetadata.MasterScope(masterNameU));
                     HashSet<string> foreignRelationshipIds = ForeignRelationshipIds(masterDoc.Elements());
@@ -197,7 +203,7 @@ namespace OfficeIMO.Visio {
             foreach (XElement pageRef in pagesDoc?.Root?.Elements(vNs + "Page") ?? Enumerable.Empty<XElement>()) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string name = pageRef.Attribute("Name")?.Value ?? "Page";
-                int pageId = int.TryParse(pageRef.Attribute("ID")?.Value, out int tmp) ? tmp : document.Pages.Count;
+                int pageId = int.TryParse(pageRef.Attribute("ID")?.Value, out int tmp) && tmp >= 0 ? tmp : document.Pages.Count;
                 VisioPage page = document.AddPageInches(name, id: pageId);
                 page.NameU = pageRef.Attribute("NameU")?.Value ?? name;
                 page.IsBackground = TryParseTruthyCellValue(pageRef.Attribute("Background")?.Value);
@@ -522,6 +528,7 @@ namespace OfficeIMO.Visio {
                 string relId = relIdValue!;
 
                 VisioPackagePart pagePart = package.GetTargetPart(pagesPart!.GetRelationship(relId));
+                RequireOwnPart(pagePart);
                 XDocument pageDoc = LoadPackageXml(pagePart, "Visio page XML part", cancellationToken, maxPackageXmlCharacters);
                 if (pageDoc.Root != null) fontWire?.DecodeCells(pageDoc.Root, nativeCells, VisioNativeCellMetadata.PageScope(pageId));
                 document.CaptureForeignResources(pagePart, pageDoc, page.ForeignResources);

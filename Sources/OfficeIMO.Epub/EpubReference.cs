@@ -4,6 +4,8 @@ namespace OfficeIMO.Epub;
 /// Represents an EPUB URL reference resolved against a container document path.
 /// </summary>
 public sealed class EpubReference {
+    // Every reference repeats the folder of its base, so a base longer than any real archive path is not used.
+    private const int MaxBaseLength = 8_192;
     private readonly string? _encodedFragment;
 
     private EpubReference(
@@ -104,7 +106,7 @@ public sealed class EpubReference {
         string original = reference?.Trim() ?? string.Empty;
         if (original.Length == 0) return Invalid(original, EpubReferenceError.Empty);
         if (ContainsControlCharacter(original)) return Invalid(original, EpubReferenceError.ControlCharacter);
-        if (!TryNormalizeBasePath(basePath, out string normalizedBase)) {
+        if (basePath?.Length > MaxBaseLength || !TryNormalizeBasePath(basePath, out string normalizedBase)) {
             return Invalid(original, EpubReferenceError.InvalidBasePath);
         }
 
@@ -247,6 +249,7 @@ public sealed class EpubReference {
         if (original.Length == 0) return Invalid(original, EpubReferenceError.Empty);
         if (ContainsControlCharacter(original)) return Invalid(original, EpubReferenceError.ControlCharacter);
 
+        if (baseHref!.Length > MaxBaseLength) return Invalid(original, EpubReferenceError.InvalidBasePath);
         EpubReference resolvedBase = Resolve(documentPath, baseHref!);
         if (!resolvedBase.IsValid) return Invalid(original, EpubReferenceError.InvalidBasePath);
         if (resolvedBase.Kind == EpubReferenceKind.Data) {

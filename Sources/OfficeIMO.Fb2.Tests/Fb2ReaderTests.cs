@@ -65,6 +65,32 @@ public sealed class Fb2ReaderTests {
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "FB2_STYLE_OMITTED");
     }
 
+    [Theory]
+    [InlineData("image/jpg")]
+    [InlineData(" Image/JPEG ")]
+    public void PicturesWithACommonJpegLabelAreKept(string label) {
+        byte[] picture = Convert.FromBase64String(
+            "/9j/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2Jygg"
+            + "kKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo"
+            + "6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGR"
+            + "omJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3"
+            + "+Pn6/9sAQwAbGxsbGxsvGxsvQi8vL0JZQkJCQllwWVlZWVlwiHBwcHBwcIiIiIiIiIiIo6Ojo6Ojvr6+vr7V1dXV1dXV1dXV/9sAQwEhIyM2MjZdMjJd35d8l9/f39/f39/f39/f39/f39/f39/f39"
+            + "/f39/f39/f39/f39/f39/f39/f39/f39/f39/f/90ABAAB/9oADAMBAAIRAxEAPwDpaKKKAP/Z");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes($"""
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+              <body><section><p>Text<image l:href="#photo"/></p></section></body>
+              <binary id="photo" content-type="{label}">{Convert.ToBase64String(picture)}</binary>
+            </FictionBook>
+            """));
+        using var package = new MemoryStream();
+        EpubImport.Import(source).Value.Save(package);
+        package.Position = 0;
+
+        var book = EpubDocument.Load(package, new EpubLoadOptions { IncludeResourceData = true });
+
+        Assert.Equal(picture, Assert.Single(book.Resources, resource => resource.MediaType == "image/jpeg").Bytes);
+    }
+
     [Fact]
     public void LargeUnrelatedZipMembersDoNotCountTowardTheBooksExpansionLimit() {
         string book = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.fb2");

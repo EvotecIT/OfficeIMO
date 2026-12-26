@@ -203,7 +203,8 @@ internal static partial class OneNoteSemanticMapper {
     private static IReadOnlyList<string> DecodeRecognitionAlternatives(byte[]? data) {
         if (data == null || data.Length < 2) return Array.Empty<string>();
         string text = System.Text.Encoding.Unicode.GetString(data, 0, data.Length - data.Length % 2);
-        return text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+        // Every stroke of the word keeps the list. The recognizer stores about ten.
+        return text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Take(1000).ToArray();
     }
 
     private static int IndexOfDimension(IReadOnlyList<OneNoteInkCodec.Dimension> dimensions, Guid id) {

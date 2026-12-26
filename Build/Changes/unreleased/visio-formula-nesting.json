@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "Visio cell formulas nested more than 256 levels deep and cells with more than 64 `GUARD` layers count as unreadable formulas, and high-degree NURBS curves draw faster."
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Archives",
+    "OfficeIMO.Reader.Core"
+  ],
+  "description": "Archives met inside an email or document that is itself in an archive share the size, entry and depth limits of the outer archive. When `MaxNestedDocuments` is not set, a read stops with `OfficeLimitExceededException` after 100,000 documents nested three or more levels deep."
+}

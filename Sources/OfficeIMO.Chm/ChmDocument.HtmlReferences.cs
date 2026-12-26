@@ -6,7 +6,7 @@ namespace OfficeIMO.Chm {
     public sealed partial class ChmDocument {
         private static readonly string[] ImageUrlAttributes = { "src", "data-src", "data-original", "data-original-src", "data-lazy-src" };
         private static readonly string[] ImageSetAttributes = { "srcset", "data-srcset", "data-original-srcset", "data-lazy-srcset" };
-        private static readonly Regex LocalCssUrl = new Regex(@"\burl\(\s*(?<quote>['""]?)(?<reference>#[^ \t\r\n\f)'""]+)\k<quote>\s*\)",
+        private static readonly Regex LocalCssUrl = new Regex(@"\burl\(\s*(?<quote>['""]?)(?<reference>#[^ \t\r\n\f()'""]+)\k<quote>\s*\)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
         private void EmbedImages(HtmlElement element, ChmConversionOptions options, string sourcePath, ref long bytes,

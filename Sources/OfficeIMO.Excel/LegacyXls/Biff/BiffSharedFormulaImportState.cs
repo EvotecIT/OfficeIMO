@@ -3,6 +3,7 @@ using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal sealed class BiffSharedFormulaImportState {
+        private readonly LegacyXlsWorkbook _workbook;
         private readonly LegacyXlsWorksheet _sheet;
         private readonly IReadOnlyList<BiffExternSheetReference> _externSheets;
         private readonly IReadOnlyList<LegacyXlsExternalReference> _externalReferences;
@@ -13,14 +14,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private readonly LegacyXlsImportOptions _options;
         private readonly Dictionary<SharedFormulaAnchor, SharedFormulaDefinition> _definitions = new();
         private readonly Dictionary<SharedFormulaAnchor, ArrayFormulaDefinition> _arrayDefinitions = new();
-        private readonly List<PendingSharedFormulaCell> _pendingCells = new();
+        private readonly Dictionary<SharedFormulaAnchor, List<PendingSharedFormulaCell>> _pendingCells = new();
         private readonly Biff5FormulaConverter? _biff5;
         private readonly Dictionary<SharedFormulaAnchor, DataTableRange> _dataTables = new();
-        private readonly List<PendingSharedFormulaCell> _pendingDataTableCells = new();
+        private readonly Dictionary<SharedFormulaAnchor, List<PendingSharedFormulaCell>> _pendingDataTableCells = new();
         private PendingSharedFormulaCell? _lastSharedFormulaCell;
         private PendingSharedFormulaCell? _lastDataTableCell;
 
         internal BiffSharedFormulaImportState(
+            LegacyXlsWorkbook workbook,
             LegacyXlsWorksheet sheet,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
@@ -30,6 +32,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             Biff5FormulaConverter? biff5) {
+            _workbook = workbook;
             _sheet = sheet;
             _biff5 = biff5;
             _externSheets = externSheets;
@@ -76,7 +79,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (reference.Value.IsDataTable) {
                 _lastDataTableCell = pendingCell;
                 if (!_dataTables.TryGetValue(reference.Value.Anchor, out DataTableRange range) || !range.Contains(pendingCell)) {
-                    _pendingDataTableCells.Add(pendingCell);
+                    AddPending(_pendingDataTableCells, pendingCell);
                 }
 
                 return;
@@ -94,7 +97,28 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return;
             }
 
-            _pendingCells.Add(pendingCell);
+            AddPending(_pendingCells, pendingCell);
+        }
+
+        private static void AddPending(Dictionary<SharedFormulaAnchor, List<PendingSharedFormulaCell>> pending, PendingSharedFormulaCell cell) {
+            if (!pending.TryGetValue(cell.Anchor, out List<PendingSharedFormulaCell>? cells)) {
+                pending.Add(cell.Anchor, cells = new List<PendingSharedFormulaCell>());
+            }
+
+            cells.Add(cell);
+        }
+
+        /// <summary>Removes and returns the waiting cells of an anchor that a definition covers, last one first.</summary>
+        private static List<PendingSharedFormulaCell> TakePending(
+            Dictionary<SharedFormulaAnchor, List<PendingSharedFormulaCell>> pending,
+            SharedFormulaAnchor anchor,
+            Predicate<PendingSharedFormulaCell> covers) {
+            if (!pending.TryGetValue(anchor, out List<PendingSharedFormulaCell>? cells)) return new List<PendingSharedFormulaCell>();
+            List<PendingSharedFormulaCell> taken = cells.FindAll(covers);
+            taken.Reverse();
+            if (taken.Count == cells.Count) pending.Remove(anchor);
+            else if (taken.Count != 0) cells.RemoveAll(covers);
+            return taken;
         }
 
         /// <summary>Reads the Table record that follows the first cell of a data table.</summary>
@@ -119,7 +143,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string? input1 = ReadInputCell(payload, 8, deleted: (flags & 0x0010) != 0);
             string? input2 = twoInputs ? ReadInputCell(payload, 12, deleted: (flags & 0x0020) != 0) : null;
             _dataTables[lastDataTableCell.Value.Anchor] = range;
-            _pendingDataTableCells.RemoveAll(cell => cell.Anchor.Equals(lastDataTableCell.Value.Anchor) && range.Contains(cell));
+            TakePending(_pendingDataTableCells, lastDataTableCell.Value.Anchor, range.Contains);
             _sheet.AddDataTable(new LegacyXlsDataTable(
                 ExcelA1.CellReference(range.FirstRow + 1, range.FirstColumn + 1) + ":" + ExcelA1.CellReference(range.LastRow + 1, range.LastColumn + 1),
                 range.FirstRow + 1,
@@ -206,14 +230,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             SharedFormulaAnchor anchor = lastSharedFormulaCell.Value.Anchor;
             _lastSharedFormulaCell = null;
-            List<PendingSharedFormulaCell> matchingCells = new();
-            for (int i = _pendingCells.Count - 1; i >= 0; i--) {
-                PendingSharedFormulaCell cell = _pendingCells[i];
-                if (cell.Anchor.Equals(anchor) && ContainsCell(firstRow, lastRow, firstColumn, lastColumn, cell.Row - 1, cell.Column - 1)) {
-                    matchingCells.Add(cell);
-                    _pendingCells.RemoveAt(i);
-                }
-            }
+            List<PendingSharedFormulaCell> matchingCells = TakePending(_pendingCells, anchor,
+                cell => ContainsCell(firstRow, lastRow, firstColumn, lastColumn, cell.Row - 1, cell.Column - 1));
 
             bool formulaTextProjected = false;
             int formulaTokenByteCount = 0;
@@ -317,7 +335,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return;
             }
 
-            foreach (PendingSharedFormulaCell cell in _pendingDataTableCells) {
+            foreach (PendingSharedFormulaCell cell in _pendingDataTableCells.Values.SelectMany(static cells => cells).OrderBy(static cell => cell.RecordOffset)) {
                 _diagnostics.Add(new XlsImportDiagnostic(
                     OfficeDiagnosticSeverity.Information,
                     "xls-biff-formula-tokens-unsupported",
@@ -330,7 +348,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     formulaToken: 0x02));
             }
 
-            foreach (PendingSharedFormulaCell cell in _pendingCells) {
+            foreach (PendingSharedFormulaCell cell in _pendingCells.Values.SelectMany(static cells => cells).OrderBy(static cell => cell.RecordOffset)) {
                 if (_definitions.ContainsKey(cell.Anchor)) {
                     continue;
                 }
@@ -347,27 +365,22 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private void ResolvePendingCells(SharedFormulaDefinition definition) {
-            for (int i = _pendingCells.Count - 1; i >= 0; i--) {
-                PendingSharedFormulaCell cell = _pendingCells[i];
-                if (cell.Anchor.Equals(definition.Anchor) && definition.Contains(cell.Row - 1, cell.Column - 1)) {
-                    ResolveCell(cell, definition);
-                    _pendingCells.RemoveAt(i);
-                }
+            foreach (PendingSharedFormulaCell cell in TakePending(_pendingCells, definition.Anchor,
+                cell => definition.Contains(cell.Row - 1, cell.Column - 1))) {
+                ResolveCell(cell, definition);
             }
         }
 
         private void ResolvePendingArrayCells(ArrayFormulaDefinition definition) {
-            for (int i = _pendingCells.Count - 1; i >= 0; i--) {
-                PendingSharedFormulaCell cell = _pendingCells[i];
-                if (cell.Anchor.Equals(definition.Anchor) && definition.Contains(cell.Row - 1, cell.Column - 1)) {
-                    ResolveArrayCell(cell, definition);
-                    _pendingCells.RemoveAt(i);
-                }
+            foreach (PendingSharedFormulaCell cell in TakePending(_pendingCells, definition.Anchor,
+                cell => definition.Contains(cell.Row - 1, cell.Column - 1))) {
+                ResolveArrayCell(cell, definition);
             }
         }
 
         private void ResolveCell(PendingSharedFormulaCell cell, SharedFormulaDefinition definition) {
-            if (!definition.Contains(cell.Row - 1, cell.Column - 1)) {
+            if (!definition.Contains(cell.Row - 1, cell.Column - 1)
+                || !_workbook.TryExpandText(definition.FormulaPayload.Length)) {
                 return;
             }
 
@@ -382,7 +395,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 _definedNames,
                 out string? formulaText,
                 out BiffFormulaReadFailure? failure)) {
-                if (!string.IsNullOrWhiteSpace(formulaText)) {
+                if (!string.IsNullOrWhiteSpace(formulaText) && _workbook.TryExpandText(formulaText!.Length)) {
                     _sheet.TryReplaceFormulaText(cell.Row, cell.Column, formulaText!);
                 }
 
@@ -409,7 +422,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private void ResolveArrayCell(PendingSharedFormulaCell cell, ArrayFormulaDefinition definition) {
-            if (!definition.Contains(cell.Row - 1, cell.Column - 1)) {
+            if (!definition.Contains(cell.Row - 1, cell.Column - 1)
+                || !_workbook.TryExpandText(definition.FormulaPayload.Length)) {
                 return;
             }
 
@@ -425,7 +439,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 _definedNames,
                 out string? formulaText,
                 out BiffFormulaReadFailure? failure)) {
-                if (!string.IsNullOrWhiteSpace(formulaText)) {
+                if (!string.IsNullOrWhiteSpace(formulaText) && _workbook.TryExpandText(formulaText!.Length)) {
                     formulaTextProjected = _sheet.TryReplaceFormulaText(cell.Row, cell.Column, formulaText!);
                 }
 

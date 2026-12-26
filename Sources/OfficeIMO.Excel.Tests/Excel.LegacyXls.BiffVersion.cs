@@ -6,6 +6,16 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
+        public void LegacyXls_Load_ReadsTheRecordsOfOneSheetForOneSheet() {
+            static byte[] File(int sheets) => OfficeIMO.Core.Internal.OfficeCompoundFileWriter.Write(new[] {
+                new OfficeIMO.Core.Internal.OfficeCompoundStream("Workbook", LegacyXlsTestWorkbookBuilder.CreateWorkbookWithSharedSheetStream(sheets, records: 20_000))
+            });
+
+            Assert.Equal(20_000, Assert.Single(LegacyXlsWorkbook.Load(File(1)).Worksheets).Cells.Count);
+            Assert.Throws<InvalidDataException>(() => LegacyXlsWorkbook.Load(File(20)));
+        }
+
+        [Fact]
         public void LegacyXls_Load_AcceptsBiff5WorkbookGlobals() {
             byte[] workbookStream = LegacyXlsTestWorkbookBuilder.CreateBiff5WorkbookGlobalsStream();
             byte[] compound = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(workbookStream);
@@ -284,6 +294,24 @@ namespace OfficeIMO.Tests {
                 using var stream = new MemoryStream();
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
                 return stream.ToArray();
+            }
+
+            internal static byte[] CreateWorkbookWithSharedSheetStream(int sheets, int records) {
+                using var stream = new MemoryStream();
+                WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x05, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
+                var positions = new List<int>();
+                for (int i = 0; i < sheets; i++) {
+                    positions.Add((int)stream.Position);
+                    WriteRecord(stream, 0x0085, BuildBoundSheetPayload(0, "Sheet" + i));
+                }
+                WriteRecord(stream, 0x000a, Array.Empty<byte>());
+                byte[] sheetOffset = BitConverter.GetBytes((int)stream.Position);
+                WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
+                for (int i = 0; i < records; i++) WriteRecord(stream, 0x0204, BuildLabelPayload((ushort)i, 0, "Text"));
+                WriteRecord(stream, 0x000a, Array.Empty<byte>());
+                byte[] bytes = stream.ToArray();
+                foreach (int position in positions) Buffer.BlockCopy(sheetOffset, 0, bytes, position + 4, 4);
+                return bytes;
             }
 
             internal static byte[] CreateBiff5WorkbookGlobalsStream() {

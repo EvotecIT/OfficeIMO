@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Xps",
+    "OfficeIMO.Xps.Pdf"
+  ],
+  "description": "An image used on many XPS pages is decoded once per conversion, a property element with more than one value is refused with `InvalidDataException`, and half of a surrogate pair in a text run draws as the replacement character in place of ending the conversion."
+}
