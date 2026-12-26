@@ -39,7 +39,7 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | Check | Supported | Not supported, reported as `Indeterminate` |
 | --- | --- | --- |
 | Claims | Version 1 and version 2 claims in standard and update manifests | Compressed manifests |
-| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates | Critical COSE headers it does not know |
+| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates, except for a certificate on the allowed list, where only its validity period and revocation count | Critical COSE headers it does not know |
 | Trust | Chain to the supplied trust anchors, or an exact match with the supplied allowed certificates | |
 | Signing time | RFC 3161 timestamps in the signature and in timestamp assertions, from an authority that leads to a supplied trust anchor | |
 | Revocation | OCSP responses included in the credential; nothing is fetched | |
@@ -51,7 +51,7 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | --- | --- |
 | `Valid` | Everything matches and the signer leads to a supplied trust anchor or is on the allowed list |
 | `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors or an allowed list |
-| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules or was revoked, or it had expired and no usable timestamp proves an earlier signing time |
+| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules and is not on the allowed list, it was revoked, or it had expired and no usable timestamp proves an earlier signing time |
 | `Indeterminate` | Something is not supported, damaged or over a limit, so there is no verdict |
 | `NotPresent` | The file has no Content Credentials |
 
@@ -71,7 +71,7 @@ The first findings explain the verdict. Earlier credentials that already had a p
 - An expired certificate without a usable timestamp is `Invalid`. The `c2patool` adapter reports it as `Untrusted`.
 - An included OCSP response that says the certificate was revoked makes the credential `Invalid`. `c2patool` does not report it.
 - A signing certificate without an organization name is accepted, because the specification does not require one. `c2patool` reports a wrong signature.
-- Without trust anchors, a timestamp does not count. `c2patool` accepts timestamps in version 1 claims without checking the authority.
+- Without a trust anchor for its authority, a timestamp doesn't prove when a file was signed. If it covers an expired certificate, the result is `Untrusted` instead of `Invalid`. `c2patool` accepts timestamps in version 1 claims without checking the authority.
 
 `IOfficeProvenanceSignalDetector` is the extension point for vendor-specific watermark and disclosure services. Each result retains the provider name, signal type, and `Detected`, `NotDetected`, `Inconclusive`, `ProviderUnavailable`, or `Error` status. `OfficeProvenanceAssessment` combines those results with structural, verification, and Unicode evidence without producing an `IsAi` property.
 
