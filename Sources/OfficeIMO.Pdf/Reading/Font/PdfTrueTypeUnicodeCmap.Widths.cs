@@ -16,13 +16,15 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         if (unitsPerEm == 0 || metrics == 0) return null;
 
         double unit = unitsPerEm / 1000D;
-        // Several codes can select one glyph and only some of them are used: the width nearest to the program's own counts.
+        // Several codes can select one glyph and only some of them are used. A width close to the program's own
+        // settles it, otherwise the first one above zero does.
         var declared = new Dictionary<int, double>();
         foreach ((int code, double width) in widths) {
             if (!(width >= 0D) || width * unit > ushort.MaxValue) continue;
             int glyph = glyphForCode(code);
             if (glyph <= 0 || glyph >= glyphCount) continue;
-            if (!declared.TryGetValue(glyph, out double known) || Difference(glyph, width) < Difference(glyph, known)) declared[glyph] = width;
+            if (!declared.TryGetValue(glyph, out double known) || known == 0D ||
+                Difference(glyph, width) <= unit * 5D && Difference(glyph, width) < Difference(glyph, known)) declared[glyph] = width;
         }
         // Widths are declared in thousandths of the em, so the program's finer value stands when they agree.
         if (declared.All(entry => Agrees(entry.Key, entry.Value))) return null;

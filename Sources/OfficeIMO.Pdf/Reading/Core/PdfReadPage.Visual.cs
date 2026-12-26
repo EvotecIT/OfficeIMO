@@ -1947,7 +1947,9 @@ public sealed partial class PdfReadPage {
         PdfObject? functionObject = dictionary.Items.TryGetValue("Function", out PdfObject? authoredFunction) ? authoredFunction : null;
         pageContentBudget ??= new PageContentBudget(this);
         if (!TryReadShadingStops(functionObject, colorSpace, shadingDomain[0], shadingDomain[1], renderingIntent, pageContentBudget, out IReadOnlyList<OfficeGradientStop> stops)) {
-            return false;
+            // The colours have too many steps for a list of stops: calculate them for each pixel instead.
+            return shadingType is 2 or 3 && TryReadShadingField(dictionary, ResolveObject(value) as PdfStream, shadingType.Value,
+                colorSpace, coords, shadingDomain, extendsStart, extendsEnd, renderingIntent, pageContentBudget, out shading);
         }
         exactColorInterpolation &= HasExactType3FunctionComponentRange(functionObject, colorSpace.ComponentCount);
 

@@ -116,13 +116,15 @@ internal static partial class ResourceResolver {
 
     private static void ApplySimpleWidths(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects, int[] codeToGlyph,
         double[] advances, double scale) {
-        // Several codes can select one glyph and only some of them are used: the width nearest to the program's own counts.
+        // Several codes can select one glyph and only some of them are used. A width close to the program's own
+        // settles it, otherwise the first one above zero does.
         var declared = new Dictionary<int, double>();
         foreach ((int code, double width) in ReadSimpleWidths(font, objects)) {
             int glyph = codeToGlyph[code];
             if (glyph <= 0 || glyph >= advances.Length) continue;
             double own = advances[glyph] * scale * 1000D;
-            if (!declared.TryGetValue(glyph, out double known) || Math.Abs(own - width) < Math.Abs(own - known)) declared[glyph] = width;
+            if (!declared.TryGetValue(glyph, out double known) || known == 0D ||
+                Math.Abs(own - width) <= 5D && Math.Abs(own - width) < Math.Abs(own - known)) declared[glyph] = width;
         }
         foreach (KeyValuePair<int, double> entry in declared) advances[entry.Key] = entry.Value / 1000D / scale;
     }
