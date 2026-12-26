@@ -44,11 +44,11 @@ class AgentPluginReleaseTests(unittest.TestCase):
             now[0] += seconds
         def visible_after(seconds):
             return lambda url, method: b"" if url == "early" or now[0] >= seconds else None
-        wait_until_visible(["early", "late"], 40, visible_after(1800), lambda: now[0], sleep)
+        wait_until_visible(["early", "late"], 2400, visible_after(1800), lambda: now[0], sleep)
         self.assertEqual(1800, now[0])
         now[0] = 0
-        with self.assertRaisesRegex(TimeoutError, "after 40 minutes: late"):
-            wait_until_visible(["early", "late"], 40, visible_after(3600), lambda: now[0], sleep)
+        with self.assertRaisesRegex(TimeoutError, "serve: late"):
+            wait_until_visible(["early", "late"], 2400, visible_after(3600), lambda: now[0], sleep)
 
     def publish(self, entries):
         commands = []

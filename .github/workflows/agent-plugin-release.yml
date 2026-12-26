@@ -222,7 +222,7 @@ jobs:
             - `agent-plugin` branch: ${{ needs.publish-branch.result }}
             - MCP Registry entry: ${{ needs.publish-registry.result }}
         run: |
-          issue=$(gh issue list --state open --limit 200 --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
+          issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --limit 200 --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
           if [ "$FAILED" = true ]; then
             body=$(printf '%s\n' "[This run]($RUN_URL) did not finish:" '' "$RESULTS" \
               'Fix the cause, then run it again. Finished parts are skipped.' '' '```' \

@@ -83,27 +83,28 @@ def platform_packages(package):
     return [element.attrib["Id"] for element in document.iter() if element.tag.endswith("RuntimeIdentifierPackage")]
 
 
-def wait_until_visible(urls, minutes, probe=request, clock=time.monotonic, sleep=time.sleep):
-    deadline = clock() + minutes * 60
+def wait_until_visible(urls, deadline, probe=request, clock=time.monotonic, sleep=time.sleep):
     missing = list(urls)
     while True:
         missing = [url for url in missing if probe(url, "HEAD") is None]
         if not missing:
             return
         if clock() >= deadline:
-            raise TimeoutError(f"NuGet does not serve these after {minutes} minutes: " + ", ".join(missing))
+            raise TimeoutError("NuGet still does not serve: " + ", ".join(missing))
         print(f"Waiting for NuGet: {len(missing)} not visible yet", flush=True)
         sleep(60)
 
 
 def packages(version, output, minutes):
+    # Both waits share one limit, so they end before the workflow job does.
+    deadline = time.monotonic() + minutes * 60
     output.mkdir(parents=True, exist_ok=True)
     main = output / f"{PACKAGE}.{version}.nupkg"
     # The Registry reads the ownership marker from the README address.
-    wait_until_visible([package_url(PACKAGE, version), f"{NUGET}/{PACKAGE.lower()}/{version}/readme"], minutes)
+    wait_until_visible([package_url(PACKAGE, version), f"{NUGET}/{PACKAGE.lower()}/{version}/readme"], deadline)
     main.write_bytes(request(package_url(PACKAGE, version)))
     platforms = platform_packages(main)
-    wait_until_visible([package_url(identifier, version) for identifier in platforms], minutes)
+    wait_until_visible([package_url(identifier, version) for identifier in platforms], deadline)
     for identifier in platforms:
         (output / f"{identifier}.{version}.nupkg").write_bytes(request(package_url(identifier, version)))
 
