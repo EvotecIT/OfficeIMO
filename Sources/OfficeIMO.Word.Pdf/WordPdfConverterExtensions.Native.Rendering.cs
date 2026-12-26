@@ -905,6 +905,7 @@ namespace OfficeIMO.Word.Pdf {
 
             if (rightToLeft)
                 foreach (PdfCore.PdfTextRun label in builder.Runs) label.Embedding = new PdfCore.PdfTextEmbedding(true, true);
+            foreach (PdfCore.PdfTextRun label in builder.Runs) label.IsLabel = true;
             int bodyRunStart = builder.Runs.Count;
             var emittedNoteTokens = new HashSet<int>();
             IReadOnlyList<WordTabStop> tabStops = GetNativeParagraphEffectiveTabStops(paragraph)

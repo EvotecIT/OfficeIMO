@@ -164,7 +164,8 @@ namespace OfficeIMO.Word.Pdf {
             List<WordParagraph> runs = GetNativeRuns(paragraph);
             if (runs.Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
                 run.GetNonTextBreakPositions()?.Values.Any(type => type == WordBreakType.Page || type == WordBreakType.Column) == true)) return false;
-            if (runs.Any(run => run.IsImage) || HasNativeParagraphShapeGroups(runs)) {
+            if (runs.Any(run => run.IsImage || run.IsSmartArt || run.EnumerateShapes().Any() || run.EnumerateCharts().Any() || run.GetTextBoxes().Any()) ||
+                HasNativeParagraphShapeGroups(runs)) {
                 return false;
             }
 

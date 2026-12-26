@@ -881,6 +881,7 @@ namespace OfficeIMO.Word.Pdf {
             left.Hyphenation == right.Hyphenation &&
             left.LineBreakRules == right.LineBreakRules &&
             left.Embedding == right.Embedding &&
+            left.IsLabel == right.IsLabel &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&
