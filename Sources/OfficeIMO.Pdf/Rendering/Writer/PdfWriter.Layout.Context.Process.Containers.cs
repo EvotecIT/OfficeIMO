@@ -93,7 +93,9 @@ internal static partial class PdfWriter {
                     throw new ArgumentException("Container height exceeds the available page content height while KeepTogether is enabled.");
                 }
 
-                while (keepHeight.Value > GetMaximumBlockContinuationHeight() + .001D || ShouldAdvanceForBlockHeight(keepHeight.Value)) {
+                // Like the space after a paragraph, the space after an object paragraph may run past the end of the page.
+                double trailing = style.KeepTogetherOnlyWhenItFits ? style.SpacingAfter.ToPoints() : 0D;
+                while (keepHeight.Value > GetMaximumBlockContinuationHeight() + .001D || ShouldAdvanceForBlockHeight(keepHeight.Value - trailing)) {
                     NewBlockFrame();
                     style = ResolveContainerStyle(container);
                     spacingBefore = ResolveContainerSpacingBefore(style);

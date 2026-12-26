@@ -44,17 +44,29 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOXED");
     }
 
+    private static string InlineGroup(double width) {
+        string shape = $"<wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm>" +
+            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp>";
+        return Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm></wpg:grpSpPr>" +
+            shape + "</wpg:wgp></a:graphicData></a:graphic>", width);
+    }
+
+    // The space after a paragraph with only a group is left out where the page ends, as after text.
+    [Fact]
+    public void SaveAsPdf_GroupParagraphFitsThePageWithoutTheSpaceAfterIt() {
+        using PdfPigDocument pdf = Render(Exact("TOP", 769.9D - BoxHeight - 10D) +
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"400\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r>" + InlineGroup(100D) + "</w:r></w:p>" + Exact("AFTER", 20D));
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 1D, 0D));
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "AFTER");
+    }
+
     // A group wider than the text is not squeezed into the line.
     [Theory]
     [InlineData(100D)]
     [InlineData(560D)]
     public void SaveAsPdf_InlineTextStaysBesideAGroup(double width) {
-        string shape = $"<wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm>" +
-            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp>";
-        string group = Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
-            $"<a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm></wpg:grpSpPr>" +
-            shape + "</wpg:wgp></a:graphicData></a:graphic>", width);
-        using PdfPigDocument pdf = Render("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r>" + group + "</w:r></w:p>");
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r>" + InlineGroup(width) + "</w:r></w:p>");
         var painted = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Where(box => box.HasValue).Max(box => box!.Value.Width);
         Assert.Equal(width, painted, 0);
         Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TEXT");
