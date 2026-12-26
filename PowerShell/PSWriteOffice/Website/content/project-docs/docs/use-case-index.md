@@ -50,6 +50,12 @@ Before choosing a format, see [pipeline, object, and DSL workflows](/docs/pswrit
 - [Remove Content Credentials and AI labels](/docs/pswriteoffice/before-sharing/#content-credentials-and-ai-labels)
 - [Clean a folder and check the result](/docs/pswriteoffice/before-sharing/#clean-a-folder-and-check-the-result)
 
+## Browser data
+
+- [Move bookmarks to a new PC](/docs/pswriteoffice/browser-data/#move-bookmarks-to-a-new-pc)
+- [Convert and edit bookmark files](/docs/pswriteoffice/browser-data/#convert-and-edit-bookmark-files)
+- [Report on history and downloads](/docs/pswriteoffice/browser-data/#report-on-history-and-downloads)
+
 ## Markdown and Reader
 
 - [Read and parse Markdown](/docs/pswriteoffice/markdown-read-parse/)

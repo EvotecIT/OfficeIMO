@@ -1,0 +1,690 @@
+{
+  "area": "browser",
+  "commands": [
+    {
+      "name": "Backup-OfficeBrowserProfile",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Backs up the bookmarks, and on request the history, of browser profiles to one ZIP file.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserBackup"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Bookmarks",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile[]",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "NoOriginalFiles",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "History",
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile[]",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "IncludeHistory",
+              "type": "switch",
+              "mandatory": true
+            },
+            {
+              "name": "RemoveQueryStrings",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "NoOriginalFiles",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "All Edge and Chrome profiles",
+          "code": "Get-OfficeBrowserProfile -Browser Edge, Chrome | Backup-OfficeBrowserProfile -Path ./old-pc.zip"
+        },
+        {
+          "title": "With history, without search terms",
+          "code": "Get-OfficeBrowserProfile -Browser Edge | Backup-OfficeBrowserProfile -Path ./old-pc.zip -IncludeHistory -RemoveQueryStrings"
+        }
+      ]
+    },
+    {
+      "name": "Export-OfficeBrowserBookmark",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Writes bookmarks to an HTML, JSON, Firefox backup, CSV, Markdown or OPML file.",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarks",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Format",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarkFormat",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "A browser file to HTML",
+          "code": "Get-OfficeBrowserBookmark -Path ./Bookmarks | Export-OfficeBrowserBookmark -Path ./bookmarks.html"
+        },
+        {
+          "title": "A list for Excel",
+          "code": "Get-OfficeBrowserBookmark -Path ./bookmarks.html | Export-OfficeBrowserBookmark -Path ./bookmarks.csv -NoClobber -ReportVariable report"
+        }
+      ]
+    },
+    {
+      "name": "Export-OfficeBrowserHistory",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Writes the visited pages or the download list of a browser profile or a backup to a CSV, JSON or HTML file.",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Profile",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Downloads",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Since",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "Before",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "HostName",
+              "type": "string[]",
+              "mandatory": false
+            },
+            {
+              "name": "RemoveQueryStrings",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "BackupProfile",
+          "parameters": [
+            {
+              "name": "BackupProfile",
+              "type": "OfficeIMO.BrowserData.BrowserBackupProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Downloads",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Since",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "Before",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "HostName",
+              "type": "string[]",
+              "mandatory": false
+            },
+            {
+              "name": "RemoveQueryStrings",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "History as HTML",
+          "code": "$edge | Export-OfficeBrowserHistory -Path ./history.html -RemoveQueryStrings"
+        },
+        {
+          "title": "Downloads from a backup",
+          "code": "$saved | Export-OfficeBrowserHistory -Path ./downloads.csv -Downloads -Since 2026-12-01"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeBrowserBookmark",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Reads bookmarks from a bookmark file, a browser profile or a backup.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserBookmarks"
+      ],
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarksLoadOptions",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "property"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarksLoadOptions",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarksLoadOptions",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "BackupProfile",
+          "parameters": [
+            {
+              "name": "BackupProfile",
+              "type": "OfficeIMO.BrowserData.BrowserBackupProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarksLoadOptions",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "List the bookmarks of a file",
+          "code": "(Get-OfficeBrowserBookmark -Path ./bookmarks.html).GetBookmarks()"
+        },
+        {
+          "title": "Read a profile",
+          "code": "Get-OfficeBrowserProfile -Browser Edge | Get-OfficeBrowserBookmark"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeBrowserHistory",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Reads visited pages, downloads, or visits per site or day from a browser profile or a backup.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserVisit",
+        "OfficeIMO.BrowserData.BrowserDownload",
+        "OfficeIMO.BrowserData.BrowserSiteVisits",
+        "OfficeIMO.BrowserData.BrowserDailyVisits"
+      ],
+      "parameterSets": [
+        {
+          "name": "Profile",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "View",
+              "type": "PSWriteOffice.Cmdlets.Browser.OfficeBrowserHistoryView",
+              "mandatory": false
+            },
+            {
+              "name": "Since",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "Before",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "HostName",
+              "type": "string[]",
+              "mandatory": false
+            },
+            {
+              "name": "RemoveQueryStrings",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "BackupProfile",
+          "parameters": [
+            {
+              "name": "BackupProfile",
+              "type": "OfficeIMO.BrowserData.BrowserBackupProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "View",
+              "type": "PSWriteOffice.Cmdlets.Browser.OfficeBrowserHistoryView",
+              "mandatory": false
+            },
+            {
+              "name": "Since",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "Before",
+              "type": "System.DateTimeOffset",
+              "mandatory": false
+            },
+            {
+              "name": "HostName",
+              "type": "string[]",
+              "mandatory": false
+            },
+            {
+              "name": "RemoveQueryStrings",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Downloads",
+          "code": "$edge | Get-OfficeBrowserHistory -View Downloads"
+        },
+        {
+          "title": "Visits per site",
+          "code": "$edge | Get-OfficeBrowserHistory -View Sites -HostName example.com -RemoveQueryStrings"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeBrowserProfile",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Lists the browser profiles in a folder you name, or in a backup file.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserProfile",
+        "OfficeIMO.BrowserData.BrowserBackupProfile"
+      ],
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "property"
+            }
+          ]
+        },
+        {
+          "name": "Browser",
+          "parameters": [
+            {
+              "name": "Browser",
+              "type": "OfficeIMO.BrowserData.BrowserKind[]",
+              "mandatory": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Your own profiles",
+          "code": "Get-OfficeBrowserProfile -Browser Edge"
+        },
+        {
+          "title": "Profiles in a backup",
+          "code": "Get-OfficeBrowserProfile -Path ./old-pc.zip"
+        }
+      ]
+    },
+    {
+      "name": "Merge-OfficeBrowserBookmark",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Merges several sets of bookmarks into the first one.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserBookmarks"
+      ],
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarks[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Two files",
+          "code": "Get-OfficeBrowserBookmark -Path ./edge.html, ./chrome.html | Merge-OfficeBrowserBookmark"
+        },
+        {
+          "title": "All profiles of a backup",
+          "code": "Get-OfficeBrowserProfile -Path ./old-pc.zip | Get-OfficeBrowserBookmark | Merge-OfficeBrowserBookmark"
+        }
+      ]
+    },
+    {
+      "name": "Restore-OfficeBrowserBookmark",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Puts bookmarks into a browser profile, or makes a file the browser imports.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserRestoreReport",
+        "OfficeIMO.BrowserData.BrowserRestorePlan"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Restore",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarks",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Mode",
+              "type": "OfficeIMO.BrowserData.BrowserRestoreMode",
+              "mandatory": false
+            },
+            {
+              "name": "ImportFilePath",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Plan",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.BrowserData.BrowserBookmarks",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Mode",
+              "type": "OfficeIMO.BrowserData.BrowserRestoreMode",
+              "mandatory": false
+            },
+            {
+              "name": "ImportFilePath",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PlanOnly",
+              "type": "switch",
+              "mandatory": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Add what is missing",
+          "code": "$bookmarks | Restore-OfficeBrowserBookmark -Profile $target"
+        },
+        {
+          "title": "Preview a replacement",
+          "code": "$bookmarks | Restore-OfficeBrowserBookmark -Profile $target -Mode Replace -PlanOnly"
+        }
+      ]
+    }
+  ],
+  "map": []
+}
