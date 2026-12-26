@@ -103,17 +103,17 @@ internal static partial class PdfWriter {
     /// <summary>Consumes source-space preferred expansion before sharing the remaining width per ordinary space.</summary>
     private static RichLineJustification PlanRichWordSpaceDistribution(List<RichSeg> segments,
         double naturalWidth, double availableWidth, int startIndex = 0, bool alignRight = false) {
-        int spaces = segments.Skip(startIndex).Where(IsWordExpansionSpace).Sum(segment => segment.LeadingSpaceCount);
+        int spaces = segments.Skip(startIndex).Where(Stretches).Sum(segment => segment.LeadingSpaceCount);
         if (spaces == 0) return new RichLineJustification(segments, 0D, naturalWidth, alignRight);
         double adjustment = availableWidth - naturalWidth;
         var resources = new List<OfficeTextSpacingResource>();
         for (int index = startIndex; index < segments.Count; index++) {
             RichSeg segment = segments[index];
-            if (!IsWordExpansionSpace(segment)) continue;
+            if (!Stretches(segment)) continue;
             // Preferred capacity follows the actual source-space metrics. The later
             // tier needs only the finite remaining request, shared per source space;
-            // it does not introduce a font-specific or native-unit ceiling.
-            resources.Add(new OfficeTextSpacingResource(index, 0, 0D, WordPreferredExpansionCapacity(segment)));
+            // it does not introduce a font-specific or native-unit ceiling. A wide space takes part in that tier only.
+            if (IsWordExpansionSpace(segment)) resources.Add(new OfficeTextSpacingResource(index, 0, 0D, WordPreferredExpansionCapacity(segment)));
             resources.Add(new OfficeTextSpacingResource(index, 4, 0D, adjustment * (segment.LeadingSpaceCount / (double)spaces)));
         }
         OfficeTextSpacingAllocation allocation = OfficeTextSpacingAllocator.Allocate(segments.Count, resources, adjustment);
@@ -124,6 +124,8 @@ internal static partial class PdfWriter {
             distributed.Add(delta == 0D ? segment : segment.WithJustification(0D, segment.LeadingAdvance + delta, null));
         }
         return new RichLineJustification(distributed, 0D, naturalWidth + allocation.AppliedAdjustment);
+
+        static bool Stretches(RichSeg segment) => IsWordExpansionSpace(segment) || IsWideCharacterSpace(segment);
     }
 
     private static bool IsWordExpansionSpace(RichSeg segment) => segment.LeadingSpace &&
