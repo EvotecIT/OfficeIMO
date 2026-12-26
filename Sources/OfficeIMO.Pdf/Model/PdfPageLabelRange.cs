@@ -33,4 +33,7 @@ public sealed class PdfPageLabelRange {
 
     /// <summary>Optional label prefix, for example "A-" or "Appendix ".</summary>
     public string? Prefix { get; }
+
+    /// <summary>The prefix is the whole label, as for a page numbered zero, which no numbering style can write.</summary>
+    internal bool IsPrefixOnly { get; init; }
 }

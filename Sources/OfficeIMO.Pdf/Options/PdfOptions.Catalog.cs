@@ -120,6 +120,7 @@ public sealed partial class PdfCreateOptions {
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
+    internal const string UnsupportedZeroLayoutPageNumberPrefix = "__officeimo_unsupported_number_style_page_zero__";
     internal const string ZeroLayoutPageNumberPrefix = "__officeimo_page_zero__";
     /// <summary>When true, generated FreeText and Highlight annotations are painted into page content instead of emitted as interactive annotations.</summary>
     public bool FlattenVisualAnnotations { get; set; }

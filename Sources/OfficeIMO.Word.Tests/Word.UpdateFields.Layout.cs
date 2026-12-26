@@ -124,17 +124,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(WordNumberFormat.Ordinal)]
-        [InlineData(WordNumberFormat.DecimalZero)]
-        public void Test_UpdateFieldsLayoutLeavesUnsupportedSectionNumberFormatUnchanged(WordNumberFormat format) {
+        [InlineData(WordNumberFormat.Ordinal, 10)]
+        [InlineData(WordNumberFormat.DecimalZero, 10)]
+        [InlineData(WordNumberFormat.DecimalZero, 0)]
+        public void Test_UpdateFieldsLayoutLeavesUnsupportedSectionNumberFormatUnchanged(WordNumberFormat format, int start) {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("First section");
             var section = document.AddSection();
-            section.AddPageNumbering(10, format);
+            section.AddPageNumbering(start, format);
             section.AddParagraph("Target").AddBookmark("OrdinalTarget");
             section.AddParagraph("Reference").AddField(WordFieldType.PageRef, parameters: new List<string> { "OrdinalTarget" });
+            section.AddParagraph("Arabic override").AddField(WordFieldType.PageRef, WordFieldFormat.Arabic, parameters: new List<string> { "OrdinalTarget" });
             WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
-            Assert.Equal(WordFieldUpdateStatus.Unsupported, report.Results.Single(x => x.FieldType == WordFieldType.PageRef).Status);
+            var references = report.Results.Where(x => x.FieldType == WordFieldType.PageRef).ToList();
+            Assert.Equal(new[] { WordFieldUpdateStatus.Unsupported, WordFieldUpdateStatus.Updated }, references.Select(x => x.Status));
+            Assert.Equal(start.ToString(), references[1].ResultText);
         }
 
         [Fact]

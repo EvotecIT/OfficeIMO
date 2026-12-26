@@ -1493,23 +1493,28 @@ internal static partial class PdfWriter {
             if (pageLabelRanges.Count > 0) {
                 ValidatePageLabelRanges(pageLabelRanges, layout.Pages.Count);
                 pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(pageLabelRanges));
-            } else if (opts.IncludeLayoutPageNumberLabels && pageNumberInfos.Count > 0) {
-                var layoutLabels = new List<PdfPageLabelRange>();
+            } else if (pageNumberInfos.Count > 0) {
+                // The labels follow the numbers the pages show, including sections that restart or change the style.
+                bool forLayout = opts.IncludeLayoutPageNumberLabels;
+                PdfPageNumberStyle LabelStyle(PdfCreateOptions page) =>
+                    forLayout ? page.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic : page.PageNumberStyle;
+                var labels = new List<PdfPageLabelRange>();
                 for (int index = 0; index < pageNumberInfos.Count; index++) {
                     int number = pageNumberInfos[index].PageNumber;
                     PdfCreateOptions pageOptions = layout.Pages[index].Options;
-                    PdfPageNumberStyle style = pageOptions.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic;
-                    bool unsupported = pageOptions.LayoutPageNumberStyleUnsupported;
+                    PdfPageNumberStyle style = LabelStyle(pageOptions);
+                    bool unsupported = forLayout && pageOptions.LayoutPageNumberStyleUnsupported;
                     // A label range counts from one, so a page numbered zero is a range of its own.
                     if (index == 0 || number != pageNumberInfos[index - 1].PageNumber + 1 || number == 1
-                        || style != (layout.Pages[index - 1].Options.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic)
-                        || unsupported != layout.Pages[index - 1].Options.LayoutPageNumberStyleUnsupported) {
-                        layoutLabels.Add(new PdfPageLabelRange(index + 1, style, Math.Max(1, number),
-                            number == 0 ? PdfCreateOptions.ZeroLayoutPageNumberPrefix
-                                : unsupported ? PdfCreateOptions.UnsupportedLayoutPageNumberPrefix : null));
+                        || style != LabelStyle(layout.Pages[index - 1].Options)
+                        || unsupported != (forLayout && layout.Pages[index - 1].Options.LayoutPageNumberStyleUnsupported)) {
+                        string? prefix = !forLayout ? number == 0 ? opts.PageLabelPrefix + PdfPageNumberFormatter.Format(0, style) : opts.PageLabelPrefix
+                            : unsupported ? number == 0 ? PdfCreateOptions.UnsupportedZeroLayoutPageNumberPrefix : PdfCreateOptions.UnsupportedLayoutPageNumberPrefix
+                            : number == 0 ? PdfCreateOptions.ZeroLayoutPageNumberPrefix : null;
+                        labels.Add(new PdfPageLabelRange(index + 1, style, Math.Max(1, number), prefix) { IsPrefixOnly = !forLayout && number == 0 });
                     }
                 }
-                pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(layoutLabels));
+                pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(labels));
             } else {
                 pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(
                     opts.PageNumberStyle,
