@@ -62,9 +62,11 @@ internal static partial class PdfWriter {
                 if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
                 double? previous = paragraphCanvasLeft;
                 paragraphCanvasLeft = left;
+                // The paragraph's lines on this page: the cell can go on to the next one.
+                int count = Math.Min(range.LineCount, startLine + Math.Max(1, lineCount) - range.StartLine);
                 try {
-                    RenderParagraphCanvasBesideLines(lines.Lines.Skip(range.StartLine).Take(range.LineCount).ToArray(),
-                        lines.LineHeights.Skip(range.StartLine).Take(range.LineCount).ToArray(),
+                    RenderParagraphCanvasBesideLines(lines.Lines.Skip(range.StartLine).Take(count).ToArray(),
+                        lines.LineHeights.Skip(range.StartLine).Take(count).ToArray(),
                         () => RenderParagraphCanvas(canvas, LineTop(range.StartLine), range.Paragraph.SpacingBefore.ToPoints()));
                 }
                 finally { paragraphCanvasLeft = previous; }
