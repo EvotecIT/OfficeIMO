@@ -250,6 +250,20 @@ public sealed class DrawingCffFontTests {
     }
 
     [Fact]
+    public void EmbeddedCff2GlyphsShareTheDocumentAllowance() {
+        var fonts = new OfficeFontFaceCollection { FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 700F } };
+        fonts.Add("Variable", ReadAsset("AdobeVFPrototype-Subset.otf"));
+        var font = Assert.IsType<OfficeOpenTypeCffFont>(Assert.Single(fonts.Faces).Program);
+        var used = new OfficeCffOperationBudget(1);
+
+        Assert.False(font.CanEmbedGlyph(1, used));
+        Assert.True(used.RemainingOperations <= 0);
+        // Another document reads the same glyph, and what is known costs nothing.
+        Assert.True(font.CanEmbedGlyph(1, new OfficeCffOperationBudget()));
+        Assert.True(font.CanEmbedGlyph(1, used));
+    }
+
+    [Fact]
     public void Cff2VariationStoreAllowsNullSelectionsUntilReferenced() {
         byte[] source = ReadAsset("AdobeVFPrototype-Subset.otf");
         int storeLength = 16 + 2 * 6;
@@ -279,22 +293,27 @@ public sealed class DrawingCffFontTests {
         Assert.Contains("null ItemVariationData", exception.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Cff2BlendAppliesRegionMajorDeltasToEachValue() {
-        var stack = new List<double> {
-            10D, 20D,
-            1D, 2D,
-            3D, 4D
-        };
+    // Outline areas of the dollar glyph measured with fontTools for the same axis values.
+    [Theory]
+    [InlineData(200F, 103575D)]
+    [InlineData(400F, 146192D)]
+    [InlineData(600F, 177299D)]
+    [InlineData(900F, 223198D)]
+    public void Cff2InstanceOutlineMatchesAnIndependentReader(float weight, double expectedArea) {
+        var fonts = new OfficeFontFaceCollection { FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = weight } };
+        fonts.Add("Variable CFF2", ReadAsset("AdobeVFPrototype-Subset.otf"));
+        var program = Assert.IsAssignableFrom<IOfficeBoundedFontProgram>(Assert.Single(fonts.Faces).Program);
 
-        OfficeType2CharStringInterpreter.ApplyBlendDeltas(
-            stack,
-            start: 0,
-            valueCount: 2,
-            scalars: new[] { 0.5D, 0.25D });
+        double area = 0D;
+        foreach (IReadOnlyList<OfficePoint> contour in program.GetTextContoursBounded("$", 0D, 0D, 1000D, 100000, default)) {
+            for (int index = 0; index < contour.Count; index++) {
+                OfficePoint next = contour[(index + 1) % contour.Count];
+                area += (contour[index].X * next.Y - next.X * contour[index].Y) / 2D;
+            }
+        }
 
-        Assert.Equal(11.25D, stack[0], 6);
-        Assert.Equal(22D, stack[1], 6);
+        // Curves are flattened to line segments, so allow a small difference.
+        Assert.InRange(Math.Abs(area), expectedArea * 0.99D, expectedArea * 1.01D);
     }
 
     [Fact]

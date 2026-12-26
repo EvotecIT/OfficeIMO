@@ -28,7 +28,7 @@ internal static partial class IcsCalendarCodec {
             IcsRecurrenceRule rule = IcsRecurrenceRule.Parse(rules[0].Value);
             var series = new SeriesTime(start.Value, zones);
             NormalizeUntil(rule, series);
-            IcsSpan span = GetSpan(master, series, item.IsEvent);
+            IcsSpan span = GetSpan(item, series);
             var options = new OutlookRecurrenceIcsImportOptions {
                 Start = start.Value.Kind == IcsTemporalValueKind.UtcDateTime
                     ? IcsTemporalValue.Zoned(DateTime.SpecifyKind(start.Value.Value, DateTimeKind.Unspecified), OutlookTimeZoneRules.UtcKeyName)
@@ -90,7 +90,8 @@ internal static partial class IcsCalendarCodec {
     private static void DropUnchangedOccurrences(OutlookRecurrence recurrence) {
         foreach (OutlookRecurrenceException exception in recurrence.Exceptions.Where(exception => exception.Start == exception.OriginalStart &&
                      exception.End == exception.Start.Add(recurrence.Duration) && exception.Subject == null && exception.Location == null &&
-                     exception.BusyStatus == null && exception.IsAllDay == null && exception.ReminderIsSet == null && exception.ReminderDeltaMinutes == null).ToArray())
+                     exception.BusyStatus == null && exception.IsAllDay == null && exception.ReminderIsSet == null && exception.ReminderDeltaMinutes == null &&
+                     exception.Description == null).ToArray())
             recurrence.Exceptions.Remove(exception);
     }
 
@@ -148,10 +149,12 @@ internal static partial class IcsCalendarCodec {
     }
 
     /// <summary>Gets how long every occurrence lasts. An end gives the exact length of the first one (RFC 5545 section 3.8.5.3).</summary>
-    private static IcsSpan GetSpan(ContentLineComponent component, SeriesTime series, bool isEvent) {
-        IcsTemporalValue? end = component.GetTemporalValue(isEvent ? "DTEND" : "DUE");
+    private static IcsSpan GetSpan(CalendarItem item, SeriesTime series) {
+        ContentLineComponent component = item.Component;
+        IcsTemporalValue? end = component.GetTemporalValue(item.IsEvent ? "DTEND" : "DUE");
         if (end.HasValue && series.ToLocal(end.Value) is DateTime local) {
-            return series.IsDate || end.Value.Kind == IcsTemporalValueKind.Date
+            // Whole days stay whole when the clocks change during them, also when they are written with times.
+            return series.IsDate || item.IsEvent && IsAllDay(item) || end.Value.Kind == IcsTemporalValueKind.Date
                 ? new IcsSpan((local.Date - series.Start.Date).Days, 0)
                 : new IcsSpan(0, series.ToUtcTicks(end.Value) - series.ToUtcTicks(series.Start));
         }
@@ -258,7 +261,8 @@ internal static partial class IcsCalendarCodec {
                 BusyStatus = ownBusyStatus == busyStatus ? null : ownBusyStatus,
                 IsAllDay = isDate == series.IsDate ? null : isDate,
                 ReminderIsSet = hasReminder == (appointment.ReminderIsSet == true) ? null : hasReminder,
-                ReminderDeltaMinutes = reminderDelta == appointment.ReminderDeltaMinutes ? null : reminderDelta
+                ReminderDeltaMinutes = reminderDelta == appointment.ReminderDeltaMinutes ? null : reminderDelta,
+                Description = item.IsEvent ? GetOwnDescription(properties, item) : null
             });
         }
     }

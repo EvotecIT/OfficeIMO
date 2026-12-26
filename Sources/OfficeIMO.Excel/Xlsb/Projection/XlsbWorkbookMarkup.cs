@@ -22,8 +22,10 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static OfficeXmlNode Add(OfficeXmlNode workbook, string localName) =>
             workbook.InsertOrdered(workbook.CreateElement(Spreadsheet, localName), ChildOrder);
 
+        /// <summary>The first attribute outside <paramref name="allowed"/> that says something about the content.</summary>
         internal static string? UnsupportedAttribute(OfficeXmlNode element, string[] allowed) {
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
+                if (Write.XlsbEditorMarkup.IsIgnorable(attribute)) continue;
                 if (attribute.NamespaceUri.Length != 0 || Array.IndexOf(allowed, attribute.LocalName) < 0) return attribute.LocalName;
             }
             return null;

@@ -160,7 +160,7 @@ public class RtfCocoaDocumentTests {
     public void BorderWidthIsReadAsTwips() {
         RtfTable table = Assert.Single(RtfDocument.Parse(Report).Blocks.OfType<RtfTable>());
 
-        PdfCore.PdfCellBorder border = RtfPdfMapping.ToPdfTableStyle(RtfDocument.Parse(Report), table, new RtfPdfExportOptions()).CellBorders![(0, 0)];
+        PdfCore.PdfCellBorder border = RtfPdfMapping.ToPdfTableStyle(RtfDocument.Parse(Report), table, RtfTableGrid.Create(table), new RtfPdfExportOptions()).CellBorders![(0, 0)];
 
         Assert.Equal(1D, border.TopBorder!.Width.ToPoints(), 6);
     }

@@ -40,35 +40,69 @@ internal sealed partial class OfficeImoAgentService {
         EditPdfAsync("repair-plan", OfficeWorkflowOperation.RepairPlan, path, null, settings, maxOutputCharacters, static _ => { }, cancellationToken);
 
     internal async Task<AgentPdfWorkflowResult> SignPdfAsync(string path, string outputPath, PdfSigningSettings signing,
-        PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) {
+        PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CertificateValidationOptions? timestampTrust = null,
+        CancellationToken cancellationToken = default) {
         signing.Validate();
+        PdfTimestampServer? timestamps = null;
+        if (signing.TimestampServer is not null) {
+            Uri address = PdfTimestampServer.ParseAddress(signing.TimestampServer);
+            if (!_pdfTimestampServers.Contains(address)) throw new AgentUsageException("The timestamp server is not admitted by this host.");
+            timestamps = new PdfTimestampServer(address, timestampTrust, cancellationToken);
+        }
         string certificatePath = _pathPolicy.ResolveInput(signing.Certificate);
         if (!File.Exists(certificatePath)) throw new AgentUsageException("Select one local certificate file (.pfx or .p12).");
+        string? imagePath = signing.Image is null ? null : _pathPolicy.ResolveInput(signing.Image);
         X509Certificate2Collection certificates = LoadCertificates(certificatePath,
             PdfPassword(signing.CertificatePasswordEnvironmentVariable, "certificatePasswordEnvironmentVariable"));
         try {
             X509Certificate2 certificate = SigningCertificate(certificates);
+            string name = certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false);
+            DateTimeOffset time = DateTimeOffset.Now;
             using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate,
+                signingOptions: new CmsSigningOptions { SignatureTimestampProvider = timestamps is null ? null : timestamps.GetTimestamp },
                 certificateChain: certificates.Where(item => !ReferenceEquals(item, certificate)));
             return await EditPdfAsync("sign", OfficeWorkflowOperation.SignPdf, path, outputPath, settings, maxOutputCharacters, request => {
+                PdfVisibleSignatureAppearanceOptions? appearance = null;
+                if (signing.Visible) {
+                    // The signature is placed on the same bytes that get signed, even when the file changes meanwhile.
+                    byte[] source = ReadPdf(request.InputPath!, settings.MaxInputBytes);
+                    request.InputStream = new(Path.GetFileName(request.InputPath)!, _ => Task.FromResult<Stream>(new MemoryStream(source, writable: false)));
+                    appearance = signing.CreateAppearance(PdfDocument.Load(source, new PdfLoadOptions {
+                        Password = request.PdfPassword, MaxInputBytes = settings.MaxInputBytes
+                    }, cancellationToken), name, time, imagePath, cancellationToken);
+                }
                 request.OutputSigner = signer;
                 request.OutputSignatureValidator = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default);
                 request.OutputSignatureOptions = new PdfExternalSignatureOptions {
                     // A PDF can be signed more than once, and every signature needs a field of its own.
-                    FieldName = "Signature_" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture),
-                    Name = certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false),
+                    FieldName = "Signature_" + time.UtcDateTime.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture),
+                    Name = name,
+                    SigningTime = time,
                     Reason = string.IsNullOrWhiteSpace(signing.Reason) ? null : signing.Reason.Trim(),
-                    Location = string.IsNullOrWhiteSpace(signing.Location) ? null : signing.Location.Trim()
+                    Location = string.IsNullOrWhiteSpace(signing.Location) ? null : signing.Location.Trim(),
+                    VisibleAppearance = appearance
                 };
-            }, cancellationToken, certificatePath).ConfigureAwait(false);
+                if (timestamps is null) return;
+                // A signature with a trusted timestamp is a PAdES B-T signature. The timestamp brings its authority's certificates.
+                request.OutputSignatureOptions.SubFilter = PdfExternalSignatureSubFilter.CadesDetached;
+                request.OutputSignatureOptions.ReservedSignatureContentsBytes = 64 * 1024;
+            }, cancellationToken, () => timestamps?.Failure, imagePath is null ? [certificatePath] : [certificatePath, imagePath]).ConfigureAwait(false);
         } finally {
             foreach (X509Certificate2 item in certificates) item.Dispose();
         }
     }
 
+    private byte[] ReadPdf(string path, long maximumBytes) {
+        using FileStream file = File.OpenRead(_pathPolicy.ResolveInput(path));
+        if (file.Length > maximumBytes) throw new AgentUsageException("The PDF is larger than the input limit.");
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
+    }
+
     private async Task<AgentPdfWorkflowResult> EditPdfAsync(string operation, OfficeWorkflowOperation kind, string path, string? outputPath,
         PdfWorkflowSettings settings, int maxOutputCharacters, Action<OfficeWorkflowRequest> configure,
-        CancellationToken cancellationToken, params string[] otherSources) {
+        CancellationToken cancellationToken, Func<string?>? failure = null, params string[] otherSources) {
         settings.Validate();
         maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         string input = ResolvePdfInput(path);
@@ -82,7 +116,7 @@ internal sealed partial class OfficeImoAgentService {
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult(operation, result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes }],
-            result.Diagnostics, maxOutputCharacters, summary: Explain(result));
+            result.Diagnostics, maxOutputCharacters, summary: (result.Succeeded ? null : failure?.Invoke()) ?? Explain(result));
     }
 
     /// <summary>The outcome in words. Unexpected failures can quote the document, so only refusals carry their reason.</summary>

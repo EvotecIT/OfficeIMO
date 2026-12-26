@@ -61,7 +61,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = new LazySubsetFontFingerprint(_data);
         SharedIdentity = new object();
-        _colorGlyphSource = CreateColorGlyphSource(_data, _cmap);
+        _colorGlyphSource = CreateColorGlyphSource(data, _data, _cmap);
     }
 
     private PdfTrueTypeFontProgram(PdfTrueTypeFontProgram source) {
@@ -511,8 +511,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
         var tables = ReadTableDirectory(data);
         OfficeTrueTypeFont? instanceSource = null;
-        if (tables.ContainsKey(OfficeTrueTypeFont.InstanceIdentityTable) && !OfficeTrueTypeFont.TryGetInstanceSource(data, out instanceSource)) {
-            throw new NotSupportedException("This copy of a variable font instance does not contain its glyph outlines.");
+        if (tables.ContainsKey(OfficeTrueTypeFont.InstanceIdentityTable)) {
+            if (!OfficeTrueTypeFont.TryGetStaticFontSource(data, out instanceSource))
+                throw new NotSupportedException("This copy of a variable font instance does not contain its glyph outlines.");
         }
         var head = GetTable(tables, "head");
         var hhea = GetTable(tables, "hhea");

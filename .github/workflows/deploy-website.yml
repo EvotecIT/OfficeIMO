@@ -88,7 +88,7 @@ jobs:
       packages: read
       pages: write
       id-token: write
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@98aa3d16c6a5b309beec1968c17630fe72b546ed
     with:
       website_root: Website
       # Match PR validation for cold API-reference social-card generation.
@@ -106,7 +106,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with the build job.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+      powerforge_ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
     secrets:
       indexnow_key: ${{ secrets.INDEXNOW_KEY }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -124,7 +124,17 @@ jobs:
       actions: write
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: .github/actions

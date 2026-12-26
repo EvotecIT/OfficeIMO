@@ -13,7 +13,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             var allowed = new HashSet<string>(allowedUnqualifiedNames, StringComparer.Ordinal);
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
-                if (string.Equals(attribute.NamespaceUri, XmlnsNamespace, StringComparison.Ordinal)) continue;
+                if (string.Equals(attribute.NamespaceUri, XmlnsNamespace, StringComparison.Ordinal)
+                    || XlsbEditorMarkup.IsIgnorable(attribute)) continue;
                 if (string.Equals(attribute.NamespaceUri, string.Empty, StringComparison.Ordinal)
                     && allowed.Contains(attribute.LocalName)) {
                     continue;

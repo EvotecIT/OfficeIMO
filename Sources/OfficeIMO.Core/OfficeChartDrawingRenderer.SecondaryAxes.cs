@@ -56,6 +56,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
         var axisLayout = new OfficeChartLayout() {
+            PlotDetails = layout.PlotDetails,
             AxisLabelFontSize = layout.AxisLabelFontSize,
             AxisTextFontFamily = layout.AxisTextFontFamily,
             AxisNumberFormat = axis?.NumberFormat ?? "General",

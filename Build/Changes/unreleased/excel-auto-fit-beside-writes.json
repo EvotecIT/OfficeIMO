@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4879,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Fitting column widths on one thread while another thread writes the workbook's first text no longer loses text. The saved cells could hold a number such as `0`, nothing, or the text of another cell."
+}

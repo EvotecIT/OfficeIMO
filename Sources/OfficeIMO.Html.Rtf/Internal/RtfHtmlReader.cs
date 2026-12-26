@@ -37,6 +37,8 @@ internal static partial class RtfHtmlReader {
         private int _preformatted;
         private int _tableHead;
         private int _tableColumnIndex;
+        // How many more columns of the HTML grid than RTF cells the current row has used so far.
+        private int _tableColumnSurplus;
         private int _nextListId = 1;
         private OfficeAlignment? _cellTextAlignment;
         private bool _pageBreakAfterParagraph;
@@ -456,10 +458,10 @@ internal static partial class RtfHtmlReader {
             ApplyParagraphShading(style);
 
             if (_paragraph != null) {
-                ApplyParagraphBorder(_paragraph.TopBorder, style.TopBorder);
-                ApplyParagraphBorder(_paragraph.LeftBorder, style.LeftBorder);
-                ApplyParagraphBorder(_paragraph.BottomBorder, style.BottomBorder);
-                ApplyParagraphBorder(_paragraph.RightBorder, style.RightBorder);
+                ApplyParagraphBorder(_paragraph.TopBorder, style.TopBorder, style.PaddingTopTwips);
+                ApplyParagraphBorder(_paragraph.LeftBorder, style.LeftBorder, style.PaddingLeftTwips);
+                ApplyParagraphBorder(_paragraph.BottomBorder, style.BottomBorder, style.PaddingBottomTwips);
+                ApplyParagraphBorder(_paragraph.RightBorder, style.RightBorder, style.PaddingRightTwips);
             }
 
             if (_paragraph != null && style.PageBreakBefore) {
@@ -471,13 +473,14 @@ internal static partial class RtfHtmlReader {
             }
         }
 
-        private void ApplyParagraphBorder(RtfParagraphBorder target, HtmlBorderDeclaration? source) {
+        private void ApplyParagraphBorder(RtfParagraphBorder target, HtmlBorderDeclaration? source, int? padding) {
             if (source == null) {
                 return;
             }
 
             target.Style = MapParagraphBorderStyle(source.Style);
             target.WidthTwips = source.Width;
+            target.SpaceTwips = padding;
             target.ColorIndex = source.Color == null ? null : GetOrAddColorIndex(source.Color);
         }
 

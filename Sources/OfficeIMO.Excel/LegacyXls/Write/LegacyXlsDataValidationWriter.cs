@@ -147,10 +147,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     case "showDropDown": showDropDown = attribute.Value; break;
                     case "showInputMessage": showInputMessage = attribute.Value; break;
                     case "showErrorMessage": showErrorMessage = attribute.Value; break;
-                    case "promptTitle": promptTitle = attribute.Value; break;
-                    case "errorTitle": errorTitle = attribute.Value; break;
-                    case "prompt": prompt = attribute.Value; break;
-                    case "error": error = attribute.Value; break;
+                    case "promptTitle": promptTitle = Utilities.ExcelSanitizer.DecodeXString(attribute.Value); break;
+                    case "errorTitle": errorTitle = Utilities.ExcelSanitizer.DecodeXString(attribute.Value); break;
+                    case "prompt": prompt = Utilities.ExcelSanitizer.DecodeXString(attribute.Value); break;
+                    case "error": error = Utilities.ExcelSanitizer.DecodeXString(attribute.Value); break;
                     default:
                         reason = attribute.LocalName == "imeMode" ? "data validation IME mode metadata" : "data validation metadata";
                         return false;

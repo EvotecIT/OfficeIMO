@@ -43,7 +43,9 @@ namespace OfficeIMO.Excel {
         /// hold the read lock call this before taking it.
         /// </summary>
         private void EnsureAutoFitSharedStringPart() {
-            if (ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.IsNone) _ = _excelDocument.SharedStringCount;
+            Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
+                if (ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.IsNone) _ = _excelDocument.SharedStringCount;
+            });
         }
 
         private AutoFitTextContext CreateAutoFitTextContext(bool includeSharedStrings = true) {

@@ -215,6 +215,8 @@ internal static partial class PdfWriter {
 
         public string ReadContent(PdfPageContentHandle handle) => _contentStore.Read(handle);
 
+        public int GetContentLength(PdfPageContentHandle handle) => _contentStore.GetLength(handle);
+
         public byte[] ReadContentBytes(PdfPageContentHandle handle) => _contentStore.ReadBytes(handle);
 
         public bool TryTakeCompressedContent(PdfPageContentHandle handle, string prefix, out byte[] compressed) =>
@@ -225,6 +227,7 @@ internal static partial class PdfWriter {
 
     // Page content marks where an inline image draws with a comment line; the page's images replace them in
     // one pass when the content stream is finished. Shared so the writer and the replacement agree on it.
+    private const string InlineEffectGroupTokenPrefix = "\n%OIMO_EFFECT_GROUP_";
     private const string InlineImageDrawTokenPrefix = "\n%OIMO_INLINE_IMAGE_";
 
     private static string AllocateInlineImageDrawToken(LayoutResult.Page page) =>
@@ -562,6 +565,8 @@ internal static partial class PdfWriter {
     private sealed class PageEffectGroup {
         public PageTilingPattern? TilingPattern { get; set; }
         public PdfPageContentHandle Content { get; set; }
+        /// <summary>An earlier group of the page with the same content, whose Form this group draws.</summary>
+        public PageEffectGroup? SharedForm { get; set; }
         public PageEffectGroup? SoftMask { get; set; }
         public OfficeSoftMaskMode SoftMaskMode { get; set; }
         public bool IsOpacityData { get; set; }

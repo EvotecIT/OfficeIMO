@@ -540,7 +540,7 @@ namespace OfficeIMO.Excel {
                         PointStyles = series.PointStyles,
                         PointExplosions = series.PointExplosions,
                         Trendline = series.Trendline
-                    }.WithErrorBars(series.ErrorBars)));
+                    }.WithErrorBars(series.ErrorBars).WithLineDetails(series.LineDetails)));
             officeSnapshot = new OfficeChartSnapshot(kind, data) {
                 Name = snapshot.Name,
                 Title = snapshot.Title,
@@ -680,10 +680,12 @@ namespace OfficeIMO.Excel {
                     return true;
                 case OfficeChartType.Pie:
                 case OfficeChartType.Pie3D:
+                    kind = OfficeChartType.Pie;
+                    approximation = type == OfficeChartType.Pie ? null : "Excel 3D pie chart is rendered as a 2D pie chart.";
+                    return true;
                 case OfficeChartType.PieOfPie:
                 case OfficeChartType.BarOfPie:
                     kind = OfficeChartType.Pie;
-                    approximation = type == OfficeChartType.Pie ? null : "Excel pie variant is rendered as a standard 2D pie chart.";
                     return true;
                 case OfficeChartType.Doughnut:
                     kind = OfficeChartType.Doughnut;
@@ -721,7 +723,7 @@ namespace OfficeIMO.Excel {
                     return true;
                 case OfficeChartType.Stock:
                     kind = OfficeChartType.Line;
-                    approximation = "Excel stock chart is rendered as a line chart with high-low lines; up and down bars are not drawn.";
+                    approximation = "Excel stock chart is rendered as a line chart with its high-low lines and up and down bars.";
                     return true;
                 case OfficeChartType.Surface:
                 case OfficeChartType.SurfaceWireframe:

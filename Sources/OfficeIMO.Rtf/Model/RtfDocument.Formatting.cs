@@ -50,7 +50,7 @@ public sealed partial class RtfDocument {
             result.SnapToLineGrid ??= style.SnapToLineGrid;
             result.WidowControl ??= style.WidowControl;
             result.OutlineLevel ??= style.OutlineLevel;
-            if (!result.UseParsedParagraphDefaults && result.TabStops.Count == 0 && style.TabStops.Count > 0)
+            if (!result.UseParsedParagraphDefaults && !result.ClearStyleTabStops && result.TabStops.Count == 0 && style.TabStops.Count > 0)
                 result.ReplaceTabStops(style.TabStops);
             if (result.ShadingPattern == RtfShadingPattern.None) result.ShadingPattern = style.ShadingPattern;
             InheritBorder(result.TopBorder, style.TopBorder);
@@ -190,9 +190,11 @@ public sealed partial class RtfDocument {
     }
 
     private static void InheritBorder(RtfParagraphBorder target, RtfParagraphBorder source) {
-        if (target.HasAnyValue || !source.HasAnyValue) return;
+        // A side that names its line stands on its own; one that states only a width, distance or colour changes the inherited line.
+        if (target.DirectStyle.HasValue || !source.HasAnyValue) return;
         target.DirectStyle = source.DirectStyle;
-        target.Width = source.Width;
-        target.ColorIndex = source.ColorIndex;
+        target.Width ??= source.Width;
+        target.Space ??= source.Space;
+        if (target.ColorIndex == null && target.Color == null) target.ColorIndex = source.ColorIndex;
     }
 }

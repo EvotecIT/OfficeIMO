@@ -6,7 +6,7 @@ This guide shows every `OfficeIMO.Pdf` workflow with an example. Installation an
 
 Embedded fonts follow their OS/2 `fsType` licence, read the least restrictive way when several permissions are set. A font that forbids embedding or allows only bitmaps is never embedded: writing a document that uses it as a registered font family throws `NotSupportedException`, and an installed fallback face like that is skipped. A font that forbids subsetting is embedded whole.
 
-Color emoji fonts keep their color. Text in a run with COLR glyphs (Segoe UI Emoji) or CBDT/sbix PNG glyphs (Noto Color Emoji, Apple Color Emoji) is written as invisible, searchable text, and each glyph's color layers or image are painted at the same position, so extraction and `ActualText` return the exact source. The artwork follows the text's rotation and skew, including in text watermarks, and translucent palette colors keep their alpha. COLR v1 gradients are painted as solid layers, and SVG glyphs are reported by the text encoding preflight.
+Color emoji fonts keep their color. Text in a run with COLR glyphs (Segoe UI Emoji), SVG glyphs or CBDT/sbix PNG glyphs is written as invisible, searchable text, and each glyph's color layers or image are painted at the same position, so extraction and `ActualText` return the exact source. The artwork follows the text's rotation and skew, including in text watermarks, and translucent palette colors keep their alpha. COLR v1 and SVG glyphs keep their gradients, clips and blend modes as vector artwork (an SVG clip path is applied when it holds one shape); additive ("plus") compositing is painted as ordinary layering, and the "atop" and "xor" modes are approximate where both layers are translucent.
 
 Mathematical letters and digits (U+1D400–U+1D7FF, such as `𝑎` or `𝐁`) that no available font covers are written as the base letter or digit in italic or bold, the way the character is styled, so an equation's linear text doesn't stop the document. A font that covers them keeps the original characters.
 
@@ -641,7 +641,7 @@ When default managed OpenType shaping accepts a complete run, `PdfDocument.Analy
 
 Canonical font-aware normalization retains each complete original Unicode source cluster once. Arabic mark ordering preserves joining controls and CGJ boundaries; retained nonpainting controls have zero advance and verified blank outlines. Native-compatible composition can use a covered composite across a lower-class intervening mark, which differs from UAX #53's adjacent-only recomposition guidance. Supported positioning can legitimately leave a zero-advance mark at its nominal font position when the font supplies no applicable parent anchor; no anchor is invented.
 
-Emoji ZWJ, keycap, skin-tone, flag and tag sequences shape to the font's own ligature with the complete sequence kept for extraction. Variation selectors pick a glyph through the font's variation-sequence map and are skipped when matching ligatures; leftover joiners and selectors are written as zero-advance blank glyphs. Color layers and bitmap emoji glyphs are not painted: COLR fonts write their monochrome outline, and bitmap-only glyphs are reported as unencodable.
+Emoji ZWJ, keycap, skin-tone, flag and tag sequences shape to the font's own ligature with the complete sequence kept for extraction. Variation selectors pick a glyph through the font's variation-sequence map and are skipped when matching ligatures; leftover joiners and selectors are written as zero-advance blank glyphs. Color glyphs are painted as described in [Embedded fonts and color emoji](#embedded-fonts-and-color-emoji). A color font needs ordinary outline tables too: fonts with only bitmaps, such as the CBDT releases of Noto Color Emoji, are not loaded.
 
 The static multilingual profile declines device-dependent or variable anchors, feature variations, Indic and Southeast Asian syllable shaping, and true vertical glyph layout. Keep a full OpenType provider such as the optional `OfficeIMO.Drawing.HarfBuzz` adapter when those operations are needed. These limits are separate from the font loader's broader TrueType, CFF/CFF2 and variation support. Inspect conversion diagnostics and use a strict no-loss policy when approximated fallback is unacceptable.
 
@@ -1660,6 +1660,8 @@ document.Save("contract-edited.pdf");
 
 `PdfReadPage.GetTextSpans()` exposes `PdfTextSpan.TryGetGlyphs(out glyphs)` for immutable encoded character codes, UTF-16 text ranges, baseline origins and advances. One glyph can map to several characters. The method returns false with an empty list when evidence is unavailable or ambiguous, including ActualText replacements. Baseline origins are not exact outlines or clipping bounds.
 
+Set `PdfTextSearchOptions.Sources` to search annotation contents and form field values as well as page text. Each match then says where it was found in `Source`, with the `Annotation` or `FormField` itself, and its bounds are those of the annotation or field. Highlights, underlines and strikeouts also match on the page text they cover. Only page text can be replaced through `TextEditor`.
+
 Use `TextEditor.ReplaceSelected(find, replacement, matchIndexes, searchOptions, editOptions)` to apply a reviewed subset of the zero-based occurrences returned by `TextEditor.Find` with the same query and search options. The document and search contract must remain unchanged between discovery and mutation. `PdfTextMatch.SourceFont`, `FontSize`, and `SuggestedFont` expose the detected style for a review interface.
 
 Invisible OCR text stored with PDF text rendering mode 3 is opt-in for both discovery and mutation. Use `IncludeTextRenderingMode3` to find it, then `AllowTextRenderingMode3` to authorize an edit that preserves the invisible rendering mode:
@@ -1818,6 +1820,34 @@ form.Save("application-form-filled.pdf");
 ```
 
 `Forms.Fill` keeps the fields editable; set `PdfFormFillerOptions.Flatten` to make the values part of the page instead. Both change the loaded document. Pass a cancellation token as the third argument to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
+
+### Form data files and filling from many records
+
+`Forms.ExportFdf` and `Forms.ImportFdf` exchange values as FDF, and `Forms.ExportXfdf` and `Forms.ImportXfdf` as XFDF. A value for a field the form does not have is rejected. Set `PdfFormFillerOptions.SkipUnknownFields` to leave it out instead, and `ReadOnlyFields` to skip or reject values for read-only fields, which are filled by default. `ReportDiagnosticsTo` lists every skipped field.
+
+`Forms.FillRecords` fills one copy of the form for each record, and `Forms.MergeRecords` combines the copies into one document:
+
+```csharp
+using OfficeIMO.Pdf;
+
+using PdfDocument template = PdfDocument.Load("badge.pdf");
+var records = new[] {
+    new PdfFormDataSet(new Dictionary<string, string> { ["Name"] = "Adele Vance", ["Team"] = "Design" }),
+    new PdfFormDataSet(new Dictionary<string, string> { ["Name"] = "Alex Wilber", ["Team"] = "Sales" })
+};
+var options = new PdfFormFillerOptions { Flatten = true };
+
+foreach (PdfFormRecordResult result in template.Forms.FillRecords(records, options)) {
+    using PdfDocument? badge = result.Document;
+    if (badge is null) Console.WriteLine($"Record {result.RecordIndex}: {result.Error!.Message}");
+    else badge.Save($"badge-{result.RecordIndex}.pdf");
+}
+
+using PdfDocument all = template.Forms.MergeRecords(records, options);
+all.Save("badges.pdf");
+```
+
+`FillRecords` makes each copy when the loop asks for it, so memory use does not grow with the number of records. A record that cannot be used is reported in its result, and `Diagnostics` names skipped values and required fields that stay empty. `MergeRecords` holds the filled copies until they are combined, up to `PdfLoadOptions.MaxInputBytes`, and stops at the first failed record unless you pass a callback for the results. Without flattening, fields in the second and later copies get new names, because one document cannot hold two values for the same field.
 
 ### Fill and flatten a PDF form
 
@@ -2055,7 +2085,7 @@ PdfSignatureValidationReport report = contract.Security.ValidateSignatures(crypt
 
 Set `SubFilter = PdfExternalSignatureSubFilter.CadesDetached` in the signature options for PAdES B-B. The built-in signer emits signing-certificate-v2 and omits CMS signing-time for that subfilter. Both RSA and ECDSA certificates are supported. For B-T, set `CmsSigningOptions.SignatureTimestampProvider` to an RFC 3161 token provider, such as `Rfc3161TimestampClient.GetTimestamp`; its transport and trust policy belong to the caller. Document timestamps use a separate RFC 3161 signer.
 
-Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font` containing an embedded TrueType font. Image-only appearances do not require it.
+Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font` containing an embedded TrueType font. Image-only appearances do not require it. Long text wraps, then gets smaller to fit; set `TextBesideImage` to keep the image on the left and the text on the right. On a rotated page the appearance reads upright, as the page is displayed.
 
 #### Long-term validation, revocation and PAdES levels
 

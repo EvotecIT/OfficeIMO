@@ -79,6 +79,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>FRTWORKSHEET future records, immediately before BrtEndSheet.</summary>
         internal List<XlsbGeneratedRecord> FutureRecords { get; } = new List<XlsbGeneratedRecord>();
 
+        /// <summary>The relationship BrtPageSetup names for the printer's own settings, or null.</summary>
+        internal string? PrinterSettingsRelationshipId { get; set; }
+
         internal static XlsbWorksheetFeatureRecords Create(XlsbWorksheetFeatureContext context) {
             ArgumentNullException.ThrowIfNull(context);
             var records = new XlsbWorksheetFeatureRecords();
@@ -86,9 +89,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.Append(XlsbWriteLoss.Codes.PageBreak, context, XlsbWorksheetPageBreakWriter.Append);
             records.Append(XlsbWriteLoss.Codes.IgnoredError, context, XlsbWorksheetIgnoredErrorWriter.Append);
             records.Append(XlsbWriteLoss.Codes.DataValidation, context, XlsbWorksheetDataValidationWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.WorksheetPart, context, XlsbWorksheetPrinterSettings.Append);
             // BrtDrawing precedes the comments' BrtLegacyDrawing in the WORKSHEET grammar.
             records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetDrawingWriter.Append);
             records.Append(XlsbWriteLoss.Codes.Comment, context, XlsbWorksheetCommentWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetHeaderPictures.Append);
             records.Append(XlsbWriteLoss.Codes.Table, context, XlsbWorksheetTableWriter.Append);
             return records;
         }

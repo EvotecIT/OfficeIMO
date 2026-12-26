@@ -82,6 +82,7 @@ officeimo pdf watermark report.pdf --output draft.pdf --text DRAFT --color red
 officeimo pdf crop report.pdf --output cropped.pdf --margin 36
 officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD --permissions-password-env PDF_OWNER_PASSWORD --deny printing,copying
 officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --reason Approved
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --page 2 --position bottom-right --image signature.png --timestamp-server https://timestamp.example.com
 officeimo pdf repair damaged.pdf --plan
 officeimo pdf repair damaged.pdf --output repaired.pdf
 officeimo pdf convert-to-pdfa report.pdf --output report-archive.pdf --profile 3b --attachments refuse
@@ -125,9 +126,17 @@ and `changes` and needs a permissions password of its own; without
 `--open-password-env`, anybody can open the copy. Screen readers keep access to the text, also when
 copying is denied.
 
-`sign` adds an invisible signature with a `.pfx` or `.p12` certificate and keeps
-earlier signatures valid, so sign last: page numbers, watermarks, cropping,
-protection and repair refuse a signed PDF, because the change would break its signature.
+`sign` signs with a `.pfx` or `.p12` certificate and keeps earlier signatures valid,
+so sign last: page numbers, watermarks, cropping, protection and repair refuse a
+signed PDF, because the change would break its signature. The signature is invisible
+unless you give `--page`, `--position` or `--image`. A visible one is a box of 200 by
+64 points with the signer's name, reason, location and date, on page 1 at the bottom
+right by default. `--position` takes `top-left` to `bottom-right`, or the distance
+from the left and top edges in points, such as `72,600`.
+
+`--timestamp-server` adds a trusted timestamp from the RFC 3161 server you name. It is
+the only network call, and sends a hash of the signature, not the document. Nothing is
+written when the server fails or this computer doesn't trust its certificate.
 
 `repair` refuses a PDF that isn't damaged; `repair --plan` reports whether a repair
 is needed and possible without writing a file.
@@ -857,6 +866,9 @@ the trusted host. No names are admitted by default. Start the server with repeat
 `passwordEnvironmentVariable="PDF_OWNER_PASSWORD"` in a PDF tool call. An unrelated
 process environment variable remains unavailable even when it contains valid PDF
 credentials. Password values stay out of tool arguments and reports.
+
+`officeimo_sign_pdf` can contact only a timestamp server admitted at startup with
+`--pdf-timestamp-server https://timestamp.example.com`; none is admitted by default.
 
 Use `officeimo agent inspect-email ./message.eml --max-output-characters 6000` or `officeimo_inspect_email`
 for the bounded mail-data and HTML safety report. EML/MSG/OFT/TNEF reports include body alternatives, charsets,

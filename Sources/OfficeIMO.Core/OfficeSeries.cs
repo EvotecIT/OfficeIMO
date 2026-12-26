@@ -226,7 +226,8 @@ public sealed partial record OfficeSeries {
             ShowInLegend = ShowInLegend,
             ConnectLine = ConnectLine,
             Trendline = Trendline,
-            ErrorBars = ErrorBars
+            ErrorBars = ErrorBars,
+            LineDetails = LineDetails
         };
 
     /// <summary>Restates a plotted value or X value as the source value for labels when the renderer drew this
@@ -291,6 +292,11 @@ public sealed partial record OfficeSeries {
 
     internal OfficeSeries WithErrorBars(IReadOnlyList<OfficeChartErrorBars>? errorBars) =>
         this with { ErrorBars = errorBars == null || errorBars.Count == 0 ? null : errorBars };
+
+    /// <summary>Native line and marker details read from a chart; drawn by the static renderer.</summary>
+    internal OfficeSeriesLineDetails? LineDetails { get; private init; }
+
+    internal OfficeSeries WithLineDetails(OfficeSeriesLineDetails? details) => this with { LineDetails = details };
 
     /// <summary>Whether this series renders markers when the chart layout enables them. When it is not set, line
     /// series follow the theme's marker policy; explicit visibility and point styling take precedence.</summary>

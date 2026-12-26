@@ -368,6 +368,9 @@ internal static partial class RtfSemanticReader {
                         case "brdrw":
                             ApplyStyleBorderWidth(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, control.Parameter);
                             break;
+                        case "brsp" when currentBorderSide.HasValue:
+                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).SpaceTwips = control.Parameter;
+                            break;
                         case "brdrcf":
                             ApplyStyleBorderColor(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, control.Parameter);
                             break;
@@ -534,6 +537,7 @@ internal static partial class RtfSemanticReader {
         private static void CopyStyleBorder(RtfParagraphBorder source, RtfParagraphBorder destination) {
             destination.DirectStyle = source.DirectStyle;
             destination.Width = source.Width;
+            destination.Space = source.Space;
             destination.ColorIndex = source.ColorIndex;
         }
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -31,20 +32,19 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
             if (native.HasMultilineText && !TryRetainAutomaticWrapFormat(package)) return null;
 
-            if (native.Uses1904DateSystem || !string.IsNullOrEmpty(native.CodeName)) {
-                OfficeXmlNode properties = XlsbWorkbookMarkup.Add(workbook, "workbookPr");
-                if (native.Uses1904DateSystem) properties.SetBooleanAttribute("date1904", true);
-                if (!string.IsNullOrEmpty(native.CodeName)) properties.SetAttribute("codeName", native.CodeName);
-            }
+            XlsbWorkbookProperties.Apply(workbook, native);
+            XlsbCompatibilityVersionCodec.Apply(workbook, native);
             if (native.WorkbookProtection != null) XlsbWorkbookProtectionProjector.Apply(workbook, native.WorkbookProtection);
 
             int originalActive = (int)Math.Min(native.ActiveTab ?? 0U, (uint)(native.Sheets.Count - 1));
             int firstSheet = (int)Math.Min(native.FirstSheet ?? 0U, (uint)(native.Sheets.Count - 1));
             int active = ChooseVisibleTab(native.Sheets, originalActive);
             if (active != originalActive && firstSheet > active) firstSheet = active;
-            if (active != 0 || originalActive != 0 || firstSheet != 0) {
+            bool ownWindow = native.Window?.HasSettings == true;
+            if (active != 0 || originalActive != 0 || firstSheet != 0 || ownWindow) {
                 OfficeXmlNode view = XlsbWorksheetMarkup.Append(XlsbWorkbookMarkup.Add(workbook, "bookViews"), "workbookView");
-                view.SetUInt32Attribute("activeTab", (uint)active);
+                native.Window?.Apply(view);
+                if (active != 0 || originalActive != 0 || firstSheet != 0) view.SetUInt32Attribute("activeTab", (uint)active);
                 if (firstSheet != 0) view.SetUInt32Attribute("firstSheet", (uint)firstSheet);
             }
             OfficeXmlNode sheets = XlsbWorkbookMarkup.Add(workbook, "sheets");
@@ -73,6 +73,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                         XlsbWorksheetCommentProjector.Apply(package, nameInPackage, layout, source.Comments,
                             native.Stylesheet, related, ++commentsIndex);
                     }
+                    XlsbOwnedWorksheetMarkup.WriteHeaderPictures(layout, source, nameInPackage, related);
                     XlsbWorksheetTableProjector.Apply(package, nameInPackage, layout, source, ref tableIndex);
                     foreach (XlsbCell cell in source.Cells) {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -99,6 +100,13 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (native.ThemePartName != null) related.ReplaceTheme(WorkbookPart, ThemePart, native.ThemePartName);
             if (native.VbaProjectPartName != null)
                 related.Link(WorkbookPart, native.VbaProjectPartName, "http://schemas.microsoft.com/office/2006/relationships/vbaProject");
+            foreach (string partName in native.CustomXmlParts)
+                related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType);
+            if (native.HasDynamicArrays) {
+                byte[] metadata = ExcelSheet.CreateDynamicArrayMetadata();
+                package.CreateBinaryPart("/xl/metadata.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml", metadata);
+                package.AddRelationship(WorkbookPart, Biff12.XlsbDynamicArrayMetadata.RelationshipType, "metadata.xml");
+            }
             if (!strings.TryWrite(package, WorkbookPart, declareNewCounts: false)) throw new InvalidOperationException("The projected workbook cannot add its shared strings.");
 
             XlsbDocumentPropertiesProjector.Apply(package, native);

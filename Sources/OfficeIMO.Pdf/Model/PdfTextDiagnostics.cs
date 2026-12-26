@@ -466,6 +466,42 @@ internal static partial class PdfTextDiagnostics {
     }
 
     /// <summary>
+    /// Whether <see cref="AnalyzeEmbeddedFontText(string, PdfTrueTypeFontProgram, string, string?, PdfTextShapingOptions?)"/>
+    /// would report nothing for the text, answered without building the diagnostics of a face that does not cover it.
+    /// </summary>
+    internal static bool CoversEmbeddedFontText(string text, PdfTrueTypeFontProgram font) {
+        if (font.HasBitmapColorGlyphs) return AnalyzeEmbeddedFontText(text, font).Count == 0;
+        if (font.HasVerifiedScalarCoverage(text)) return true;
+        if (!TryCheckScalarCoverage(text, font, null, out bool covered)) return AnalyzeEmbeddedFontText(text, font).Count == 0;
+        if (covered) font.RememberVerifiedScalarCoverage(text);
+        return covered;
+    }
+
+    /// <summary>The same answer for an OpenType/CFF program.</summary>
+    internal static bool CoversEmbeddedFontText(string text, PdfOpenTypeCffFontProgram font) =>
+        TryCheckScalarCoverage(text, null, font, out bool covered)
+            ? covered
+            : AnalyzeEmbeddedFontText(text, font).Count == 0;
+
+    // False for malformed surrogates, which the diagnostic owner validates and reports itself.
+    private static bool TryCheckScalarCoverage(string text, PdfTrueTypeFontProgram? trueType, PdfOpenTypeCffFontProgram? cff, out bool covered) {
+        covered = true;
+        for (int index = 0; index < text.Length; index++) {
+            int scalar = text[index];
+            if (char.IsSurrogate(text[index])) {
+                if (index + 1 >= text.Length || !char.IsSurrogatePair(text[index], text[index + 1])) return false;
+                scalar = char.ConvertToUtf32(text[index], text[++index]);
+            }
+            if (!covered || scalar is '\n' or '\r' or '\t') continue;
+            int glyphId = 0;
+            covered = scalar >= ' ' && scalar != '\u007F'
+                && (trueType != null ? trueType.TryGetGlyphId(scalar, out glyphId) : cff!.TryGetGlyphId(scalar, out glyphId))
+                && glyphId > 0;
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Finds text-run scalars that are not covered by a caller-supplied embedded TrueType or OpenType/CFF font program.
     /// Explicit PDF line-break and tab runs are treated as layout controls rather than literal text.
     /// </summary>
@@ -891,7 +927,7 @@ internal static partial class PdfTextDiagnostics {
     }
 
     // Callers check HasBitmapColorGlyphs first, so ordinary fonts skip the shaping below.
-    // A bitmap or SVG emoji glyph has no outline to embed. Check the glyphs the shaped run
+    // A color glyph whose artwork cannot be painted often has no outline either. Check the glyphs the shaped run
     // paints, so a ligature decides for its whole sequence, and report each at the source
     // position it covers unless that position already has a diagnostic. Rendering removes
     // U+200B before shaping, which can join a sequence it split, so the check shapes that text.
@@ -1291,7 +1327,7 @@ internal static partial class PdfTextDiagnostics {
             display,
             isControlCharacter: false,
             code: "missing-embedded-font-glyph",
-            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' is a bitmap or SVG color image without an outline. PDF text paints glyph outlines only; use a font with outline or COLR glyphs, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
+            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' has color artwork that cannot be painted and no outline. Use another font for it, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
     }
 
     private static PdfTextEncodingDiagnostic CreateEmbeddedCffFontDiagnostic(int index, int scalar, string source, string fontName) {

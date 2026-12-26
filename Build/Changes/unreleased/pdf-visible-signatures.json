@@ -1,0 +1,10 @@
+{
+  "kind": "added",
+  "pr": 4862,
+  "packages": [
+    "OfficeIMO.Tool",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Workflows"
+  ],
+  "description": "`officeimo pdf sign` and `officeimo_sign_pdf` can place a visible signature on a page, with an optional image, and add a timestamp from an RFC 3161 server you name. Visible PDF signatures wrap or shrink long text, read upright on rotated pages, and can place text beside the image with `TextBesideImage`."
+}

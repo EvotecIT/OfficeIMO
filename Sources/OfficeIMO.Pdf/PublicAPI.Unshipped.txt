@@ -3154,3 +3154,39 @@ OfficeIMO.Pdf.PdfPageNumberOptions.Text.get -> string!
 OfficeIMO.Pdf.PdfPageNumberOptions.Text.set -> void
 static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.Text(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, string! value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
 static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfDocumentForms.ExportFdf() -> byte[]!
+OfficeIMO.Pdf.PdfDocumentForms.FillRecords(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfFormDataSet!>! records, OfficeIMO.Pdf.PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfFormRecordResult!>!
+OfficeIMO.Pdf.PdfDocumentForms.ImportFdf(byte[]! fdf, OfficeIMO.Pdf.PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Pdf.PdfDocumentForms.MergeRecords(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfFormDataSet!>! records, OfficeIMO.Pdf.PdfFormFillerOptions? options = null, System.Action<OfficeIMO.Pdf.PdfFormRecordResult!>? onRecord = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfFormDataSet.PdfFormDataSet(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! values) -> void
+OfficeIMO.Pdf.PdfFormDataSet.ToFdf() -> byte[]!
+OfficeIMO.Pdf.PdfFormFillerOptions.ReadOnlyFields.get -> OfficeIMO.Pdf.PdfReadOnlyFieldHandling
+OfficeIMO.Pdf.PdfFormFillerOptions.ReadOnlyFields.set -> void
+OfficeIMO.Pdf.PdfFormFillerOptions.SkipUnknownFields.get -> bool
+OfficeIMO.Pdf.PdfFormFillerOptions.SkipUnknownFields.set -> void
+OfficeIMO.Pdf.PdfFormRecordResult
+OfficeIMO.Pdf.PdfFormRecordResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionWarning!>!
+OfficeIMO.Pdf.PdfFormRecordResult.Document.get -> OfficeIMO.Pdf.PdfDocument?
+OfficeIMO.Pdf.PdfFormRecordResult.Error.get -> System.Exception?
+OfficeIMO.Pdf.PdfFormRecordResult.RecordIndex.get -> int
+OfficeIMO.Pdf.PdfFormRecordResult.Succeeded.get -> bool
+OfficeIMO.Pdf.PdfReadOnlyFieldHandling
+OfficeIMO.Pdf.PdfReadOnlyFieldHandling.Fill = 0 -> OfficeIMO.Pdf.PdfReadOnlyFieldHandling
+OfficeIMO.Pdf.PdfReadOnlyFieldHandling.Reject = 2 -> OfficeIMO.Pdf.PdfReadOnlyFieldHandling
+OfficeIMO.Pdf.PdfReadOnlyFieldHandling.Skip = 1 -> OfficeIMO.Pdf.PdfReadOnlyFieldHandling
+OfficeIMO.Pdf.PdfTextMatch.Annotation.get -> OfficeIMO.Pdf.PdfAnnotation?
+OfficeIMO.Pdf.PdfTextMatch.FormField.get -> OfficeIMO.Pdf.PdfFormField?
+OfficeIMO.Pdf.PdfTextMatch.Source.get -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchOptions.Sources.get -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchOptions.Sources.set -> void
+OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchSources.AnnotationText = 2 -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchSources.FormFieldValues = 4 -> OfficeIMO.Pdf.PdfTextSearchSources
+OfficeIMO.Pdf.PdfTextSearchSources.PageText = 1 -> OfficeIMO.Pdf.PdfTextSearchSources
+static OfficeIMO.Pdf.PdfFormDataSet.ParseFdf(byte[]! fdf, int maxFields = 100000, int maxValueCharacters = 4000000, int maxDocumentBytes = 32000004) -> OfficeIMO.Pdf.PdfFormDataSet!
+static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.ReadOnlyFields(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, OfficeIMO.Pdf.PdfReadOnlyFieldHandling value) -> OfficeIMO.Pdf.PdfFormFillerOptions!
+static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.SkipUnknownFields(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, bool value = true) -> OfficeIMO.Pdf.PdfFormFillerOptions!
+static OfficeIMO.Pdf.PdfTextSearchOptionsFluent.Sources(this OfficeIMO.Pdf.PdfTextSearchOptions! pdfTextSearchOptions, OfficeIMO.Pdf.PdfTextSearchSources value) -> OfficeIMO.Pdf.PdfTextSearchOptions!
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.get -> bool
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.set -> void
+static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.TextBesideImage(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, bool value = true) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!

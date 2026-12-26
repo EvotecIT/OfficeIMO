@@ -11,7 +11,10 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             bool hidden,
             bool customHeight,
             bool customFormat,
-            bool phonetic) {
+            bool phonetic,
+            bool thickTop,
+            bool thickBottom,
+            bool storesHeight) {
             Row = row;
             StyleIndex = styleIndex;
             HeightTwips = heightTwips;
@@ -21,6 +24,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             CustomHeight = customHeight;
             CustomFormat = customFormat;
             Phonetic = phonetic;
+            ThickTop = thickTop;
+            ThickBottom = thickBottom;
+            StoresHeight = storesHeight;
         }
 
         internal int Row { get; }
@@ -40,6 +46,13 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal bool CustomFormat { get; }
 
         internal bool Phonetic { get; }
+
+        internal bool ThickTop { get; }
+
+        internal bool ThickBottom { get; }
+
+        /// <summary>Whether the row has a height of its own, set by hand or by Excel's automatic fit, rather than the worksheet's default.</summary>
+        internal bool StoresHeight { get; }
 
         internal IReadOnlyList<XlsbColumnSpan> Spans => _spans;
 

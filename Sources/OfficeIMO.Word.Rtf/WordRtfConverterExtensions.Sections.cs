@@ -182,7 +182,7 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode sectionProperties = destination.Node();
         OfficeXmlNode columns = sectionProperties.ModelChild("cols");
         if (columns.IsNone) {
-            columns = sectionProperties.Append(sectionProperties.CreateElement(WordXml.W, "cols"));
+            columns = sectionProperties.AddOrdered(WordXml.W, "cols", WSectPrView.Order);
         }
 
         columns.SetAttribute(WordXml.W, "equalWidth", FormatOnOff(false));

@@ -861,7 +861,9 @@ internal static partial class PdfWriter {
 
             foreach (SvgFormXObject form in page.SvgForms) EnsureSvgFormResource(form, pageOpts, xobjects);
 
+            Dictionary<string, int>? effectIndexes = IndexInlineEffectGroupTokens(page.EffectGroups);
             if (page.EffectGroups.Count > 0) {
+                ShareIdenticalEffectGroups(page.EffectGroups, layout);
                 for (int effectIndex = 0; effectIndex < page.EffectGroups.Count; effectIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     PageEffectGroup effect = page.EffectGroups[effectIndex];
@@ -874,8 +876,13 @@ internal static partial class PdfWriter {
                         effect.MaskGraphicsStateName = "GM" + (effectIndex + 1).ToString(CultureInfo.InvariantCulture);
                         graphicsStates.Add(("/" + effect.MaskGraphicsStateName, maskStateId));
                     }
+                    if (effect.SharedForm != null) {
+                        effect.Name = effect.SharedForm.Name;
+                        effect.ObjectId = effect.SharedForm.ObjectId;
+                        continue;
+                    }
                     string effectContent = ReplaceInlineImageDrawTokens(layout.ReadContent(effect.Content), page.Images);
-                    effectContent = ReplaceInlineEffectGroupTokens(effectContent, page.EffectGroups, effectIndex);
+                    effectContent = ReplaceInlineEffectGroupTokens(effectContent, page.EffectGroups, effectIndex, effectIndexes);
                     PdfPrintColorTransform? effectColorTransform = pageOpts.ConvertVectorColorsToPdfXPrintCondition && !effect.IsOpacityData
                         ? GetPrintColorTransform(pageOpts)
                         : null;
@@ -887,6 +894,7 @@ internal static partial class PdfWriter {
                     if (markInfo && effect.MarkedContentIds.Count > 0 && !effect.StructParentIndex.HasValue) {
                         effect.StructParentIndex = nextStructParentIndex++;
                     }
+                    HashSet<string> effectResourceNames = CollectPdfResourceNames(effectContent);
                     byte[] effectBytes = PdfEncoding.Latin1GetBytes(effectContent);
                     string dictionary = PdfTransparencyGroupDictionaryBuilder.BuildStreamDictionary(
                         effect.BoundsLeft,
@@ -894,10 +902,10 @@ internal static partial class PdfWriter {
                         effect.BoundsRight,
                         effect.BoundsTop,
                         effectBytes.Length,
-                        FilterPdfResources(effectContent, fontResources),
-                        FilterPdfResources(effectContent, xobjects),
-                        FilterPdfResources(effectContent, graphicsStates),
-                        FilterPdfResources(effectContent, shadings),
+                        FilterPdfResources(effectResourceNames, fontResources),
+                        FilterPdfResources(effectResourceNames, xobjects),
+                        FilterPdfResources(effectResourceNames, graphicsStates),
+                        FilterPdfResources(effectResourceNames, shadings),
                         effect.StructParentIndex,
                         deviceRgbColorSpace: effect.IsOpacityData);
                     int effectId = effect.TilingPattern != null
@@ -978,7 +986,7 @@ internal static partial class PdfWriter {
                     contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(headerText, page.Images), markInfo, "/Type /Pagination /Subtype /Header");
                 }
                 string pageContent = ReplaceInlineImageDrawTokens(pageLayoutContent, page.Images);
-                contentStr += ReplaceInlineEffectGroupTokens(pageContent, page.EffectGroups, page.EffectGroups.Count);
+                contentStr += ReplaceInlineEffectGroupTokens(pageContent, page.EffectGroups, page.EffectGroups.Count, effectIndexes);
                 var foregroundImages = new StringBuilder();
                 if (page.Images.Count > 0) {
                     var sbImgs = new StringBuilder();
@@ -1002,11 +1010,11 @@ internal static partial class PdfWriter {
                 }
                 if (page.ForegroundContent is { } foregroundHandle)
                     contentStr += ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(foregroundHandle), page.Images),
-                        page.EffectGroups, page.EffectGroups.Count);
+                        page.EffectGroups, page.EffectGroups.Count, effectIndexes);
                 contentStr += foregroundImages.ToString();
                 string? overlayContent = page.OverlayContent is { } overlayHandle
                     ? ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(overlayHandle), page.Images),
-                        page.EffectGroups, page.EffectGroups.Count)
+                        page.EffectGroups, page.EffectGroups.Count, effectIndexes)
                     : null;
                 if (page.ContentTransform is { } contentTransform) {
                     // The page's own content is scaled into place; the overlay is drawn at paper size over it.
@@ -1039,10 +1047,11 @@ internal static partial class PdfWriter {
                 }
 
                 contentBytes = Encoding.ASCII.GetBytes(contentStr);
-                usedFontResources = FilterPdfResources(contentStr, fontResources);
-                usedXObjectResources = FilterPdfResources(contentStr, xobjects);
-                usedGraphicsStateResources = FilterPdfResources(contentStr, graphicsStates);
-                usedShadingResources = FilterPdfResources(contentStr, shadings);
+                HashSet<string> contentResourceNames = CollectPdfResourceNames(contentStr);
+                usedFontResources = FilterPdfResources(contentResourceNames, fontResources);
+                usedXObjectResources = FilterPdfResources(contentResourceNames, xobjects);
+                usedGraphicsStateResources = FilterPdfResources(contentResourceNames, graphicsStates);
+                usedShadingResources = FilterPdfResources(contentResourceNames, shadings);
             }
 
             int contentId = !opts.CompressContentStreams ? AddStreamObject(objects, contentBytes)
@@ -1738,24 +1747,80 @@ internal static partial class PdfWriter {
         return byToken;
     }
 
-    private static string ReplaceInlineEffectGroupTokens(string content, IReadOnlyList<PageEffectGroup> effects, int availableCount) {
-        if (string.IsNullOrEmpty(content) || effects.Count == 0 || availableCount <= 0) return content;
-        string result = content;
-        int count = Math.Min(availableCount, effects.Count);
-        for (int index = 0; index < count; index++) {
+    private static string ReplaceInlineEffectGroupTokens(string content, IReadOnlyList<PageEffectGroup> effects, int availableCount,
+        Dictionary<string, int>? effectIndexes) {
+        if (string.IsNullOrEmpty(content) || effectIndexes == null || availableCount <= 0) return content;
+
+        // One pass for all groups: a drawing can hold hundreds, and a Replace per group copies the whole content
+        // each time. Tokens are whole lines that no invocation contains, so this is the same text.
+        const string tokenPrefix = InlineEffectGroupTokenPrefix;
+        StringBuilder? result = null;
+        int copied = 0;
+        for (int at = content.IndexOf(tokenPrefix, StringComparison.Ordinal); at >= 0; at = content.IndexOf(tokenPrefix, at + 1, StringComparison.Ordinal)) {
+            int end = content.IndexOf('\n', at + tokenPrefix.Length);
+            if (end < 0) break;
+            if (!effectIndexes.TryGetValue(content.Substring(at, end + 1 - at), out int index) || index >= availableCount) continue;
             PageEffectGroup effect = effects[index];
-            if (effect.ObjectId <= 0 || string.IsNullOrEmpty(effect.Name) || string.IsNullOrEmpty(effect.Token)
-                || result.IndexOf(effect.Token, StringComparison.Ordinal) < 0) continue;
-            var invocation = new StringBuilder();
-            var stream = new ContentStreamBuilder(invocation).SaveState();
+            if (effect.ObjectId <= 0 || string.IsNullOrEmpty(effect.Name)) continue;
+            result ??= new StringBuilder(content.Length + 256);
+            result.Append(content, copied, at - copied);
+            var stream = new ContentStreamBuilder(result).SaveState();
             if (!string.IsNullOrEmpty(effect.GraphicsStateName)) stream.GraphicsState(effect.GraphicsStateName!);
             stream.TransformMatrix(effect.Transform);
             if (effect.MaskGraphicsStateName != null) stream.GraphicsState(effect.MaskGraphicsStateName);
             stream.XObject(effect.Name)
                 .RestoreState();
-            result = result.Replace(effect.Token, invocation.ToString());
+            copied = end + 1;
+            at = end;
         }
-        return result;
+        return result == null ? content : result.Append(content, copied, content.Length - copied).ToString();
+    }
+
+    /// <summary>
+    /// Lets groups that paint the same content, such as the tiles of a repeated SVG pattern, draw one Form.
+    /// </summary>
+    /// <remarks>
+    /// Such groups differ only in their bounds, which are the page seen through each group's transform. They never
+    /// cut off anything visible, so the shared Form takes the bounds of all its groups. Tiling patterns set their
+    /// own bounds as a clip, and marked content belongs to one structure element, so neither is shared.
+    /// </remarks>
+    private static void ShareIdenticalEffectGroups(List<PageEffectGroup> effects, LayoutResult layout) {
+        if (effects.Count < 2) return;
+        const int maximumSharedContentLength = 16 * 1024;
+        const int maximumIndexedContentLength = 1024 * 1024;
+        int indexedContentLength = 0;
+        var firstByContent = new Dictionary<(string Content, bool IsOpacityData), PageEffectGroup>();
+        foreach (PageEffectGroup effect in effects) {
+            if (effect.TilingPattern != null || effect.StructParentIndex.HasValue
+                || layout.GetContentLength(effect.Content) > maximumSharedContentLength) continue;
+            string content = layout.ReadContent(effect.Content);
+            // Nested groups are placed by tokens of their own, so these contents never repeat.
+            if (content.Contains(InlineEffectGroupTokenPrefix)
+                || content.Contains("/MCID")) continue;
+            var key = (content, effect.IsOpacityData);
+            if (!firstByContent.TryGetValue(key, out PageEffectGroup? first)) {
+                // A page of many different groups keeps only this much text; later new groups draw their own Form.
+                if (indexedContentLength + content.Length > maximumIndexedContentLength) continue;
+                indexedContentLength += content.Length;
+                firstByContent.Add(key, effect);
+                continue;
+            }
+            effect.SharedForm = first;
+            first.BoundsLeft = Math.Min(first.BoundsLeft, effect.BoundsLeft);
+            first.BoundsBottom = Math.Min(first.BoundsBottom, effect.BoundsBottom);
+            first.BoundsRight = Math.Max(first.BoundsRight, effect.BoundsRight);
+            first.BoundsTop = Math.Max(first.BoundsTop, effect.BoundsTop);
+        }
+    }
+
+    private static Dictionary<string, int>? IndexInlineEffectGroupTokens(IReadOnlyList<PageEffectGroup> effects) {
+        if (effects.Count == 0) return null;
+        var byToken = new Dictionary<string, int>(effects.Count, StringComparer.Ordinal);
+        for (int index = 0; index < effects.Count; index++) {
+            string token = effects[index].Token;
+            if (!string.IsNullOrEmpty(token) && !byToken.ContainsKey(token)) byToken.Add(token, index);
+        }
+        return byToken;
     }
 
     private static List<int> ExtractMarkedContentIds(string content) {
@@ -1782,24 +1847,10 @@ internal static partial class PdfWriter {
 
     private static List<(string Name, int Id)> FilterPdfResources(
         string content,
-        List<(string Name, int Id)> resources) {
-        var used = new List<(string Name, int Id)>();
-        if (string.IsNullOrEmpty(content) || resources.Count == 0) return used;
-        var available = new HashSet<string>(resources.Select(resource => resource.Name.TrimStart('/')), StringComparer.Ordinal);
-        var usedNames = new HashSet<string>(StringComparer.Ordinal);
-        for (int index = 0; index < content.Length; index++) {
-            if (content[index] != '/') continue;
-            int end = index + 1;
-            while (end < content.Length && content[end] != '/' && !char.IsWhiteSpace(content[end])) end++;
-            string name = content.Substring(index + 1, end - index - 1);
-            if ((end == content.Length || char.IsWhiteSpace(content[end])) && available.Contains(name)) usedNames.Add(name);
-            index = end - 1;
-        }
-        for (int index = 0; index < resources.Count; index++) {
-            if (usedNames.Contains(resources[index].Name.TrimStart('/'))) used.Add(resources[index]);
-        }
-        return used;
-    }
+        List<(string Name, int Id)> resources) =>
+        string.IsNullOrEmpty(content) || resources.Count == 0
+            ? new List<(string Name, int Id)>()
+            : FilterPdfResources(CollectPdfResourceNames(content), resources);
 
     private static List<(string Name, int Id)> FilterPdfResources(
         byte[] content,
@@ -1812,8 +1863,16 @@ internal static partial class PdfWriter {
         HashSet<string> usedNames,
         List<(string Name, int Id)> resources) {
         var used = new List<(string Name, int Id)>();
+        if (usedNames.Count == 0) return used;
+#if NET9_0_OR_GREATER
+        HashSet<string>.AlternateLookup<ReadOnlySpan<char>> lookup = usedNames.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         for (int index = 0; index < resources.Count; index++) {
+#if NET9_0_OR_GREATER
+            if (lookup.Contains(resources[index].Name.AsSpan().TrimStart('/'))) used.Add(resources[index]);
+#else
             if (usedNames.Contains(resources[index].Name.TrimStart('/'))) used.Add(resources[index]);
+#endif
         }
         return used;
     }
@@ -1847,6 +1906,28 @@ internal static partial class PdfWriter {
                 names.Add(System.Text.Encoding.ASCII.GetString(content, index + 1, length));
             }
             index = end - 1;
+        }
+        return names;
+    }
+
+    /// <summary>The same names from content that is still text.</summary>
+    private static HashSet<string> CollectPdfResourceNames(string content) {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+#if NET9_0_OR_GREATER
+        HashSet<string>.AlternateLookup<ReadOnlySpan<char>> lookup = names.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
+        for (int index = content.IndexOf('/'); index >= 0 && index < content.Length; index = content.IndexOf('/', index)) {
+            int start = index + 1;
+            int end = start;
+            while (end < content.Length && content[end] != '/' && !char.IsWhiteSpace(content[end])) end++;
+            if (end == content.Length || char.IsWhiteSpace(content[end])) {
+#if NET9_0_OR_GREATER
+                lookup.Add(content.AsSpan(start, end - start));
+#else
+                names.Add(content.Substring(start, end - start));
+#endif
+            }
+            index = end;
         }
         return names;
     }

@@ -11,6 +11,7 @@ internal static partial class RtfHtmlReader {
             ApplyInt(values, "unicodeSkipCount", value => settings.UnicodeSkipCount = value);
             ApplyInt(values, "defaultFontId", value => settings.DefaultFontId = value);
             ApplyInt(values, "defaultTabWidth", value => settings.DefaultTabWidthTwips = value);
+            settings.CollapsesParagraphSpacing = ReadBool(values, "collapsesParagraphSpacing") ?? settings.CollapsesParagraphSpacing;
             ApplyInt(values, "defaultLanguage", value => settings.DefaultLanguageId = value);
             ApplyInt(values, "defaultFarEastLanguage", value => settings.DefaultFarEastLanguageId = value);
             ApplyInt(values, "defaultAlternateLanguage", value => settings.DefaultAlternateLanguageId = value);

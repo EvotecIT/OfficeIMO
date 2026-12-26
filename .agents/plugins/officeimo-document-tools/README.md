@@ -105,7 +105,7 @@ File-writing operations create output in authorized folders. OCR providers are s
 | `officeimo_add_pdf_watermark` | Write words across the pages of a copy |
 | `officeimo_crop_pdf` | Crop the pages of a copy; cropped content is hidden, not removed |
 | `officeimo_protect_pdf` | Write an encrypted copy with passwords the host admitted |
-| `officeimo_sign_pdf` | Write a copy signed with a certificate file |
+| `officeimo_sign_pdf` | Write a copy signed with a certificate file, optionally visible and timestamped |
 | `officeimo_repair_pdf` | Write a repaired copy of a damaged PDF |
 | `officeimo_plan_pdf_repair` | Report whether a repair is needed and possible, without writing a file |
 | `officeimo_convert_pdf_to_pdfa` | Convert to PDF/A in a separate file, reporting its changes or violations with exact counts |
@@ -132,7 +132,8 @@ engine's permission and signature policy; decryption reads the owner password
 from a host environment variable named by `passwordEnvironmentVariable`.
 The host must admit that name at startup with `--pdf-password-env NAME`; no
 password-variable names are admitted by default, and other process variables
-are unavailable to PDF tool calls.
+are unavailable to PDF tool calls. `officeimo_sign_pdf` can contact only a
+timestamp server the host admitted with `--pdf-timestamp-server URL`.
 
 OCR is optional. The server host can register trusted provider deployments with
 `--ocr-provider-assembly` and configure them with `--ocr-option key=value` at

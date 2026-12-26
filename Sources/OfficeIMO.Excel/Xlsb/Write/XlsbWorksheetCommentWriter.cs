@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void Validate(OfficeXmlNode comments, string sheetName, string operation) {
             string message = $"{operation} found legacy comment content it cannot encode on worksheet '{sheetName}'";
-            if (comments.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(comments) || comments.Children().ToList().Any(child => !child.Is(Spreadsheet, "authors") && !child.Is(Spreadsheet, "commentList"))
+            if (XlsbWorkbookMarkup.UnsupportedAttribute(comments, Array.Empty<string>()) != null || ExcelDocument.HasMiscellaneousPartChildren(comments) || comments.Children().ToList().Any(child => !child.Is(Spreadsheet, "authors") && !child.Is(Spreadsheet, "commentList"))
                 || comments.Children(Spreadsheet, "authors").ToList().Count > 1 || comments.Children(Spreadsheet, "commentList").ToList().Count > 1) {
                 throw new NotSupportedException(message + ".");
             }
@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 OfficeXmlNode text = comment.FirstChild;
                 if (!comment.Is(Spreadsheet, "comment") || !text.Is(Spreadsheet, "text") || text.NextSibling.Exists
                     || ExcelDocument.HasMiscellaneousPartChildren(comment)
-                    || XlsbWorkbookMarkup.UnsupportedAttribute(comment, new[] { "ref", "authorId", "guid" }) != null) {
+                    || XlsbWorkbookMarkup.UnsupportedAttribute(comment, new[] { "ref", "authorId", "guid", "shapeId" }) != null) {
                     throw new NotSupportedException(message + ".");
                 }
                 string? reference = comment.Attribute("ref");

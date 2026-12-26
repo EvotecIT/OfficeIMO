@@ -65,7 +65,7 @@ The untrusted profile is intentionally conservative. Applications can clone or c
 | <!-- capability:notes-markdown --> Markdown notes and media | Broad | Footnotes/endnotes become Markdown references and definitions. Headers/footers remain explicit diagnostic omissions. |
 | <!-- capability:advanced-destinations --> Advanced RTF families | Preserved | Move revisions, protection exceptions, index/TOC entries, custom XML, smart tags, and related destinations are classified and diagnosed. Not every family is semantically editable. |
 | <!-- capability:word-workflows --> Word workflows | Broad | Result-bearing mail merge, cross-run find/replace, field update, append/merge, and comparison route through `OfficeIMO.Word` and return combined conversion/workflow reports. |
-| <!-- capability:pdf-adapter --> PDF bridge | Broad | Export maps semantic layout, tables, images, links, notes, section-owned running stories, and equal-width section columns. Page-starting section geometry, page-number continuation/restarts, and parity padding are supported. Unequal columns, column-starting section transitions, and continuous-section page-setting changes produce flattening diagnostics. Import is logical extraction, not lossless PDF reconstruction. |
+| <!-- capability:pdf-adapter --> PDF bridge | Broad | Export maps semantic layout, tables, images, links, notes, section-owned running stories, and section columns of equal or different widths. Page-starting section geometry, page-number continuation/restarts, and parity padding are supported. Right-to-left columns, column-starting section transitions, and continuous-section page-setting changes produce flattening diagnostics. Import is logical extraction, not lossless PDF reconstruction. |
 | <!-- capability:reader-adapter --> Reader bridge | Extractive | Emits bounded chunks, Markdown-friendly tables, image placeholders, source metadata, and parser/conversion warnings. |
 | <!-- capability:producer-corpus --> Producer corpus | Broad | Interoperability coverage includes real Word 16, reproducible Outlook 16 Save As and MAPI HTML-encapsulation files, a pinned external WordPad/RichEdit artifact, four LibreOffice regressions, external Google Docs, macOS TextEdit/RTFD, Epic EHI, CRM-workflow, and helpdesk-workflow artifacts, and a reproducibly generated GemBox.Document fixture. CRM and helpdesk files are workflow evidence, not vendor-native exports. |
 
@@ -95,8 +95,16 @@ Each producer entry identifies whether its bytes are redistributed, verified ext
 | Notes | Broad | Broad | Markdown footnotes | Appended semantic notes | Extractive |
 | Headers/footers | Broad | Round-trip profile; otherwise omitted + diagnostic | Omitted + diagnostic | Broad text mapping | Extractive |
 | Equations | Text on one line | Text on one line | Text on one line | Text on one line | Text on one line |
-| Section layout | Broad | Metadata plus CSS subset | Flattened + diagnostic | Page-starting geometry and equal-width columns; named limits | Extractive |
+| Section layout | Broad | Metadata plus CSS subset | Flattened + diagnostic | Page-starting geometry and columns; named limits | Extractive |
 | Objects/shapes | Shapes with text as text boxes, or lines of text in notes, comments and nested text boxes, + report; others omitted + report | Metadata/text subset | Text + diagnostic | Text/image subset + report | Text/placeholder subset |
+
+## Character, table-style and list formatting
+
+RTF has no table styles or document defaults that other readers apply reliably, so Word-to-RTF writes their effect: defaults go into the styles based on nothing, and cell shading, borders, alignment and character formatting from a table style go onto the cells, paragraphs and runs they reach. RTF readers therefore show the same table, but the table no longer follows its Word style.
+
+List markers keep their font, size, colour, emphasis and number format through `RtfListLevel.MarkerFormat` in RTF, Word, HTML and PDF. Bullets coded for Symbol or Wingdings appear as the matching Unicode character in HTML and PDF.
+
+PDF export draws capitals, small capitals, character spacing, scaling and raised or lowered text. Outline, shadow, emboss and imprint effects and borders around characters are not drawn and are reported.
 
 ## Paragraph layout boundaries
 
@@ -104,7 +112,7 @@ The core retains the signed `\sl` value and `\slmult` mode. Word conversion and 
 
 The Word bridge applies its common paragraph-formatting path to body paragraphs, table cells, notes, and running stories. Direct PDF export retains supported alignment, indentation, paragraph gaps, line spacing, and tabs separately for body, cell, and appended note paragraphs. Its notes remain appended semantic content with one label per note, rather than native page-footnote placement or endnote continuation. Broader native pagination and typography remain outside this profile.
 
-RTF tab lists replace inherited lists. The Word bridge clears unused tab positions from the associated style chain so retaining a Word style cannot reintroduce those stops. Word-to-RTF frame and tab-clear diagnostics also inspect document paragraph defaults.
+RTF tab lists replace inherited lists. The Word bridge clears unused tab positions from the associated style chain so retaining a Word style cannot reintroduce those stops. In the other direction, a paragraph that clears an inherited tab stop gets its complete resolved tab list. Word-to-RTF frame diagnostics also inspect document paragraph defaults.
 
 For non-exact PDF line spacing, selected font programs and resolved run sizes supply usable line metrics where available; otherwise, the shared PDF spacing policy remains in effect. Font substitution can change line heights and page breaks. Exact spacing retains its requested advance.
 
@@ -123,7 +131,8 @@ The raw `Settings.NoteMode` retains a declared `\fet` value separately from note
 | RTF to Word | Paragraph frames become ordinary flow with `RtfWordParagraphFramesFlattened`. |
 | RTF to PDF | Paragraph frames become ordinary flow with `ParagraphFrameFlattened` for projected paragraphs. |
 | Word to RTF | Paragraph frames become ordinary flow with `WordRtfParagraphFramesFlattened`. |
-| Word to RTF | Tab-stop clears are omitted with `WordRtfTabClearsOmitted`; active tab stops map separately. |
+| Word to RTF | Picture bullets become their text character with `WordRtfPictureBulletsFlattened`. |
+| RTF to PDF | Dotted, dashed and double paragraph borders are drawn as single lines with `ParagraphBorderStyleFlattened`; borders and shading of paragraphs in table cells are omitted with `CellParagraphDecorationsOmitted`. |
 | Word to RTF | Tab stops to the left of the paragraph margin are omitted with `WordRtfNegativeTabsOmitted`. |
 | RTF to Word | Page sizes, margins, line numbering, note numbers and default tabs outside the range Word stores are ignored, so Word's defaults apply. |
 | RTF to Word | Missing, mixed, negative or unrepresentable row half-gaps use zero table margins with `RtfWordTableCellGapFlattened`; explicit row/cell padding still applies. |

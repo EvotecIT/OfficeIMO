@@ -11,7 +11,6 @@ namespace OfficeIMO.Excel.Xlsb.Write;
 internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContext {
     private readonly ExcelDocument _document;
     private readonly IReadOnlyList<ExcelSheet> _sheets;
-    private readonly OfficeXmlNode _definedNames;
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(int First, int Last)> _ranges = new();
     private readonly List<string> _addedFutureFunctions = new();
@@ -19,18 +18,26 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
     private readonly IReadOnlyCollection<string>? _leftOutTableSheets;
+    private readonly IEnumerable<XlsbDefinedNameSource> _leftOutNames;
 
     /// <param name="document">The workbook being written.</param>
     /// <param name="sheets">Its worksheets, in output order.</param>
-    /// <param name="definedNames">Its definedNames element.</param>
+    /// <param name="names">The defined names the save keeps, in the order of their records.</param>
     /// <param name="leftOutTableSheets">Names of worksheets whose tables the save leaves out; formulas can't name those tables.</param>
-    internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode definedNames,
-        IReadOnlyCollection<string>? leftOutTableSheets = null) {
+    /// <param name="leftOutNames">Defined names the save leaves out; a formula that means one of them is left out too.</param>
+    internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
+        IReadOnlyCollection<string>? leftOutTableSheets = null, IEnumerable<XlsbDefinedNameSource>? leftOutNames = null) {
         _document = document;
         _sheets = sheets;
-        _definedNames = definedNames;
+        Names = names;
         _leftOutTableSheets = leftOutTableSheets;
+        _leftOutNames = leftOutNames ?? Array.Empty<XlsbDefinedNameSource>();
     }
+
+    /// <summary>The index of a worksheet's own name that the save leaves out, so formulas don't pick up a workbook name with the same spelling.</summary>
+    internal const uint LeftOutName = 0U;
+
+    internal IReadOnlyList<XlsbDefinedNameSource> Names { get; }
 
     /// <summary>Multi-sheet ranges referenced by encoded formulas, appended after the per-sheet entries.</summary>
     internal IReadOnlyList<(int First, int Last)> SheetRanges => _ranges;
@@ -39,13 +46,13 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     internal bool UsesExternalSheets => _mapped.Count != 0;
 
     /// <summary>
-    /// Future-function names that encoded formulas call but the definedNames collection lacks. The workbook writes
+    /// Future-function names that encoded formulas call but the workbook doesn't define. The workbook writes
     /// them after its planned names (<see cref="XlsbDefinedNameWriter.CountPlannedRecords"/>), in this order.
     /// </summary>
     internal IReadOnlyList<string> AddedFutureFunctions => _addedFutureFunctions;
 
     public bool TryEncode(string text, string sheetName, out byte[] payload, out string? reason, bool arrayFormula = false, byte resultClass = 0) {
-        _links ??= LegacyXlsExternSheetTable.Create(_document, _sheets);
+        _links ??= CreateSheetReferences();
         _names ??= CreateNameIndex();
         int sheetIndex = -1;
         for (int index = 0; index < _sheets.Count; index++) {
@@ -64,37 +71,40 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         }
     }
 
+    // Only references between the workbook's own sheets are taken from this table. The package writer reports the links to
+    // other workbooks, so what the shared table says about them is not collected a second time.
+    private LegacyXlsExternSheetTable CreateSheetReferences() {
+        using (ExcelBinaryWriteLoss.BeginProbe(_document, xlsb: true)) return LegacyXlsExternSheetTable.Create(_document, _sheets);
+    }
+
     private uint? ResolveFutureFunction(string name) {
-        uint id = 0;
-        foreach (OfficeXmlNode definedName in XlsbDefinedNameProjector.Names(_definedNames)) {
-            id++;
-            if (!definedName.HasAttribute("localSheetId") && string.Equals(definedName.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)) return id;
+        for (int index = 0; index < Names.Count; index++) {
+            if (Names[index].Scope == uint.MaxValue && string.Equals(Names[index].Name, name, StringComparison.OrdinalIgnoreCase)) return (uint)(index + 1);
         }
         int added = _addedFutureFunctions.IndexOf(name);
         if (added < 0) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);
         }
-        return checked((uint)(XlsbDefinedNameWriter.CountPlannedRecords(_definedNames, _sheets) + added + 1));
+        return checked((uint)(XlsbDefinedNameWriter.CountPlannedRecords(Names, _sheets) + added + 1));
     }
 
     public XlsbWriteCell RebindSourceCell(XlsbWriteCell cell) => cell;
 
     public byte[] RebindSourceFormula(byte[] payload) => payload;
 
-    // BrtName records follow the definedNames element order, so a name's one-based index is its position.
+    // BrtName records follow the order of the names, so a name's one-based index is its position.
     private LegacyXlsFormulaNameIndex CreateNameIndex() {
         var global = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
         var local = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
         uint id = 0;
-        foreach (OfficeXmlNode name in XlsbDefinedNameProjector.Names(_definedNames)) {
+        foreach (XlsbDefinedNameSource name in Names) {
             id++;
-            string text = name.Attribute("name") ?? string.Empty;
-            if (XlsbWorkbookMarkup.ReadUInt32(name, "localSheetId") is uint scope) {
-                local[LegacyXlsFormulaNameIndex.CreateLocalKey(checked((int)scope), text)] = id;
-            } else {
-                global[text] = id;
-            }
+            if (name.Scope != uint.MaxValue) local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = id;
+            else global[name.Name] = id;
+        }
+        foreach (XlsbDefinedNameSource name in _leftOutNames) {
+            if (name.Scope != uint.MaxValue) local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = LeftOutName;
         }
         return new LegacyXlsFormulaNameIndex(global, local, _links!);
     }
