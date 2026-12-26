@@ -197,7 +197,19 @@ public static class OfficeImageOptimizer {
         cancellationToken.ThrowIfCancellationRequested();
         ValidateRequest(request);
         ValidateInputLength(encodedBytes.Length);
-        if (!OfficeImageReader.TryIdentify(encodedBytes, fileName, out OfficeImageInfo original)) {
+        bool removesMetadata = request.MetadataPolicy != OfficeImageMetadataPolicy.Preserve;
+        bool appendedDataRemoved = false;
+        byte[] picture = encodedBytes;
+        bool identified = OfficeImageReader.TryIdentify(encodedBytes, fileName, out OfficeImageInfo original);
+        // A PNG with anything after its end is not recognized, or only by its file name and without a size. JPEG and GIF files only fail to decode.
+        if (removesMetadata && (!identified || original.Width == 0) && encodedBytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) &&
+            OfficeImageMetadataInspector.TryRemoveAppendedData(encodedBytes, OfficeImageFormat.Png, cancellationToken, out byte[] png) &&
+            OfficeImageReader.TryIdentify(png, fileName, out OfficeImageInfo pngInfo)) {
+            picture = png;
+            original = pngInfo;
+            identified = appendedDataRemoved = true;
+        }
+        if (!identified) {
             return Result(encodedBytes, OfficeImageOptimizationStatus.UnsupportedFormat, new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0), new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0), EmptyMetadata(request.MetadataPolicy));
         }
 
@@ -214,10 +226,16 @@ public static class OfficeImageOptimizer {
 
         var decodeOptions = new OfficeRasterDecodeOptions {
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
-            CancellationToken = cancellationToken
+            CancellationToken = cancellationToken,
+            RetainedManagedBytes = appendedDataRemoved ? encodedBytes.LongLength : 0L
         };
-        if (!OfficeRasterImageDecoder.TryDecode(encodedBytes, decodeOptions, out OfficeRasterImage? decoded, out _) || decoded == null) {
-            OfficeImageMetadataSnapshot failedMetadata = InspectMetadata(encodedBytes, original.Format, 0L, request, cancellationToken);
+        if (!OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out OfficeRasterImage? decoded, out _) && removesMetadata && !appendedDataRemoved &&
+            OfficeImageMetadataInspector.TryRemoveAppendedData(encodedBytes, original.Format, cancellationToken, out picture)) {
+            decodeOptions.RetainedManagedBytes = encodedBytes.LongLength;
+            appendedDataRemoved = OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out decoded, out _);
+        }
+        if (decoded == null) {
+            OfficeImageMetadataSnapshot failedMetadata = InspectMetadata(encodedBytes, encodedBytes, original.Format, 0L, request, cancellationToken);
             OfficeImageMetadataKinds failedRequested = ResolveRequestedMetadata(failedMetadata.Kinds, request);
             return Result(encodedBytes, OfficeImageOptimizationStatus.DecodeFailed, original, original,
                 MetadataReport(request, failedMetadata.Kinds, failedRequested, failedMetadata.Kinds,
@@ -225,6 +243,12 @@ public static class OfficeImageOptimizer {
                 retainedManagedBytes: GetRetainedMetadataBytes(failedMetadata));
         }
 
+        OfficeImageOrientation appliedOrientation = OfficeImageOrientation.Normal;
+        if (removesMetadata && original.Format is OfficeImageFormat.Png or OfficeImageFormat.Webp) {
+            // Decoding already turns JPEG and TIFF pictures. The others rely on a tag that no rewritten file keeps, even when it is selected.
+            appliedOrientation = OfficeImageMetadataInspector.Inspect(picture, original.Format).Orientation;
+            decoded = OfficeRasterOrientation.ApplyInPlace(decoded, appliedOrientation, cancellationToken);
+        }
         ResolveDimensions(decoded.Width, decoded.Height, request, out int width, out int height);
         if (request.Mode == OfficeImageOptimizationMode.Recompress) {
             width = decoded.Width;
@@ -235,12 +259,12 @@ public static class OfficeImageOptimizer {
             anticipatedRasterBytes = checked(
                 anticipatedRasterBytes + checked((long)width * height * 4L) + 24L);
         }
-        OfficeImageMetadataSnapshot metadata = InspectMetadata(encodedBytes, original.Format, anticipatedRasterBytes, request, cancellationToken);
+        OfficeImageMetadataSnapshot metadata = InspectMetadata(encodedBytes, picture, original.Format, anticipatedRasterBytes, request, cancellationToken);
         OfficeImageMetadataKinds requestedMetadata = ResolveRequestedMetadata(metadata.Kinds, request);
         OfficeImageFormat outputFormat = ResolveOutputFormat(original.Format, request.OutputFormat);
         bool metadataRewriteRequired = (metadata.Kinds & ~requestedMetadata) != OfficeImageMetadataKinds.None;
         bool explicitResolutionRewrite = request.OutputDpiX.HasValue || request.OutputDpiY.HasValue;
-        bool rewriteRequired = metadataRewriteRequired || explicitResolutionRewrite;
+        bool rewriteRequired = metadataRewriteRequired || explicitResolutionRewrite || appendedDataRemoved;
         bool recompressJpeg = request.Mode != OfficeImageOptimizationMode.Downsample && outputFormat == OfficeImageFormat.Jpeg;
         if (width == decoded.Width && height == decoded.Height && outputFormat == original.Format && !rewriteRequired && !recompressJpeg) {
             return Result(encodedBytes, OfficeImageOptimizationStatus.AlreadySuitable, original, original,
@@ -248,18 +272,46 @@ public static class OfficeImageOptimizer {
                 retainedManagedBytes: decoded.PixelBuffer.LongLength + 24L + GetRetainedMetadataBytes(metadata));
         }
 
-        long retainedResamplingBytes = checked(
-            encodedBytes.LongLength + 24L + GetRetainedMetadataBytes(metadata));
-        OfficeRasterImage candidateImage = width == decoded.Width && height == decoded.Height
-            ? decoded
-            : OfficeRasterResampler.Resize(
-                decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
-                retainedResamplingBytes, cancellationToken);
         ResolveMetadataForOutput(original.Format, outputFormat, metadata, requestedMetadata,
+            orientationApplied: original.Format is OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff || appliedOrientation != OfficeImageOrientation.Normal,
             out OfficeJpegMetadata jpegMetadata, out OfficeImageMetadataKinds preservedMetadata,
             out OfficeImageMetadataKinds normalizedMetadata);
-        bool orientationSwapsAxes = OfficeImageOrientationNormalizer.TryRead(encodedBytes, out OfficeImageOrientation orientation) &&
-            orientation >= OfficeImageOrientation.Transpose;
+        List<OfficeDiagnostic>? notes = removesMetadata ? new List<OfficeDiagnostic>() : null;
+        if (notes != null) {
+            int pictureEnd = OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken, out _);
+            if (pictureEnd < encodedBytes.Length) {
+                notes.Add(new OfficeDiagnostic("IMAGE_APPENDED_DATA_REMOVED", OfficeDiagnosticSeverity.Information,
+                    $"{encodedBytes.Length - pictureEnd} bytes after the end of the main picture were removed. They can hold further pictures, a gain or depth map, or a video.",
+                    format: "OfficeIMO.Drawing.ImageMetadata"));
+            }
+            // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
+            if ((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
+                !TryConvertToSrgb(decoded, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken), cancellationToken)) {
+                notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,
+                    "The color profile was removed, but the colors could not be converted to sRGB and can look different.",
+                    format: "OfficeIMO.Drawing.ImageMetadata"));
+            }
+        }
+        bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
+            OfficeImageOrientationNormalizer.TryRead(picture, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
+        picture = encodedBytes; // releases the copy without appended data, so resizing and encoding have its memory
+        long retainedResamplingBytes = checked(
+            encodedBytes.LongLength + 24L + GetRetainedMetadataBytes(metadata));
+        int maximumDimension = OfficeRasterImageEncoder.GetMaximumDimension(ToExportFormat(outputFormat));
+        if (removesMetadata && Math.Max(width, height) > maximumDimension) {
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata,
+                $"{outputFormat} pictures can have at most {maximumDimension} pixels per side.");
+        }
+        OfficeRasterImage candidateImage;
+        try {
+            candidateImage = width == decoded.Width && height == decoded.Height
+                ? decoded
+                : OfficeRasterResampler.Resize(
+                    decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
+                    retainedResamplingBytes, cancellationToken);
+        } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception.Message);
+        }
         double physicalDpiX = metadata.PhysicalDpiX ?? original.DpiX;
         double physicalDpiY = metadata.PhysicalDpiY ?? original.DpiY;
         double sourceDpiX = orientationSwapsAxes ? physicalDpiY : physicalDpiX;
@@ -289,8 +341,13 @@ public static class OfficeImageOptimizer {
             retainedEncodingBytes = checked(
                 retainedEncodingBytes + decoded.PixelBuffer.LongLength + 24L);
         }
-        byte[] candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
-            writeResolution, dpiX, dpiY, retainedEncodingBytes, cancellationToken);
+        byte[] candidate;
+        try {
+            candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
+                writeResolution, dpiX, dpiY, retainedEncodingBytes, cancellationToken);
+        } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception.Message);
+        }
         OfficeImageInfo final = OfficeImageReader.Identify(candidate);
         if (request.KeepOriginalWhenNotSmaller && !rewriteRequired &&
             candidate.LongLength >= encodedBytes.LongLength) {
@@ -306,9 +363,23 @@ public static class OfficeImageOptimizer {
         }
 
         return Result(candidate, OfficeImageOptimizationStatus.Optimized, original, final,
-            MetadataReport(request, metadata.Kinds, requestedMetadata, preservedMetadata, normalizedMetadata),
+            MetadataReport(request, metadata.Kinds, requestedMetadata, preservedMetadata, normalizedMetadata, notes: notes),
             encodedBytes.LongLength, takeOwnership: true);
     }
+
+    private static bool IsSizeLimit(Exception exception) =>
+        exception is ArgumentException and not ArgumentOutOfRangeException or FormatException or OverflowException;
+
+    /// <summary>Returns the original with its metadata, so a caller that asked for removal sees that it did not happen.</summary>
+    private static OfficeImageOptimizationResult TooLargeToRewrite(byte[] encodedBytes, OfficeImageInfo original, OfficeImageOptimizationRequest request,
+        OfficeImageMetadataSnapshot metadata, OfficeImageMetadataKinds requestedMetadata, string reason) =>
+        Result(encodedBytes, OfficeImageOptimizationStatus.DecodeFailed, original, original,
+            MetadataReport(request, metadata.Kinds, requestedMetadata, metadata.Kinds, OfficeImageMetadataKinds.None, policyApplied: false, notes: [
+                new OfficeDiagnostic("IMAGE_TOO_LARGE_TO_REWRITE", OfficeDiagnosticSeverity.Warning,
+                    "The image was returned unchanged with its metadata because it is too large to save again: " + reason,
+                    format: "OfficeIMO.Drawing.ImageMetadata")
+            ]),
+            retainedManagedBytes: GetRetainedMetadataBytes(metadata));
 
     private static OfficeImageOptimizationResult Result(
         byte[] bytes,
@@ -491,9 +562,55 @@ public static class OfficeImageOptimizer {
         }
     }
 
-    private static OfficeImageMetadataSnapshot InspectMetadata(byte[] encodedBytes, OfficeImageFormat format, long retainedManagedBytes,
+    private static byte[]? ReadColorProfile(byte[] picture, OfficeImageFormat format, System.Threading.CancellationToken cancellationToken) {
+        try {
+            return OfficeImageMetadata.ReadIdentified(picture, format, picture.LongLength, cancellationToken).IccProfile;
+        } catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException or NotSupportedException or IOException or InvalidDataException) {
+            return null;
+        }
+    }
+
+    /// <summary>Converts the pixels in place. Returns false, with the pixels unchanged, when the profile does not describe RGB colors or is not supported.</summary>
+    private static bool TryConvertToSrgb(OfficeRasterImage image, byte[]? profileBytes, System.Threading.CancellationToken cancellationToken) {
+        if (profileBytes == null || profileBytes.Length > OfficeIccRasterConversionOptions.MaxProfileBytesCeiling || !IsRgbIccProfile(profileBytes) ||
+            !OfficeIccColorProfile.TryCreate(profileBytes, out OfficeIccColorProfile? profile) || profile == null || profile.ComponentCount != 3) return false;
+        var components = new double[3];
+        // Most profiles describe sRGB itself, where converting would only cost time and rounding.
+        bool isSrgb = true;
+        for (int sample = 0; sample < 125 + 3 * 256; sample++) {
+            // Mixed colors check how the channels combine, then every level of each channel checks its whole curve.
+            int red = sample / 25 * 255 / 4, green = sample / 5 % 5 * 255 / 4, blue = sample % 5 * 255 / 4;
+            if (sample >= 125) {
+                int channel = (sample - 125) / 256, level = (sample - 125) % 256;
+                red = channel == 0 ? level : 0; green = channel == 1 ? level : 0; blue = channel == 2 ? level : 0;
+            }
+            components[0] = red / 255D; components[1] = green / 255D; components[2] = blue / 255D;
+            if (!profile.TryConvert(components, OfficeIccRenderingIntent.RelativeColorimetric, out OfficeColor color)) return false;
+            isSrgb &= Math.Abs(color.R - red) <= 1 && Math.Abs(color.G - green) <= 1 && Math.Abs(color.B - blue) <= 1;
+        }
+        if (isSrgb) return true;
+        byte[] pixels = image.PixelBuffer;
+        // Neighbouring pixels repeat colors, so a small table of recent results saves most conversions.
+        var keys = new int[1 << 16];
+        var colors = new OfficeColor[1 << 16];
+        for (int offset = 0; offset < pixels.Length; offset += 4) {
+            if ((offset & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+            int key = pixels[offset] << 16 | pixels[offset + 1] << 8 | pixels[offset + 2];
+            int slot = (int)((uint)(key * -1640531527) >> 16);
+            if (keys[slot] != key + 1) {
+                components[0] = pixels[offset] / 255D; components[1] = pixels[offset + 1] / 255D; components[2] = pixels[offset + 2] / 255D;
+                if (!profile.TryConvert(components, OfficeIccRenderingIntent.RelativeColorimetric, out colors[slot])) colors[slot] = OfficeColor.FromRgb(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
+                keys[slot] = key + 1;
+            }
+            pixels[offset] = colors[slot].R; pixels[offset + 1] = colors[slot].G; pixels[offset + 2] = colors[slot].B;
+        }
+        return true;
+    }
+
+    /// <summary>Reads the metadata of the main picture. Content that is only unlisted also counts in the data after it.</summary>
+    private static OfficeImageMetadataSnapshot InspectMetadata(byte[] encodedBytes, byte[] picture, OfficeImageFormat format, long retainedManagedBytes,
         OfficeImageOptimizationRequest request, System.Threading.CancellationToken cancellationToken) {
-        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(encodedBytes, format, retainedManagedBytes);
+        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(picture, format, retainedManagedBytes);
         if (request.MetadataPolicy != OfficeImageMetadataPolicy.Preserve) {
             metadata.Kinds |= OfficeImageMetadataInspector.FindUnlisted(encodedBytes, format, cancellationToken);
         }
@@ -514,6 +631,7 @@ public static class OfficeImageOptimizer {
         OfficeImageFormat outputFormat,
         OfficeImageMetadataSnapshot source,
         OfficeImageMetadataKinds requested,
+        bool orientationApplied,
         out OfficeJpegMetadata jpeg,
         out OfficeImageMetadataKinds preserved,
         out OfficeImageMetadataKinds normalized) {
@@ -545,8 +663,7 @@ public static class OfficeImageOptimizer {
                 preserved |= OfficeImageMetadataKinds.Icc;
             }
         }
-        if ((sourceFormat == OfficeImageFormat.Jpeg || sourceFormat == OfficeImageFormat.Tiff) &&
-            (requested & OfficeImageMetadataKinds.Orientation) != 0) {
+        if (orientationApplied && (requested & OfficeImageMetadataKinds.Orientation) != 0) {
             preserved |= OfficeImageMetadataKinds.Orientation;
             normalized |= OfficeImageMetadataKinds.Orientation;
         }
@@ -585,9 +702,10 @@ public static class OfficeImageOptimizer {
         OfficeImageMetadataKinds requested,
         OfficeImageMetadataKinds preserved,
         OfficeImageMetadataKinds normalized,
-        bool policyApplied = true) =>
+        bool policyApplied = true,
+        IEnumerable<OfficeDiagnostic>? notes = null) =>
         new OfficeImageMetadataReport(request.MetadataPolicy, source, requested, preserved & requested,
-            normalized, policyApplied);
+            normalized, policyApplied, notes);
 
     private static OfficeImageMetadataReport EmptyMetadata(OfficeImageMetadataPolicy policy) =>
         new OfficeImageMetadataReport(policy, OfficeImageMetadataKinds.None, OfficeImageMetadataKinds.None,

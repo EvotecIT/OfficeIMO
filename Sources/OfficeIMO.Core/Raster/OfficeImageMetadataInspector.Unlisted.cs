@@ -10,24 +10,62 @@ internal static partial class OfficeImageMetadataInspector {
     /// to show the picture. A request to remove metadata has to rewrite such a file instead of returning it unchanged.
     /// </summary>
     internal static OfficeImageMetadataKinds FindUnlisted(byte[] data, OfficeImageFormat format, CancellationToken cancellationToken) => format switch {
-        OfficeImageFormat.Jpeg => HasUnlistedJpegContent(data, cancellationToken) ? UnknownContent : OfficeImageMetadataKinds.None,
-        OfficeImageFormat.Png => HasUnlistedPngContent(data, cancellationToken) ? UnknownContent : OfficeImageMetadataKinds.None,
+        OfficeImageFormat.Jpeg => HasUnlistedJpegContent(data, cancellationToken, out _) ? UnknownContent : OfficeImageMetadataKinds.None,
+        OfficeImageFormat.Png => HasUnlistedPngContent(data, cancellationToken, out _) ? UnknownContent : OfficeImageMetadataKinds.None,
         OfficeImageFormat.Webp => HasUnlistedWebpContent(data, cancellationToken) ? UnknownContent : OfficeImageMetadataKinds.None,
-        OfficeImageFormat.Gif => HasUnlistedGifContent(data, cancellationToken) ? UnknownContent : OfficeImageMetadataKinds.None,
+        OfficeImageFormat.Gif => HasUnlistedGifContent(data, cancellationToken, out _) ? UnknownContent : OfficeImageMetadataKinds.None,
         OfficeImageFormat.Bmp => FindUnlistedBmpContent(data, cancellationToken),
         OfficeImageFormat.Tiff => FindUnlistedTiffContent(data, cancellationToken),
         _ => OfficeImageMetadataKinds.None
     };
 
-    private static bool HasUnlistedJpegContent(byte[] data, CancellationToken cancellationToken) {
+    /// <summary>
+    /// Copies the picture of a JPEG, PNG or GIF file without the data that follows its end marker, such as the video of a motion photo. A JPEG
+    /// loses its index of further pictures as well, because those are part of the removed data. Returns false when nothing follows.
+    /// </summary>
+    internal static bool TryRemoveAppendedData(byte[] data, OfficeImageFormat format, CancellationToken cancellationToken, out byte[] picture) {
+        picture = data;
+        int end = FindPictureEnd(data, format, cancellationToken, out List<(int Start, int Length)> pictureIndexes);
+        if (end == data.Length) return false;
+        int length = end;
+        foreach ((int _, int size) in pictureIndexes) length -= size;
+        picture = new byte[length];
+        int source = 0, target = 0;
+        foreach ((int start, int size) in pictureIndexes) {
+            Buffer.BlockCopy(data, source, picture, target, start - source);
+            target += start - source;
+            source = start + size;
+        }
+        Buffer.BlockCopy(data, source, picture, target, end - source);
+        return true;
+    }
+
+    /// <summary>Finds where the picture of a JPEG, PNG or GIF file ends. Other formats and files without an end marker extend to the last byte.</summary>
+    internal static int FindPictureEnd(byte[] data, OfficeImageFormat format, CancellationToken cancellationToken, out List<(int Start, int Length)> pictureIndexes) {
+        pictureIndexes = new List<(int Start, int Length)>();
+        int end = 0;
+        if (format == OfficeImageFormat.Jpeg) HasUnlistedJpegContent(data, cancellationToken, out end, pictureIndexes);
+        else if (format == OfficeImageFormat.Gif) HasUnlistedGifContent(data, cancellationToken, out end, toEnd: true);
+        else if (format == OfficeImageFormat.Png) HasUnlistedPngContent(data, cancellationToken, out end, toEnd: true);
+        return end <= 0 ? data.Length : end;
+    }
+
+    /// <summary>Reports unlisted content. With <paramref name="pictureIndexes"/> it reads on to the end marker, whose end is 0 when it is missing.</summary>
+    private static bool HasUnlistedJpegContent(byte[] data, CancellationToken cancellationToken, out int end, List<(int Start, int Length)>? pictureIndexes = null) {
+        end = 0;
+        bool unlisted = false;
         int offset = 2;
         while (offset < data.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             if (data[offset] != 0xFF) return true;
+            int segment = offset;
             while (offset < data.Length && data[offset] == 0xFF) offset++;
-            if (offset == data.Length) return false;
+            if (offset == data.Length) return unlisted;
             int marker = data[offset++];
-            if (marker == 0xD9) return HasAppendedData(data, offset);
+            if (marker == 0xD9) {
+                end = offset;
+                return unlisted || HasAppendedData(data, offset);
+            }
             if (marker >= 0xD0 && marker <= 0xD7 || marker == 0x01) continue;
             if (offset > data.Length - 2) return true;
             int length = data[offset] << 8 | data[offset + 1];
@@ -42,8 +80,12 @@ internal static partial class OfficeImageMetadataInspector {
                 0xFE => true,
                 _ => marker >= 0xC0 && marker <= 0xDF
             };
-            if (!known) return true;
+            if (!known) {
+                if (pictureIndexes == null) return true;
+                unlisted = true;
+            }
             offset += length;
+            if (marker == 0xE2 && Matches(data, payload, count, "MPF\0")) pictureIndexes?.Add((segment, offset - segment));
             if (marker != 0xDA) continue;
             // Entropy-coded data ends at the next marker that is neither a stuffed byte nor a restart.
             int start = offset;
@@ -53,10 +95,13 @@ internal static partial class OfficeImageMetadataInspector {
                 offset++;
             }
         }
-        return false;
+        return unlisted;
     }
 
-    private static bool HasUnlistedPngContent(byte[] data, CancellationToken cancellationToken) {
+    /// <summary>Reports unlisted content. With <paramref name="toEnd"/> it reads on to the end chunk, whose end is 0 when it is missing.</summary>
+    private static bool HasUnlistedPngContent(byte[] data, CancellationToken cancellationToken, out int end, bool toEnd = false) {
+        end = 0;
+        bool unlisted = false;
         int offset = 8;
         while (offset <= data.Length - 12) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -64,12 +109,17 @@ internal static partial class OfficeImageMetadataInspector {
             if (length < 0 || offset > data.Length - 12 - length) return true;
             string type = ReadAscii(data, offset + 4, 4);
             offset += 12 + length;
-            if (type == "IEND") return HasAppendedData(data, offset);
+            if (type == "IEND") {
+                end = offset;
+                return unlisted || HasAppendedData(data, offset);
+            }
             bool known = type is "IHDR" or "PLTE" or "IDAT" or "tRNS" or "gAMA" or "cHRM" or "sRGB" or "iCCP" or "cICP" or "mDCV" or "cLLI" or
                 "sBIT" or "bKGD" or "hIST" or "sPLT" or "pHYs" or "acTL" or "fcTL" or "fdAT" or "eXIf" or "tEXt" or "zTXt" or "iTXt";
-            if (!known) return true;
+            if (known) continue;
+            if (!toEnd) return true;
+            unlisted = true;
         }
-        return offset != data.Length;
+        return unlisted || offset != data.Length;
     }
 
     private static bool HasUnlistedWebpContent(byte[] data, CancellationToken cancellationToken) {
@@ -85,20 +135,29 @@ internal static partial class OfficeImageMetadataInspector {
         return offset < data.Length;
     }
 
-    private static bool HasUnlistedGifContent(byte[] data, CancellationToken cancellationToken) {
+    /// <summary>Reports unlisted content. With <paramref name="toEnd"/> it reads on to the trailer, whose end is 0 when it is missing.</summary>
+    private static bool HasUnlistedGifContent(byte[] data, CancellationToken cancellationToken, out int end, bool toEnd = false) {
+        end = 0;
+        bool unlisted = false;
         if (data.Length < 14) return true;
         int offset = 13;
         if ((data[10] & 0x80) != 0) offset += 3 << ((data[10] & 7) + 1);
         while (offset < data.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             int introducer = data[offset++];
-            if (introducer == 0x3B) return HasAppendedData(data, offset);
+            if (introducer == 0x3B) {
+                end = offset;
+                return unlisted || HasAppendedData(data, offset);
+            }
             if (introducer == 0x21) {
                 if (offset >= data.Length) return true;
                 int label = data[offset++];
                 bool known = label == 0xF9 || label == 0xFE || label == 0xFF && offset <= data.Length - 12 && data[offset] == 11 &&
                     (Matches(data, offset + 1, 11, "NETSCAPE2.0") || Matches(data, offset + 1, 11, "ANIMEXTS1.0") || Matches(data, offset + 1, 11, "ICCRGBG1012"));
-                if (!known) return true;
+                if (!known) {
+                    if (!toEnd) return true;
+                    unlisted = true;
+                }
             } else {
                 if (introducer != 0x2C || offset > data.Length - 9) return true;
                 int descriptor = data[offset + 8];
@@ -107,7 +166,7 @@ internal static partial class OfficeImageMetadataInspector {
             }
             if (offset >= data.Length || !SkipGifSubBlocks(data, ref offset, cancellationToken)) return true;
         }
-        return false;
+        return unlisted;
     }
 
     private static OfficeImageMetadataKinds FindUnlistedBmpContent(byte[] data, CancellationToken cancellationToken) {
