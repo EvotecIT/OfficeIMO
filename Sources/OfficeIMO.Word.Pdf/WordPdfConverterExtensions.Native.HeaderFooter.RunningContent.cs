@@ -568,17 +568,28 @@ public static partial class WordPdfConverterExtensions {
         var runs = new List<WordParagraph>(serialized.Count);
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
-            WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField), item.Run.Ancestor(WordXml.W, "hyperlink"));
+            OfficeXmlNode markupRun = ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField);
+            WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(), markupRun, item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());
                 runs.Add(CreateNativeRunContentView(source, new[] { textNode }));
             } else if (item.SourceChild.Exists) {
-                runs.Add(CreateNativeRunContentView(source, new[] { item.SourceChild }));
+                runs.Add(CreateNativeRunContentView(source, new[] { GetNativeMarkupChild(item.Run, markupRun, item.SourceChild) }));
             }
         }
         return runs;
+    }
+
+    /// <summary>
+    /// The copy of a run's child in the markup of that run. A picture is recognized by its element, so every reading of the
+    /// paragraph has to find the same one.
+    /// </summary>
+    private static OfficeXmlNode GetNativeMarkupChild(OfficeXmlNode run, OfficeXmlNode markupRun, OfficeXmlNode child) {
+        if (run == markupRun || child.Parent != run) return child;
+        int index = run.Elements().Where(element => !element.IsW("rPr")).TakeWhile(element => element != child).Count();
+        OfficeXmlNode copy = markupRun.Elements().Where(element => !element.IsW("rPr")).ElementAtOrDefault(index);
+        return copy.Exists ? copy : child;
     }
 
     private static string FormatNativeRunningPageTokens(string text, PdfCore.PdfRunningContentContext context, PdfCore.PdfPageNumberStyle? style) =>
