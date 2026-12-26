@@ -51,11 +51,13 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         internal OfficeChartLayout ApplyTo(OfficeChartLayout layout, IReadOnlyList<uint> sourceIndexes) {
             ResolveSelection(sourceIndexes, out int[]? series, out var points, out var hidden);
             Dictionary<(int, int?), OfficeChartLabelSettings>? overrides = null;
-            if (Overrides != null)
-                for (int index = 0; index < sourceIndexes.Count; index++)
-                    foreach (KeyValuePair<(uint Series, int? Point), LabelLayout> entry in Overrides)
-                        if (entry.Key.Series == sourceIndexes[index])
-                            (overrides ??= new Dictionary<(int, int?), OfficeChartLabelSettings>())[(index, entry.Key.Point)] = entry.Value.CreateSettings(layout);
+            if (Overrides != null) {
+                ILookup<uint, int> positions = Enumerable.Range(0, sourceIndexes.Count).ToLookup(index => sourceIndexes[index]);
+                overrides = new Dictionary<(int, int?), OfficeChartLabelSettings>();
+                foreach (KeyValuePair<(uint Series, int? Point), LabelLayout> entry in Overrides)
+                    foreach (int index in positions[entry.Key.Series])
+                        overrides[(index, entry.Key.Point)] = entry.Value.CreateSettings(layout);
+            }
             return CreateSettings(layout).ApplyTo(layout) with {
                 ShowDataLabels = Visible,
                 ShowDataLabelPercentages = Percentages,
@@ -232,9 +234,12 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         if (place.IsNone) return;
         if (place.ChildVal(NsC, "xMode") == "edge" || place.ChildVal(NsC, "yMode") == "edge") ApproximateCustomLabel();
         else {
-            current.MovedRight = place.Child(NsC, "x").DoubleVal() ?? 0D;
-            current.MovedDown = place.Child(NsC, "y").DoubleVal() ?? 0D;
+            current.MovedRight = ReadShare("x");
+            current.MovedDown = ReadShare("y");
         }
+
+        // A label can't be moved by more than the size of the chart.
+        double ReadShare(string name) => place.Child(NsC, name).DoubleVal() is double share && !double.IsNaN(share) ? Math.Max(-1D, Math.Min(1D, share)) : 0D;
     }
 
     private static void Add(Dictionary<uint, HashSet<int>> map, uint series, int point) {
