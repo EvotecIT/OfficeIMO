@@ -45,12 +45,12 @@ public sealed class DrawingChartCategoryAxisTests {
     [Fact]
     public void ValueAxesAndLabelsShowDatesFrom1904() {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" },
-            new[] { new OfficeSeries("Series", new[] { 43890D }) })) {
-            Layout = new OfficeChartLayout { ShowDataLabels = true, DataLabelNumberFormat = "m/d/yyyy", AxisNumberFormat = "m/d/yyyy", VerticalAxisMinimum = 43880D,
+            new[] { new OfficeSeries("Series", new[] { 43891D }) })) {
+            Layout = new OfficeChartLayout { ShowDataLabels = true, ShowDataLabelValues = true, DataLabelNumberFormat = "m/d/yyyy", AxisNumberFormat = "m/d/yyyy", VerticalAxisMinimum = 43880D,
                 VerticalAxisMaximum = 43900D, PlotDetails = new OfficeChartPlotDetails { Date1904 = true } }
         });
 
-        Assert.Contains("3/1/2024", Texts(drawing));
+        Assert.Contains("3/2/2024", Texts(drawing));
         Assert.Contains("2/20/2024", Texts(drawing));
     }
 

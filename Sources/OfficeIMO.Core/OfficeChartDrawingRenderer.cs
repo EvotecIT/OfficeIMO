@@ -679,8 +679,8 @@ public static partial class OfficeChartDrawingRenderer {
                         horizontalAxisLineWidth, horizontalAxisLineDashStyle, style, layout, horizontalAxisLabelsHigh);
                 } else {
                     double labelY = horizontalAxisLabelsHigh ? plotTop - 13D : horizontalAxisLabelBaseY + 7D;
-                    OfficeChartCategoryLevels? joinedLevels = GetCategoryLevels(snapshot, layout);
-                    if (joinedLevels != null) AddJoinedCategoryLevels(drawing, snapshot, plotLeft, plotWidth, labelY, style, layout, horizontalAxisLabelsHigh);
+                    Dictionary<int, int>? following = GetCategoryLevels(snapshot, layout) == null ? null
+                        : AddJoinedCategoryLevels(drawing, snapshot, plotLeft, plotWidth, labelY, style, layout, horizontalAxisLabelsHigh);
                     AddCategoryAxisLabels(
                         drawing,
                         snapshot.Data.Categories,
@@ -690,7 +690,8 @@ public static partial class OfficeChartDrawingRenderer {
                         style,
                         layout,
                         UsesTickMarkCategoryPoints(snapshot, layout),
-                        joinedLevels != null && horizontalAxisLabelsHigh ? category => GetJoinedNamesHeight(category, joinedLevels, layout) : null);
+                        following != null && horizontalAxisLabelsHigh
+                            ? category => following.TryGetValue(category, out int names) ? names * GetLabelLineHeight(layout) : 0D : null);
                 }
             }
 

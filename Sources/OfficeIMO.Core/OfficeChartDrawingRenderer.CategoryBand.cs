@@ -274,7 +274,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
     }
 
-    // Beside a horizontal bar the names of its groups follow on as many lines as its slot holds.
+    // Beside a horizontal bar the names of its groups follow on as many lines as its slot holds. As in Office, a label that is left out
+    // takes the names of the groups that start there with it.
     private static IReadOnlyList<string> GetJoinedNames(string label, int category, OfficeChartCategoryLevels levels, double slot, OfficeChartLayout layout) {
         var lines = new List<string>();
         if (!string.IsNullOrWhiteSpace(label)) lines.Add(label);
@@ -288,23 +289,24 @@ public static partial class OfficeChartDrawingRenderer {
         return lines;
     }
 
-    // Above the plot the last of the joined names stands on the line of the other labels.
-    private static double GetJoinedNamesHeight(int category, OfficeChartCategoryLevels levels, OfficeChartLayout layout, int firstLevel = 0) =>
-        levels.Outer.Skip(firstLevel).Count(level => level.Any(group => group.Start == category)) * GetLabelLineHeight(layout);
-
-    // Nested names that are not drawn as levels follow the first category of their group on lines of their own.
-    private static void AddJoinedCategoryLevels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft, double plotWidth, double labelY,
+    // Nested names that are not drawn as levels follow the first category of their group on lines of their own. Above the plot the last
+    // of them stands on the line of the other labels. Returns how many names follow the label of a category.
+    private static Dictionary<int, int> AddJoinedCategoryLevels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft, double plotWidth, double labelY,
         OfficeChartStyle style, OfficeChartLayout layout, bool above) {
         int count = snapshot.Data.Categories.Count;
-        OfficeChartCategoryLevels levels = layout.PlotDetails!.CategoryLevels!;
-        IReadOnlyList<IReadOnlyList<OfficeChartCategoryGroup>> outer = levels.Outer;
-        for (int level = 0; level < outer.Count; level++)
+        IReadOnlyList<IReadOnlyList<OfficeChartCategoryGroup>> outer = layout.PlotDetails!.CategoryLevels!.Outer;
+        var following = new Dictionary<int, int>();
+        for (int level = outer.Count - 1; level >= 0; level--) {
             foreach (OfficeChartCategoryGroup group in outer[level]) {
+                following.TryGetValue(group.Start, out int below);
                 double x = GetCartesianCategoryPointX(snapshot, plotLeft, plotWidth, group.Start, count, layout);
                 double width = MeasureAxisLabelWidth(group.Name, layout) + 4D;
                 AddLabelLines(drawing, new[] { group.Name }, x - width / 2D,
-                    above ? labelY - GetJoinedNamesHeight(group.Start, levels, layout, level + 1) : labelY + (level + 1) * GetLabelLineHeight(layout), width,
+                    above ? labelY - below * GetLabelLineHeight(layout) : labelY + (level + 1) * GetLabelLineHeight(layout), width,
                     style.MutedTextColor, style, layout);
+                following[group.Start] = below + 1;
             }
+        }
+        return following;
     }
 }
