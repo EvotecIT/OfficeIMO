@@ -20,7 +20,7 @@ OfficeIMO separates bounded structural inspection and selective removal from cry
 | PNG | `caBX` before the contiguous `IDAT` sequence | UTF-8 XMP `iTXt`; AI tool settings in text chunks | Preserves invalid CRC, duplicate, misplaced, or structurally ambiguous carriers by default; drops AI tool text chunks whole; other chunks are copied unchanged unless another selected removal rewrites them, such as an XMP `iTXt` with an AI digital source type |
 | WebP | Final `C2PA` chunk in a valid extended RIFF container | Advertised `XMP ` chunk after image payloads | Rewrites the RIFF size and preserves unrelated chunks |
 | GIF89a | `C2PA_GIF` application extension | XMP application extension | Requires one complete image and an exact trailer; GIF87a provenance applications are preserved as unsupported carriers |
-| TIFF / BigTIFF | Primary-IFD C2PA tag | XMP tag 700 | Preserves overlapping IFD, pixel, strip, tile, JPEG, and shared-value storage |
+| TIFF / BigTIFF | C2PA tag alone in the last IFD, or in the first one as older specification versions required. A tag elsewhere, or more than one, is reported and not removed | XMP tag 700 | Preserves overlapping IFD, pixel, strip, tile, JPEG, and shared-value storage |
 | AVIF / HEIC | Top-level C2PA `uuid` box: `manifest`, or `original` with a final `update`, and their `merkle` boxes | XMP metadata item | Pixels and item offsets never move: a box between other boxes becomes an empty `free` box of the same size, a box at the end of the file is cut off, and EXIF and XMP are rewritten in their own storage. XMP that no longer fits moves to the end. Metadata that shares bytes with another item, and protected or encoded metadata, is kept |
 | MP4, MOV, M4A and other ISO media | Top-level C2PA `uuid` box, as in AVIF and HEIC | Not read | None: credentials are found and verified, and a removal request leaves the file unchanged. Only the box structure is read, so audio and video data is neither decoded nor held in memory when the input is a file, or a seekable stream positioned at its start. Other streams are read into memory, up to `MaxAssetBytes` |
 | SVG | `c2pa:manifest` text in SVG metadata | Metadata-scoped `x:xmpmeta` or direct RDF/IPTC scope | Rewrites bounded XML only when the selected carrier is structurally unambiguous |
@@ -92,7 +92,7 @@ Two signers implement `IOfficeProvenanceSigner`. `OfficeC2paSigner` in `OfficeIM
 
 | Format | `OfficeC2paSigner` |
 | --- | --- |
-| JPEG, PNG, GIF, WebP, SVG | Yes. In a JPEG file with several pictures, such as an HDR photo, the index of the pictures stays right |
+| JPEG, PNG, GIF, WebP, SVG | Yes. In a JPEG file with several pictures, such as an HDR photo, the index of the pictures stays right. An index that is already damaged is not repaired: inspection reports it, and signing reports one that names wrong places and rejects one that can't be read |
 | TIFF and BigTIFF | Yes. With several pages the credential gets a directory of its own behind the last page, as the specification requires. OfficeIMO does not count it as a page; other programs may show an error or an extra page |
 | HEIC and AVIF | Yes |
 | MP4, MOV and M4A | Yes, read and written as a stream. The positions of audio and video data are updated. Videos in fragments, encrypted videos, files with a compressed header and files that keep their media in another file are rejected |
@@ -100,6 +100,14 @@ Two signers implement `IOfficeProvenanceSigner`. `OfficeC2paSigner` in `OfficeIM
 | PDF, HTML and text | No; `c2patool` doesn't sign PDF files either |
 
 `OfficeC2paSigner` accepts ECDSA keys on P-256, P-384 and P-521 and RSA keys. It only asks the key to sign a hash, so a key that can't be exported, such as one in a smart card or hardware module, works through the certificate or the `privateKey` parameter. Keys are never stored or written to findings. It signs offline; a timestamp is added only when the caller supplies an `Rfc3161TimestampClient`, and that authority is the only server it contacts. A certificate that C2PA doesn't allow for signing is rejected before anything is written, and so is a file whose existing credential would be lost because it isn't the parent. Every signed file is checked with the built-in verifier before it replaces the destination.
+
+The command line and PowerShell use `OfficeC2paSigner`:
+
+```sh
+officeimo provenance sign small.jpg --output signed.jpg --certificate signer.pfx --certificate-password-env SIGNER_PASSWORD --parent original.jpg --action resized
+```
+
+`Add-OfficeDocumentProvenance` takes an `X509Certificate2` instead of a file, so it also works with a certificate from a store or smart card. Both need either the parent file or, for new content, its source type, and write only the actions the caller names. `--timestamp-server` names the one RFC 3161 server the command line may contact, and its certificate must be trusted by the computer; the PowerShell command adds no timestamp. A credential without one stops being valid when the certificate expires. The command line refuses to replace an existing output without `--force`. Its result uses `officeimo.provenance.signing.v1`.
 
 `C2paToolProvenanceSigner` requires c2patool 0.27.0 or newer, writes application-controlled claim-generator information, title, and actions, delegates key operations to the current signer subprocess protocol, confirms that the staged output contains an embedded manifest, and commits atomically. New claims begin with a concrete `Created` intent; parent-derived claims begin with `Opened`, and c2patool creates the matching `parentOf` ingredient reference. Later actions use `c2pa.actions.v2`. Its built-in c2patool credential path is explicit and development-only. The signer intentionally emits no watermark action because those actions require matching soft-binding assertions that OfficeIMO does not currently create.
 
