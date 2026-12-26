@@ -283,11 +283,8 @@ internal sealed partial class OfficeCffFontData {
 
         CffIndex[] localSubroutines;
         int[]? fontDictionaryByGlyph = null;
-        if (topDictionary.TryGetPair(18, out int privateSize, out int privateRelative)) {
-            localSubroutines = new[] {
-                ReadLocalSubroutines(data, tableOffset, tableEnd, privateSize, privateRelative, isCff2, parse)
-            };
-        } else if (topDictionary.TryGetInteger(0x0C24, out int fdArrayRelative)) {
+        // A CID-keyed font can repeat an empty Private entry in its top dictionary; the font dictionaries decide.
+        if (topDictionary.TryGetInteger(0x0C24, out int fdArrayRelative)) {
             int fdArrayOffset = checked(tableOffset + fdArrayRelative);
             CffIndex fdArray = parse.ReadIndexAt(fdArrayOffset, isCff2 ? 4 : 2);
             if (fdArray.Count <= 0 || fdArray.Count > 256) throw new InvalidDataException("The CFF FDArray is invalid.");
@@ -310,6 +307,10 @@ internal sealed partial class OfficeCffFontData {
             } else if (fdArray.Count > 1) {
                 throw new InvalidDataException("A multi-dictionary CFF font is missing FDSelect.");
             }
+        } else if (topDictionary.TryGetPair(18, out int privateSize, out int privateRelative)) {
+            localSubroutines = new[] {
+                ReadLocalSubroutines(data, tableOffset, tableEnd, privateSize, privateRelative, isCff2, parse)
+            };
         } else {
             localSubroutines = new[] { CffIndex.Empty(data) };
         }

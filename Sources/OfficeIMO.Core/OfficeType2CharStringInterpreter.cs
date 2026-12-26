@@ -232,6 +232,8 @@ internal sealed class OfficeType2CharStringInterpreter {
     private void ConsumeWidthForMove(int coordinateCount) {
         if (!_widthConsumed && _stack.Count > coordinateCount) ConsumeWidthDelta();
         _widthConsumed = true;
+        // Some producers repeat the width before every move. A move takes the operands on top of the stack.
+        if (!_font.IsCff2 && _stack.Count > coordinateCount) _stack.RemoveRange(0, _stack.Count - coordinateCount);
     }
 
     private void ConsumeWidthDelta() {
