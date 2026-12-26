@@ -79,6 +79,19 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "0", "1" }, series.Select(item => Values(item, "smooth").Single()));
     }
 
+    [Fact]
+    public void AddedMinorGridlinesStandWhereExcelReadsThem() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetCategoryAxisGridlines(showMajor: true, showMinor: true);
+        chart.SetValueAxisGridlines(showMajor: true, showMinor: true);
+
+        foreach (XElement read in new[] { Assert.Single(ReadCharts(document)), Assert.Single(ReadCharts(document, strict: true, out _)) }) {
+            foreach (XElement axis in read.Descendants().Where(item => item.Name == C + "catAx" || item.Name == C + "valAx"))
+                Assert.Equal(new[] { "axPos", "majorGridlines", "minorGridlines" },
+                    axis.Elements().SkipWhile(item => item.Name != C + "axPos").Take(3).Select(item => item.Name.LocalName));
+        }
+    }
+
     // As in Office, which gives scatter series their lines and markers whatever this setting says.
     [Fact]
     public void ScatterStyleLeavesLinesAndMarkersAlone() {

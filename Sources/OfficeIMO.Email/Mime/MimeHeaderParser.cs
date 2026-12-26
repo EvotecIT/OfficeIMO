@@ -7,6 +7,8 @@ internal static class MimeHeaderParser {
     internal const string LegacyCharsetHeaderDiagnosticCode = "EMAIL_MIME_HEADER_CHARSET_FALLBACK";
     internal const string EncodedWordInStructuredHeaderDiagnosticCode = "EMAIL_MIME_STRUCTURED_HEADER_ENCODED_WORD";
     internal const string InvalidFieldNameDiagnosticCode = "EMAIL_MIME_HEADER_FIELD_NAME_INVALID";
+    // A UTF-8 BOM and the blank line can sit outside the configured header byte count.
+    private const int BytesAroundHeaders = 16;
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
     private static readonly char[] AsciiWhiteSpace = { ' ', '\t', '\r', '\n', '\f', '\v' };
     private static readonly char[] LineBreaks = { '\r', '\n' };
@@ -25,7 +27,7 @@ internal static class MimeHeaderParser {
         const string location = "message";
         byte[] captured = CaptureBlock(input.Read, options.MaxHeaderBytes, cancellationToken, out int length);
         var headers = new List<EmailHeader>();
-        Parse(captured, 0, length, options, headers, diagnostics, location);
+        Parse(captured, 0, length, options, headers, diagnostics, location, hasBody: false);
         if (headers.Count == 0) throw new InvalidDataException("The indexed payload has no RFC message headers.");
         var document = new EmailDocument { Format = EmailFileFormat.Eml, OutlookItemKind = OutlookItemKind.Message };
         MimeParser.PopulateEnvelope(document, headers, diagnostics, location, includeRecipients: false);
@@ -33,20 +35,25 @@ internal static class MimeHeaderParser {
         return document;
     }
 
-    /// <summary>Reads up to the end of a header block without reading much of the body that follows it.</summary>
+    /// <summary>
+    /// Reads up to the end of a header block without reading much of the body that follows it. With <paramref name="hasBody"/>
+    /// the body can follow without a blank line.
+    /// </summary>
     /// <returns>A buffer whose first <paramref name="length"/> bytes are the header block and its blank line.</returns>
     internal static byte[] CaptureBlock(Func<byte[], int, int, int> read, int maxHeaderBytes,
-        CancellationToken cancellationToken, out int length) {
-        // A UTF-8 BOM and the blank line can sit outside the configured header byte count.
-        long captureLimit = (long)maxHeaderBytes + 16;
+        CancellationToken cancellationToken, out int length, bool hasBody = false) {
+        long captureLimit = (long)maxHeaderBytes + BytesAroundHeaders;
         using var captured = new MemoryStream();
         var buffer = new byte[1024];
         int scanStart = 0;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             int allowed = (int)Math.Min(buffer.Length, captureLimit - captured.Length);
-            if (allowed == 0)
+            if (allowed == 0) {
+                length = checked((int)captured.Length);
+                if (hasBody && StartsBodyWithoutBlankLine(captured.GetBuffer(), length, maxHeaderBytes, read)) break;
                 throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), maxHeaderBytes + 1L, maxHeaderBytes);
+            }
             int count = read(buffer, 0, allowed);
             if (count == 0) break;
             captured.Write(buffer, 0, count);
@@ -255,10 +262,24 @@ internal static class MimeHeaderParser {
     }
 
     internal static int Parse(byte[] data, int offset, int count, EmailLoadOptions options,
-        IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location, Func<string?>? messageCharset = null) {
+        IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location, Func<string?>? messageCharset = null,
+        bool hasBody = true) {
         int end = offset + count;
         offset = SkipUtf8Bom(data, offset, end);
         int headerEnd = FindHeaderEnd(data, offset, end, out int separatorLength);
+        // A blank line further on than the headers may reach belongs to the body.
+        if (hasBody && (separatorLength == 0 || headerEnd - offset > options.MaxHeaderBytes)) {
+            int bodyStart = FindBodyWithoutBlankLine(data, offset, end, options.MaxHeaderBytes);
+            if (separatorLength == 0 || bodyStart - offset <= options.MaxHeaderBytes) {
+                headerEnd = bodyStart;
+                separatorLength = 0;
+            }
+        }
+        if (separatorLength == 0 && headerEnd < end) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_HEADER_NOT_CLOSED",
+                "No blank line ends the headers; the text from the first line that is not a header field was read as the body.",
+                OfficeDiagnosticSeverity.Warning, location));
+        }
         int headerBytes = headerEnd - offset;
         if (headerBytes > options.MaxHeaderBytes) {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), headerBytes, options.MaxHeaderBytes);
@@ -431,6 +452,64 @@ internal static class MimeHeaderParser {
                 OfficeDiagnosticSeverity.Warning,
                 location));
         }
+    }
+
+    /// <summary>
+    /// Where the body starts in an entity without a blank line: at the first line that neither is a field nor continues
+    /// one. Such a line above the first field, as mailbox files have, is not the body.
+    /// </summary>
+    private static int FindBodyWithoutBlankLine(byte[] data, int offset, int end, int maxHeaderBytes) {
+        bool hasField = false;
+        int firstText = end;
+        // Both ways of reading a message look at the same lines.
+        long limit = Math.Min(end, (long)offset + maxHeaderBytes);
+        for (int start = offset; start < limit;) {
+            int lineEnd = start;
+            while (lineEnd < end && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
+            int text = start;
+            while (text < lineEnd && data[text] <= ' ') text++;
+            if (text < lineEnd && data[start] != ' ' && data[start] != '\t') {
+                if (IsField(data, start, lineEnd)) hasField = true;
+                else if (hasField) return start;
+                else if (firstText == end) firstText = start;
+            }
+            start = lineEnd + Math.Max(1, GetLineEndingLength(data, lineEnd, end));
+        }
+        return hasField ? end : firstText;
+    }
+
+    /// <summary>Whether headers without a blank line end inside the part of the entity that was captured.</summary>
+    private static bool StartsBodyWithoutBlankLine(byte[] data, int length, int maxHeaderBytes, Func<byte[], int, int, int> read) {
+        int start = FindBodyWithoutBlankLine(data, SkipUtf8Bom(data, 0, length), length, maxHeaderBytes);
+        if (start == length) return false;
+        for (int index = start; index < length; index++) {
+            if (data[index] == '\r' || data[index] == '\n') return true;
+        }
+        // The capture ends inside this line, so the rest shows whether it is a field after all.
+        int position = start;
+        while (position < length && IsNameByte(data[position])) position++;
+        bool inName = position == length;
+        while (position < length && (data[position] == ' ' || data[position] == '\t')) position++;
+        if (position < length) return true;
+        var buffer = new byte[1024];
+        for (int count; (count = read(buffer, 0, buffer.Length)) > 0;) {
+            for (int index = 0; index < count; index++) {
+                if (inName && IsNameByte(buffer[index])) continue;
+                inName = false;
+                if (buffer[index] != ' ' && buffer[index] != '\t') return buffer[index] != ':';
+            }
+        }
+        return true;
+    }
+
+    private static bool IsNameByte(byte value) => value is > (byte)' ' and < 0x7F and not (byte)':';
+
+    private static bool IsField(byte[] data, int start, int end) {
+        int position = start;
+        while (position < end && IsNameByte(data[position])) position++;
+        if (position == start) return false;
+        while (position < end && (data[position] == ' ' || data[position] == '\t')) position++;
+        return position < end && data[position] == ':';
     }
 
     private static int SkipUtf8Bom(byte[] bytes, int offset, int end) =>

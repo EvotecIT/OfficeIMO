@@ -29,6 +29,9 @@ every written file with every library and compares the same message fields and
 attachment hashes. PST writing goes to a file, and OfficeIMO flushes the finished
 store to disk before `Complete` returns, so that lane also depends on the disk.
 
+The `compare-parsers` command compares what OfficeIMO.Email, MimeKit and Python's email package read, not how fast. Run it
+through [`Compare-EmailParsers.ps1`](../../Build/Email/README.md#compare-with-other-parsers).
+
 Validation runs before timing. It opens the shared input and every generated
 output through every library and requires matching subject, sender, ordered To
 and Cc recipients, normalized text and HTML bodies, ordered attachment names,
