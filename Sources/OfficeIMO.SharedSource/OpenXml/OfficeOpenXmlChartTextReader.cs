@@ -103,11 +103,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
                 .Where(value => !string.IsNullOrWhiteSpace(value))
                 .ToArray();
             if (typefaces.Length == 0) {
-                return ResolveChartTypeface(chartDefaultTypeface,
-                    useMajorWhenMissing: false);
+                return ResolveChartTypeface(chartDefaultTypeface);
             }
             string?[] resolved = typefaces.Select(value =>
-                    ResolveChartTypeface(value, useMajorWhenMissing: false))
+                    ResolveChartTypeface(value))
                 .ToArray();
             if (resolved.Any(string.IsNullOrWhiteSpace)) return null;
             string[] explicitFonts = resolved.Select(value => value!)
@@ -119,7 +118,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         private string? ReadTitleTypeface(OfficeXmlNode title,
             string? chartDefaultTypeface) {
             if (title.IsNone) return null;
-            string? defaultTypeface = title.Children(NsC, "txPr").ToList()
+            // A typed title without paragraph defaults does not follow the chart text.
+            string? defaultTypeface = IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : title.Children(NsC, "txPr").ToList()
                 .SelectMany(properties => properties.ContentDescendants(NsA, "latin"))
                 .Select(font => font.Attribute("typeface"))
                 .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))
@@ -130,14 +130,12 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
                 .Where(run => !run.Child(NsA, "t").IsNone)
                 .ToArray();
             if (textRuns.Length == 0) {
-                return ResolveChartTypeface(defaultTypeface,
-                    useMajorWhenMissing: true);
+                return ResolveChartTypeface(defaultTypeface);
             }
 
             string?[] resolvedFonts = textRuns.Select(run =>
                     ResolveChartTypeface(ReadTitleRunTypeface(run)
-                            ?? defaultTypeface,
-                        useMajorWhenMissing: true))
+                            ?? defaultTypeface))
                 .ToArray();
             if (resolvedFonts.Any(string.IsNullOrWhiteSpace)) {
                 return null;
@@ -148,8 +146,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             return explicitFonts.Length == 1 ? explicitFonts[0] : null;
         }
 
-        private string? ResolveChartTypeface(string? typeface,
-            bool useMajorWhenMissing) {
+        private string? ResolveChartTypeface(string? typeface) {
             if (!string.IsNullOrWhiteSpace(typeface)
                 && !IsThemeFontToken(typeface)) {
                 return typeface;
@@ -157,9 +154,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             OfficeXmlNode scheme = _scheme;
             if (scheme.IsNone) return null;
             if (string.IsNullOrWhiteSpace(typeface)) {
-                return useMajorWhenMissing
-                    ? SchemeTypeface(scheme, "majorFont")
-                    : SchemeTypeface(scheme, "minorFont");
+                return SchemeTypeface(scheme, "minorFont");
             }
             if (typeface!.StartsWith("+mj-", StringComparison.OrdinalIgnoreCase)) {
                 return SchemeTypeface(scheme, "majorFont");

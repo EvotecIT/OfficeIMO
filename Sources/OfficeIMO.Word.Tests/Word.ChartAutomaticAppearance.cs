@@ -43,6 +43,19 @@ public sealed class WordChartAutomaticAppearanceTests {
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-chart");
     }
 
+    // The title, lines and frame that the Word export shows for a chart without stored formatting.
+    [Fact]
+    public void PdfChartFrameMatchesTheWordExport() {
+        using WordDocument document = WordDocument.Load(Path.Combine(FixtureFolder, "automatic-colors.docx"));
+
+        Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(document.Charts[0], out OfficeChartSnapshot? snapshot, out string? warning), warning);
+
+        OfficeChartStyle style = snapshot!.Style;
+        Assert.Equal((18D, OfficeFontStyle.Regular, "Arial"), (style.TitleFontSize.ToPoints(), style.TitleFontStyle, style.TitleFontFamily));
+        Assert.Equal(OfficeColor.Black, style.ValueGridlineColor);
+        Assert.Equal((true, "898989"), (style.ShowBorder, style.BorderColor.ToRgbHex()));
+    }
+
     // The fills a chart draws in series order: filled series and visible markers per series,
     // and slices per point for radial charts.
     private static IReadOnlyList<string> DrawnFills(OfficeChartSnapshot snapshot) {

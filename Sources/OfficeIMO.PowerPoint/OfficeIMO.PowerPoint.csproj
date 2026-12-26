@@ -72,6 +72,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlThemeColorResolver.cs" Link="SharedSource\OpenXml\OfficeOpenXmlThemeColorResolver.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeDrawingColorTransforms.cs" Link="SharedSource\OpenXml\OfficeDrawingColorTransforms.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartAutomaticColors.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartAutomaticColors.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartAutomaticFrame.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartAutomaticFrame.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartExWriter.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartExWriter.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartWords.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartWords.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartThemeWriter.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartThemeWriter.cs" />

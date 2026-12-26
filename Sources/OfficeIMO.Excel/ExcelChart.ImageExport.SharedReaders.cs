@@ -79,5 +79,17 @@ namespace OfficeIMO.Excel {
         private static OfficeOpenXmlChartTextReader.NativeText ImageExportReadNativeText(OfficeXmlNode chart, OfficeXmlNode title,
             OfficeXmlNode scheme) =>
             OfficeOpenXmlChartTextReader.ReadNativeText(chart, title, scheme);
+
+        private static OfficeOpenXmlChartTextReader.NativeText ImageExportReadTitleText(OfficeXmlNode chart, OfficeXmlNode title,
+            OfficeXmlNode scheme) =>
+            OfficeOpenXmlChartTextReader.ReadTitleText(chart, title, scheme);
+
+        private static OfficeOpenXmlChartTextReader.NativeText ImageExportReadUniformText(OfficeXmlNode chart, IEnumerable<OfficeXmlNode> owners,
+            OfficeXmlNode scheme) =>
+            OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart, owners, scheme);
+
+        private OfficeOpenXmlChartAutomaticFrame ImageExportAutomaticFrame(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) =>
+            OfficeOpenXmlChartAutomaticFrame.Read(chartSpace, ImageExportTextScheme(workbookPart),
+                OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(ChartPartRef().AsChartPart()));
     }
 }

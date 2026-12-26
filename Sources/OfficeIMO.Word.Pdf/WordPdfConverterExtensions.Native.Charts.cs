@@ -156,6 +156,11 @@ namespace OfficeIMO.Word.Pdf {
                  (HasNativeExplicitValueAxisScale(plotArea) || HasMaterialNativeChartAreaShape(chartSpace)))) {
                 return TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning);
             }
+            // The shared reader knows Office's automatic look, so other flat charts use it too. The simple projection below
+            // stays for the ones it cannot read and for a chart area stored inside c:chart.
+            if (flat && openXmlChart.Child(C, "spPr").IsNone && TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning)) return true;
+            snapshot = null;
+            warning = null;
             if (seriesExtras) {
                 if (!OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
                     warning = "Error bars and trendlines on 3-D charts cannot be projected.";

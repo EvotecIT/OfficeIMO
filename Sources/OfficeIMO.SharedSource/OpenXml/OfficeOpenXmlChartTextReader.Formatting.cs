@@ -43,11 +43,43 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
 
     internal static NativeText ReadNativeText(OfficeXmlNode chart, OfficeXmlNode owner, OfficeXmlNode scheme, bool allowMultiline = false) {
         if (owner.IsNone) return default;
+        if (owner.Is(NsC, "title")) return ReadTitleText(chart, owner, scheme, allowMultiline);
         IOfficeChartPart? chartPart = ChartPartOf(chart);
         OfficeXmlNode colorMap = chartPart != null
             ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart) : default;
         NativeText inherited = ReadTextPropertyDefaults(default, chart.Parent.Child(NsC, "txPr"), scheme, colorMap);
         return ReadNativeText(owner, scheme, colorMap, inherited, allowMultiline);
+    }
+
+    /// <summary>
+    /// Reads the text of a chart or axis title with every setting Office fills in. A title typed into the chart is
+    /// 18-point regular Arial unless its paragraph has defaults. One that has them, one that comes from a cell and one
+    /// that shows the name of the only series (no title element) follow the chart text in bold, a fifth larger for the chart title.
+    /// </summary>
+    internal static NativeText ReadTitleText(OfficeXmlNode chart, OfficeXmlNode title, OfficeXmlNode scheme, bool allowMultiline = false) {
+        IOfficeChartPart? chartPart = ChartPartOf(chart);
+        OfficeXmlNode colorMap = chartPart != null
+            ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart) : default;
+        OfficeOpenXmlChartAutomaticFrame automatic = OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap);
+        NativeText inherited;
+        if (IsPlainTitle(title)) {
+            inherited = new NativeText(OfficeOpenXmlChartAutomaticFrame.PlainTitleSize, OfficeFontStyle.Regular,
+                automatic.PlainTitle, OfficeOpenXmlChartAutomaticFrame.PlainTitleFont);
+        } else {
+            NativeText text = ReadTextPropertyDefaults(new NativeText(null, OfficeFontStyle.Bold, automatic.Text, null),
+                chart.Parent.Child(NsC, "txPr"), scheme, colorMap);
+            bool axisTitle = !title.IsNone && title.Parent != chart;
+            double size = text.Size is not double stored ? OfficeOpenXmlChartAutomaticFrame.TextSize :
+                axisTitle ? stored : Math.Round(1.2D * stored, MidpointRounding.AwayFromZero);
+            inherited = new NativeText(size, text.Style, text.Color, text.Family);
+        }
+        return title.IsNone ? inherited : ReadNativeText(title, scheme, colorMap, inherited, allowMultiline);
+    }
+
+    /// <summary>Whether a title is typed into the chart without defaults for its paragraph.</summary>
+    internal static bool IsPlainTitle(OfficeXmlNode title) {
+        OfficeXmlNode rich = title.Child(NsC, "tx").Child(NsC, "rich");
+        return !rich.IsNone && rich.Children(NsA, "p").ToList().All(paragraph => paragraph.Child(NsA, "pPr").Child(NsA, "defRPr").IsNone);
     }
 
     private static NativeText ReadNativeText(OfficeXmlNode owner, OfficeXmlNode scheme,
@@ -121,7 +153,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         NativeText inherited = ReadTextPropertyDefaults(default, chart.Parent.Child(NsC, "txPr"), scheme, colorMap);
         NativeText? selected = null;
         foreach (OfficeXmlNode owner in owners) {
-            NativeText current = ReadNativeText(owner, scheme, colorMap, inherited, allowMultiline);
+            NativeText current = owner.Is(NsC, "title") ? ReadTitleText(chart, owner, scheme, allowMultiline) :
+                ReadNativeText(owner, scheme, colorMap, inherited, allowMultiline);
             if (selected.HasValue && !selected.Value.SameAs(current))
                 throw new NotSupportedException("Independent chart text formatting cannot be projected by the shared text role.");
             selected = current;

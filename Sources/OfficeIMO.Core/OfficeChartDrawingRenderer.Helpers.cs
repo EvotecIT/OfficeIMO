@@ -424,6 +424,11 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static ValueRange ApplyValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         if (range.IsResolved) return range;
+        ValueRange scaled = ResolveValueAxisScale(range, layout, horizontal);
+        return GetLogBase(layout, horizontal).HasValue ? scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal)) : scaled;
+    }
+
+    private static ValueRange ResolveValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         bool explicitMin = horizontal ? layout.HorizontalAxisMinimum.HasValue : layout.VerticalAxisMinimum.HasValue;
         bool explicitMax = horizontal ? layout.HorizontalAxisMaximum.HasValue : layout.VerticalAxisMaximum.HasValue;
         double min = horizontal
@@ -600,6 +605,13 @@ public static partial class OfficeChartDrawingRenderer {
         double span = range.Max - range.Min;
         if (span <= 0D) {
             return new[] { range.Min, range.Max };
+        }
+
+        if (range.PowerTicks && span >= 1D && span <= 512D) {
+            // A logarithmic axis is marked at each power counted from its minimum; a maximum between powers is only the plot edge.
+            int powers = (int)Math.Floor(span + 1E-9D);
+            return Enumerable.Range(0, powers + 1).Select(power => range.PowersFromMax ? range.Max - powers + power : range.Min + power)
+                .Select(tick => Math.Abs(tick - Math.Round(tick)) < 1E-9D ? Math.Round(tick) : tick).ToArray();
         }
 
         if (!majorUnit.HasValue || majorUnit.Value <= 0D) {
@@ -830,6 +842,14 @@ public static partial class OfficeChartDrawingRenderer {
 
         /// <summary>The range already went through <see cref="ApplyValueAxisScale"/>.</summary>
         public bool IsResolved { get; }
+
+        /// <summary>Whether the axis is logarithmic and marked at each power, counted from its source minimum.</summary>
+        public bool PowerTicks { get; private init; }
+
+        /// <summary>Whether the source minimum is the plotted maximum, as on a reversed axis.</summary>
+        public bool PowersFromMax { get; private init; }
+
+        public ValueRange WithPowerTicks(bool fromMax) => this with { PowerTicks = true, PowersFromMax = fromMax };
 
         public ValueRange AsFixed() => new(Min, Max, AutoMajorUnit, isFixed: true, IsResolved);
     }

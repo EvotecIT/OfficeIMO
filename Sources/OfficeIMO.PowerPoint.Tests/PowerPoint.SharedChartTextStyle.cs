@@ -300,6 +300,8 @@ public sealed class PowerPointSharedChartTextStyleTests {
             foreach (A.LatinFont latin in title.Descendants<A.LatinFont>().ToArray()) {
                 latin.Remove();
             }
+            // A title without paragraph defaults would not follow the chart text.
+            title.Descendants<A.Paragraph>().First().ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties());
             space.GetFirstChild<C.TextProperties>()?.Remove();
             space.Append(new C.TextProperties(
                 new A.BodyProperties(),
@@ -338,11 +340,13 @@ public sealed class PowerPointSharedChartTextStyleTests {
                 latin.Remove();
             }
 
+            // A title without paragraph defaults would not follow the chart text.
+            title.Descendants<A.Paragraph>().First().ParagraphProperties = new A.ParagraphProperties(new A.DefaultRunProperties());
             foreach (A.LatinFont font in space.GetFirstChild<C.TextProperties>()!.Descendants<A.LatinFont>().ToArray()) font.Remove();
         });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Arial", snapshot.Style.FontFamily);
-        Assert.Equal("Theme Heading", snapshot.Style.TitleFontFamily);
+        Assert.Equal("Theme Body", snapshot.Style.TitleFontFamily);
     }
 }
