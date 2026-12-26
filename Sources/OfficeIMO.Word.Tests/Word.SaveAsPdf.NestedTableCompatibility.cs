@@ -8,9 +8,11 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
-    [Fact]
-    public void NestedTablesConvertToPdfUpToTheDepthLimit() {
-        using WordDocument supported = CreateNestedTables(48);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NestedTablesConvertToPdfUpToTheDepthLimit(bool inHeader) {
+        using WordDocument supported = CreateNestedTables(48, inHeader);
         byte[]? pdf = null;
         Exception? failure = null;
         // Worker threads can start with a small stack.
@@ -26,14 +28,15 @@ public partial class Word {
         thread.Join();
 
         Assert.Null(failure);
-        Assert.Equal("X", OfficeIMO.Pdf.PdfDocument.Load(pdf!).ExtractText().Trim());
+        // Extracted text leaves out headers.
+        if (!inHeader) Assert.Equal("X", OfficeIMO.Pdf.PdfDocument.Load(pdf!).ExtractText().Trim());
 
-        using WordDocument deeper = CreateNestedTables(52);
+        using WordDocument deeper = CreateNestedTables(52, inHeader);
         Assert.Contains("48 levels", Assert.Throws<InvalidDataException>(() => deeper.ToPdf()).Message, StringComparison.Ordinal);
 
-        static WordDocument CreateNestedTables(int levels) {
+        static WordDocument CreateNestedTables(int levels, bool inHeader) {
             WordDocument document = WordDocument.Create();
-            WordTable table = document.AddTable(1, 1);
+            WordTable table = inHeader ? document.Sections[0].PageSetup.Header.AddTable(1, 1) : document.AddTable(1, 1);
             for (int level = 1; level < levels; level++) table = table.Rows[0].Cells[0].AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].AddText("X");
             return document;

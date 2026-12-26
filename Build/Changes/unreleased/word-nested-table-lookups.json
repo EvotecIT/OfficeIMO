@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "`Bookmarks` and `Fields` list what tables inside tables hold once and in document order, and stay fast when tables are nested many levels deep."
+  "description": "`Bookmarks` and `Fields` list what tables inside tables hold once, and stay fast when tables are nested many levels deep."
 }

@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
     /// </summary>
     public partial class Word {
         [Fact]
-        public void BookmarksAndFieldsInNestedTablesAreListedOnceInDocumentOrder() {
+        public void BookmarksAndFieldsInNestedTablesAreListedOnce() {
             using WordDocument document = WordDocument.Create();
             Fill(document.AddTable(1, 2));
             Fill(document.Sections[0].PageSetup.Header.AddTable(1, 2));

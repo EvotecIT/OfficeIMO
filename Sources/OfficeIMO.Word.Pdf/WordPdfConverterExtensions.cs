@@ -23,7 +23,7 @@ namespace OfficeIMO.Word.Pdf {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
             return OfficeInvalidFile.Convert(OfficeLimitOwners.Word,
-                () => RunWithNativeTableStack(document, () => ConvertEffectiveCore(document, operation, cancellationToken)));
+                () => RunWithNativeTableStack(DeepestNativeTable(document), () => ConvertEffectiveCore(document, operation, cancellationToken)));
         }
 
         private static PdfCore.PdfDocumentConversionResult ConvertEffectiveCore(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
