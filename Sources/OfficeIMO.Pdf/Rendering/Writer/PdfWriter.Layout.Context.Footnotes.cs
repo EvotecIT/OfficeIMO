@@ -99,6 +99,9 @@ internal static partial class PdfWriter {
 
         private bool TryReservePreparedFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, out double reservedHeight, bool mayLeaveNotes = true) {
             reservedHeight = pageFootnoteHeight;
+            // Notes keep their order, so a note that waits for the next page leaves no room for a later one on this page.
+            if (continuedFootnotes.Any(cursor => !pageFootnotes.Any(fragment => ReferenceEquals(fragment.Note, cursor.Note))))
+                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, ref reservedHeight);
             IReadOnlyList<FootnoteUnit> separator = pageFootnotes.Count == 0 ? notes[0].Separator : Array.Empty<FootnoteUnit>();
             double separatorHeight = MeasureFootnoteUnits(separator);
             IReadOnlyList<FootnoteUnit> notice = HasPageFootnotes ? pageFootnoteContinuationNotice : notes[0].ContinuationNotice;

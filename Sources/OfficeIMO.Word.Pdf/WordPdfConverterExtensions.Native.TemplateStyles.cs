@@ -11,7 +11,8 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeTemplateStyles(WordDocument snapshot) {
         if (!snapshot.Settings.LinkStyles || snapshot.Settings.AttachedTemplate != null) return;
         OfficeXmlNode normal = WordStyleCatalog.For(snapshot).Definitions
-            .FirstOrDefault(style => style.IsDefault && IsNativeStyleType(style, "paragraph"))?.Node ?? default;
+            .FirstOrDefault(style => IsNativeStyleType(style, "paragraph") &&
+                string.Equals(style.Node.WChild("name").WVal(), "Normal", StringComparison.OrdinalIgnoreCase))?.Node ?? default;
         if (normal.IsNone) return;
 
         normal.RemoveChildren(WordXml.W, "basedOn");
