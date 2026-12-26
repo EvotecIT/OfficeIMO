@@ -44,7 +44,7 @@ internal static partial class PdfWriter {
                 leadingSpaceRemainder: remainder, leadingSpaceUnitAdvance: unit,
                 contributesLineBoxDescent: source.ContributesLineBoxDescent, formField: source.FormField, layoutAnchor: source.LayoutAnchor,
                 footnoteReference: source.TakeFootnoteReference(), leadingIsOrdinarySpace: source.LeadingIsOrdinarySpace,
-                baselineShift: source.BaselineShift, scriptLineBox: source.ScriptLineBox).WithFootnoteReferenceOrigin(source).WithSourceTabRun(source.SourceTabRun));
+                baselineShift: source.BaselineShift, scriptLineBox: source.ScriptLineBox) { LineBreakRules = source.LineBreakRules, Embedding = source.Embedding }.WithFootnoteReferenceOrigin(source).WithSourceTabRun(source.SourceTabRun));
             remaining -= consumed;
             pending.ConsumeFirstAdvance(consumed);
             if (fragment.Advance <= 0.001D) pending.RemoveFirst();

@@ -249,7 +249,7 @@ namespace OfficeIMO.Word.Pdf {
 
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
                 runningStory, nativeDefaults.RunningContentSection, inlineObjects,
-                CreateNativeGroupTextPainter(pdf, paragraph, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
+                CreateNativeGroupTextLayout(pdf, nativeDefaults.RunningContentSection ?? paragraph.GetBodySection(), getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 ReportNativeLineEnds(blockShape, options);
@@ -601,13 +601,13 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options,
             Func<WordParagraph, IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>? measurePictureLines = null, bool interactiveControls = true,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
             var inlineImages = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
-            foreach (WordParagraph paragraph in EnumerateNativeTableCellParagraphs(cell)) {
+            foreach (WordParagraph paragraph in EnumerateNativeTableCellParagraphs(cell, includeNestedTables: includeNestedTables)) {
                 OfficeXmlNode paragraphElement = paragraph.Node();
                 // The pictures of floating groups count against the same limit; the loops below do not list them.
                 int imageCount = drawings != null && drawings.TryGetValue(paragraphElement, out NativeCellDrawings? placed) ? placed.GroupImages : 0;
@@ -752,7 +752,7 @@ namespace OfficeIMO.Word.Pdf {
                 isComboBox: true));
         }
 
-        private static IEnumerable<WordParagraph> EnumerateNativeTableCellParagraphs(WordTableCell cell, int tableNestingDepth = 0) {
+        private static IEnumerable<WordParagraph> EnumerateNativeTableCellParagraphs(WordTableCell cell, int tableNestingDepth = 0, bool includeNestedTables = true) {
             if (IsNativeHorizontalMergeContinuation(cell) || IsNativeVerticalMergeContinuation(cell)) {
                 yield break;
             }
@@ -763,7 +763,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                if (element is not WordTable nestedTable) {
+                if (!includeNestedTables || element is not WordTable nestedTable) {
                     continue;
                 }
 
@@ -898,6 +898,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            if (rightToLeft)
+                foreach (PdfCore.PdfTextRun label in builder.Runs) label.Embedding = new PdfCore.PdfTextEmbedding(true, true);
             int bodyRunStart = builder.Runs.Count;
             var emittedNoteTokens = new HashSet<int>();
             IReadOnlyList<WordTabStop> tabStops = GetNativeParagraphEffectiveTabStops(paragraph)
@@ -959,7 +961,7 @@ namespace OfficeIMO.Word.Pdf {
                 AddNativeText(builder, content, paragraph, tabStops, ref tabIndex, nativeDefaults, nativeFontMap);
             }
 
-            builder.ReplaceRunsFrom(bodyRunStart, added => ApplyNativeEastAsianSpacing(paragraph, added, nativeDefaults));
+            builder.ReplaceRunsFrom(bodyRunStart, added => StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph, added, nativeDefaults)));
             builder.AddRuns(CreateNativeNoteReferenceRuns(paragraph, paragraphFootnoteNumbers, footnoteNumbersById,
                 nativeDefaults, nativeFontMap, emittedNoteTokens: emittedNoteTokens));
             // Inspect emitted content rather than a wrapper's first-run text.
@@ -1188,7 +1190,8 @@ namespace OfficeIMO.Word.Pdf {
             }, style);
         }
 
-        private static IReadOnlyList<WordParagraph> GetNativeTextBoxContentParagraphs(WordDocument document, OfficeXmlNode content) =>
+        /// <summary>The paragraphs of a text box's own content, without those of boxes inside it.</summary>
+        private static List<WordParagraph> GetNativeTextBoxParagraphs(WordDocument document, OfficeXmlNode content) =>
             content.ModelDescendants("p")
                 .Where(paragraph => paragraph.Ancestor(WordXml.W, "txbxContent") == content)
                 .Select(paragraph => {
@@ -1201,7 +1204,8 @@ namespace OfficeIMO.Word.Pdf {
         private static IReadOnlyList<WordParagraph> GetNativeTextBoxParagraphs(WordTextBox textBox) {
             OfficeXmlNode content = textBox.ContentNode();
             IReadOnlyList<WordParagraph> directParagraphs = content.IsNone
-                ? Array.Empty<WordParagraph>() : GetNativeTextBoxContentParagraphs(textBox.Document, content);
+                ? Array.Empty<WordParagraph>()
+                : GetNativeTextBoxParagraphs(textBox.Document, content);
             if (HasNativeRenderableTextBoxText(directParagraphs) || directParagraphs.Any(paragraph => paragraph.IsListItem)) {
                 return directParagraphs;
             }

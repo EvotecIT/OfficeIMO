@@ -93,7 +93,9 @@ public partial class Word {
 
     [Theory]
     [InlineData(0, false, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
-    [InlineData(3, true, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
+    [InlineData(2, true, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
+    // Cambria Math prefers its typographic metrics from a table of version three.
+    [InlineData(3, true, 78, 1100, 400, 700, -250, 50, 1D, .25D)]
     [InlineData(4, false, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
     [InlineData(4, true, 78, 1100, 400, 700, -250, 50, 1D, .25D)]
     [InlineData(5, true, 78, 1100, 400, 700, -250, 50, 1D, .25D)]

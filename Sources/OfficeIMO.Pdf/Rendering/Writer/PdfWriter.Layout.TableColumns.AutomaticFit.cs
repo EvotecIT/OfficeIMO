@@ -100,7 +100,7 @@ internal static partial class PdfWriter {
         PdfTableStyle style, int columnCount, double fontSize, int headerRowCount, int footerStartRowIndex) {
         double gaps = Math.Max(0, columnCount - 1) * GetTableCellSpacing(style), width;
         if (style.ColumnWidths != null && style.ColumnWidths.Count == columnCount && style.ColumnWidths.All(value => value.HasValue)) {
-            width = style.ColumnWidths.Sum(value => value!.Value.ToPoints()) + gaps;
+            width = Math.Min(style.ColumnWidths.Sum(value => value!.Value.ToPoints()) + gaps, style.MaxWidth?.ToPoints() ?? double.MaxValue);
         } else if (style.StoredColumnWidthsAreFinal && style.StoredColumnWidths?.Count == columnCount) {
             width = style.StoredColumnWidths.Sum() + gaps;
         } else if (style.AutoFitColumns) {

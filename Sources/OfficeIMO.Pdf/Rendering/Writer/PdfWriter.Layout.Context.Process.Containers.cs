@@ -167,8 +167,11 @@ internal static partial class PdfWriter {
             currentOpts = nestedOptions;
             width = contentWidth;
             BeginContainerFragment(scope);
+            // The first and last line of a decorated paragraph take the room of its padding and spacing, as those of a plain one do.
+            AddLineSpace(y + style.TopPadding + spacingBefore, y, aboveLine: true);
             try {
                 ProcessBlocks(contentBlocks, container);
+                AddLineSpace(y, y - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
                 if (!style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow &&
                     style.BottomPadding > y - scope.ParentOptions.MarginBottom.ToPoints() + .001D)
                     throw new ArgumentException("Element closing padding cannot fit within the available page height.");

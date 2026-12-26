@@ -17,6 +17,8 @@ public static partial class WordPdfConverterExtensions {
         public bool? AutoSpaceDigits { get; init; }
         /// <summary>Whether lines keep the first and last characters the East Asian language asks for.</summary>
         public bool? Kinsoku { get; init; }
+        /// <summary>Whether a punctuation mark can stand past the end of its line.</summary>
+        public bool? OverflowPunctuation { get; init; }
 
         public NativeParagraphSpacing Inherit(NativeParagraphSpacing inherited) => new() {
             BeforeLines = BeforeLines ?? inherited.BeforeLines,
@@ -26,7 +28,8 @@ public static partial class WordPdfConverterExtensions {
             SnapToGrid = SnapToGrid ?? inherited.SnapToGrid,
             AutoSpaceLetters = AutoSpaceLetters ?? inherited.AutoSpaceLetters,
             AutoSpaceDigits = AutoSpaceDigits ?? inherited.AutoSpaceDigits,
-            Kinsoku = Kinsoku ?? inherited.Kinsoku
+            Kinsoku = Kinsoku ?? inherited.Kinsoku,
+            OverflowPunctuation = OverflowPunctuation ?? inherited.OverflowPunctuation
         };
 
         public NativeParagraphSpacing Merge(OfficeXmlNode properties) {
@@ -39,7 +42,8 @@ public static partial class WordPdfConverterExtensions {
                 SnapToGrid = ReadNativeOnOff(properties.WChild("snapToGrid")),
                 AutoSpaceLetters = ReadNativeOnOff(properties.WChild("autoSpaceDE")),
                 AutoSpaceDigits = ReadNativeOnOff(properties.WChild("autoSpaceDN")),
-                Kinsoku = ReadNativeOnOff(properties.WChild("kinsoku"))
+                Kinsoku = ReadNativeOnOff(properties.WChild("kinsoku")),
+                OverflowPunctuation = ReadNativeOnOff(properties.WChild("overflowPunct"))
             }.Inherit(this);
         }
 
@@ -81,7 +85,7 @@ public static partial class WordPdfConverterExtensions {
             throw new InvalidDataException("Initial paragraph spacing exceeds the supported PDF layout range.");
         // Initial document spacing is authored content. Reserve it explicitly
         // so normal page/column breaks continue to suppress spacing at the top.
-        pdf.Spacer(spacingBefore);
+        pdf.Spacer(spacingBefore, leadsLine: true);
         return true;
     }
 

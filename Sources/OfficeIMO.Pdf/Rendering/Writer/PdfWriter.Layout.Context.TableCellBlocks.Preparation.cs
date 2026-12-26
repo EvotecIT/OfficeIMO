@@ -10,11 +10,17 @@ internal static partial class PdfWriter {
             public TableCellLayout Cell { get; }
             public List<FootnoteUnit> Units { get; }
             public double Width { get; }
+            /// <summary>The height of a cell the ordinary cell painter draws whole in the row's first part, such as turned text.</summary>
+            public double WholeHeight { get; init; }
         }
 
         private readonly record struct CellFlowCursor(int Unit, TableFlowCursor? Table);
 
         private static bool HasContainedCellBlocks(TableBlock table) => table.Cells.Any(row => row.Any(cell => cell.Blocks.Count > 0));
+
+        /// <summary>Whether a cell of a row with ordered content is laid out as blocks itself, rather than painted whole.</summary>
+        private static bool IsOrderedCell(TableCellLayout cell) =>
+            cell.RowSpan <= 1 && (cell.Blocks.Count > 0 || cell.TextRotation == 0 && cell.Viewport == null);
 
         private static PdfTableStyle ResolveContainedTableWidth(PdfTableStyle style, double frameWidth) {
             if (style.AutomaticColumnFit is { AvailableWidth: null } fit) {
@@ -48,50 +54,71 @@ internal static partial class PdfWriter {
         }
 
         private Dictionary<int, PreparedCellFlow[]> PrepareContainedTableCells(TableBlock table, PdfTableStyle style,
-            PreparedFlowTableRows rows, double[] widths, double gap) {
+            PreparedFlowTableRows rows, double[] widths, double gap, Dictionary<(int Row, int Column), PreparedCellFlow> spanFlows) {
             var result = new Dictionary<int, PreparedCellFlow[]>();
             if (!HasContainedCellBlocks(table)) return result;
-            if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit)
-                throw new NotSupportedException("Ordered table cell content requires inline table flow without captions or table text shrinking.");
+            if (style.Caption != null || style.ShrinkTextToFit)
+                throw new NotSupportedException("Ordered table cell content requires table flow without captions or table text shrinking.");
             if (PdfFootnoteTraversal.References(table).Any())
                 throw new NotSupportedException("Page-associated references inside ordered table cell content require a supported reference-admission profile.");
-            int spannedRows = 0;
             for (int row = 0; row < table.Rows.Count; row++) {
                 var cells = GetTableCellLayouts(table, row, widths.Length);
-                foreach (TableCellLayout cell in cells) spannedRows = Math.Max(spannedRows, cell.RowSpan > 1 ? row + cell.RowSpan : 0);
-                if (!cells.Any(cell => cell.Blocks.Count > 0)) continue;
-                // Other rows keep the ordinary row layout, where a merged cell can cross pages.
-                if (row < spannedRows)
-                    throw new NotSupportedException("Ordered table cell content does not yet support spanning physical rows.");
-                if (GetTableRowFixedHeight(style, row).HasValue)
-                    throw new NotSupportedException("Ordered table cell content requires flexible row height.");
+                foreach (TableCellLayout cell in cells)
+                    if (cell.RowSpan > 1 && cell.Blocks.Count > 0)
+                        spanFlows.Add((row, cell.Column), PrepareContainedCellFlow(cell, style, rows, row, widths, gap));
+                // Rows whose merged cells alone hold ordered blocks, and rows without any, keep the ordinary row layout.
+                if (!cells.Any(cell => cell.Blocks.Count > 0 && cell.RowSpan <= 1)) continue;
                 var flows = new List<PreparedCellFlow>();
                 double height = 0D;
                 foreach (TableCellLayout cell in cells) {
-                    if (cell.TextRotation != 0 || cell.Viewport != null || cell.ShrinkTextToFit || cell.NoWrap ||
-                        cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0 || cell.Images.Count > 0)
-                        throw new NotSupportedException("Ordered table cell content requires horizontal flowing cells without viewports, shrinking, or sidecar objects.");
-                    double width = GetTableCellWidth(widths, cell.Column, cell.ColumnSpan, gap) -
-                        GetTableCellPaddingLeft(style, row, cell.Column) - GetTableCellPaddingRight(style, row, cell.Column);
-                    if (!(width > 0D)) throw new ArgumentException("Cell padding leaves no width for contained flow.");
-                    IPdfBlock[] blocks = GetContainedCellBlocks(cell, style, rows, row);
-                    var units = new List<FootnoteUnit>();
-                    AppendFootnoteUnits(blocks, 0D, width, Array.Empty<FootnotePanel>(), units);
-                    CompleteFootnoteUnitMeasurements(units);
-                    double padding = GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column);
-                    foreach (FootnoteUnit unit in units) unit.MaximumKeepHeight = Math.Max(0D, GetFullPageContentHeight() - padding);
-                    flows.Add(new PreparedCellFlow(cell, units, width));
-                    height = Math.Max(height, MeasureFootnoteUnits(units) + padding);
+                    if (cell.RowSpan > 1) continue;
+                    PreparedCellFlow flow = PrepareContainedCellFlow(cell, style, rows, row, widths, gap);
+                    flows.Add(flow);
+                    height = Math.Max(height, Math.Max(flow.WholeHeight, MeasureFootnoteUnits(flow.Units) +
+                        GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column)));
                 }
                 result.Add(row, flows.ToArray());
-                rows.Heights[row] = rows.IntrinsicHeights[row] = ResolveTableRowHeight(style, row, height);
+                rows.IntrinsicHeights[row] = ResolveTableRowHeight(style, row, height);
             }
+            // The rows were measured with a text summary of the ordered cells, so merged cells reserve their room anew.
+            Array.Copy(rows.IntrinsicHeights, rows.Heights, rows.Heights.Length);
+            ApplyTableRowSpanHeights(table, style, widths.Length, widths, rows.Lines, rows.Heights, rows.Leadings, gap, gap,
+                (row, cell) => spanFlows.TryGetValue((row, cell.Column), out PreparedCellFlow? flow) ? MeasureFootnoteUnits(flow.Units) : null);
             return result;
+        }
+
+        private PreparedCellFlow PrepareContainedCellFlow(TableCellLayout cell, PdfTableStyle style, PreparedFlowTableRows rows,
+            int row, double[] widths, double gap) {
+            double width = GetTableCellWidth(widths, cell.Column, cell.ColumnSpan, gap) -
+                GetTableCellPaddingLeft(style, row, cell.Column) - GetTableCellPaddingRight(style, row, cell.Column);
+            double padding = GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column);
+            var units = new List<FootnoteUnit>();
+            if (cell.Blocks.Count == 0 && !IsOrderedCell(cell))
+                return new PreparedCellFlow(cell, units, Math.Max(0D, width)) {
+                    WholeHeight = padding + MeasureTableCellContentHeight(cell, rows.Lines[row][cell.Column], 0,
+                        rows.Lines[row][cell.Column].LineCount, rows.Leadings[row], Math.Max(1D, width))
+                };
+            if (cell.TextRotation != 0 || cell.Viewport != null || cell.ShrinkTextToFit)
+                throw new NotSupportedException("Ordered table cell content requires horizontal flowing cells without viewports or shrinking.");
+            if (!(width > 0D)) throw new ArgumentException("Cell padding leaves no width for contained flow.");
+            units = MeasureOrderedCellBlocks(GetContainedCellBlocks(cell, style, rows, row), width,
+                GetTableCellPaddingLeft(style, row, cell.Column), GetTableCellPaddingRight(style, row, cell.Column));
+            double objects = MeasureTableCellObjectStackHeight(cell, width);
+            if (objects > 0D)
+                units.Add(new FootnoteUnit {
+                    ObjectCell = cell, ObjectAlignment = GetTableCellAlignment(style, row, cell.Column, cell.Text), Advance = objects,
+                    Before = units.Count == 0 ? 0D : TableCellCheckBoxGap, Width = width
+                });
+            CompleteFootnoteUnitMeasurements(units);
+            foreach (FootnoteUnit unit in units) unit.MaximumKeepHeight = Math.Max(0D, GetFullPageContentHeight() - padding);
+            return new PreparedCellFlow(cell, units, width);
         }
 
         private static IPdfBlock[] GetContainedCellBlocks(TableCellLayout cell, PdfTableStyle tableStyle,
             PreparedFlowTableRows rows, int row) {
-            if (cell.SuppressEmptyLine) return Array.Empty<IPdfBlock>();
+            // As in other cells, pictures and form fields without text beside them need no line of their own.
+            if (cell.SuppressEmptyLine || cell.Blocks.Count == 0 && cell.Text.Length == 0 &&
+                (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0)) return Array.Empty<IPdfBlock>();
             IReadOnlyList<IPdfBlock> captured = cell.Blocks.Count > 0 ? cell.Blocks : cell.Paragraphs.Count > 0
                 ? cell.Paragraphs.Select(paragraph => (IPdfBlock)paragraph.ToBlock()).ToArray()
                 : new IPdfBlock[] { new RichParagraphBlock(cell.Runs,
@@ -99,8 +126,6 @@ internal static partial class PdfWriter {
             return captured.Select(block => {
                 if (block is not RichParagraphBlock paragraph) return block;
                 var style = paragraph.Style?.Clone() ?? new PdfParagraphStyle();
-                if (style.AnchoredCanvas != null || paragraph.Runs.Any(run => run.FormField != null))
-                    throw new NotSupportedException("Ordered cell paragraphs cannot contain anchored canvases or interactive form fields.");
                 style.FontSize ??= global::OfficeIMO.OfficeLength.Points(rows.Sizes[row]);
                 style.LineHeight ??= rows.Leadings[row] / rows.Sizes[row];
                 // SpacingBefore is a non-nullable captured value; its default

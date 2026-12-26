@@ -266,6 +266,7 @@ internal static partial class PdfWriter {
             throw new ArgumentException("Paragraph first line indent must leave a positive text width.");
         }
 
+        if (style?.IndentsFromRight == true) return (x + rightIndent, textWidth, x + rightIndent, firstLineWidth);
         return (x + leftIndent, textWidth, x + leftIndent + firstLineIndent, firstLineWidth);
     }
 

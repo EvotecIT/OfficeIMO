@@ -14,18 +14,33 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// Paints the drawings anchored to the cell paragraphs that start in these lines. Like Word, they are placed
-        /// from the paragraph's top and the edge of the cell's content, and take no room in the row.
+        /// Paints the bottom borders of the cell paragraphs that end in these lines, and the drawings anchored to those that
+        /// start in them. Like Word, the drawings are placed from the paragraph's top and the edge of the cell's content, and take no room in the row.
         /// </summary>
-        private void RenderTableCellParagraphCanvases(TableCellTextLayout lines, int startLine, int lineCount, double left, double top) {
+        private void RenderTableCellParagraphDrawings(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top) {
             if (lines.ParagraphRanges is not { } ranges) return;
+            double LineTop(int line) => top - (startLine == 0 ? lines.TopSpacing : 0D) - (lines.LineHeightPrefix[line] - lines.LineHeightPrefix[startLine]);
             foreach (TableCellParagraphRange range in ranges) {
+                int lastLine = range.StartLine + range.LineCount - 1;
+                if (range.Paragraph.BottomRule is { } rule && lastLine >= startLine && lastLine < startLine + Math.Max(1, lineCount))
+                    RenderTableCellParagraphRule(range.Paragraph, rule, left, width, LineTop(lastLine) - lines.LineBoxHeights[lastLine]);
                 if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
-                double lineTop = top - (startLine == 0 ? lines.TopSpacing : 0D) - (lines.LineHeightPrefix[range.StartLine] - lines.LineHeightPrefix[startLine]);
                 double? previous = paragraphCanvasLeft;
                 paragraphCanvasLeft = left;
-                try { RenderParagraphCanvas(canvas, lineTop, range.Paragraph.SpacingBefore.ToPoints()); }
+                try { RenderParagraphCanvas(canvas, LineTop(range.StartLine), range.Paragraph.SpacingBefore.ToPoints()); }
                 finally { paragraphCanvasLeft = previous; }
+            }
+        }
+
+        private void RenderTableCellParagraphRule(PdfTableCellParagraph paragraph, PdfTableCellParagraphRule rule, double left, double width, double textBottom) {
+            double x = left + paragraph.LeftIndent.ToPoints() + Math.Min(0D, paragraph.FirstLineIndent.ToPoints());
+            double right = left + width - paragraph.RightIndent.ToPoints(), y = textBottom - rule.Space;
+            if (right <= x) return;
+            for (int index = 0; index < rule.Strokes.Count; index++) {
+                double stroke = rule.Strokes[index];
+                // Every second one is the gap between two strokes.
+                if (index % 2 == 0) DrawHLine(sb, rule.Color, stroke, x, right, y - stroke / 2D, emitGeneratedStructure);
+                y -= stroke;
             }
         }
 

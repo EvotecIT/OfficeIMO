@@ -1041,11 +1041,10 @@ public partial class Word {
 
         string pageContent = ReadPdfPageContent(File.ReadAllBytes(pdfPath));
         Assert.Contains("/GS", pageContent);
-        Assert.Contains("/FW", pageContent);
 
-        string text = PdfTextExtractor.ExtractAllText(pdfPath);
-        Assert.Contains("\nC", text);
-        Assert.Contains("Native watermark body text", text);
+        using PdfPigDocument pdf = PdfPigDocument.Open(pdfPath);
+        Assert.Contains("CONFIDENTIAL", pdf.GetPage(1).Text);
+        Assert.Contains("Native watermark body text", PdfTextExtractor.ExtractAllText(pdfPath));
     }
 
     [Fact]

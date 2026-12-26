@@ -71,6 +71,9 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds invisible vertical space to the current flow.</summary>
     public PdfContentBuilder Spacer(global::OfficeIMO.OfficeLength height) { _doc.Spacer(height.ToPoints()); return this; }
 
+    /// <summary>Adds invisible vertical space in points that can count as part of the line below it.</summary>
+    internal PdfContentBuilder Spacer(double height, bool leadsLine) { _doc.Spacer(height, leadsLine: leadsLine); return this; }
+
     /// <summary>Adds the line of an empty paragraph.</summary>
     internal PdfContentBuilder EmptyLine(double height, bool suppressLineNumber = false, double? fitHeight = null, (string Name, double SpacingAfter)? layoutAnchor = null) { _doc.EmptyLine(height, suppressLineNumber, fitHeight, layoutAnchor); return this; }
 

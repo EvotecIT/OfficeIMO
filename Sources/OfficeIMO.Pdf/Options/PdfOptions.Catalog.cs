@@ -117,14 +117,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal double WordJustificationOverflowEms { get; set; }
 
-    /// <summary>
-    /// Lets the last line of a justified paragraph compress its spaces to take the paragraph's final word, in a layout
-    /// where the lines before it only stretch theirs.
-    /// </summary>
-    internal bool CompressLastJustifiedLine { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
+    internal const string ZeroLayoutPageNumberPrefix = "__officeimo_page_zero__";
     /// <summary>When true, generated FreeText and Highlight annotations are painted into page content instead of emitted as interactive annotations.</summary>
     public bool FlattenVisualAnnotations { get; set; }
     /// <summary>Optional catalog page-label prefix, for example "A-" or "Appendix ". Requires <see cref="IncludePageLabels"/> to be emitted.</summary>

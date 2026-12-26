@@ -36,6 +36,12 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().LineBreakRules = value; }
     }
 
+    /// <summary>The directions that imported text states for itself and its paragraph, or null to read them from its characters.</summary>
+    internal PdfTextEmbedding? Embedding {
+        get => _rare?.Embedding;
+        set { if (_rare != null || value != null) EditRare().Embedding = value; }
+    }
+
     /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
     internal PdfScriptLineBox ScriptLineBox { get; set; }
 
@@ -50,6 +56,12 @@ public sealed partial class PdfTextRun {
         return copy;
     }
 }
+
+/// <summary>
+/// The stated directions of imported text. Neighbouring runs of one direction are ordered on their own and take their place in
+/// the paragraph as a whole.
+/// </summary>
+internal readonly record struct PdfTextEmbedding(bool RightToLeft, bool ParagraphRightToLeft);
 
 /// <summary>How imported superscript or subscript text takes part in its line.</summary>
 /// <param name="FontSize">The stated size of the text, or 0 for ordinary text. Word-processor line boxes measure script text at

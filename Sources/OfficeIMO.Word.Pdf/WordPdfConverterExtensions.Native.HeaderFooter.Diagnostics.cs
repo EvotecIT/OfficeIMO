@@ -10,7 +10,8 @@ namespace OfficeIMO.Word.Pdf {
         private static void ConfigureNativePageNumbering(PdfCore.PdfPageBuilder page, WordSection section) {
             string? format = section.Node().WChild("pgNumType").WAttr("fmt");
             if (section.GetEffectivePageNumberStart() is int start) {
-                page.Options.SetDocumentPageNumberStart(start);
+                if (start == 0) page.Options.StartPageNumbersAtZero();
+                else page.PageNumberStart(start);
             }
 
             PdfCore.PdfPageNumberStyle? style = MapNativePageNumberStyle(format);
@@ -52,7 +53,7 @@ namespace OfficeIMO.Word.Pdf {
                 RecordNativeHeaderFooterDiagnostics(section.ResolveFirstFooter(), options, "first footer");
             if (hasEvenPageStory)
                 RecordNativeHeaderFooterDiagnostics(section.ResolveEvenFooter(), options, "even footer");
-            ApplyNativeSectionWatermark(page, section, options);
+            ApplyNativeSectionWatermark(page, section, options, nativeFontMap);
             page.Options.PageSetup.UseVisiblePageNumberParity = true;
 
             // Flat projections still supply field-numbering metadata. Their

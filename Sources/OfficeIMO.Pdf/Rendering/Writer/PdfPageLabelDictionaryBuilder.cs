@@ -78,13 +78,10 @@ internal static class PdfPageLabelDictionaryBuilder {
             }
 
             sb.Append((range.StartPageNumber - 1).ToString(CultureInfo.InvariantCulture))
-                .Append(" <<");
-            if (!range.IsPageZero) {
-                sb.Append(" /S /")
-                    .Append(GetStyleName(range.Style))
-                    .Append(" /St ")
-                    .Append(range.StartNumber.ToString(CultureInfo.InvariantCulture));
-            }
+                .Append(" << /S /")
+                .Append(GetStyleName(range.Style))
+                .Append(" /St ")
+                .Append(range.StartNumber.ToString(CultureInfo.InvariantCulture));
 
             if (range.Prefix != null) {
                 sb.Append(" /P ")

@@ -136,10 +136,9 @@ public sealed partial class PdfCreateOptions {
     }
     internal bool HasExplicitPageNumberStart => _hasExplicitPageNumberStart;
 
-    /// <summary>Starts at a number that a source document declares, which can be zero for an uncounted title page.</summary>
-    internal void SetDocumentPageNumberStart(int start) {
-        if (start < 0) throw new System.ArgumentOutOfRangeException(nameof(start), "A document's page number start must not be negative.");
-        _pageNumberStart = start;
+    /// <summary>Counts the first page as page zero, as an imported document does to leave its cover page out of the numbering.</summary>
+    internal void StartPageNumbersAtZero() {
+        _pageNumberStart = 0;
         _hasExplicitPageNumberStart = true;
     }
 

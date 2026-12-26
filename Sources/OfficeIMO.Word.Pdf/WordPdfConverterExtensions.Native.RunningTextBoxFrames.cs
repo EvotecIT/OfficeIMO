@@ -77,7 +77,7 @@ public static partial class WordPdfConverterExtensions {
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
         int groupImages = pictures.Count;
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
-            groupText: CreateNativeGroupTextPainter(pdf, paragraph, getMarker, notes, options, defaults, fontMap));
+            layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveStartSpacing(style, startSpacing);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
@@ -547,21 +547,8 @@ public static partial class WordPdfConverterExtensions {
         if (inline.IsNone && (!anchor.Is(WordXml.Wp, "anchor") || !TryReadNativePlacedTextBoxExclusion(anchor, out exclusion)))
             return false;
         if (exclusion != null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
-        double Inset(string name, int fallback) => (body.Int32Attr(name) ?? fallback) / 12700D;
-        double left = Inset("lIns", 91440), right = Inset("rIns", 91440);
-        double top = Inset("tIns", 45720), bottom = Inset("bIns", 45720);
-        if (left < 0D || right < 0D || top < 0D || bottom < 0D) return false;
+        if (!TryGetNativeTextBoxInsets(properties, body, width, height, out double left, out double top, out double right, out double bottom)) return false;
         double corner = GetNativePlacedTextBoxCornerRadius(properties, width, height);
-        // A rounded box sets its text inside the corners: DrawingML's text rectangle for the shape
-        // is inset by 29.289% of the corner radius on every side.
-        double textRectangleInset = corner * 0.29289D;
-        bool ellipse = properties.Child(WordXml.A, "prstGeom").Attr("prst") == "ellipse";
-        double insetX = ellipse ? width * 0.146447D : textRectangleInset;
-        double insetY = ellipse ? height * 0.146447D : textRectangleInset;
-        left += insetX;
-        right += insetX;
-        top += insetY;
-        bottom += insetY;
         var placed = new NativePlacedTextBoxFrame(x, y, width, height, left, top, right, bottom,
             ParagraphRelative: verticalReference == "paragraph",
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,

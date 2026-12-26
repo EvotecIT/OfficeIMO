@@ -48,6 +48,9 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                if (TryRenderNativeParagraphFrame(pdf, elements, ref i, getMarker, footnoteNumbersById, options, contentWidth,
+                    nativeDefaults, nativeFontMap, headingDestinations)) continue;
+
                 if (TryRenderNativeJoinedParagraphs(pdf, elements, ref i, ref rejectedJoinUntil, getMarker,
                     footnoteNumbersById, options, nativeDefaults, nativeFontMap)) continue;
 
@@ -287,19 +290,19 @@ namespace OfficeIMO.Word.Pdf {
                 : text.Replace(placeholder, value);
         }
 
-        private static void ApplyNativeSectionWatermark(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options) {
+        private static void ApplyNativeSectionWatermark(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options, NativeFontMap nativeFontMap) {
             if (HasNativeHeaderSpecificWatermarks(section)) {
                 WordWatermark? defaultWatermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
-                bool defaultApplied = ApplyNativeWatermark(page.Watermark, defaultWatermark, options, "default header watermark");
+                bool defaultApplied = ApplyNativeWatermark(page.Watermark, defaultWatermark, options, "default header watermark", nativeFontMap);
                 if (section.PageSetup.DifferentFirstPage) {
                     WordWatermark? firstWatermark = ResolveNativeHeaderWatermark(section.ResolveFirstHeader());
-                    bool firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, firstWatermark, options, "first header watermark");
+                    bool firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, firstWatermark, options, "first header watermark", nativeFontMap);
                     SuppressMissingFirstPageWatermark(page, defaultApplied, firstApplied);
                 }
 
                 if (section.DocumentOddEvenSettingEnabled) {
                     WordWatermark? evenWatermark = ResolveNativeHeaderWatermark(section.ResolveEvenHeader());
-                    bool evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, evenWatermark, options, "even header watermark");
+                    bool evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, evenWatermark, options, "even header watermark", nativeFontMap);
                     SuppressMissingEvenPagesWatermark(page, defaultApplied, evenApplied);
                 }
 
@@ -307,20 +310,20 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             WordWatermark? watermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
-            _ = ApplyNativeWatermark(page.Watermark, watermark, options, "default header watermark");
+            _ = ApplyNativeWatermark(page.Watermark, watermark, options, "default header watermark", nativeFontMap);
         }
 
         private static bool ApplyNativeWatermark(
             Func<PdfCore.PdfWatermarkOptions?, PdfCore.PdfPageBuilder> apply,
             WordWatermark? watermark,
             WordPdfExportOptions? options,
-            string source) {
+            string source, NativeFontMap nativeFontMap) {
             if (watermark == null) {
                 return false;
             }
 
             PdfCore.PdfWatermarkOptions? pdfWatermark = CreateNativeImageWatermark(watermark, options, source)
-                ?? CreateNativeTextWatermark(watermark);
+                ?? CreateNativeTextWatermark(watermark, nativeFontMap);
             apply(pdfWatermark);
             return pdfWatermark != null;
         }
@@ -337,7 +340,7 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static PdfCore.PdfWatermarkOptions? CreateNativeTextWatermark(WordWatermark? watermark) {
+        private static PdfCore.PdfWatermarkOptions? CreateNativeTextWatermark(WordWatermark? watermark, NativeFontMap nativeFontMap) {
             if (watermark == null) {
                 return null;
             }
@@ -351,11 +354,11 @@ namespace OfficeIMO.Word.Pdf {
                 Font = PdfCore.PdfStandardFont.HelveticaBold,
                 FontSize = global::OfficeIMO.OfficeLength.Points(54D),
                 Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
-                Opacity = 0.12D,
-                Rotation = 35D
+                Opacity = 1D,
+                Rotation = 0D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.Rotation = -rotation;
+                pdfWatermark.Rotation = rotation;
             }
 
             global::OfficeIMO.OfficeColor? color = ParseNativeWatermarkColor(watermark.ColorValue);
@@ -368,18 +371,20 @@ namespace OfficeIMO.Word.Pdf {
                 pdfWatermark.Opacity = opacity.Value;
             }
 
-            double? fontSize = ResolveNativeWatermarkFontSize(watermark);
-            if (fontSize.HasValue) {
-                pdfWatermark.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize.Value);
+            if (watermark.Width is { } width && watermark.Height is { } height &&
+                width > global::OfficeIMO.OfficeLength.Zero && height > global::OfficeIMO.OfficeLength.Zero) {
+                // Word fits the text to the shape whatever its own size.
+                pdfWatermark.Width = width;
+                pdfWatermark.Height = height;
+                pdfWatermark.FitTextToBox = true;
+            } else if (watermark.NativeFontSizePoints is > 0D) {
+                pdfWatermark.FontSize = global::OfficeIMO.OfficeLength.Points(watermark.NativeFontSizePoints.Value);
             }
 
-            if (TryResolveNativeMappedFont(watermark.FontFamily, nativeFontMap: null, out PdfCore.PdfStandardFont mappedFont)) {
-                pdfWatermark.Font = mappedFont switch {
-                    PdfCore.PdfStandardFont.TimesRoman or PdfCore.PdfStandardFont.TimesItalic or PdfCore.PdfStandardFont.TimesBold or PdfCore.PdfStandardFont.TimesBoldItalic => PdfCore.PdfStandardFont.TimesBold,
-                    PdfCore.PdfStandardFont.Courier or PdfCore.PdfStandardFont.CourierOblique or PdfCore.PdfStandardFont.CourierBold or PdfCore.PdfStandardFont.CourierBoldOblique => PdfCore.PdfStandardFont.CourierBold,
-                    _ => PdfCore.PdfStandardFont.HelveticaBold
-                };
+            if (!TryResolveNativeMappedFont(watermark.FontFamily, nativeFontMap, out PdfCore.PdfStandardFont mappedFont)) {
+                mappedFont = PdfCore.PdfStandardFont.Helvetica;
             }
+            pdfWatermark.Font = PdfCore.PdfStandardFontMapper.GetStyledFont(mappedFont, watermark.IsBold, watermark.IsItalic);
 
             return pdfWatermark;
         }
@@ -423,7 +428,7 @@ namespace OfficeIMO.Word.Pdf {
                 Rotation = 0D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.Rotation = -rotation;
+                pdfWatermark.Rotation = rotation;
             }
 
             double? opacity = watermark.Opacity;
@@ -466,28 +471,11 @@ namespace OfficeIMO.Word.Pdf {
             picture.IsW("pict") && WordWatermark.IsWatermarkPicture(picture) && picture.Ancestor(WordXml.W, "hdr").Exists;
 
         // A shape Word doesn't paint, through VML visibility or a hidden run around it, isn't a watermark either.
+        // A deleted one is painted for as long as the markup shows it.
         private static bool IsNativeRenderableWatermark(WordDocument document, WordWatermark mark) =>
-            !mark.IsShapeHidden && !IsNativeHiddenRunContent(document, mark.PictureNode) &&
+            !mark.IsShapeHidden && (CurrentNativeReviewMarkup != null || mark.PictureNode.Ancestor(WordXml.W, "del").IsNone) &&
+            !IsNativeHiddenRunContent(document, mark.PictureNode) &&
             (!string.IsNullOrWhiteSpace(mark.Text) || mark.HasImage);
-
-        private static double? ResolveNativeWatermarkFontSize(WordWatermark watermark) {
-            double? fontSize = watermark.NativeFontSizePoints;
-            if (fontSize.HasValue && fontSize.Value > 2D) {
-                return fontSize.Value;
-            }
-
-            double? width = watermark.Width?.ToPoints();
-            double? height = watermark.Height?.ToPoints();
-            string text = watermark.Text ?? string.Empty;
-            if (!width.HasValue || !height.HasValue || width.Value <= 0D || height.Value <= 0D || text.Length == 0) {
-                return fontSize;
-            }
-
-            double widthBound = width.Value / Math.Max(1D, text.Length * 0.58D);
-            double heightBound = height.Value * 0.72D;
-            double derived = Math.Min(widthBound, heightBound);
-            return derived > 2D ? derived : fontSize;
-        }
 
         private static global::OfficeIMO.OfficeColor? ParseNativeWatermarkColor(string? color) {
             global::OfficeIMO.OfficeColor? parsed = ParseNativeColor(color);

@@ -168,7 +168,7 @@ public static partial class WordPdfConverterExtensions {
         bool flowed = false;
         // A read-only projection: keep its warnings out of the real operation.
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, groupText: SkipNativeGroupText);
+            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
         return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
     }
 
@@ -392,7 +392,9 @@ public static partial class WordPdfConverterExtensions {
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults, bool isFooter,
         bool includeGeneratedPageNumber = true, bool geometryOnly = false) {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
-        IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>() : CollapseNativeParagraphElements(story.Elements);
+        // A control around the paragraphs of a page-number gallery doesn't take part in the layout, so a frame in it is placed like any other.
+        IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>()
+            : CollapseNativeParagraphElements(ExpandNativeHeaderFooterStructuredBlocks(story, keepBound: true));
         if (story != null && !isFooter && AddsNativePageBackgroundParagraph(section._document, options))
             elements = elements.Append(WordConverterNodes.ParagraphView(section._document, CreateNativeDetachedBodyElement(section._document, "p"))).ToArray();
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
@@ -513,7 +515,7 @@ public static partial class WordPdfConverterExtensions {
         WordPdfExportOptions projection = options.CloneForProjection();
         int imageCount = 0;
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
-            runningStory: true, anchorSection: section, groupText: SkipNativeGroupText);
+            runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
         foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
 
         // A table cell draws only shapes in the line of text.

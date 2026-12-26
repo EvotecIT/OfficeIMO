@@ -5,9 +5,10 @@ internal static partial class PdfWriter {
         /// <summary>Width-bound table geometry shared by ordinary flow and retained note fragments.</summary>
         private sealed class PreparedTableGeometry {
             public PreparedTableGeometry(TableBlock table, PdfTableStyle style, PreparedFlowTableRows rows,
-                double[] widths, double width, double cornerRadius, Dictionary<int, PreparedCellFlow[]>? cellFlows = null) {
+                double[] widths, double width, double cornerRadius, Dictionary<int, PreparedCellFlow[]>? cellFlows = null,
+                Dictionary<(int Row, int Column), PreparedCellFlow>? spanFlows = null) {
                 Table = table; Style = style; Rows = rows; Widths = widths; Width = width; CornerRadius = cornerRadius;
-                CellFlows = cellFlows ?? new();
+                CellFlows = cellFlows ?? new(); SpanFlows = spanFlows ?? new();
             }
             public TableBlock Table { get; }
             public PdfTableStyle Style { get; }
@@ -18,6 +19,8 @@ internal static partial class PdfWriter {
             public double CornerRadius { get; }
             public double Gap => GetTableCellSpacing(Style);
             public Dictionary<int, PreparedCellFlow[]> CellFlows { get; }
+            /// <summary>The ordered blocks of merged cells, which the rows below their first one also hold.</summary>
+            public Dictionary<(int Row, int Column), PreparedCellFlow> SpanFlows { get; }
         }
 
         /// <summary>An accepted physical row slice, including its measured box rather than an additive line estimate.</summary>
@@ -40,7 +43,7 @@ internal static partial class PdfWriter {
         private PreparedTableGeometry PrepareTableGeometry(TableBlock table, PdfTableStyle style,
             double frameWidth, bool logicalTopBoundary = true, bool logicalBottomBoundary = true) {
             cancellationToken.ThrowIfCancellationRequested();
-            style = ResolveContainedTableWidth(style, frameWidth);
+            style = FitSetRowHeightsToPage(ResolveContainedTableWidth(style, frameWidth));
             int columns = GetTableColumnCount(table);
             ValidateFlowTable(table, style, columns);
             var columnLayout = ResolveTableColumnLayout(table, currentOpts, style, columns, frameWidth,
@@ -49,12 +52,46 @@ internal static partial class PdfWriter {
             double gap = GetTableCellSpacing(style);
             var rows = PrepareFlowTableRows(table, style, columns, columnLayout.Widths, gap, gap,
                 style.HeaderRowCount, table.Rows.Count - style.FooterRowCount);
-            var cellFlows = PrepareContainedTableCells(table, style, rows, columnLayout.Widths, gap);
+            var spanFlows = new Dictionary<(int Row, int Column), PreparedCellFlow>();
+            var cellFlows = PrepareContainedTableCells(table, style, rows, columnLayout.Widths, gap, spanFlows);
+            style = FitRowsToPage(style, rows.Heights);
             double radius = ResolveTableCornerRadius(style.CornerRadius.ToPoints(), columnLayout.Width,
                 logicalTopBoundary ? rows.Heights[0] : double.PositiveInfinity,
                 logicalBottomBoundary ? rows.Heights[rows.Heights.Length - 1] : double.PositiveInfinity,
                 columnLayout.Widths[0], columnLayout.Widths[columnLayout.Widths.Length - 1]);
-            return new PreparedTableGeometry(table, style, rows, columnLayout.Widths, columnLayout.Width, radius, cellFlows);
+            return new PreparedTableGeometry(table, style, rows, columnLayout.Widths, columnLayout.Width, radius, cellFlows, spanFlows);
+        }
+
+        /// <summary>The height a table's row can have on a page of its own. Floating tables may use the margins too.</summary>
+        private double GetTablePageHeight(PdfTableStyle style) =>
+            style.Position != null || isRunningContent ? currentOpts.PageHeight.ToPoints() : GetMaximumBlockContinuationHeight();
+
+        private PdfTableStyle FitSetRowHeightsToPage(PdfTableStyle style) {
+            if (!style.FitRowsToPage) return style;
+            double limit = GetTablePageHeight(style);
+            bool TooTall(OfficeLength? height) => height?.ToPoints() > limit;
+            if (!TooTall(style.MinRowHeight) && style.RowMinHeights?.Any(TooTall) != true && style.FixedRowHeights?.Any(TooTall) != true) return style;
+            OfficeLength? Fit(OfficeLength? height) => TooTall(height) ? OfficeLength.Points(limit) : height;
+            style = style.Clone();
+            style.MinRowHeight = Fit(style.MinRowHeight)!.Value;
+            style.RowMinHeights = style.RowMinHeights?.Select(Fit).ToList();
+            style.FixedRowHeights = style.FixedRowHeights?.Select(Fit).ToList();
+            return style;
+        }
+
+        private PdfTableStyle FitRowsToPage(PdfTableStyle style, double[] heights) {
+            if (!style.FitRowsToPage) return style;
+            double limit = GetTablePageHeight(style) + .001D;
+            bool StartsPage(int row) => heights[row] > limit &&
+                (row < GetTableRepeatHeaderRowCount(style) || !GetTableRowAllowBreakAcrossPages(style, row));
+            bool cutsHeaders = GetTableRepeatHeaderRowCount(style) > 0 && heights.Take(GetTableRepeatHeaderRowCount(style)).Sum() > limit;
+            if (!cutsHeaders && !Enumerable.Range(0, heights.Length).Any(StartsPage)) return style;
+            PdfTableStyle fitted = style.Clone();
+            if (cutsHeaders) fitted.RepeatHeaderRowCount = 0;
+            fitted.RowAllowBreakAcrossPages = heights.Select((_, row) =>
+                (bool?)(StartsPage(row) || GetTableRowAllowBreakAcrossPages(style, row))).ToList();
+            fitted.RowPageBreakBefore = heights.Select((_, row) => StartsPage(row) || GetTableRowPageBreakBefore(style, row)).ToList();
+            return fitted;
         }
     }
 }

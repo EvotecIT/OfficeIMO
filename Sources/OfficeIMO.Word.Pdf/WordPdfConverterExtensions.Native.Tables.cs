@@ -148,6 +148,8 @@ namespace OfficeIMO.Word.Pdf {
             }
             ApplyNativeTableRowOptions(table, style);
             style.RowKeepWithNext = GetNativeTableRowKeeps(table, layout, nativeDefaults, tableStyleDefaults);
+            // The last row stays with what follows the table, so a table of kept rows, such as a heading in a one-row table, moves with it.
+            if (style.Position == null && style.RowKeepWithNext?.All(kept => kept) == true) style.KeepWithNext = true;
             SuppressNativeTableRoleBoundariesCrossedByRowSpans(style, layout);
             ApplyNativeTableCellBackgrounds(table, layout, style);
             return style;

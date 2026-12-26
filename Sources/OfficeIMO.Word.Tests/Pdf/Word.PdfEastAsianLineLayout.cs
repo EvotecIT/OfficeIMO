@@ -75,12 +75,42 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Single(letters.Where(letter => letter.Value == "A").Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct());
     }
 
+    // Every character is 20 points wide, a mark can give up 10 and the space beside a Latin letter 2.5 of its 5.
+    // A justified line ends at the right edge, and a hanging mark stands past it.
+    [Theory]
+    [InlineData("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", 118, true, true, 6, 118D)]
+    [InlineData("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", 118, false, true, 5, 118D)]
+    [InlineData("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", 126, true, true, 6, 126D)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u6F22\u6F22\u6F22", 100, false, true, 6, 120D)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u6F22\u6F22\u6F22", 100, false, false, 4, 100D)]
+    public void JustifiedEastAsianLineSqueezesItsMarksAndGapsOrHangsItsLastMark(string text, int width, bool compress, bool overflow, int characters, double end) {
+        var letters = Letters(text, true, null, justified: (width, compress, overflow));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).ToList();
+        Assert.Equal(characters, line.Count);
+        Assert.Equal(end, line.Max(letter => letter.StartBaseLine.X) + 20D - line.Min(letter => letter.StartBaseLine.X), 0);
+    }
+
+    // Eight points are left on the first line. The spaces beside the Latin letter grow from 5 to 9 points before any other character moves.
+    [Fact]
+    public void JustifiedEastAsianLineStretchesTheSpaceBesideLatinTextFirst() {
+        var letters = Letters("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22\u6F22\u6F22", true, null, justified: (118, false, true));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).OrderBy(x => x).ToList();
+        Assert.Equal(new[] { 0D, 20D, 40D, 69D, 98D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
-        bool condensed = false, bool balanced = false, string? afterEmptyRun = null) {
+        bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
+        (int Width, bool Compress, bool Overflow)? justified = null) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
             settings.RemoveAllChildren<W.Compatibility>();
+            if (justified is { } marks) {
+                settings.RemoveAllChildren<W.CharacterSpacingControl>();
+                settings.AddChild(new W.CharacterSpacingControl { Val = marks.Compress ? W.CharacterSpacingValues.CompressPunctuation : W.CharacterSpacingValues.DoNotCompress });
+            }
             if (eastAsian) settings.AddChild(balanced
                 ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
                 : new W.Compatibility(new W.UseFarEastLayout()));
@@ -91,6 +121,15 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (digitSpacing is { } digits) paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties())
             .AddChild(new W.AutoSpaceDN { Val = digits }));
+        if (justified is { } page) {
+            document.Sections[0].PageSetup.Size.Width = OfficeIMO.OfficeLength.Points(page.Width + 100D);
+            document.Sections[0].PageSetup.Margins.Left = document.Sections[0].PageSetup.Margins.Right = OfficeIMO.OfficeLength.Points(50D);
+        }
+        if (justified is { } frame) paragraph.Edit(p => {
+            W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+            properties.AddChild(new W.OverflowPunctuation { Val = frame.Overflow });
+            properties.AddChild(new W.Justification { Val = W.JustificationValues.Both });
+        });
         if (afterEmptyRun != null) paragraph.Edit(p => {
             W.Run first = p.GetFirstChild<W.Run>()!;
             W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
@@ -98,7 +137,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x6F22, 0x20000)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x3001, 0x3002, 0x6F22, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

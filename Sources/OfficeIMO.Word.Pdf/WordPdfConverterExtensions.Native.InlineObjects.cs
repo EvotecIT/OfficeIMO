@@ -28,9 +28,9 @@ namespace OfficeIMO.Word.Pdf {
                     // A group wider than the text keeps its own size on a line of its own.
                     if (layout.WidthPoints > textWidth) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
-                    var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
+                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene,
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing,
                             measureLines()?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
@@ -39,8 +39,8 @@ namespace OfficeIMO.Word.Pdf {
                     // A straight line has no extent across it, and still sits on its text line.
                     if (GetNativeShapeDimensions(shape) is not { } size || size.Width <= 0D && size.Height <= 0D) continue;
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
-                    var drawing = new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent));
-                    drawing.AddShape(nativeShape, 0D, 0D);
+                    OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options) ??
+                        new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                     objects[key] = CreateNativeInlineDrawingRun(drawing);
                     ReportNativeLineEnds(shape, options);
                 }

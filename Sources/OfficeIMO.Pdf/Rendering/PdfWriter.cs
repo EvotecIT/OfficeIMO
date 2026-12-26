@@ -1458,13 +1458,13 @@ internal static partial class PdfWriter {
                     PdfCreateOptions pageOptions = layout.Pages[index].Options;
                     PdfPageNumberStyle style = pageOptions.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic;
                     bool unsupported = pageOptions.LayoutPageNumberStyleUnsupported;
-                    string? labelPrefix = unsupported ? PdfCreateOptions.UnsupportedLayoutPageNumberPrefix : null;
-                    if (number == 0) {
-                        layoutLabels.Add(PdfPageLabelRange.ForPageZero(index + 1, labelPrefix));
-                    } else if (index == 0 || pageNumberInfos[index - 1].PageNumber == 0 || number != pageNumberInfos[index - 1].PageNumber + 1
+                    // A label range counts from one, so a page numbered zero is a range of its own.
+                    if (index == 0 || number != pageNumberInfos[index - 1].PageNumber + 1 || number == 1
                         || style != (layout.Pages[index - 1].Options.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic)
                         || unsupported != layout.Pages[index - 1].Options.LayoutPageNumberStyleUnsupported) {
-                        layoutLabels.Add(new PdfPageLabelRange(index + 1, style, number, labelPrefix));
+                        layoutLabels.Add(new PdfPageLabelRange(index + 1, style, Math.Max(1, number),
+                            number == 0 ? PdfCreateOptions.ZeroLayoutPageNumberPrefix
+                                : unsupported ? PdfCreateOptions.UnsupportedLayoutPageNumberPrefix : null));
                     }
                 }
                 pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(layoutLabels));

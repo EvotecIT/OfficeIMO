@@ -144,9 +144,11 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is SpacerBlock spacer) {
+                    double spaceTop = y;
                     if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
                     else if (spacer.PrecedesParagraph && y >= GetCurrentFramePageStartY() - .001D) continue;
                     else if (!IsSpaceUnderRunningPicture(spacer.Height)) ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    if (spacer.LeadsLine) AddLineSpace(spaceTop, y, aboveLine: true);
                     continue;
                 }
                 if (block is HeadingBlock heading) { RenderHeadingFlowBlock(heading, nextBlock, blockList, blockIndex); continue; }

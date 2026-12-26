@@ -99,6 +99,7 @@ public sealed partial class PdfTextRun {
         BaselineShift = defaults.BaselineShift;
         Hyphenation = defaults.Hyphenation;
         LineBreakRules = defaults.LineBreakRules;
+        Embedding = defaults.Embedding;
         return this;
     }
 

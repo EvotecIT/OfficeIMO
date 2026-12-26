@@ -73,6 +73,7 @@ internal static partial class PdfWriter {
             var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
             double contentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry initialGeometry = PrepareTableGeometry(tb, style, contentWidth, logicalTopBoundary, logicalBottomBoundary);
+            style = initialGeometry.Style;
             double tableWidth = initialGeometry.Width;
             double[] colPixel = initialGeometry.Widths;
             PreparedFlowTableRows preparedRows = initialGeometry.Rows;

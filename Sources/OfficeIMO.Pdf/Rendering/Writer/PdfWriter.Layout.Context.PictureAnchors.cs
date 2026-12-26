@@ -224,7 +224,7 @@ internal static partial class PdfWriter {
             return WrapPictureText(paragraph, style?.AnchoredCanvas, textFrame, (frameX, frameWidth), fontSize, paragraphTop, pageStarts,
                 rowLayout => WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize,
                     ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth,
-                    textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(style), currentOpts,
+                    textFrame.Width - textFrame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
                     GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing,
                     textWhitespaceMode: style?.TextWhitespaceMode,
                     wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment),
@@ -292,17 +292,19 @@ internal static partial class PdfWriter {
             int nextPageRow = -1;
             double spacingBefore = source is RichParagraphBlock paragraph ? GetParagraphSpacingBefore(EffectiveParagraphStyle(paragraph)) : 0D;
             var wrapped = compose((row, completed, required, minimumWidth, clearance) => {
-                double left = row == 0 ? textFrame.FirstLineX : textFrame.X;
-                double available = row == 0 ? textFrame.FirstLineWidth : textFrame.Width;
+                double indent = row == 0 ? Math.Max(0D, textFrame.FirstLineX - textFrame.X) : 0D;
+                double left = row == 0 ? textFrame.FirstLineX - indent : textFrame.X;
+                double available = row == 0 ? textFrame.FirstLineWidth + indent : textFrame.Width;
                 // A row is composed again when a longer word changes its height; it decides afresh.
                 if (row <= nextPageRow) { pageStarts!.Remove(nextPageRow); nextPageRow = -1; }
-                RichTextRowFrame Unobstructed(bool startsPage = false) => new(new[] { new RichTextInterval(left - textFrame.X, available) }, 0D, startsPage);
+                RichTextRowFrame Unobstructed(bool startsPage = false) => new(new[] { new RichTextInterval(left + indent - textFrame.X, available - indent) }, 0D, startsPage);
                 if (nextPageRow >= 0) return Unobstructed();
                 double flowTop = top - completed;
                 double rowTop = clearance == PdfFloatClearance.None ? flowTop
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
-                    ? null : ResolveFlowRowFrame(left, available, rowTop, required, minimumWidth, exclusions, column);
+                    ? null : IndentFirstRow(ResolveFlowRowFrame(left, available, rowTop, required,
+                        minimumWidth > 0D ? minimumWidth + indent : minimumWidth, exclusions, column), indent);
                 // A paragraph that finds no room beside a floating table starts below it, with its spacing before.
                 if (row == 0 && spacingBefore > 0D && resolved is { Gap: > 0D } moved &&
                     floatingTables.Any(table => ReferenceEquals(table.Page, currentPage) && Math.Abs(rowTop - moved.Gap - table.Bottom) <= .001D))

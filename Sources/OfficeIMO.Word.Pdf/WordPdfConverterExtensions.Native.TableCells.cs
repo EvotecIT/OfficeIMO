@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.Pdf {
             cell.HorizontalMerge == WordCellMerge.Continue;
 
         private static bool IsNativeVerticalMergeContinuation(WordTableCell cell) =>
-            cell.VerticalMerge == WordCellMerge.Continue;
+            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell);
 
         private static int GetNativeCellColumnSpan(WordTableCell cell) =>
             Math.Max(1, cell.ColumnSpan);
@@ -206,7 +206,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static NativeCellText CreateNativeCellText(WordTableCell cell, NativeNoteNumbering? footnoteNumbersById, NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults tableStyleDefaults, NativeFontMap? nativeFontMap = null, Func<WordParagraph, (int Level, string Marker)?>? getMarker = null, int tableNestingDepth = 0, bool ignoreFallbackTableStyle = false, WordPdfExportOptions? options = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool preserveNestedBlocks = false,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, INativePdfFlow? flow = null) {
             var runs = new List<PdfCore.PdfTextRun>();
             var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
             List<PdfCore.IPdfBlock>? blocks = preserveNestedBlocks ? new() : null;
@@ -228,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (blocks != null && nativeFontMap != null) {
                         PdfCore.TableBlock? nestedBlock = BuildNativeTableBlock(nestedTable, getMarker, footnoteNumbersById,
                             options, contentWidth: null, nativeDefaults, nativeFontMap,
-                            supportsPositionedTables: false, tableNestingDepth: tableNestingDepth + 1);
+                            supportsPositionedTables: false, tableNestingDepth: tableNestingDepth + 1, flow: flow);
                         if (nestedBlock != null) blocks.Add(nestedBlock);
                     }
                     // Runs retain a semantic summary for intrinsic widths and diagnostics;
@@ -312,6 +312,8 @@ namespace OfficeIMO.Word.Pdf {
                     spacingAfter = 0D;
                 }
 
+                PdfCore.PdfTableCellParagraphRule? bottomRule = CreateNativeCellParagraphBottomRule(finalParagraph);
+                if (bottomRule != null) spacingAfter += bottomRule.Height;
                 NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
                 NativeParagraphPaginationDefaults pagination = ResolveNativeCellParagraphPagination(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
                 double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, paragraphStyleDefaults, tableStyleDefaults.RunStyle, nativeFontMap);
@@ -356,9 +358,9 @@ namespace OfficeIMO.Word.Pdf {
                     (paragraphFontSize.HasValue ? global::OfficeIMO.OfficeLength.Points(paragraphFontSize.Value) : (global::OfficeIMO.OfficeLength?)null),
                     lineSpacing, pagination.WidowControl, pagination.KeepTogether ?? false, pagination.KeepWithNext ?? false,
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
-                    fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
+                    fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, IndentsFromRight = justification.IndentsFromRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
                         AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
-                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null };
+                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
                     blocks.Add(cellParagraph.ToBlock());
@@ -729,8 +731,8 @@ namespace OfficeIMO.Word.Pdf {
                 mark.ContributesLineBoxDescent = false;
                 result.Add(mark);
             }
-            return ApplyNativeEastAsianSpacing(paragraph,
-                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, tableStyleDefaults);
+            return StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
+                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, tableStyleDefaults));
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
@@ -887,6 +889,7 @@ namespace OfficeIMO.Word.Pdf {
             left.BaselineShift == right.BaselineShift &&
             left.Hyphenation == right.Hyphenation &&
             left.LineBreakRules == right.LineBreakRules &&
+            left.Embedding == right.Embedding &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

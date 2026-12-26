@@ -12,7 +12,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeCellDrawings> CreateNativeCellDrawings(INativePdfFlow pdf, WordTableCell cell,
         Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fontMap) {
+        NativeDocumentDefaults defaults, NativeFontMap fontMap, bool placesTextBoxes = true) {
         var result = new Dictionary<OfficeXmlNode, NativeCellDrawings>();
         if (defaults.RunningContentContext != null || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
             !cell.Node().HasDescendant(WordXml.Wp, "anchor")) return result;
@@ -28,6 +28,7 @@ public static partial class WordPdfConverterExtensions {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes())
                     if (child.IsW("drawing") && IsNativeCellFloatingDrawing(child) &&
+                        (placesTextBoxes || !child.HasDescendant(WordXml.W, "txbxContent")) &&
                         TryAddNativeCellDrawing(pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }
@@ -67,8 +68,7 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
         if (IsNativeShapeGroupDrawing(drawing)) {
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount,
-                groupText: getMarker == null || notes == null ? null
-                    : CreateNativeGroupTextPainter(pdf, paragraph, getMarker, notes, options, defaults, fontMap));
+                layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
             return style.AnchoredCanvas != before;
         }
         List<WordTextBox> boxes = view.GetTextBoxes().ToList();
