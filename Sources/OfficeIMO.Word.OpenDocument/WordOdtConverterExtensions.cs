@@ -312,6 +312,7 @@ public static partial class WordOdtConverterExtensions {
                 case OdtInlineNodeKind.Span:
                 case OdtInlineNodeKind.Hyperlink:
                 case OdtInlineNodeKind.Other:
+                    if (node.Kind == OdtInlineNodeKind.Other && CopyImagesOfTextBox(node.Element!, target, context) && displayText.Length > 0) target.AddBreak();
                     WordParagraph? output = null;
                     OdtHyperlink? link = leaf.TargetLink;
                     XElement? ruby = node.Element?.Name == OdfNamespaces.Text + "ruby" ? node.Element : null;

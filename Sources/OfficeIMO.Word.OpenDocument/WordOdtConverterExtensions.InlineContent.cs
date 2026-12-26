@@ -22,7 +22,7 @@ public static partial class WordOdtConverterExtensions {
         return CopyOdtEquation(element, target, context);
     }
 
-    private static void CopyOdtImage(OdtImage image, WordParagraph target, OdtImportContext context) {
+    private static void CopyOdtImage(OdtImage image, WordParagraph target, OdtImportContext context, bool inLine = false) {
         if (!context.Options.IncludeImages || context.Notes.Images.Exhausted || context.Notes.Images.Used >= context.Notes.Images.Limit) return;
         int reservedImageBytes = 0;
         try {
@@ -48,7 +48,7 @@ public static partial class WordOdtConverterExtensions {
                 AltTextTitle = (string?)image.Element.Element(OdfNamespaces.Svg + "title"),
                 AltText = (string?)image.Element.Element(OdfNamespaces.Svg + "desc") ?? string.Empty
             });
-            ApplyImageLayout(image, picture, context);
+            if (!inLine) ApplyImageLayout(image, picture, context);
             context.Images++;
         } catch (Exception exception) when (exception is OfficeLimitExceededException or NotSupportedException || exception is InvalidDataException ||
             exception is ArgumentException) {
@@ -58,6 +58,17 @@ public static partial class WordOdtConverterExtensions {
     }
 
     /// <summary>Adds the formula of an embedded math object as a Word equation.</summary>
+    /// <summary>The text of a text box joins the line it is anchored to. Its pictures go in front of that text, which usually is their caption.</summary>
+    private static bool CopyImagesOfTextBox(XElement frame, WordParagraph target, OdtImportContext context) {
+        if (frame.Element(OdfNamespaces.Draw + "text-box") is not { } box) return false;
+        bool any = false;
+        foreach (XElement picture in box.Descendants(OdfNamespaces.Draw + "frame").Where(item => item.Element(OdfNamespaces.Draw + "image") != null)) {
+            CopyOdtImage(new OdtImage(context.Document, picture, context.Document.GetPartPath(picture), null), target, context, inLine: true);
+            any = true;
+        }
+        return any;
+    }
+
     private static bool CopyOdtEquation(XElement frame, WordParagraph target, OdtImportContext context) {
         if (frame.Name != OdfNamespaces.Draw + "frame" || frame.Element(OdfNamespaces.Draw + "object") is not XElement holder) return false;
         XElement? math = holder.Elements().FirstOrDefault();
