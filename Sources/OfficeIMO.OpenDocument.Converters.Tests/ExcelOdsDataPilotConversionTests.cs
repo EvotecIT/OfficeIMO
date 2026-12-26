@@ -516,6 +516,18 @@ public sealed class ExcelOdsDataPilotConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
+    [Fact]
+    public void APivotReadsTheFirstOfTwoTablesThatShareItsName() {
+        OdsDocument source = CreateSimpleOdsPivot("Pivot", "Data.D1:Data.E3");
+        source.AddSheet("Other").Cell(0, 0).Text("Alone");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Last().SetAttributeValue(OdfNamespaces.Table + "name", "Data");
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.Equal("Pivot", Assert.Single(target.Sheets.First().GetPivotTables()).Name);
+    }
+
     private static OdsDocument CreateSimpleOdsPivot(string name, string targetRange) {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
