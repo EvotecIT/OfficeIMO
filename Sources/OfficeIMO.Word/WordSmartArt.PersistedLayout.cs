@@ -8,17 +8,32 @@ namespace OfficeIMO.Word {
     public partial class WordSmartArt {
         private const string PersistedDrawingNamespace = "http://schemas.microsoft.com/office/drawing/2008/diagram";
 
+        /// <summary>The root of the drawing that Word stores of the diagram, or <see cref="OfficeXmlNode.None"/>.</summary>
+        internal OfficeXmlNode GetPersistedLayoutDrawing() {
+            try {
+                return GetPersistedLayoutDrawing(LoadDiagramXDocument(GetDiagramDataPart()));
+            } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or
+                ArgumentOutOfRangeException or XmlException) {
+                return default;
+            }
+        }
+
+        /// <summary>The text colours that the diagram's colour set gives its nodes, or <see cref="OfficeXmlNode.None"/> when it leaves them to the style.</summary>
+        internal OfficeXmlNode GetTextColors() =>
+            RelationshipIdsNode() is { Exists: true } ids && ids.Attribute(R, "cs") is { Length: > 0 } id &&
+            GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Colors)?.Root is { } colors
+                ? colors.Elements(Dgm, "styleLbl").FirstOrDefault(label => label.Attr("name") == "node1").Child(Dgm, "txFillClrLst")
+                : default;
+
+        private OfficeXmlNode GetPersistedLayoutDrawing(XDocument data) =>
+            GetPersistedLayoutRelationshipId(data) is { } id && !string.IsNullOrWhiteSpace(id)
+                ? GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.PersistLayout)?.Root ?? default
+                : default;
+
         internal IReadOnlyList<WordSmartArtPersistedShape> GetPersistedLayoutShapes() {
             try {
-                WordPartView dataPart = GetDiagramDataPart();
-                XDocument data = LoadDiagramXDocument(dataPart);
-                string? persistRelationshipId = GetPersistedLayoutRelationshipId(data);
-                if (string.IsNullOrWhiteSpace(persistRelationshipId)) {
-                    return Array.Empty<WordSmartArtPersistedShape>();
-                }
-
-                OfficeXmlNode drawing = GetDiagramOwner()?.GetDiagramPart(persistRelationshipId!, WordDiagramPartKind.PersistLayout)?.Root
-                    ?? default;
+                XDocument data = LoadDiagramXDocument(GetDiagramDataPart());
+                OfficeXmlNode drawing = GetPersistedLayoutDrawing(data);
                 if (drawing.IsNone) {
                     return Array.Empty<WordSmartArtPersistedShape>();
                 }

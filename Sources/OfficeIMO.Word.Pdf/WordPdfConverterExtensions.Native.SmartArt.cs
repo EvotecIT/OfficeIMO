@@ -20,6 +20,8 @@ public static partial class WordPdfConverterExtensions {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                 if (view.SmartArt is not WordSmartArt smartArt || !seen.Add(smartArt.DrawingNode())) continue;
+                // A diagram with a complete stored drawing is drawn from it as a shape group.
+                if (!isHeaderFooter && GetNativeSmartArtGroup(paragraph, run, child, options).Exists) continue;
                 OfficeDrawing? drawing;
                 string projection;
                 try {

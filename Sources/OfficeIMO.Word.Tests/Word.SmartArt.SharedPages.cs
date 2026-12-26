@@ -75,6 +75,7 @@ public sealed class WordSmartArtSharedPageTests {
 
     private const string DiagramLayoutRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout";
     private const string DiagramDrawingRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
+    private const string DiagramColorsRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramColors";
 
     [Fact]
     public void UnknownDiagramLayoutRetainsAllNodeTextInAnExplicitFallback() {
@@ -102,6 +103,61 @@ public sealed class WordSmartArtSharedPageTests {
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-layout-approximated");
         AssertSharedSvgPages(document, conversion, labels, "native-smart-art-layout-approximated");
+    }
+
+    // The drawing that Word stores with a diagram has its shapes, colors and text at their places. A shape can be turned while its
+    // text stays upright. The space after the last paragraph is not used, the end of an empty paragraph sets its height, a bullet hangs
+    // before its text, text takes the color set's color, and the diagram stands inside its effect extent. A diagram whose text was changed after that keeps the approximate layout.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StoredDiagramDrawingIsDrawnAsItIs(bool changed) {
+        const string Namespaces = "xmlns:dsp=\"http://schemas.microsoft.com/office/drawing/2008/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+        static string Shape(string name, string color, string turn, int x, int y, int width, int height, string textTurn, int textX, int textY, int textWidth, int textHeight, string paragraph = "") =>
+            $"<dsp:sp modelId=\"{{{Guid.NewGuid()}}}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm{turn}><a:off x=\"{x * 12700}\" y=\"{y * 12700}\"/><a:ext cx=\"{width * 12700}\" cy=\"{height * 12700}\"/></a:xfrm>" +
+            $"<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill></dsp:spPr><dsp:txBody><a:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"ctr\"/><a:lstStyle/><a:p><a:endParaRPr sz=\"100\"/></a:p><a:p>{(paragraph.Length > 0 ? paragraph : "<a:pPr algn=\"ctr\"><a:spcAft><a:spcPct val=\"200000\"/></a:spcAft></a:pPr>")}<a:r><a:rPr sz=\"1200\"/><a:t>{name}</a:t></a:r></a:p></dsp:txBody>" +
+            $"<dsp:txXfrm{textTurn}><a:off x=\"{textX * 12700}\" y=\"{textY * 12700}\"/><a:ext cx=\"{textWidth * 12700}\" cy=\"{textHeight * 12700}\"/></dsp:txXfrm></dsp:sp>";
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+        for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index switch { 0 => "Node0", 1 => "Node1", 2 => "Alpha Gamma", _ => string.Empty });
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
+            drawing.Inline!.Extent!.Cx = 300L * 12700L;
+            drawing.Inline.Extent.Cy = 200L * 12700L;
+            drawing.Inline.EffectExtent = new DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent { LeftEdge = 20L * 12700L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L };
+        });
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)), Encoding.UTF8.GetBytes($"<dsp:drawing {Namespaces}><dsp:spTree><dsp:nvGrpSpPr/><dsp:grpSpPr/>" +
+            // 40 points wide and 100 high on the page, reaching past the diagram only before the turn.
+            Shape("Node0", "FF0000", " rot=\"5400000\"", -30, 50, 100, 40, " rot=\"-5400000\"", 0, 20, 40, 100) +
+            Shape("Node1", "0000FF", string.Empty, 200, 100, 80, 60, string.Empty, 200, 100, 80, 60) +
+            Shape("Alpha Gamma", "FFFF00", string.Empty, 100, 0, 60, 60, string.Empty, 100, 0, 60, 60,
+                "<a:pPr marL=\"152400\" indent=\"-152400\"><a:buChar char=\"-\"/></a:pPr>") + "</dsp:spTree></dsp:drawing>"));
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramColorsRelationshipType)), Encoding.UTF8.GetBytes(
+            "<dgm:colorsDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<dgm:styleLbl name=\"node1\"><dgm:txFillClrLst><a:srgbClr val=\"00FF00\"/></dgm:txFillClrLst></dgm:styleLbl></dgm:colorsDef>"));
+        if (changed) smartArt.SetNodeText(1, "Other");
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(changed, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        Assert.Contains(changed ? "Other" : "Node1", page.GetWords().Select(word => word.Text));
+        if (changed) return;
+        UglyToad.PdfPig.Core.PdfRectangle Box(double red, double blue) => Assert.Single(page.Paths,
+            path => path.IsFilled && path.FillColor?.ToRGBValues() == (red, 0D, blue)).GetBoundingRectangle()!.Value;
+        var turned = Box(1D, 0D);
+        var upright = Box(0D, 1D);
+        Assert.Equal((40D, 100D), (Math.Round(turned.Width, 1), Math.Round(turned.Height, 1)));
+        Assert.Equal((200D, 40D), (Math.Round(upright.Left - turned.Left, 1), Math.Round(turned.Bottom - upright.Bottom, 1)));
+        Assert.Equal(document.PageSetup.Margins.Left.GetValueOrDefault().ToPoints() + 20D, turned.Left, 1D);
+        UglyToad.PdfPig.Content.Word Word(string text) => Assert.Single(page.GetWords(), candidate => candidate.Text == text);
+        Assert.Equal(Word("Alpha").Letters[0].StartBaseLine.X, Word("Gamma").Letters[0].StartBaseLine.X, 1);
+        Assert.True(Word("Alpha").Letters[0].StartBaseLine.Y - Word("Gamma").Letters[0].StartBaseLine.Y > 10D);
+        Assert.Equal((0D, 1D, 0D), Word("Alpha").Letters[0].Color!.ToRGBValues());
+        foreach (var (name, box) in new[] { ("Node0", turned), ("Node1", upright) }) {
+            var word = Word(name);
+            Assert.Equal(UglyToad.PdfPig.Content.TextOrientation.Horizontal, word.TextOrientation);
+            Assert.Equal(box.Centroid.X, word.BoundingBox.Centroid.X, 1D);
+            Assert.Equal(box.Centroid.Y, word.BoundingBox.Centroid.Y, 3D);
+        }
     }
 
     [Fact]

@@ -27,6 +27,9 @@ internal static partial class OfficeShapePresets {
                 if (!HasArea(width, height)) return false;
                 shape = OfficeShape.Rectangle(width, height);
                 return true;
+            case "round2samerect":
+                shape = RoundedPairs(width, height, horizontalFlip, verticalFlip, 0.16667D, 0D);
+                return shape != null;
             case "roundrect":
             case "roundrectangle":
             case "flowchartalternateprocess":
