@@ -63,24 +63,23 @@ namespace OfficeIMO.Word.Pdf {
                 else target.Drawing(filled, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(filled.Width), OfficeLength.Points(filled.Height));
             }
             var canvas = new PdfCore.PdfPageCanvas();
+            double rotation = GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()));
             if (exclusion != null) {
                 // The shared picture route places the shape once and keeps the text out of its room.
-                canvas.Effect(OfficeTransform.Identity, 1D, Paint);
-                var item = new PdfCore.PdfCanvasAnchoredImageItem(drawing,
-                    new PdfCore.PdfCanvasBlock(new PdfCore.PdfCanvasItem[] { IsNativeBehindText(layout)
-                        ? new PdfCore.PdfCanvasBehindTextItem(canvas.Items, layout.RelativeHeight) : new PdfCore.PdfCanvasInFrontOfTextItem(canvas.Items, layout.RelativeHeight) }),
+                canvas.Effect(CreateNativeDrawingPlacement(0D, 0D, size.Width, size.Height, rotation), 1D, Paint);
+                var item = CreateNativeTurnedAnchorItem(drawing, canvas.Items,
                     // The text keeps its distance from a line itself, which has no extent across it; an item needs one above zero.
                     Math.Max(size.Width, 0.001D), Math.Max(size.Height, 0.001D),
                     new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, placement.MarginX ? margins.Left.ToPoints() : 0D, placement.ParagraphY, placement.FirstLineY),
-                    exclusion);
+                    exclusion, rotation, items => IsNativeBehindText(layout)
+                        ? new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) : new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight));
                 style.AnchoredCanvas = new PdfCore.PdfCanvasBlock((style.AnchoredCanvas?.Items ?? Array.Empty<PdfCore.PdfCanvasItem>()).Append(item).ToArray());
                 return true;
             }
             // An anchor may sit above or left of its origin or reach past the page edge, so the offset is a transform.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             Paint(content);
-            canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height,
-                    GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
+            canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height, rotation), 1D,
                 nested => nested.AddItems(content.Items));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
                 placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout), fromFirstLine: placement.FirstLineY, lineCharacter: placement.LineCharacter);
@@ -116,14 +115,13 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryReadNativeShapeExclusion(OfficeXmlNode drawing, WordDrawingLayoutInfo layout, out PdfCore.PdfImageTextExclusion? exclusion) {
             exclusion = null;
             if (layout.WrapKind == WordDrawingWrapKind.None) return true;
-            OfficeXmlNode anchor = drawing.Child(Wp, "anchor"), properties = GetNativeWpsShapeProperties(drawing.FirstDescendantElement(Wps, "wsp"));
+            OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
             if (!TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out _) || exclusion == null) return false;
             // A wrap polygon already encloses the shape's effects.
             if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
             if (!(layout.WidthPoints + exclusion.DistanceLeft + exclusion.DistanceRight > 0D) ||
                 !(layout.HeightPoints + exclusion.DistanceTop + exclusion.DistanceBottom > 0D)) exclusion = null;
-            // Text wraps around the bounds of a turned shape, which its frame does not give.
-            return exclusion == null || GetNativeDrawingRotation(properties) == 0D;
+            return true;
         }
 
         /// <summary>

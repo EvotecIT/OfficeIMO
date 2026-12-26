@@ -71,6 +71,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, Left("NEXT") - Left("TOP"), 1);
     }
 
+    // A turned shape takes the room of its turned frame: 40 points wide and 200 points high here.
+    [Fact]
+    public void SaveAsPdf_TextWrapsAroundATurnedShape() {
+        string shape = AnchoredShape("rect", 200D, 40D, " rot=\"5400000\"").Replace("<wp:wrapNone/>", WrapSquare);
+        using PdfPigDocument pdf = Render(Paragraph(string.Join(" ", Enumerable.Repeat("word", 600)), 240, shape));
+        var page = pdf.GetPage(1);
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal((180D, 220D), (Math.Round(box.Left), Math.Round(box.Right)));
+        var words = page.GetWords().Select(word => word.BoundingBox).ToList();
+        Assert.DoesNotContain(words, word => word.Right > box.Left && word.Left < box.Right && word.Top > box.Bottom && word.Bottom < box.Top);
+        // The room that the frame would take without the turn holds text beside the shape.
+        Assert.Contains(words, word => word.Left > 110D && word.Right < box.Left && word.Top < page.Height - 155D && word.Bottom > page.Height - 185D);
+        Assert.Contains(words, word => word.Left > box.Right && word.Right < 290D && word.Top < page.Height - 155D && word.Bottom > page.Height - 185D);
+    }
+
     // The text stops above a wrapping footer picture on every page, also when it is kept with the next paragraph.
     [Fact]
     public void SaveAsPdf_FooterPictureEndsTheTextAboveItOnEveryPage() {

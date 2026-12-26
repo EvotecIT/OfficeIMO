@@ -273,13 +273,11 @@ public static partial class WordPdfConverterExtensions {
                 // A wrapping box shares the picture route, which places it once and keeps text out of it.
                 // Like a running-story picture, it paints in the story's in-front layer, ordered by z-order
                 // with every other drawing of the header or footer, whichever paragraph anchors it.
-                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, frame.ZOrder) };
-                anchored.AddItems(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasAnchoredImageItem(box.ContentNode(),
-                    new PdfCore.PdfCanvasBlock(items), frame.Width, frame.Height,
+                PdfCore.PdfCanvasAnchoredImageItem item = CreateNativeTurnedAnchorItem(box.ContentNode(), items, frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
-                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion) {
-                        FittedContent = growsWithText && frame.Rotation == 0D ? content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault() : null
-                    } });
+                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
+                if (growsWithText && frame.Rotation == 0D) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
+                anchored.AddItems(new PdfCore.PdfCanvasItem[] { item });
                 continue;
             }
             var placed = new PdfCore.PdfPageCanvas();
