@@ -29,7 +29,7 @@ public sealed partial class PdfReadPage {
         for (int i = 0; i < invocation.Glyphs.Count; i++) {
             PdfPageType3GlyphInvocation glyph = invocation.Glyphs[i];
             if (glyph.Font.Type3 is not PdfType3FontResource type3 ||
-                !type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream) ||
+                type3.GetGlyph(glyph.CharacterCode) is not { } glyphStream ||
                 Filters.StreamDecoder.GetUnsupportedFilters(glyphStream.Dictionary, _objects).Count != 0 ||
                 activeType3Glyphs.Contains(glyphStream)) return false;
         }
@@ -49,7 +49,7 @@ public sealed partial class PdfReadPage {
         for (int i = 0; i < invocation.Glyphs.Count; i++) {
             PdfPageType3GlyphInvocation glyph = invocation.Glyphs[i];
             PdfType3FontResource type3 = glyph.Font.Type3!;
-            _ = type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream);
+            PdfStream glyphStream = type3.GetGlyph(glyph.CharacterCode);
             if (!activeType3Glyphs.Add(glyphStream)) return false;
             try {
                 PdfContentOrderKey glyphOrderPrefix = (contentOrderPrefix ?? PdfContentOrderKey.Root).Append(i);
@@ -100,7 +100,7 @@ public sealed partial class PdfReadPage {
                         contentNestingDepth: contentNestingDepth,
                         includeTilingPatterns: includeTilingPatterns,
                         retainPrimitiveData: retainPrimitiveData,
-                        requireSupportedType3Content: true,
+                        requireSupportedType3Content: true, outlineStrokes: true,
                         allowSupportedType3Patterns: !type3.IsUncolored,
                         allowSupportedType3TransparencyGroups: true,
                         requireNestedType3Uncolored: type3.IsUncolored,
@@ -958,17 +958,21 @@ public sealed partial class PdfReadPage {
         }
         if (resource.ConsumesInheritedLineState || resource.HasMalformedStrictInvocation) return false;
         if (!IsValidInheritedPatternSelection(selection.Value, resource)) return false;
+        paint = CreateTilingPatternPaint(selection.Value, resource, pageHeight, opacity);
+        return true;
+    }
 
+    private static PdfPageTilingPatternPaint CreateTilingPatternPaint(PdfPagePatternSelection selection,
+        PdfPageTilingPatternResource resource, double pageHeight, double? opacity) {
         var localToPattern = new Matrix2D(1D, 0D, 0D, -1D, resource.BoundingBoxX, resource.BoundingBoxTop);
         Matrix2D combined = Matrix2D.Multiply(
             new Matrix2D(1D, 0D, 0D, -1D, 0D, pageHeight),
-            Matrix2D.Multiply(selection.Value.PaintTransform, Matrix2D.Multiply(resource.Matrix, localToPattern)));
-        paint = new PdfPageTilingPatternPaint(
+            Matrix2D.Multiply(selection.PaintTransform, Matrix2D.Multiply(resource.Matrix, localToPattern)));
+        return new PdfPageTilingPatternPaint(
             resource,
             new OfficeTransform(combined.A, combined.B, combined.C, combined.D, combined.E, combined.F),
-            resource.Uncolored ? selection.Value.Tint : null,
+            resource.Uncolored ? selection.Tint : null,
             opacity ?? 1D);
-        return true;
     }
 
     private static bool IsUsableInheritedPattern(PdfPagePatternSelection? selection) {
@@ -1379,7 +1383,7 @@ public sealed partial class PdfReadPage {
                     }
                     channels |= ResolveVisibleType3PrimitivePaintChannels(primitive, pageWidth, pageHeight, visibilityGeometryBudget);
                 },
-                scaleStrokeWidthWithTransform: true,
+                scaleStrokeWidthWithTransform: true, outlineStrokes: true,
                 unsupportedShadingTransformVisitor: () => channels |= PdfType3PaintChannels.Both,
                 requireExactType3ShadingProjection: true,
                 retainPrimitiveData: false,

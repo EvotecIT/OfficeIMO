@@ -247,7 +247,7 @@ public sealed class BrowserPdfImportTests {
         // This snapshot pins Base14 positioned text, exact stroke dashes, and the implicit
         // closure of filled open contours (including the pale green status circle).
         Assert.Equal(
-            "d64b8fb146da6acadbb804d8b2cb4cd875fcf10136a9c4bfa2dc810e9c562c9f",
+            "e536bba3c921ea3c8bf23430771b857fae0038cd184844d636b9a32f3a90f6dd",
             Convert.ToHexString(SHA256.HashData(raster.GetPixels())).ToLowerInvariant());
     }
 
@@ -312,7 +312,7 @@ public sealed class BrowserPdfImportTests {
         Assert.Equal(1200, raster.Height);
         // Pin visual output rather than platform-dependent PNG compression.
         Assert.Equal(
-            "cc561babda1cd006e5b8621a9700719e64cee111282aa7d570c86d2f57eca15d",
+            "7d249ee8288ba60231217e162078bd3639acaba88638b4145d2df267730d7a17",
             Convert.ToHexString(SHA256.HashData(raster.GetPixels())).ToLowerInvariant());
     }
 

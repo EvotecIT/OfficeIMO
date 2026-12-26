@@ -422,17 +422,19 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(24, 94));
     }
 
-    [Fact]
-    public void RenderPage_Type3GlyphPaintingIgnoresTextRenderingMode() {
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, false)]
+    public void RenderPage_Type3GlyphPaintingFollowsOnlyTheInvisibleTextRenderingMode(int mode, bool painted) {
         string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [500] /Resources << >> >>\nendobj";
         string charProc = BuildStreamObject(6, "<<", "500 0 d0 0 0 500 700 re f");
-        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 3 Tr 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, charProc);
+        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf " + mode + " Tr 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, charProc);
 
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
 
         Assert.Empty(drawing.Elements.OfType<OfficeDrawingText>());
-        Assert.Equal(OfficeColor.Black, raster.GetPixel(24, 94));
+        Assert.Equal(painted ? OfficeColor.Black : OfficeColor.Transparent, raster.GetPixel(24, 94));
     }
 
     [Fact]
@@ -464,17 +466,15 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
-    public void RenderPages_FallsBackAndReportsMissingType3GlyphProgram() {
+    public void RenderPages_LeavesAGapForMissingType3GlyphProgram() {
         string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << >> >>\nendobj";
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (B) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
-        OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
 
-        Assert.Contains(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId && diagnostic.Subject == "FType3");
-        Assert.Single(drawing.Elements.OfType<OfficeDrawingText>());
-        Assert.DoesNotContain(drawing.Elements, element => element is OfficeDrawingShape);
+        Assert.DoesNotContain(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
+        Assert.Empty(PdfPageImageRenderer.RenderPage(pdf).Elements);
     }
 
     [Fact]
@@ -529,7 +529,7 @@ public partial class PdfPageImageRendererTests {
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 50 w 0 0 500 700 re S");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -634,7 +634,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
 
         Assert.Contains(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
-        Assert.Empty(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
+        Assert.Empty(drawing.Elements.OfType<OfficeDrawingText>());
     }
 
     [Fact]
@@ -773,7 +773,7 @@ public partial class PdfPageImageRendererTests {
         string form = BuildStreamObject(7, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << " + groupEntries + " >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, form);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -798,7 +798,7 @@ public partial class PdfPageImageRendererTests {
         string form = BuildStreamObject(7, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Filter /FlateDecode /Resources << >>", "not-valid-flate-data");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, form);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -895,7 +895,7 @@ public partial class PdfPageImageRendererTests {
         string recursiveForm = BuildStreamObject(7, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Resources << /XObject << /Fm1 7 0 R >> >>", "0 0 500 700 re f /Fm1 Do");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, recursiveForm);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1012,7 +1012,7 @@ public partial class PdfPageImageRendererTests {
         string image = BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8", "x");
         byte[] pdf = BuildSingleStreamPdf("0 0 1 rg BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, image);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
         Assert.Empty(PdfPageImageRenderer.RenderPage(pdf).Images);
     }
 
@@ -1068,7 +1068,7 @@ public partial class PdfPageImageRendererTests {
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
 
         Assert.Contains(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1129,12 +1129,12 @@ public partial class PdfPageImageRendererTests {
         string malformedImage = BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8", "x");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, malformedImage);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
         Assert.Empty(PdfPageImageRenderer.RenderPage(pdf).Images);
     }
 
     [Fact]
-    public void RenderPage_DoesNotPublishType3ImagesWhenLaterGlyphFails() {
+    public void RenderPage_DrawsType3ImagesBesideAMissingGlyph() {
         string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << /XObject << /Im1 7 0 R >> >> >>\nendobj";
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 q 500 0 0 700 0 0 cm /Im1 Do Q");
         string image = BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8", "x");
@@ -1142,8 +1142,8 @@ public partial class PdfPageImageRendererTests {
 
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
 
-        Assert.Single(drawing.Elements.OfType<OfficeDrawingText>());
-        Assert.Empty(drawing.Images);
+        Assert.Empty(drawing.Elements.OfType<OfficeDrawingText>());
+        Assert.Single(drawing.Images);
     }
 
     [Fact]
@@ -1165,16 +1165,16 @@ public partial class PdfPageImageRendererTests {
 
     [Fact]
     public void RenderPage_TreatsType3TextArrayAsOneAtomicGlyphBatch() {
-        string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << >> >>\nendobj";
+        string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R /B 7 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << >> >>\nendobj";
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 0 0 500 700 re f");
-        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td [(A) 20 (B)] TJ ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
+        string glyphB = BuildStreamObject(7, "<<", "500 0 d0 /Missing gs 0 0 500 700 re f");
+        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td [(A) 20 (B)] TJ ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, glyphB);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
 
         Assert.Contains(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId && diagnostic.Subject == "FType3");
-        Assert.Equal(2, drawing.Elements.OfType<OfficeDrawingText>().Count());
-        Assert.DoesNotContain(drawing.Elements, element => element is OfficeDrawingShape);
+        Assert.Empty(drawing.Elements.OfType<OfficeDrawingText>());
     }
 
     [Fact]
@@ -1225,7 +1225,7 @@ public partial class PdfPageImageRendererTests {
         string ordinaryFont = "7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, ordinaryFont);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1390,7 +1390,7 @@ public partial class PdfPageImageRendererTests {
         string unsupportedGroup = BuildStreamObject(9, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /I false /K false /CS /DeviceRGB >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerState, outerMask, unsupportedGroup);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1402,7 +1402,7 @@ public partial class PdfPageImageRendererTests {
         string isolatedGroup = BuildStreamObject(9, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /I true /K false /CS /DeviceRGB >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerState, outerMask, isolatedGroup);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -1423,7 +1423,7 @@ public partial class PdfPageImageRendererTests {
         }
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", objects.ToArray());
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -1438,7 +1438,7 @@ public partial class PdfPageImageRendererTests {
         if (shadingObject != null) objects.Add(shadingObject);
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", objects.ToArray());
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1452,7 +1452,7 @@ public partial class PdfPageImageRendererTests {
         string nestedState = "11 0 obj\n<< /Type /ExtGState /SMask << /S /Alpha /G 8 0 R >> >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", outerFont, outerGlyph, outerState, outerMask, nestedFont, nestedGlyph, nestedState);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1465,7 +1465,7 @@ public partial class PdfPageImageRendererTests {
         string nestedGlyph = BuildStreamObject(10, "<<", "500 0 d0 /Pattern cs /Missing scn 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", outerFont, outerGlyph, outerState, outerMask, nestedFont, nestedGlyph);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -1481,7 +1481,7 @@ public partial class PdfPageImageRendererTests {
         string nestedGlyph = BuildStreamObject(11, "<<", "500 0 d0 " + nestedGlyphContent);
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", outerFont, outerGlyph, outerState, outerMask, nestedForm, nestedFont, nestedGlyph);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1635,7 +1635,7 @@ public partial class PdfPageImageRendererTests {
         string radialPattern = "11 0 obj\n<< /Type /Pattern /PatternType 2 /Shading << /ShadingType 3 /ColorSpace /DeviceRGB /Coords [250 350 0 250 350 250] /Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> /Extend [true true] >> >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", outerFont, outerGlyph, graphicsState, softMask, nestedFont, nestedGlyph, radialPattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1669,7 +1669,7 @@ public partial class PdfPageImageRendererTests {
         string nestedMask = BuildStreamObject(10, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency >> /Filter /FlateDecode /Resources << >>", "not-valid-encoded-data");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerState, outerMask, nestedState, nestedMask);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1700,7 +1700,7 @@ public partial class PdfPageImageRendererTests {
         string nestedState = "9 0 obj\n<< /Type /ExtGState /SMask << /S /Alpha /G 8 0 R >> >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerState, recursiveMask, nestedState);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -1713,7 +1713,7 @@ public partial class PdfPageImageRendererTests {
         string softMask = BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency >> /Filter " + filter + " /Resources << >>", "not-valid-encoded-data");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState, softMask);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1742,7 +1742,7 @@ public partial class PdfPageImageRendererTests {
         string graphicsState = "7 0 obj\n<< /Type /ExtGState " + graphicsStateEntries + " >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1754,7 +1754,7 @@ public partial class PdfPageImageRendererTests {
         string transferFunction = "9 0 obj\n<< /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState, softMask, transferFunction);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -1768,20 +1768,7 @@ public partial class PdfPageImageRendererTests {
         string softMask = BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency " + groupEntries + " >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState, softMask);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
-    }
-
-    [Theory]
-    [InlineData("/DeviceGray", "[0 0 0]")]
-    [InlineData("/DeviceRGB", "[0]")]
-    public void RenderPage_FailsClosedForMismatchedType3SoftMaskBackdrop(string colorSpace, string backdrop) {
-        string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [500] /Resources << /ExtGState << /GS1 7 0 R >> >> >>\nendobj";
-        string glyphA = BuildStreamObject(6, "<<", "500 0 d0 /GS1 gs 0 0 500 700 re f");
-        string graphicsState = "7 0 obj\n<< /Type /ExtGState /SMask << /S /Luminosity /G 8 0 R /BC " + backdrop + " >> >>\nendobj";
-        string softMask = BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /CS " + colorSpace + " >> /Resources << >>", "0 0 500 700 re f");
-        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState, softMask);
-
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1792,7 +1779,7 @@ public partial class PdfPageImageRendererTests {
         string softMask = BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency >> /Resources << /Font << /FType3 5 0 R >> >>", "BT /FType3 500 Tf (A) Tj ET");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState, softMask);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1802,7 +1789,7 @@ public partial class PdfPageImageRendererTests {
         string pattern = BuildStreamObject(7, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] /XStep 1 /YStep 1 /Resources << >>", "0 0 1 1 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, pattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1814,7 +1801,7 @@ public partial class PdfPageImageRendererTests {
         string pattern = BuildStreamObject(9, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>", "1 0 0 rg 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("0 0 1 rg BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", outerFont, outerGlyph, nestedFont, nestedGlyph, pattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1841,7 +1828,7 @@ public partial class PdfPageImageRendererTests {
         string pattern = BuildStreamObject(7, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>", "1 0 0 rg 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, pattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1915,7 +1902,7 @@ public partial class PdfPageImageRendererTests {
         string nestedPattern = BuildStreamObject(8, nestedPatternDictionary, "1 0 0 rg 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerPattern, nestedPattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1951,7 +1938,7 @@ public partial class PdfPageImageRendererTests {
             pattern,
             baseFont);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -1962,7 +1949,7 @@ public partial class PdfPageImageRendererTests {
         string pattern = BuildStreamObject(8, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>", "99 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("/Pattern cs /P1 scn 0 0 10 10 re f BT /FType3 18 Tf 20 100 Td (A) Tj ET", "5 0 R", resources, type3Font, glyphA, pattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -1975,7 +1962,7 @@ public partial class PdfPageImageRendererTests {
         string nestedPattern = BuildStreamObject(8, "<< /Type /Pattern /PatternType 1 /PaintType 2 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>", "0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerPattern, nestedPattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2017,7 +2004,7 @@ public partial class PdfPageImageRendererTests {
         string nestedPattern = BuildStreamObject(8, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>", "1 0 0 rg 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerPattern, nestedPattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2028,7 +2015,7 @@ public partial class PdfPageImageRendererTests {
         string nestedPattern = BuildStreamObject(8, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>", "1 0 0 rg 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, outerPattern, nestedPattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2038,7 +2025,7 @@ public partial class PdfPageImageRendererTests {
         string recursivePattern = BuildStreamObject(7, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << /Pattern << /P1 7 0 R >> >>", "/Pattern cs /P1 scn 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, recursivePattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2049,7 +2036,7 @@ public partial class PdfPageImageRendererTests {
         string secondPattern = BuildStreamObject(8, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << /Pattern << /P1 7 0 R >> >>", "/Pattern cs /P1 scn 0 0 10 10 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, firstPattern, secondPattern);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2127,7 +2114,7 @@ public partial class PdfPageImageRendererTests {
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 /Pattern cs /Missing scn 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2136,7 +2123,7 @@ public partial class PdfPageImageRendererTests {
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 /Missing cs 1 sc 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Theory]
@@ -2148,7 +2135,7 @@ public partial class PdfPageImageRendererTests {
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2157,7 +2144,7 @@ public partial class PdfPageImageRendererTests {
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 /Missing gs 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -2169,9 +2156,9 @@ public partial class PdfPageImageRendererTests {
 
     [Fact]
     public void RenderPages_DiagnosesUnsupportedType3GlyphInsideTilingPattern() {
-        string pattern = BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << /Font << /FType3 6 0 R >> >>", "BT /FType3 8 Tf (B) Tj ET");
+        string pattern = BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << /Font << /FType3 6 0 R >> >>", "BT /FType3 8 Tf (A) Tj ET");
         string type3Font = "6 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 7 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << >> >>\nendobj";
-        string glyphA = BuildStreamObject(7, "<<", "500 0 d0 0 0 500 700 re f");
+        string glyphA = BuildStreamObject(7, "<<", "500 0 d0 /Missing gs 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("/Pattern cs /P1 scn 0 0 20 20 re f", "<< /Pattern << /P1 5 0 R >> >>", pattern, type3Font, glyphA);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
@@ -2247,9 +2234,9 @@ public partial class PdfPageImageRendererTests {
     [Fact]
     public void RenderPages_DiagnosesUnsupportedType3GlyphInsideSoftMaskGroup() {
         string graphicsState = "5 0 obj\n<< /Type /ExtGState /SMask << /S /Alpha /G 6 0 R >> >>\nendobj";
-        string softMask = BuildStreamObject(6, "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Group << /Type /Group /S /Transparency >> /Resources << /Font << /FType3 7 0 R >> >>", "BT /FType3 8 Tf (B) Tj ET");
+        string softMask = BuildStreamObject(6, "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Group << /Type /Group /S /Transparency >> /Resources << /Font << /FType3 7 0 R >> >>", "BT /FType3 8 Tf (A) Tj ET");
         string type3Font = "7 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 8 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << >> >>\nendobj";
-        string glyphA = BuildStreamObject(8, "<<", "500 0 d0 0 0 500 700 re f");
+        string glyphA = BuildStreamObject(8, "<<", "500 0 d0 /Missing gs 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("/GS1 gs 0 0 20 20 re f", "<< /ExtGState << /GS1 5 0 R >> >>", graphicsState, softMask, type3Font, glyphA);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
@@ -2340,9 +2327,9 @@ public partial class PdfPageImageRendererTests {
     [Fact]
     public void RenderPages_DiagnosesUnsupportedType3GlyphInsideAnnotationAppearance() {
         string annotation = "5 0 obj\n<< /Type /Annot /Subtype /Stamp /Rect [20 20 80 80] /AP << /N 6 0 R >> >>\nendobj";
-        string appearance = BuildStreamObject(6, "<< /Type /XObject /Subtype /Form /BBox [0 0 60 60] /Resources << /Font << /FType3 7 0 R >> >>", "BT /FType3 18 Tf (B) Tj ET");
+        string appearance = BuildStreamObject(6, "<< /Type /XObject /Subtype /Form /BBox [0 0 60 60] /Resources << /Font << /FType3 7 0 R >> >>", "BT /FType3 18 Tf (A) Tj ET");
         string type3Font = "7 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 8 0 R >> /Encoding << /Differences [65 /A /B] >> /FirstChar 65 /LastChar 66 /Widths [500 500] /Resources << >> >>\nendobj";
-        string glyphA = BuildStreamObject(8, "<<", "500 0 d0 0 0 500 700 re f");
+        string glyphA = BuildStreamObject(8, "<<", "500 0 d0 /Missing gs 0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdfWithPageEntries("", "<< >>", "/Annots [5 0 R]", annotation, appearance, type3Font, glyphA);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
@@ -5186,14 +5173,19 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(71, bytes[3]);
     }
 
-    private static void AssertType3FallsBackWithoutNativeShapes(byte[] pdf) {
+    private static void AssertType3DrawsWithoutWarning(byte[] pdf) {
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
-        OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(pdf));
+
+        Assert.DoesNotContain(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
+        Assert.NotEqual(0, image.GetPixel(24, 97).A);
+    }
+
+    private static void AssertType3ReportsIncompleteGlyph(byte[] pdf) {
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
 
         Assert.True(result.Succeeded, string.Join("; ", result.Diagnostics));
         Assert.Contains(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId && diagnostic.Subject == "FType3");
-        Assert.Single(drawing.Elements.OfType<OfficeDrawingText>());
-        Assert.DoesNotContain(drawing.Elements, element => element is OfficeDrawingShape);
     }
 
     private static void AssertType3RendersOneNativeImage(byte[] pdf) {

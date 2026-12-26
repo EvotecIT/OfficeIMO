@@ -70,6 +70,8 @@ internal sealed class PdfFunctionShading {
 
     internal CancellationToken CancellationToken => _cancellationToken;
     internal double RasterScale { get; }
+    /// <summary>Whether the sampled field belongs to a pattern tile that is resampled on the page.</summary>
+    internal bool IsResampled { get; init; }
     internal Action<long>? ChargePixels { get; }
     internal int ComponentCount => _colorSpace.ComponentCount;
 

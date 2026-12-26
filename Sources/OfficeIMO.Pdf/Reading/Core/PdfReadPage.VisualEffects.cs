@@ -47,7 +47,7 @@ public sealed partial class PdfReadPage {
         if (ResolveEffectObject(mask.Items.TryGetValue("G", out PdfObject? groupObject) ? groupObject : null) is not PdfStream group) return null;
         PdfDictionary? transparency = ResolveEffectObject(
             group.Dictionary.Items.TryGetValue("Group", out PdfObject? transparencyObject) ? transparencyObject : null) as PdfDictionary;
-        if (ResolveEffectObject(group.Dictionary.Items.TryGetValue("Type", out PdfObject? typeObject) ? typeObject : null) is not PdfName { Name: "XObject" } ||
+        if (ResolveEffectObject(group.Dictionary.Items.TryGetValue("Type", out PdfObject? typeObject) ? typeObject : null) is not PdfName { Name: "XObject" } and not (null or PdfNull) ||
             ResolveEffectObject(group.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtypeObject) ? subtypeObject : null) is not PdfName { Name: "Form" } ||
             transparency == null ||
             !HasOrdinaryTransparencyGroupDeclaration(transparency) ||
@@ -61,40 +61,33 @@ public sealed partial class PdfReadPage {
             ResolveEffectObject(isolatedObject) is PdfBoolean { Value: true };
         if (transparency.Items.TryGetValue("I", out isolatedObject) &&
             ResolveEffectObject(isolatedObject) is not PdfBoolean and not PdfNull) return null;
-        if (transparency.Items.TryGetValue("K", out PdfObject? knockoutObject) &&
-            ResolveEffectObject(knockoutObject) is not PdfBoolean { Value: false } and not PdfNull) return null;
-        PdfName? groupColorSpace = null;
+        bool isKnockout = transparency.Items.TryGetValue("K", out PdfObject? knockoutObject) && ResolveEffectObject(knockoutObject) is PdfBoolean { Value: true };
+        PdfPageColorSpace colorSpace = PdfPageColorSpaceKind.DeviceRgb;
         bool hasExplicitGroupColorSpace = false;
-        if (transparency.Items.TryGetValue("CS", out PdfObject? colorSpaceObject)) {
-            PdfObject? resolvedColorSpace = ResolveEffectObject(colorSpaceObject);
-            if (resolvedColorSpace is not PdfNull) {
-                if (resolvedColorSpace is not PdfName resolvedColorSpaceName ||
-                    resolvedColorSpaceName.Name != "DeviceGray" && resolvedColorSpaceName.Name != "DeviceRGB") return null;
-                groupColorSpace = resolvedColorSpaceName;
-                hasExplicitGroupColorSpace = true;
-            }
+        if (transparency.Items.TryGetValue("CS", out PdfObject? colorSpaceObject) && ResolveEffectObject(colorSpaceObject) is not (null or PdfNull)) {
+            hasExplicitGroupColorSpace = ResolveEffectObject(colorSpaceObject) is PdfName { Name: "DeviceGray" or "DeviceRGB" };
+            pageContentBudget ??= new PageContentBudget(this);
+            if (!TryReadColorSpaceResource(colorSpaceObject, pageContentBudget.TryConsumeColorFunctionEvaluation,
+                    pageContentBudget.ColorFunctionResolutionContext, out colorSpace)) return null;
         }
         OfficeSoftMaskMode mode = modeName.Name == "Luminosity" ? OfficeSoftMaskMode.Luminosity : OfficeSoftMaskMode.Alpha;
-        OfficeColor backdrop = OfficeColor.Transparent;
+        // Without a backdrop colour the mask starts from zero components: black, but bare paper in an ink-based colour space.
+        OfficeColor backdrop = mode == OfficeSoftMaskMode.Luminosity && colorSpace.ComponentCount == 4 &&
+            colorSpace.TryConvertColor(new double[4], out OfficeColor paper) ? paper : OfficeColor.Transparent;
         bool hasByteExactBackdrop = true;
         if (mode == OfficeSoftMaskMode.Luminosity &&
             mask.Items.TryGetValue("BC", out PdfObject? backdropObject)) {
             PdfObject? resolvedBackdrop = ResolveEffectObject(backdropObject);
             if (resolvedBackdrop is not PdfNull) {
-                if (resolvedBackdrop is not PdfArray components) return null;
-                if (!TryReadStrictNumberArray(components, out double[] values)) return null;
-                int expectedComponents = groupColorSpace?.Name == "DeviceGray"
-                    ? 1
-                    : groupColorSpace?.Name == "DeviceRGB" ? 3 : values.Length;
-                if ((expectedComponents != 1 && expectedComponents != 3) ||
-                    values.Length != expectedComponents) return null;
-                hasByteExactBackdrop = values.All(IsByteRepresentableComponent);
-                backdrop = values.Length == 1
-                    ? OfficeColor.FromRgb(ToColorByte(values[0]), ToColorByte(values[0]), ToColorByte(values[0]))
-                    : OfficeColor.FromRgb(ToColorByte(values[0]), ToColorByte(values[1]), ToColorByte(values[2]));
+                if (resolvedBackdrop is not PdfArray components || !TryReadStrictNumberArray(components, out double[] values)) return null;
+                if (ResolveEffectObject(colorSpaceObject) is null or PdfNull && values.Length == 1) colorSpace = PdfPageColorSpaceKind.DeviceGray;
+                hasByteExactBackdrop = values.Length == colorSpace.ComponentCount && values.All(IsByteRepresentableComponent);
+                // Producers write a single zero for a colour space with more components; the missing ones are zero as well.
+                Array.Resize(ref values, colorSpace.ComponentCount);
+                if (!colorSpace.TryConvertColor(values, out backdrop)) return null;
             }
         }
-        return new PdfPageSoftMaskResource(group, mode, backdrop, hasByteExactBackdrop, isIsolated, hasExplicitGroupColorSpace, parentResources, transferTable);
+        return new PdfPageSoftMaskResource(group, mode, backdrop, hasByteExactBackdrop, isIsolated, hasExplicitGroupColorSpace, parentResources, transferTable, isKnockout);
     }
 
     private bool HasOrdinaryTransparencyGroupDeclaration(PdfDictionary group) {
@@ -451,7 +444,7 @@ public sealed partial class PdfReadPage {
                 for (int glyphIndex = 0; glyphIndex < invocation.Glyphs.Count; glyphIndex++) {
                     PdfPageType3GlyphInvocation glyph = invocation.Glyphs[glyphIndex];
                     if (glyph.Font.Type3 is not PdfType3FontResource type3 ||
-                        !type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream) ||
+                        type3.GetGlyph(glyph.CharacterCode) is not { } glyphStream ||
                         !CanProjectType3GlyphProgram(
                             glyphStream,
                             type3.Resources,
@@ -1072,7 +1065,13 @@ public sealed partial class PdfReadPage {
         try {
             if (active.Count > _limits.MaxContentNestingDepth)
                 throw PdfReadLimit.Exceeded(nameof(_limits.MaxContentNestingDepth), _limits.MaxContentNestingDepth, active.Count);
-            OfficeDrawing drawing = CreateFormDrawing(resource.Group, resource.ParentResources, width, height, pageTransform, renderingIntent, cache, active, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, cancellationToken: cancellationToken);
+            OfficeDrawing drawing = CreateFormDrawing(resource.Group, resource.ParentResources, width, height, pageTransform, renderingIntent, cache, active, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, knocksOut: resource.IsKnockout, cancellationToken: cancellationToken);
+            if (resource.IsKnockout) {
+                // The group rules apply to a group inside a drawing.
+                var surface = new OfficeDrawing(width, height);
+                surface.AddEffectDrawing(drawing, OfficeTransform.Identity);
+                drawing = surface;
+            }
             var mask = OfficeDrawingSoftMask.CreateWithLuminosityStandard(
                 drawing,
                 OfficeSoftMaskLuminosityStandard.PdfDeviceRgb,
@@ -1101,9 +1100,11 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget invocationTextClippingBudget,
         PdfTextClippingBudget patternTextClippingBudget,
         string? decodedContent = null,
+        bool knocksOut = false,
         CancellationToken cancellationToken = default) {
         using IDisposable projectionScope = pageContentBudget.BeginTransparencyGroupProjectionScope();
-        var drawing = new OfficeDrawing(width, height);
+        using IDisposable memberScope = pageContentBudget.BeginGroupMemberScope(knocksOut);
+        var drawing = new OfficeDrawing(width, height) { KnocksOutEarlierElements = knocksOut };
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         PdfDictionary? resources = ResolveDictionary(form.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourceObject) ? resourceObject : null) ??
             fallbackResources ??
@@ -1179,7 +1180,7 @@ public sealed partial class PdfReadPage {
         PdfArabicPaintedForms.Apply(spans, cancellationToken);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
-            elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
+            elements.Add(PdfPageDrawingElement.FromText(spans[i].ForDrawing(), elements.Count));
         }
 
         var placements = new List<PdfImagePlacement>();

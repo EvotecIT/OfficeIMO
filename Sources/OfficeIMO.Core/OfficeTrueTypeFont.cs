@@ -93,17 +93,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             _cmapLength,
             OfficeOpenTypeCmap.MaximumSubtables,
             OfficeOpenTypeCmap.MaximumFormat12Groups);
-        _paintedNotdefScalars = new HashSet<int>();
-        if (tables.TryGetValue("pG00", out int provenance) && tableLengths.TryGetValue("pG00", out int provenanceLength) &&
-            provenanceLength >= 4) {
-            uint count = ReadUInt32(_data, provenance);
-            if (count <= OfficeOpenTypeCmap.MaximumFormat12Groups && count <= (uint)((provenanceLength - 4) / 4)) {
-                for (int index = 0; index < count; index++) {
-                    uint scalar = ReadUInt32(_data, provenance + 4 + index * 4);
-                    if (scalar <= 0x10FFFF && !(scalar >= 0xD800 && scalar <= 0xDFFF)) _paintedNotdefScalars.Add((int)scalar);
-                }
-            }
-        }
+        _paintedNotdefScalars = tables.TryGetValue(OfficeOpenTypeCmap.PaintedNotdefTable, out int provenance) &&
+            tableLengths.TryGetValue(OfficeOpenTypeCmap.PaintedNotdefTable, out int provenanceLength)
+                ? OfficeOpenTypeCmap.ReadPaintedNotdefScalars(_data, provenance, provenanceLength) : new HashSet<int>();
         _tracking = tables.TryGetValue("trak", out int trackingOffset)
             ? OfficeOpenTypeTracking.Parse(data, trackingOffset, tableLengths["trak"]) : null;
         _unitsPerEm = ReadUInt16(_data, _head + 18);

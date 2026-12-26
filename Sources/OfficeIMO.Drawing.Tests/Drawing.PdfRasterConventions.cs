@@ -85,6 +85,25 @@ public class PdfRasterConventionTests {
     }
 
     [Fact]
+    public void ClipsThatEndedDoNotCountTowardsTheRasterLimit() {
+        var drawing = new OfficeDrawing(100, 100);
+        // Each clip needs a mask of 100 by 100 pixels; the last shape is the only blue one.
+        for (int index = 0; index < 20; index++) {
+            OfficeShape shape = OfficeShape.Rectangle(100, 100);
+            shape.FillColor = index == 19 ? OfficeColor.Blue : OfficeColor.Red;
+            shape.ClipPath = OfficeClipPath.Path(100, 100, new[] {
+                OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(100, 0), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close()
+            });
+            drawing.AddShape(shape, 0, 0);
+        }
+
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 50_000L, PdfRasterConventions = true });
+
+        Assert.Equal(OfficeColor.Blue, image.GetPixel(10, 10));
+        Assert.Equal(0, image.GetPixel(90, 90).A);
+    }
+
+    [Fact]
     public void BacktrackingClipDoesNotExposeItsBoundingRectangle() {
         var image = new OfficeRasterImage(3, 3);
         var canvas = new OfficeRasterCanvas(image) { PdfRasterConventions = true };

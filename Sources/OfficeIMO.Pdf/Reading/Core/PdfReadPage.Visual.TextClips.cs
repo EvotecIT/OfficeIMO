@@ -28,7 +28,7 @@ public sealed partial class PdfReadPage {
                 result.AddRange(shown);
                 continue;
             }
-            List<PdfTextSpan> runs = shown.Where(static element => element.TextSpan is { IsVisible: true, IsType3Font: false, TextRenderingMode: 0 or 4 })
+            List<PdfTextSpan> runs = shown.Where(static element => element.TextSpan is { IsVisible: true, IsType3Font: false, TextRenderingMode: 0 or 2 or 4 or 6 })
                 .Select(static element => element.TextSpan!).ToList();
             var replaceable = new HashSet<PdfTextSpan>(runs);
             bool replaced = false;
@@ -37,7 +37,15 @@ public sealed partial class PdfReadPage {
                 result.Add(pattern.WithTextClip(glyphs));
                 replaced = true;
             }
-            result.AddRange(shown.Where(element => !IsTextPattern(element) && !(replaced && element.TextSpan != null && replaceable.Contains(element.TextSpan))));
+            foreach (PdfPageDrawingElement element in shown) {
+                if (IsTextPattern(element)) continue;
+                if (!replaced || element.TextSpan is not { } span || !replaceable.Contains(span)) {
+                    result.Add(element);
+                } else if (!pattern.Primitive.HasStrokePattern && span is { TextRenderingMode: 2 or 6, OutlineStroke: not null }) {
+                    // The pattern stands for the fill alone.
+                    result.Add(PdfPageDrawingElement.FromText(span.WithStrokeOnly(), element.Sequence).WithEffect(element.Effect));
+                }
+            }
         }
         return result;
     }

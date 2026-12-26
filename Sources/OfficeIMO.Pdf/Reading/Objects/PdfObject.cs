@@ -149,6 +149,9 @@ internal sealed class PdfStream : PdfObject {
 
     internal int DataLength => _data?.Length ?? (_seekableSource is null ? _source.Length : _seekableLength);
     internal long DataLongLength => DataLength;
+    /// <summary>True for a glyph description of a Type 3 font.</summary>
+    internal bool IsType3Glyph { get; set; }
+
     /// <summary>True when a decode filter failed; <see cref="Data"/> contains original undecoded bytes.</summary>
     public bool DecodingFailed { get; }
     /// <summary>Error message from decode failure, when available.</summary>

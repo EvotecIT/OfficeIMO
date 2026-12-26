@@ -212,7 +212,7 @@ internal readonly struct PdfPageVisualPrimitive {
 
     public OfficeFillRule FillRule { get; }
 
-    public PdfPageClipPath? ClipPath { get; }
+    public PdfPageClipPath? ClipPath { get; init; }
 
     public double PaintOrder { get; init; }
 
@@ -304,6 +304,9 @@ internal readonly struct PdfPageVisualPrimitive {
 
     /// <summary>A pattern fill that covers the page for the text shown by the same operator; only its glyphs receive it.</summary>
     internal bool IsTextPattern { get; init; }
+
+    /// <summary>Whether the stroke of that text is painted with a pattern as well, so it has no colour of its own.</summary>
+    internal bool HasStrokePattern { get; init; }
 
     private static void Include(OfficePoint point, ref bool hasPoint, ref double left, ref double top, ref double right, ref double bottom) {
         if (!hasPoint) {

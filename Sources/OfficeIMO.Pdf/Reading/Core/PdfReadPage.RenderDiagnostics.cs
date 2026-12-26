@@ -357,7 +357,7 @@ public sealed partial class PdfReadPage {
                 for (int i = 0; i < invocation.Glyphs.Count; i++) {
                     PdfPageType3GlyphInvocation glyph = invocation.Glyphs[i];
                     if (glyph.Font.Type3 is not PdfType3FontResource type3 ||
-                        !type3.TryGetGlyph(glyph.CharacterCode, out PdfStream stream) ||
+                        type3.GetGlyph(glyph.CharacterCode) is not { } stream ||
                         !CanProjectType3GlyphProgram(
                             stream,
                             type3.Resources,
@@ -707,7 +707,7 @@ public sealed partial class PdfReadPage {
                                  PdfPageType3GlyphInvocation glyph = nested.Glyphs[index];
                                  if (glyph.Font.Type3 is not PdfType3FontResource nestedType3 ||
                                      requireImageMask && !nestedType3.IsUncolored ||
-                                     !nestedType3.TryGetGlyph(glyph.CharacterCode, out PdfStream nestedStream) ||
+                                     nestedType3.GetGlyph(glyph.CharacterCode) is not { } nestedStream ||
                                      (requireImageMask && !nestedType3.IsUncolored) ||
                                      !CanProjectType3GlyphProgram(
                                          nestedStream,

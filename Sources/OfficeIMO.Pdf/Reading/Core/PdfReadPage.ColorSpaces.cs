@@ -26,6 +26,9 @@ public sealed partial class PdfReadPage {
         }
 
         switch (arrayName.Name) {
+            case "Pattern" when array.Items.Count == 1:
+                // Ghostscript writes the plain colour space as an array of its name alone.
+                return TryReadStandardColorSpaceName(arrayName.Name, out colorSpace);
             case "Pattern":
                 if (array.Items.Count != 2 ||
                     !TryReadExtendedColorSpaceResource(array.Items[1], depth + 1, evaluationBudget, functionResolutionContext, out PdfPageColorSpace patternBase) ||

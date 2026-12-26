@@ -238,7 +238,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf(
             "BT /F1 12 Tf 4 Tr " + runs + "ET BT /F1 12 Tf 4 Tr " + runs + "ET",
             "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
-        PdfReadDocument document = PdfReadDocument.Open(pdf);
+        PdfReadDocument document = PdfReadDocument.Open(pdf, new PdfLoadOptions { Limits = PdfLoadOptions.UntrustedDefaults.Limits });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
@@ -255,7 +255,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf(
             activeClip + "BT /F1 12 Tf 4 Tr " + textShows + "ET",
             "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
-        PdfReadDocument document = PdfReadDocument.Open(pdf);
+        PdfReadDocument document = PdfReadDocument.Open(pdf, new PdfLoadOptions { Limits = PdfLoadOptions.UntrustedDefaults.Limits });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
@@ -571,7 +571,7 @@ public partial class PdfPageImageRendererTests {
             "/Fm1 Do /Fm1 Do /Fm1 Do",
             "<< /XObject << /Fm1 5 0 R >> >>",
             form);
-        PdfReadDocument document = PdfReadDocument.Open(pdf);
+        PdfReadDocument document = PdfReadDocument.Open(pdf, new PdfLoadOptions { Limits = PdfLoadOptions.UntrustedDefaults.Limits });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].GetImagePlacements());
 
@@ -581,7 +581,7 @@ public partial class PdfPageImageRendererTests {
         Assert.True(exception.Actual > exception.Limit);
 
         OfficeLimitExceededException diagnosticException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).AssessRenderCompatibility());
+            PdfDocument.Load(pdf, new PdfLoadOptions { Limits = PdfLoadOptions.UntrustedDefaults.Limits }).AssessRenderCompatibility());
         Assert.True(
             diagnosticException.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected diagnostic limit kind: {diagnosticException.LimitName}.");

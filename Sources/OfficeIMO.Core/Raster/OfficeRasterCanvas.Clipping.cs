@@ -392,6 +392,7 @@ internal sealed partial class OfficeRasterCanvas {
                 return;
             }
 
+            if (!ReferenceEquals(_canvas._clipRegion, _previous)) _canvas._clipRegion?.ReleaseMask(_canvas._transformedTextBudget);
             _canvas._clipRegion = _previous;
             _disposed = true;
         }

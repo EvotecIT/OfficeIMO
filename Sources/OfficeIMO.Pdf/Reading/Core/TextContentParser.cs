@@ -496,7 +496,8 @@ internal static partial class TextContentParser {
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
         Func<string, bool>? isForm = null,
         Action<string>? operatorVisitor = null,
-        List<PdfTextSpan>? output = null) {
+        List<PdfTextSpan>? output = null,
+        Func<string, bool>? isSimpleFontForResource = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDecodedTextCharacters);
 
@@ -1392,7 +1393,7 @@ internal static partial class TextContentParser {
                 // text operand has an unknown advance even if its prefix is decodable.
                 throw new PdfUnsupportedTextMappingException(twoByteFont);
             }
-            if (!twoByte && bytes.Length >= 2) {
+            if (!twoByte && bytes.Length >= 2 && isSimpleFontForResource?.Invoke(font) != true) {
                 // Decoders and width providers read probe codes without retaining them.
                 byte[] firstCode = reusableSingleByteCode ??= new byte[1];
                 firstCode[0] = bytes[0];
@@ -1819,6 +1820,7 @@ internal static partial class TextContentParser {
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
+                span.HorizontalScale = hScale;
                 if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
                     span.MarkUnusedWordSpacing();
                 }

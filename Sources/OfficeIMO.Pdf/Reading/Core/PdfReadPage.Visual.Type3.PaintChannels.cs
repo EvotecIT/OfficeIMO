@@ -32,7 +32,7 @@ public sealed partial class PdfReadPage {
         double pageHeight,
         int depth) {
         if (glyph.Font.Type3 is not PdfType3FontResource type3 ||
-            !type3.TryGetGlyph(glyph.CharacterCode, out PdfStream stream)) {
+            type3.GetGlyph(glyph.CharacterCode) is not { } stream) {
             return PdfType3PaintChannels.Both;
         }
         return ResolveType3PaintChannels(
@@ -150,7 +150,7 @@ public sealed partial class PdfReadPage {
                     }
                     channels |= ResolveVisibleType3PrimitivePaintChannels(primitive, pageWidth, pageHeight, visibilityGeometryBudget);
                 },
-                scaleStrokeWidthWithTransform: true,
+                scaleStrokeWidthWithTransform: true, outlineStrokes: true,
                 unsupportedShadingTransformVisitor: () => channels |= PdfType3PaintChannels.Both,
                 requireExactType3ShadingProjection: true,
                 retainPrimitiveData: false,
