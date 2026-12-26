@@ -21,8 +21,9 @@ public static partial class ExcelOdsConverterExtensions {
                 out bool chartFramesTruncated);
             if (chartFramesTruncated) truncated = true;
             foreach (OdsChart chart in charts) {
-                if (!TryCreateExcelChartData(source, odsSheet.Name, chart, options, readers,
-                    out OfficeChartData? data, out OfficeChartType chartType, out int row, out int column,
+                (long Row, long Column, OfficeLength X, OfficeLength Y) anchor = FindChartAnchor(odsSheet, chart);
+                if (!TryCreateExcelChartData(source, odsSheet.Name, chart, anchor.Row, anchor.Column, options, readers,
+                    out OfficeChartData? data, out OfficeChartType chartType,
                     out OfficeLength width, out OfficeLength height, out bool sourceLimitExceeded)) {
                     if (sourceLimitExceeded) truncated = true;
                     continue;
@@ -41,7 +42,9 @@ public static partial class ExcelOdsConverterExtensions {
                     truncated = true;
                     continue;
                 }
-                excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = chart.Title });
+                int row = checked((int)anchor.Row + 1), column = checked((int)anchor.Column + 1);
+                ExcelChart added = excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = chart.Title });
+                if (anchor.X > OfficeLength.Zero || anchor.Y > OfficeLength.Zero) added.SetAt(ExcelA1.CellReference(row, column), anchor.X, anchor.Y);
                 expandedCells += chartCells;
                 nextChartDataRow += reservedRows;
                 converted++;
@@ -50,18 +53,44 @@ public static partial class ExcelOdsConverterExtensions {
         return converted;
     }
 
-    private static bool TryCreateExcelChartData(OdsDocument document, string hostSheetName, OdsChart chart,
+    /// <summary>Finds the cell a chart starts in. A chart placed on the sheet itself only says how far it is from the corner.</summary>
+    private static (long Row, long Column, OfficeLength X, OfficeLength Y) FindChartAnchor(OdsSheet sheet, OdsChart chart) {
+        if (chart.AnchorRow.HasValue && chart.AnchorColumn.HasValue)
+            return (chart.AnchorRow.Value, chart.AnchorColumn.Value, OfficeLength.Zero, OfficeLength.Zero);
+        (long column, double x) = Locate(chart.Bounds.Left.ToPoints(), 64D, sheet.ColumnRuns.Select(static run =>
+            (run.StartColumn, run.RepeatCount, run.Hidden, run.Width)));
+        (long row, double y) = Locate(chart.Bounds.Top.ToPoints(), 12.8D, sheet.RowRuns.Select(static run =>
+            (run.StartRow, run.RepeatCount, run.Hidden, run.Height)));
+        return (row, column, OfficeLength.Points(x), OfficeLength.Points(y));
+
+        static (long Index, double Offset) Locate(double position, double usualSize,
+            IEnumerable<(long Start, long Count, bool Hidden, OfficeLength? Size)> runs) {
+            long end = 0;
+            position = Math.Max(0D, position);
+            foreach ((long start, long count, bool hidden, OfficeLength? length) in runs) {
+                double size = hidden ? 0D : length?.ToPoints() ?? usualSize;
+                if (size > 0D && position < size * count) {
+                    long skipped = (long)(position / size);
+                    return (start + skipped, position - skipped * size);
+                }
+                position -= size * count;
+                end = start + count;
+            }
+            long remaining = (long)(position / usualSize);
+            return (end + remaining, position - remaining * usualSize);
+        }
+    }
+
+    private static bool TryCreateExcelChartData(OdsDocument document, string hostSheetName, OdsChart chart, long anchorRow, long anchorColumn,
         OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers,
         out OfficeChartData? data,
-        out OfficeChartType type, out int row, out int column, out OfficeLength width, out OfficeLength height,
+        out OfficeChartType type, out OfficeLength width, out OfficeLength height,
         out bool sourceLimitExceeded) {
         data = null;
         type = OfficeChartType.ColumnClustered;
-        row = column = 0;
         width = height = OfficeLength.Zero;
         sourceLimitExceeded = false;
-        if (chart.AnchorRow.HasValue && chart.AnchorColumn.HasValue &&
-            (chart.AnchorRow.Value >= options.MaxRows || chart.AnchorColumn.Value >= options.MaxColumns)) {
+        if (anchorRow >= options.MaxRows || anchorColumn >= options.MaxColumns) {
             sourceLimitExceeded = true;
             return false;
         }
@@ -69,7 +98,6 @@ public static partial class ExcelOdsConverterExtensions {
         if (chart.IsStacked || chart.IsPercentage || chart.IsThreeDimensional
             || chart.TitleCellRangeAddress != null
             || chart.Series.Count < 1 || chart.Series.Count > MaximumConvertedChartSeries
-            || !chart.AnchorRow.HasValue || !chart.AnchorColumn.HasValue
             || widthPoints <= 0 || heightPoints <= 0
             || widthPoints > 1500 || heightPoints > 1500) return false;
         switch (chart.ChartClass) {
@@ -77,6 +105,8 @@ public static partial class ExcelOdsConverterExtensions {
                 type = chart.VerticalBars == true ? OfficeChartType.BarClustered : OfficeChartType.ColumnClustered;
                 break;
             case "chart:line": type = OfficeChartType.Line; break;
+            case "chart:area": type = OfficeChartType.Area; break;
+            case "chart:radar": type = OfficeChartType.Radar; break;
             case "chart:circle":
                 if (chart.Series.Count != 1) return false;
                 type = OfficeChartType.Pie;
@@ -133,8 +163,6 @@ public static partial class ExcelOdsConverterExtensions {
             });
         }
         data = new OfficeChartData(labels, series);
-        row = checked((int)chart.AnchorRow.Value + 1);
-        column = checked((int)chart.AnchorColumn.Value + 1);
         width = OfficeLength.Points(widthPoints);
         height = OfficeLength.Points(heightPoints);
         return true;
@@ -150,7 +178,7 @@ public static partial class ExcelOdsConverterExtensions {
         SpreadsheetCellReference start = range.Start;
         SpreadsheetCellReference end = range.End ?? start;
         string startSheetName = start.SheetName ?? hostSheetName;
-        string endSheetName = end.SheetName ?? hostSheetName;
+        string endSheetName = end.SheetName ?? startSheetName;
         if (!end.IsCell || !string.Equals(startSheetName, endSheetName, StringComparison.Ordinal)) return false;
         long firstRow = start.Row!.Value, lastRow = end.Row!.Value;
         int firstColumn = start.Column!.Value, lastColumn = end.Column!.Value;

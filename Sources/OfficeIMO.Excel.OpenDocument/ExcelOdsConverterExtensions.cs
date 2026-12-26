@@ -959,7 +959,7 @@ public static partial class ExcelOdsConverterExtensions {
             forcedVisibleWorksheets, "The first worksheet was made visible because XLSX requires at least one visible worksheet.");
         AddConverted(report, "validations", convertedValidations);
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
-            "Bounded ODS column, bar, line, pie, and doughnut charts retain cached categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axis settings, legends, and live source links are not transferred.");
+            "Bounded ODS column, bar, line, area, radar, pie, and doughnut charts retain cached categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axis settings, legends, and live source links are not transferred.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
             "Local-range ODS row and column data pilots with one aggregate field become Excel pivot tables. ODF subtotal, sort, layout, and filter-button presentation settings are not transferred.");
         AddUnsupported(report, "pivot-tables", source.DataPilotTables.Count - convertedPivots,
