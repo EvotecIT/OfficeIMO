@@ -48,12 +48,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeOpenXmlChartFidelityScope.Approximate("The legend border dash cannot be projected.",
                     "The dashed legend border is drawn solid.");
             bool allowMultiline = kind == OfficeChartType.Bubble;
-            var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultiline || presentation && kind == OfficeChartType.Scatter);
+            bool allowMultilineTitles = allowMultiline || presentation && kind == OfficeChartType.Scatter;
+            var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultilineTitles);
             var defaultText = ReadNativeText(chart, chart, scheme, allowMultiline);
             var labelText = kind == OfficeChartType.Bubble ? new LabelLayout() : ReadLabels(chart, scheme);
-            var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultiline);
+            var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, TextAxes(chart), scheme, allowMultiline);
-            var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultiline);
+            var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);
             var area = ReadSurface(chart.Parent.Child(NsC, "spPr"), scheme, colorMap);
             var plot = chart.Child(NsC, "plotArea");
             var plotStyle = ReadSurface(plot.Child(NsC, "spPr"), scheme, colorMap);

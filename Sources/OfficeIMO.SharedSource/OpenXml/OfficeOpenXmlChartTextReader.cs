@@ -127,7 +127,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             OfficeXmlNode[] textRuns = title.ContentDescendants(NsC, "rich")
                 .SelectMany(richText => richText.DescendantsWhere(element =>
                     element.NamespaceId == NsA && element.LocalName is "r" or "fld"))
-                .Where(run => !run.Child(NsA, "t").IsNone)
+                .Where(run => !string.IsNullOrEmpty(run.Child(NsA, "t").InnerText))
                 .ToArray();
             if (textRuns.Length == 0) {
                 return ResolveChartTypeface(defaultTypeface);

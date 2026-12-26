@@ -42,6 +42,34 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         AssertDrawn(diagnostics);
     }
 
+    [Fact]
+    public void ScatterAxisTitlesOfSeveralLinesAreDrawnInStrictMode() {
+        const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed</a:t></a:r></a:p><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string Axis(int id, int other, string position, string text) => "<c:valAx><c:axId val=\"" + id + "\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"" + position +
+            "\"/>" + text + "<c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"" + other + "\"/><c:crosses val=\"autoZero\"/></c:valAx>";
+        string plot = "<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() +
+            Values().Replace("c:val>", "c:xVal>") + Values().Replace("c:val>", "c:yVal>") + "<c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>" +
+            Axis(1, 2, "b", title) + Axis(2, 1, "l", string.Empty);
+
+        string svg = RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Speed", svg, StringComparison.Ordinal);
+        Assert.Contains("per hour", svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EmptyTitleRunsDoNotChangeTheTitleFont() {
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
+            .Replace("<c:autoTitleDeleted val=\"1\"/>", "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"Georgia\"/></a:rPr><a:t>Sales</a:t></a:r><a:r><a:t></a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title><c:autoTitleDeleted val=\"0\"/>")
+            .Replace("</c:chartSpace>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface=\"Georgia\"/></a:defRPr></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr></c:chartSpace>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains(">Sales<", svg, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("#,##0;[Red]#,##0", "4")]
     [InlineData("#,##0;-#,##0;\\-", ">-<")]

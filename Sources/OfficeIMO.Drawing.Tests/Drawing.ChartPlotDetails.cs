@@ -218,6 +218,63 @@ public sealed class DrawingChartPlotDetailsTests {
             Math.Abs(line.X + line.Shape.Width - top[1].X) < 0.01D && Math.Abs(line.Y - Math.Min(top[0].Y, top[1].Y)) < 0.01D);
     }
 
+    [Fact]
+    public void SeriesLinesOfReversedBarsStartAtTheirStack() {
+        var details = new OfficeChartPlotDetails { OfficeAxisSteps = true, SeriesLines = new OfficeChartPointStyle(outlineColor: LineColor) };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarStacked,
+            new OfficeChartData(new[] { "C1", "C2" }, new[] {
+                new OfficeSeries("Stack", new[] { 2D, 6D }) { SeriesStyle = new OfficeChartPointStyle(Up, showOutline: false) },
+                new OfficeSeries("Beside", new[] { 5D, 1D }) { ChartType = OfficeChartType.BarClustered, SeriesStyle = new OfficeChartPointStyle(Down, showOutline: false) }
+            })) {
+            Name = "Reversed",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, PlotDetails = details, ReverseCategoryAxis = true }
+        });
+
+        OfficeDrawingShape line = Assert.Single(Shapes(drawing), shape => shape.Shape.StrokeColor == LineColor);
+        List<OfficeDrawingShape> stack = Shapes(drawing).Where(shape => shape.Shape.FillColor == Up).OrderBy(shape => shape.Y).ToList();
+        Assert.Equal(stack[0].Y + stack[0].Shape.Height, line.Y, 2);
+        Assert.Equal(stack[1].Y, line.Y + line.Shape.Height, 2);
+    }
+
+    [Fact]
+    public void ManyMajorStepsGetFewerAutomaticMinorGridlines() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "C1" }, new[] { new OfficeSeries("S", new[] { 12D }) })) {
+            Name = "Steps",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Style = new OfficeChartStyle { ShowValueMinorGridlines = true, ValueMinorGridlineColor = LineColor },
+            Layout = new OfficeChartLayout {
+                ShowLegend = false, VerticalAxisMinimum = 0D, VerticalAxisMaximum = 30D, VerticalAxisMajorUnit = 1D,
+                PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true }
+            }
+        });
+
+        Assert.Equal(30, Shapes(drawing).Count(shape => shape.Shape.StrokeColor == LineColor));
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.Pie)]
+    public void ALegendBandTooNarrowForAnEntryIsReported(OfficeChartType kind) {
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind,
+            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("A", new[] { 12D }) })) {
+            Name = "Narrow",
+            Width = OfficeLength.Points(kind == OfficeChartType.Line ? 30D : 24D),
+            Height = OfficeLength.Points(200D),
+            Layout = new OfficeChartLayout {
+                LegendPosition = OfficeChartLegendPosition.Bottom, LegendFontSize = OfficeLength.Points(10D), ShowCategoryAxisLabels = false,
+                PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true }
+            }
+        }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+
+        Assert.DoesNotContain(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "A");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("legend"));
+    }
+
     [Theory]
     [InlineData(nameof(OfficeChartSecondPlotSplit.Automatic), 0D, new[] { 4, 5, 6 })]
     [InlineData(nameof(OfficeChartSecondPlotSplit.Position), 2D, new[] { 5, 6 })]

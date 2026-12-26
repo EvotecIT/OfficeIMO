@@ -20,6 +20,10 @@ public static partial class OfficeChartDrawingRenderer {
         };
     }
 
+    // In Office the first series of horizontal bars lies nearest the start of the category axis.
+    private static int GetHorizontalBarSeriesSlot(int slot, int count, OfficeChartLayout layout) =>
+        layout.ReverseCategoryAxis && IsOfficeChart(layout) ? slot : count - 1 - slot;
+
     // The entries of a chart read from an Office file. Each chart group lists its series on its own: clustered bars from the
     // last to the first, as they are drawn from top to bottom, and stacks from the top down where the legend stands beside them.
     private static IReadOnlyList<OfficeSeries> GetOfficeLegendEntries(OfficeChartSnapshot snapshot, OfficeChartStyle style,

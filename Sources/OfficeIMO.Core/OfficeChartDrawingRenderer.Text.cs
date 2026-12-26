@@ -349,6 +349,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double keyWidth = officeEntries == null ? layout.LegendSwatchSize.ToPoints() : GetLegendKeyWidth(layout, officeEntries);
+        if (!FitsLegendEntry(layout, width, keyWidth + layout.LegendTextGap.ToPoints(), minimum: 0D)) return;
         int columns = GetLegendBandColumns(labelList, width, layout, keyWidth);
         int visibleCount = (int)Math.Min(labelList.Count, (long)columns * maximumRows);
         ReportHiddenLegendEntries(layout, labelList.Count, visibleCount);

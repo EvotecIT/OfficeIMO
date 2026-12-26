@@ -666,7 +666,9 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<double> majorTicks, bool automaticWhenVisible = false) {
         if (!minorUnit.HasValue && automaticWhenVisible && majorTicks.Count >= 2) {
             double interval = majorTicks[1] - majorTicks[0];
-            if (interval > 0D && !double.IsInfinity(interval)) minorUnit = interval / 5D;
+            // Many major steps get fewer minor ones between them, or none, rather than more than can be told apart.
+            if (interval > 0D && !double.IsInfinity(interval))
+                minorUnit = new[] { interval / 5D, interval / 2D }.Where(unit => !ExceedsAxisUnitBudget(range, unit, 96)).Select(unit => (double?)unit).FirstOrDefault();
         }
         if (!minorUnit.HasValue || minorUnit.Value <= 0D) {
             return Array.Empty<double>();

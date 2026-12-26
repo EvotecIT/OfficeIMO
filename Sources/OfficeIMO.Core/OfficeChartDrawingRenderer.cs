@@ -1343,8 +1343,7 @@ public static partial class OfficeChartDrawingRenderer {
                     double categoryHeight = plotHeight / slotIntervals;
                     double rowHeight = Math.Max(2D, categoryHeight / (clusterBars + gapRatio));
                     int categorySlot = GetHorizontalBarCategorySlotIndex(category, categories.Count, layout);
-                    // In Office the first series lies nearest the start of the category axis.
-                    int seriesSlot = layout.ReverseCategoryAxis && layout.PlotDetails?.OfficeAxisSteps == true ? layoutSlot : barSeriesCount - 1 - layoutSlot;
+                    int seriesSlot = GetHorizontalBarSeriesSlot(layoutSlot, barSeriesCount, layout);
                     double y = plotTop + categoryHeight * categorySlot +
                         ((onTickMarks ? 0D : categoryHeight) - rowHeight * clusterBars) / 2D + rowHeight * barStepRatio * seriesSlot;
                     double visibleBaseline = ClampValueToRange(baseline, min, max);
@@ -1429,7 +1428,7 @@ public static partial class OfficeChartDrawingRenderer {
             double barSize = horizontal ? Math.Max(2D, categorySize / (clusterBars + gapRatio)) : barWidth;
             foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> stack in stackedSeriesByKind) {
                 PercentStackedTotals? totals = percentStackedTotalsByKind.TryGetValue(stack.Key, out PercentStackedTotals stackTotals) ? stackTotals : null;
-                int stackSlot = horizontal ? barSeriesCount - 1 - stackedSlots[stack.Key] : stackedSlots[stack.Key];
+                int stackSlot = horizontal ? GetHorizontalBarSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout) : stackedSlots[stack.Key];
                 AddSeriesLines(barGeometry, stack.Value, totals, categories.Count, seriesLine, style, category => {
                     int slotIndex = horizontal ? GetHorizontalBarCategorySlotIndex(category, categories.Count, layout)
                         : GetCategorySlotIndex(category, categories.Count, layout);
