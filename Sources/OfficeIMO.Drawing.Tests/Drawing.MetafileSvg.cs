@@ -62,18 +62,18 @@ public partial class DrawingTests {
     [Fact]
     public void MetafileSvgConverterReportsDrawingRecordsItCannotDraw() {
         var rectangle = EmfRecord(43, 100, 200, 500, 600);              // RECTANGLE
-        var arc = EmfRecord(45, 100, 200, 500, 600, 500, 400, 300, 200); // ARC
+        var invert = EmfRecord(73, 0, 0, 100, 100, 0);                  // INVERTRGN
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle }), out _, out bool emfComplete));
         Assert.True(emfComplete);
-        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, arc }), out _, out bool emfWithArcComplete));
-        Assert.False(emfWithArcComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, invert }), out _, out bool emfWithInvertComplete));
+        Assert.False(emfWithInvertComplete);
 
         var polygon = WmfRecord(0x0324, 3, 0, 0, 400, 0, 200, 200);      // POLYGON
-        var pie = WmfRecord(0x081A, 0, 0, 0, 400, 200, 400, 0, 0);       // PIE
+        var invertRegion = WmfRecord(0x012A, 0);                         // INVERTREGION
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon }), out _, out bool wmfComplete));
         Assert.True(wmfComplete);
-        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, pie }), out _, out bool wmfWithPieComplete));
-        Assert.False(wmfWithPieComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, invertRegion }), out _, out bool wmfWithInvertComplete));
+        Assert.False(wmfWithInvertComplete);
     }
 
     [Fact]
@@ -333,8 +333,8 @@ public partial class DrawingTests {
 
         Assert.True(OfficeMetafileSvgConverter.TryConvert(emf, out byte[] svg));
         XElement image = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "image"));
-        Assert.Equal("1200", (string?)image.Attribute("width"));
-        Assert.Equal("matrix(0 1 -1 0 1290 10)", (string?)image.Attribute("transform"));
+        Assert.Equal("923.077", (string?)image.Attribute("width"));         // The 1,300 units of the page become 1,000.
+        Assert.Equal("matrix(0 1 -1 0 992.308 7.692)", (string?)image.Attribute("transform"));
         Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
@@ -455,8 +455,9 @@ public partial class DrawingTests {
             return (document.Descendants(SvgNamespace + "image").Count(), complete);
         }
 
-        Assert.Equal((1, true), Convert(1));
-        Assert.False(Convert(9).Complete);
+        // The unreadable bitmap is reported, and a readable one after it is still drawn until the total is used up.
+        Assert.Equal((1, false), Convert(1));
+        Assert.Equal((0, false), Convert(9));
     }
 
     [Fact]
@@ -493,7 +494,7 @@ public partial class DrawingTests {
             records.Add(EmfRecord(59));                         // BEGINPATH
             records.Add(EmfRecord(27, 0, 0));                   // MOVETOEX
             records.Add(EmfRecord(54, 100, 0));                 // LINETO
-            records.Add(EmfRecord(54, 50, 100));                // LINETO
+            records.Add(EmfRecord(54, index, 100));             // LINETO, a different triangle each time
             records.Add(EmfRecord(61));                         // CLOSEFIGURE
             records.Add(EmfRecord(60));                         // ENDPATH
             records.Add(EmfRecord(67, 1));                      // SELECTCLIPPATH RGN_AND
@@ -515,7 +516,7 @@ public partial class DrawingTests {
             records.Add(EmfRecord(59));                         // BEGINPATH
             records.Add(EmfRecord(27, 0, 0));                   // MOVETOEX
             records.Add(EmfRecord(54, 100, 0));                 // LINETO
-            records.Add(EmfRecord(54, 50, 100));                // LINETO
+            records.Add(EmfRecord(54, index, 100));             // LINETO, a different triangle each time
             records.Add(EmfRecord(61));                         // CLOSEFIGURE
             records.Add(EmfRecord(60));                         // ENDPATH
             records.Add(EmfRecord(67, 1));                      // SELECTCLIPPATH RGN_AND
@@ -567,11 +568,9 @@ public partial class DrawingTests {
 
     [Fact]
     public void MetafileSvgConverterCancelsTheWmfWindowScan() {
-        // A window extent without an origin makes the scan read every record before playback starts. Playback would
-        // stop at the malformed polygon, so only the scan reaches the cancellation check.
+        // Without a placeable header the scan for the window reads every record up to the first drawing.
         var records = new List<byte[]> {
-            WmfRecord(0x020C, 200, 400),                        // SETWINDOWEXT (y, x)
-            WmfRecord(0x0324, 100)                              // POLYGON whose points are missing
+            WmfRecord(0x020C, 200, 400)                         // SETWINDOWEXT (y, x)
         };
         for (int index = 0; index < 2048; index++) records.Add(WmfRecord(0x0102, 1));   // SETBKMODE
         byte[] wmf = BuildWmf(records);

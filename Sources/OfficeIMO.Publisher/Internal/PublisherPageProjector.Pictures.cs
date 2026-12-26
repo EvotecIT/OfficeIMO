@@ -28,7 +28,9 @@ internal sealed partial class PublisherPageProjector {
         contentType = image.ContentType;
         OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
         bool metafile = format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf;
-        if (!effects.HasProjection && !metafile) return image.Bytes;
+        // A metafile stays a vector picture unless picture controls or the application codec have to paint it.
+        if (!effects.HasProjection && (!metafile ||
+            OfficeMetafileSvgConverter.TryConvertPreferred(image.Bytes, _context.Options.ImageCodec, out _, out _, _context.Token))) return image.Bytes;
         // Every use of a metafile without picture controls paints the same raster, so the codec runs once per image.
         if (!effects.HasProjection && _metafiles.TryGetValue(image.Id, out ProjectedMetafile? decoded)) {
             foreach (OfficeDiagnostic diagnostic in decoded.Diagnostics)
@@ -140,7 +142,7 @@ internal sealed partial class PublisherPageProjector {
             throw pixelLimit.Exception("Publisher application image codec exceeded the pixel limit or returned no image.");
         if (!diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Omission))
             diagnostics.Add(new OfficeDiagnostic("PUB_METAFILE_RASTERIZED", OfficeDiagnosticSeverity.Warning,
-                "A WMF/EMF picture was rasterized by the application codec. Images retains the original native payload.",
+                "A WMF/EMF picture was rasterized. Images retains the original native payload.",
                 PublisherEscherReader.ShapeLocation(objectId), "OfficeIMO.Publisher", OfficeConversionLossKind.Approximation));
         foreach (OfficeDiagnostic diagnostic in diagnostics) _context.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Location);
         return raster;

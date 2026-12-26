@@ -200,8 +200,13 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 characteristics = Helpers.GetImageCharacteristics(stream, picture.FileName);
             }
 
-            if (characteristics.Width <= 0 || characteristics.Height <= 0) throw new InvalidDataException("The stream does not contain a supported image payload.");
-            string contentType = OfficeImageInfo.GetContentType(characteristics.Type);
+            OfficeImageFormat format = characteristics.Type;
+            if (characteristics.Width <= 0 || characteristics.Height <= 0) {
+                // The picture record gives the size, so a metafile whose own header has none, or a wrong one, is kept.
+                format = OfficeMetafileSvgConverter.GetFormat(picture.ImageBytes);
+                if (format == OfficeImageFormat.Unknown) throw new InvalidDataException("The stream does not contain a supported image payload.");
+            }
+            string contentType = OfficeImageInfo.GetContentType(format);
             string partName = _package.FreePartName("/media/image", ImageExtension(contentType));
             // Image parts are typed by a default content type for their extension, not an override.
             _package.AddDefaultContentType(partName.Substring(partName.LastIndexOf('.') + 1), contentType);

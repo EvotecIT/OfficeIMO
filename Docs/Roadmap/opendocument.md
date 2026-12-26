@@ -6,6 +6,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 
 - **More real-world files**: Check ODT, ODS and ODP conversion with files from several producers that use nested styled tables and lists, multilingual text, charts, page and slide layout, and annotations. Compare content and rendered pages; strict conversion must report every unsupported structure.
 - **PDF export**: Improve inherited styles, page and master layout, advanced drawings, charts, media poster frames, nested inline content and page breaks, compared with pages produced by office suites.
+- **LibreOffice object previews**: Draw the StarView metafiles that older OpenDocument files keep as the picture of an embedded object.
 - **Speed and memory**: Measure style-heavy documents, wide and repeated tables, formula chains and bounded Reader extraction on Windows, Linux and macOS, including memory outside .NET. Assess streaming package output before adopting a new writer.
 
 ## Draw diagrams and shapes
@@ -15,7 +16,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **Custom shapes**: Support more [enhanced geometry](../officeimo.opendocument-guide.md#draw-enhanced-geometry), including further path commands, several paint sets, equations and modifiers, controls outside the canvas, and text areas.
 - **Lines and markers**: Check line markers on curves and unevenly scaled shapes, and extend dash definitions, so dashes, caps and marker positions match LibreOffice.
 - **Gradients and transparency**: Draw ellipsoid, square and rectangular gradients, fixed bands, and extended and SVG gradients. Add group opacity and opacity gradients, and keep gradients correct when a shape is transformed.
-- **Images**: Crop vector images and keep image density when other applications resave the file.
+- **Images**: Crop SVG images and keep image density when other applications resave the file.
 - **Page backgrounds**: Add further gradient kinds, hatches, repeat and scale modes, opacity gradients, vector images and negative or relative margins to [page backgrounds](../officeimo.opendocument-guide.md#draw-page-backgrounds), with authoring controls.
 - **Placement checks**: Compare [master artwork](../officeimo.opendocument-guide.md#draw-master-artwork), corner radii, fill rules, opacity, mirrored images, nested groups and off-page coordinates with drawings rendered by other producers.
 

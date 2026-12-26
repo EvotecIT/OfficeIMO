@@ -73,6 +73,8 @@ namespace OfficeIMO.Drawing {
             if (maximumTranscodePixels < 1) throw new System.ArgumentOutOfRangeException(nameof(maximumTranscodePixels));
 
             unsupportedReason = null;
+            // A metafile header names a size, not pixels. Its decoder keeps the drawn size within the raster limit.
+            if (imageInfo.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) return true;
             long pixels = checked((long)imageInfo.Width * imageInfo.Height);
             if (imageInfo.Width < 1 || imageInfo.Height < 1 || pixels > maximumTranscodePixels) {
                 unsupportedReason = $"Detected {imageInfo.Format} requires raster transcoding of {pixels} pixels, exceeding the configured limit of {maximumTranscodePixels} pixels.";
@@ -144,7 +146,9 @@ namespace OfficeIMO.Drawing {
             format == OfficeImageFormat.Gif ||
             format == OfficeImageFormat.Bmp ||
             format == OfficeImageFormat.Tiff ||
-            format == OfficeImageFormat.Webp;
+            format == OfficeImageFormat.Webp ||
+            format == OfficeImageFormat.Emf ||
+            format == OfficeImageFormat.Wmf;
 
         private static string GetPdfImageFormatDisplayName(OfficeImageFormat format) =>
             format == OfficeImageFormat.Jpeg ? "JPEG" : format.ToString().ToUpperInvariant();

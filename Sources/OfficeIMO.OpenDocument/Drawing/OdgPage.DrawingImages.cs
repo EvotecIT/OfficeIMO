@@ -10,9 +10,10 @@ public sealed partial class OdgPage {
             OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(image,
                 OfficeImagePdfCompatibility.DefaultMaxTranscodePixels, out _));
 
-    private static bool TryReadProjectedImage(byte[]? bytes, CancellationToken token, out OfficeImageInfo image, out int svgLosses) {
-        image = null!; svgLosses = 0;
+    private static bool TryReadProjectedImage(byte[]? bytes, CancellationToken token, out OfficeImageInfo image, out int svgLosses, out string? omitted) {
+        image = null!; svgLosses = 0; omitted = null;
         if (bytes == null || !OfficeImageReader.TryValidateContent(bytes, null, out image, token)) return false;
+        if (image.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) return OfficeMetafileSvgConverter.TryConvertPreferred(bytes, null, out _, out omitted, token);
         return image.Format == OfficeImageFormat.Svg
             ? OfficeSvgDrawingReader.TryRead(bytes, new OfficeSvgDrawingReaderOptions { CancellationToken = token }, out _, out svgLosses)
             : IsWithinRasterProjectionProfile(image);

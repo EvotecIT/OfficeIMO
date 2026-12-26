@@ -256,7 +256,9 @@ internal static partial class RtfPdfConverter {
             layout ??= image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
             if (!HasNegativeImageCrop(image)) return true;
             var decodeOptions = new OfficeRasterDecodeOptions { CancellationToken = options.CancellationToken };
-            if (!OfficeRasterImageDecoder.TryDecode(imageBytes, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null) {
+            // A metafile kept as vectors is SVG by now, which the raster decoder does not read.
+            byte[] cropSource = PdfCore.PdfDocument.IsSvgImage(imageBytes, out _) ? image.Data : imageBytes;
+            if (!OfficeRasterImageDecoder.TryDecode(cropSource, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null) {
                 AddConversionWarning(options, "ImageCropDecodeFailed", source, "The picture could not be decoded to preserve crop padding.", RtfConversionAction.Blocked);
                 return false;
             }
@@ -322,9 +324,12 @@ internal static partial class RtfPdfConverter {
             return true;
         }
 
+        bool isMetafile = image.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf;
         if (options.ImageConverter != null) {
             byte[]? converted = options.ImageConverter(image);
             string? reason = null;
+            if (converted == null && isMetafile && PdfCore.PdfDocument.TryPrepareImageKeepingSvg(
+                    image.Data, options.CancellationToken, out imageBytes, out _, out _)) return true;
             if (converted != null && PdfCore.PdfDocument.TryPrepareImageBytes(
                     converted,
                     out imageBytes,
@@ -346,11 +351,15 @@ internal static partial class RtfPdfConverter {
             return false;
         }
 
+        string? metafileReason = null;
+        if (isMetafile &&
+            PdfCore.PdfDocument.TryPrepareImageKeepingSvg(image.Data, options.CancellationToken, out imageBytes, out _, out metafileReason)) return true;
+
         AddConversionWarning(
             options,
             global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedImage,
             source,
-            "Only PNG and JPEG RTF images can be embedded directly in PDF output.",
+            metafileReason ?? "Only PNG, JPEG, DIB, EMF and WMF RTF images can be embedded in PDF output.",
             new Dictionary<string, string> {
                 ["Format"] = image.Format.ToString()
             });

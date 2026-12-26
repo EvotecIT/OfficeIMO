@@ -11,8 +11,13 @@ internal static partial class PdfWriter {
             OfficeDrawing? parsed = null) {
             bool isSvg = parsed != null || OfficeImageInfo.FromContentType(image.ContentType) == OfficeImageFormat.Svg ||
                 (OfficeImageReader.TryIdentifyByContent(image.EncodedBytes, null, out OfficeImageInfo info) && info.Format == OfficeImageFormat.Svg);
-            if (!isSvg) return false;
+            if (!isSvg) {
+                if (!OfficeMetafileSvgConverter.IsMetafile(image.EncodedBytes)) return false;
+                parsed = PdfDocument.PrepareImageKeepingSvg(image.EncodedBytes, cancellationToken: cancellationToken).SvgDrawing;
+                if (parsed == null) return false;
+            }
             OfficeDrawing vector = parsed ?? ReadSvgImageForPdf(image.EncodedBytes);
+            ReportOmittedImageContent(vector, "Drawing image");
             if (!CanDrawSvgSceneAsVector(vector)) {
                 currentOpts.AddLayoutDiagnostic("svg-image-raster-fallback", "Drawing image",
                     "SVG image paint not supported by the PDF vector writer was rasterized.", PdfLayoutDiagnosticKind.SimplifiedContent);
@@ -53,12 +58,19 @@ internal static partial class PdfWriter {
             return true;
         }
 
+        private void ReportOmittedImageContent(OfficeDrawing vector, string source) {
+            if (PdfSvgImageReader.GetOmitted(vector) is string omitted)
+                currentOpts.AddLayoutDiagnostic(OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, source,
+                    OfficeMetafileSvgConverter.DescribeOmission(omitted), PdfLayoutDiagnosticKind.SimplifiedContent);
+        }
+
         private OfficeDrawing ReadSvgImageForPdf(byte[] bytes) {
             return PdfSvgImageReader.Read(bytes, remember: true, cancellationToken);
         }
 
         private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight, out bool toneMapped) {
-            double desiredScale = Math.Max(1D, Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
+            // The target size is in points; 200 dpi keeps small text in the picture readable when the page is printed or enlarged.
+            double desiredScale = Math.Max(1D, 200D / 72D * Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(vector.Width, vector.Height, OfficeImageExportFormat.Png,
                 new OfficeImageExportOptions { Scale = desiredScale, MaxRasterPixels = 16_000_000L,
                     RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale });
@@ -161,6 +173,7 @@ internal static partial class PdfWriter {
                 if (image.Info.Format != OfficeImageFormat.Svg || image.SvgForm != null || image.SvgContent != null) continue;
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeDrawing vector = image.SvgDrawing ?? ReadSvgImageForPdf(image.Data);
+                ReportOmittedImageContent(vector, "Image");
                 if (!CanDrawSvgSceneAsVector(vector) || vector.Width <= 0D || vector.Height <= 0D) {
                     RasterizeSvgPageImage(image, vector, "SVG image paint not supported by the PDF vector writer was rasterized.");
                     continue;
@@ -223,6 +236,7 @@ internal static partial class PdfWriter {
             currentOpts = pageOptions;
             try {
                 OfficeDrawing vector = image.SvgDrawing ?? ReadSvgImageForPdf(image.Data);
+                ReportOmittedImageContent(vector, "Image");
                 SvgFormXObject? form = null;
                 if (!image.IsOpacityData && CanDrawSvgSceneAsVector(vector) && vector.Width > 0D && vector.Height > 0D) {
                     form = GetOrCreateSvgForm(vector);

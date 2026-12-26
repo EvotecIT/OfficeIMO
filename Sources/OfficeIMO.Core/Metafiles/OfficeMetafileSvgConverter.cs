@@ -10,10 +10,10 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 /// <remarks>
 /// The converter plays the drawing records of the metafile into one SVG document in the metafile's device space:
-/// paths, shapes, text, clipping and device-independent bitmaps. Records that do not change the picture (palettes,
-/// colour management, comments, EMF+ records) are skipped, so a dual EMF+ file is drawn from its EMF records. Raster
-/// operations other than a plain copy are left out. A metafile without drawing records, or one the converter cannot
-/// read, is not converted.
+/// paths, shapes, text, clipping, pattern fills and device-independent bitmaps with the raster operations that mask them.
+/// EMF+ records are drawn when all of them are supported or when the file has no EMF records to fall back to. Records
+/// that do not change the picture (palettes, colour management, comments) are skipped. A metafile without drawing
+/// records, or one the converter cannot read, is not converted.
 /// </remarks>
 internal static partial class OfficeMetafileSvgConverter {
     private const int MaximumRecordCount = 2_000_000;
@@ -28,30 +28,54 @@ internal static partial class OfficeMetafileSvgConverter {
     // Deeper intersections keep the current clip, so each element carries a bounded number of clip groups and the
     // deepest element still fits under the reader's nesting limit.
     private const int MaximumClipDepth = SvgReaderNestingDepth - ElementNestingDepth;
+    // Fills with a tiled pattern each need their own layer when drawn; later ones take the average colour.
+    private const int MaximumPatternFills = 256;
+    // A larger page is written in smaller units: the SVG reader counts the surfaces of patterns and images in them. Only the
+    // numbers change; the picture stays a vector drawing of the same physical size.
+    private const double MaximumViewDimension = 1000D;
+    private const double MaximumPatternSurface = 32_000_000D;
+    // The largest size in points a picture asks for; hosts place it into their own frame anyway.
+    private const double MaximumPagePoints = 2880D;
+    // Pictures inside pictures: an EMF+ image object can hold another metafile.
+    private const int MaximumPictureDepth = 5;
     // The root element, its attributes and the definitions wrapper written around the collected output.
     private const int SvgFrameCharacters = 512;
 
     /// <summary>Converts EMF or WMF bytes to UTF-8 SVG bytes.</summary>
     /// <returns><c>true</c> when the data is a metafile that drew at least one element.</returns>
     internal static bool TryConvert(byte[]? data, out byte[] svg, CancellationToken cancellationToken = default) =>
-        TryConvert(data, out svg, out _, cancellationToken);
+        TryConvert(data, 0, out svg, out _, cancellationToken);
 
     /// <summary>Converts EMF or WMF bytes to UTF-8 SVG bytes and reports whether every drawing record was drawn.</summary>
     /// <param name="data">The metafile bytes.</param>
     /// <param name="svg">The SVG bytes, or an empty array when the metafile is not converted.</param>
-    /// <param name="complete"><c>false</c> when the metafile holds drawing records the converter does not draw (arcs, pies,
-    /// regions, gradients and similar), so the SVG shows only part of the picture.</param>
+    /// <param name="complete"><c>false</c> when the metafile holds drawing records the converter does not draw (flood fills,
+    /// inverted regions and similar), so the SVG shows only part of the picture.</param>
     /// <param name="cancellationToken">Cancels a long conversion.</param>
     /// <returns><c>true</c> when the data is a metafile that drew at least one element.</returns>
     internal static bool TryConvert(byte[]? data, out byte[] svg, out bool complete, CancellationToken cancellationToken = default) {
+        bool converted = TryConvert(data, 0, out svg, out string? omitted, cancellationToken);
+        complete = converted && omitted == null;
+        return converted;
+    }
+
+    /// <summary>Converts EMF or WMF bytes and names the drawing records that were left out.</summary>
+    /// <param name="data">The metafile bytes.</param>
+    /// <param name="svg">The SVG bytes, or an empty array when the metafile is not converted.</param>
+    /// <param name="omitted">The record names that are not drawn, or <c>null</c> when the picture is complete.</param>
+    /// <param name="cancellationToken">Cancels a long conversion.</param>
+    internal static bool TryConvert(byte[]? data, out byte[] svg, out string? omitted, CancellationToken cancellationToken) =>
+        TryConvert(data, 0, out svg, out omitted, cancellationToken);
+
+    private static bool TryConvert(byte[]? data, int depth, out byte[] svg, out string? omitted, CancellationToken cancellationToken) {
         svg = Array.Empty<byte>();
-        complete = false;
+        omitted = null;
         if (data == null) return false;
         bool emf = IsEmf(data);
         if (!emf && !IsWmf(data)) return false;
         string? text;
         try {
-            text = emf ? ConvertEmf(data, out complete, cancellationToken) : ConvertWmf(data, out complete, cancellationToken);
+            text = emf ? ConvertEmf(data, depth, out omitted, out _, cancellationToken) : ConvertWmf(data, depth, out omitted, out _, cancellationToken);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException or IndexOutOfRangeException) {
             // A malformed record leaves the picture unconverted instead of failing the document.
             return false;
@@ -62,8 +86,11 @@ internal static partial class OfficeMetafileSvgConverter {
         return true;
     }
 
-    /// <summary>Whether the bytes start with an EMF header record.</summary>
+    /// <summary>Whether the bytes start with an EMF or WMF header.</summary>
     internal static bool IsMetafile(byte[]? data) => data != null && (IsEmf(data) || IsWmf(data));
+
+    internal static OfficeImageFormat GetFormat(byte[] data) =>
+        IsEmf(data) ? OfficeImageFormat.Emf : IsWmf(data) ? OfficeImageFormat.Wmf : OfficeImageFormat.Unknown;
 
     private static bool IsEmf(byte[] data) =>
         data.Length >= 88 && ReadUInt32(data, 0) == 1 && ReadUInt32(data, 40) == 0x464D4520;
@@ -125,12 +152,18 @@ internal static partial class OfficeMetafileSvgConverter {
         internal int Style { get; set; }
         internal double Width { get; set; }
         internal bool Cosmetic { get; set; }
+        /// <summary>User-style dash lengths: logical units for a geometric pen, device units for a cosmetic one.</summary>
+        internal double[]? Dashes { get; set; }
         internal bool IsNull => (Style & 0xF) == 5;
     }
 
     private sealed class MetafileBrush {
         internal int Color { get; set; }
         internal bool IsNull { get; set; }
+        /// <summary>The hatch style, or -1.</summary>
+        internal int Hatch { get; set; } = -1;
+        internal MetafilePattern? Pattern { get; set; }
+        internal bool IsTiled => Hatch >= 0 || Pattern != null;
     }
 
     private sealed class MetafileFont {
@@ -152,6 +185,7 @@ internal static partial class OfficeMetafileSvgConverter {
         internal MetafileBrush Brush { get; set; } = new() { Color = 0xFFFFFF };
         internal MetafileFont Font { get; set; } = new() { Height = 12 };
         internal int TextColor { get; set; }
+        internal double TextOpacity { get; set; } = 1D;
         internal int BackgroundColor { get; set; } = 0xFFFFFF;
         internal int BackgroundMode { get; set; } = 2;
         internal int TextAlign { get; set; }
@@ -166,6 +200,7 @@ internal static partial class OfficeMetafileSvgConverter {
         internal Matrix World { get; set; } = Matrix.Identity;
         // Space-separated clip ids, outermost first; an intersection adds one more clipped group around each element.
         internal string? ClipIds { get; set; }
+        internal int ArcDirection { get; set; } = 1;
         internal int ClipDepth { get; set; }
         internal (double Left, double Top, double Right, double Bottom)? ClipRectangle { get; set; }
         internal (double X, double Y) Position { get; set; }
@@ -178,28 +213,66 @@ internal static partial class OfficeMetafileSvgConverter {
         private readonly StringBuilder _definitions = new();
         private readonly StringBuilder _body = new();
         private readonly Stack<DeviceContext> _saved = new();
-        private int _clipCount;
         private int _elementCount;
         private long _outputCharacters = SvgFrameCharacters;
         private long _bitmapWork;
+        // Definitions written before, by their content: many files set the same clip for every element.
+        private readonly Dictionary<string, string> _shared = new(StringComparer.Ordinal);
 
-        internal SvgCanvas(double pixelsPerMillimeterX, double pixelsPerMillimeterY) {
+        private readonly SortedSet<string> _omitted = new(StringComparer.Ordinal);
+        // Lines drawn one after another with the same pen, kept as one path: charts and maps draw every segment in its own record.
+        private StringBuilder? _strokePath;
+        private string _strokeAttributes = string.Empty, _strokeEnd = string.Empty;
+        private string? _strokeClipIds;
+        private int _strokeClipDepth;
+        private int _paintCount;
+
+        internal SvgCanvas(double pixelsPerMillimeterX, double pixelsPerMillimeterY,
+            double viewLeft = 0, double viewTop = 0, double viewWidth = 0, double viewHeight = 0, double hairline = 1) {
+            double largest = Math.Max(viewWidth, viewHeight);
+            OutputScale = largest > MaximumViewDimension ? MaximumViewDimension / largest : 1D;
+            ViewLeft = viewLeft * OutputScale;
+            ViewTop = viewTop * OutputScale;
+            ViewWidth = viewWidth * OutputScale;
+            ViewHeight = viewHeight * OutputScale;
+            Hairline = hairline * OutputScale;
             PixelsPerMillimeterX = pixelsPerMillimeterX > 0 ? pixelsPerMillimeterX : 96D / 25.4D;
             PixelsPerMillimeterY = pixelsPerMillimeterY > 0 ? pixelsPerMillimeterY : 96D / 25.4D;
         }
 
-        internal DeviceContext State { get; private set; } = new();
+        /// <summary>Output units for one device unit; below one for a page larger than the SVG reader accepts.</summary>
+        internal double OutputScale { get; }
+        internal double ViewLeft { get; }
+        internal double ViewTop { get; }
+        internal double ViewWidth { get; }
+        internal double ViewHeight { get; }
+        /// <summary>The width of the thinnest line, in output units.</summary>
+        internal double Hairline { get; }
+        internal int Depth { get; set; }
+        internal CancellationToken CancellationToken { get; set; }
+        internal DeviceContext State { get; set; } = new();
+        /// <summary>Plays records for their state only: the EMF records of a picture that is drawn from its EMF+ records.</summary>
+        internal bool Muted { get; set; }
+        /// <summary>The brush of an open PATINVERT pair: shapes between the two show through in this brush.</summary>
+        internal MetafileBrush? InvertBrush { get; set; }
+        internal PendingBitmap? Pending { get; set; }
+        internal int PatternFills { get; set; }
         internal double PixelsPerMillimeterX { get; }
         internal double PixelsPerMillimeterY { get; }
         internal Dictionary<int, object> Objects { get; } = new();
         internal StringBuilder? Path { get; private set; }
         internal bool HasContent => _elementCount > 0;
+        /// <summary>How many shapes and images were written, to compare two copies of one picture.</summary>
+        internal int ShapeCount { get; private set; }
+        /// <summary>Whether the output is still within its size limit.</summary>
+        internal bool HasRoom => _outputCharacters <= MaximumSvgCharacters;
 
-        /// <summary>Set when a drawing record was skipped because the converter does not draw it.</summary>
-        internal bool SkippedDrawing { get; set; }
+        /// <summary>The names of the drawing records that were skipped, or <c>null</c>.</summary>
+        internal string? Omitted => _omitted.Count == 0 ? null : string.Join(", ", _omitted);
 
-        /// <summary>Maps device coordinates for a format whose logical space is placed by its own frame (WMF).</summary>
-        internal Func<(double X, double Y), (double X, double Y)>? PageMapping { get; set; }
+        internal void Omit(string record) {
+            if (!Muted) _omitted.Add(record);
+        }
 
         internal void Save() => _saved.Push(State.Clone());
 
@@ -246,7 +319,7 @@ internal static partial class OfficeMetafileSvgConverter {
 
         internal (double X, double Y) Map(double x, double y) {
             (double X, double Y) point = Transform.Apply(x, y);
-            return PageMapping != null ? PageMapping(point) : point;
+            return (point.X * OutputScale, point.Y * OutputScale);
         }
 
         /// <summary>The device length of one logical unit, averaged over both axes.</summary>
@@ -270,6 +343,10 @@ internal static partial class OfficeMetafileSvgConverter {
 
         internal string? LastPath { get; set; }
 
+        /// <summary>The colour a shape shows between a pair of PATINVERT fills: drawing over the inverted area and inverting
+        /// it again leaves the brush where black was drawn.</summary>
+        internal int Paint(int color) => InvertBrush is { } brush ? brush.IsTiled ? AverageColor(this, brush) ^ color : brush.Color ^ color : color;
+
         internal void AppendPathData(string data) {
             if (Path == null || data.Length == 0) return;
             // A path bracket opened after MOVETO starts its first line or curve at the current position.
@@ -283,7 +360,7 @@ internal static partial class OfficeMetafileSvgConverter {
         /// <summary>Counts the pixels and stored bytes of one bitmap before it is decoded.</summary>
         internal bool TryChargeBitmap(long pixels, long bytes) {
             if (pixels > MaximumBitmapWork - _bitmapWork - bytes) {
-                SkippedDrawing = true;
+                Omit("bitmaps past the size limit");
                 return false;
             }
             _bitmapWork += pixels + bytes;
@@ -296,9 +373,83 @@ internal static partial class OfficeMetafileSvgConverter {
             if (_outputCharacters > MaximumSvgCharacters) throw new InvalidDataException("The metafile is too large to convert.");
         }
 
+        /// <summary>Whether another fill with a tiled pattern still fits the surfaces the SVG reader allows.</summary>
+        internal bool TryChargePattern() =>
+            ++PatternFills <= MaximumPatternFills && PatternFills * 2D * ViewWidth * ViewHeight <= MaximumPatternSurface;
+
+        internal string AddDefinition(Func<string, string> create) {
+            string content = create(string.Empty);
+            if (_shared.TryGetValue(content, out string? existing)) return existing;
+            string id = "p" + (++_paintCount).ToString(CultureInfo.InvariantCulture);
+            string definition = create(id);
+            Charge(definition.Length);
+            _definitions.Append(definition);
+            // Only the short ones are kept for comparison; a long one is rarely repeated.
+            if (content.Length <= 2048 && _shared.Count < 4096) _shared.Add(content, id);
+            return id;
+        }
+
+        /// <summary>A prefix for the names of an inner picture's definitions.</summary>
+        internal string NextPrefix() => "n" + (++_paintCount).ToString(CultureInfo.InvariantCulture) + "_";
+
+        /// <summary>Adds a line, joined to the lines before it when they share pen and clip.</summary>
+        internal void AddStroke(string data, string attributes, bool open) {
+            if (Muted) return;
+            FlushBitmap();
+            // Only the lines that end where the next one starts are joined; anything else keeps its own subpath.
+            if (_strokePath != null && (_strokeAttributes != attributes || _strokeClipIds != State.ClipIds || _strokePath.Length > 200_000)) FlushStroke();
+            if (_strokePath == null) {
+                _strokePath = new StringBuilder();
+                _strokeAttributes = attributes;
+                _strokeClipIds = State.ClipIds;
+                _strokeClipDepth = State.ClipDepth;
+                _strokeEnd = string.Empty;
+            }
+            Charge(data.Length);
+            int first = data.IndexOf('L');
+            bool single = open && first > 1 && data.IndexOf('M', 1) < 0;
+            string start = single ? data.Substring(1, first - 1) : string.Empty;
+            _strokePath.Append(single && start == _strokeEnd ? data.Substring(first) : data);
+            _strokeEnd = single ? data.Substring(data.LastIndexOf('L') + 1) : string.Empty;
+        }
+
+        private void FlushStroke() {
+            if (_strokePath == null) return;
+            string element = "<path d=\"" + _strokePath + "\"" + _strokeAttributes + "/>";
+            _strokePath = null;
+            WriteElement(element, _strokeClipIds, _strokeClipDepth);
+        }
+
+        private void FlushBitmap() {
+            if (Pending is not { } pending) return;
+            Pending = null;
+            pending.DrawAlone(this);
+        }
+
+        internal void Flush() {
+            FlushBitmap();
+            FlushStroke();
+        }
+
         internal void AddElement(string element) {
-            string? clipIds = State.ClipIds;
-            int depth = clipIds == null ? 0 : State.ClipDepth;
+            if (Muted) return;
+            Flush();
+            WriteElement(element, State.ClipIds, State.ClipIds == null ? 0 : State.ClipDepth);
+        }
+
+        /// <summary>Adds an element under a clip that was set earlier.</summary>
+        internal void AddElement(string element, string? clipIds, int clipDepth) {
+            FlushStroke();
+            WriteElement(element, clipIds, clipDepth);
+        }
+
+        /// <summary>Ends the picture: held-back elements are written and an unfinished inversion is reported.</summary>
+        internal void Finish() {
+            Flush();
+            if (InvertBrush != null) Omit("PATINVERT");
+        }
+
+        private void WriteElement(string element, string? clipIds, int depth) {
             // Each clip adds '<g clip-path="url(#' + id + ')">' and '</g>'; the ids and their separators make up the id string.
             Charge(element.Length + 1L + (clipIds == null ? 0 : clipIds.Length - (depth - 1) + depth * 26L));
             string[] clips = clipIds?.Split(' ') ?? Array.Empty<string>();
@@ -306,6 +457,7 @@ internal static partial class OfficeMetafileSvgConverter {
             _body.Append(element);
             for (int index = 0; index < clips.Length; index++) _body.Append("</g>");
             _body.Append('\n');
+            if (!element.StartsWith("<text", StringComparison.Ordinal)) ShapeCount++;
             _elementCount++;
         }
 
@@ -332,22 +484,33 @@ internal static partial class OfficeMetafileSvgConverter {
 
             bool extend = nested && State.ClipIds != null;
             if (extend && State.ClipDepth >= MaximumClipDepth) return;
-            string id = "c" + (++_clipCount).ToString(CultureInfo.InvariantCulture);
-            string definition = "<clipPath id=\"" + id + "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"" + pathData + '"' +
-                (evenOdd ? " clip-rule=\"evenodd\"" : string.Empty) + "/></clipPath>\n";
-            Charge(definition.Length);
-            _definitions.Append(definition);
+            string id = AddDefinition(name => "<clipPath id=\"" + name + "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"" + pathData + '"' +
+                (evenOdd ? " clip-rule=\"evenodd\"" : string.Empty) + "/></clipPath>\n");
+            // The same clip again changes nothing.
+            if (extend && State.ClipIds!.Split(' ').Contains(id)) return;
             State.ClipIds = extend ? State.ClipIds + " " + id : id;
             State.ClipDepth = extend ? State.ClipDepth + 1 : 1;
             State.ClipRectangle = nested ? null : rectangle;
         }
 
-        internal string ToSvg(double viewLeft, double viewTop, double viewWidth, double viewHeight, double widthPoints, double heightPoints) {
+        /// <summary>Removes an area from the clip.</summary>
+        internal void ExcludeClip(string pathData) {
+            // The area is cut out of a rectangle around the whole view with even-odd filling.
+            string outside = RectanglePath(ViewLeft - ViewWidth, ViewTop - ViewHeight, ViewLeft + 2 * ViewWidth, ViewTop + 2 * ViewHeight);
+            SetClip(outside + pathData, null, nested: State.ClipIds != null, evenOdd: true);
+        }
+
+        internal string ToSvg(double widthPoints, double heightPoints) {
+            double shrink = Math.Min(1D, MaximumPagePoints / Math.Max(1D, Math.Max(widthPoints, heightPoints)));
+            (widthPoints, heightPoints) = (widthPoints * shrink, heightPoints * shrink);
             var svg = new StringBuilder(_body.Length + _definitions.Length + 256);
             svg.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"").Append(Number(widthPoints)).Append("pt\" height=\"")
-                .Append(Number(heightPoints)).Append("pt\" viewBox=\"").Append(Number(viewLeft)).Append(' ').Append(Number(viewTop))
-                .Append(' ').Append(Number(viewWidth)).Append(' ').Append(Number(viewHeight))
-                .Append("\" preserveAspectRatio=\"none\" overflow=\"hidden\">\n");
+                .Append(Number(heightPoints)).Append("pt\" viewBox=\"").Append(Number(ViewLeft)).Append(' ').Append(Number(ViewTop))
+                .Append(' ').Append(Number(ViewWidth)).Append(' ').Append(Number(ViewHeight))
+                .Append("\" preserveAspectRatio=\"none\" overflow=\"hidden\"");
+            // Hosts that only get the SVG can still report what is missing.
+            if (Omitted != null) svg.Append(' ').Append(OmittedAttribute).Append(Omitted).Append('"');
+            svg.Append(">\n");
             if (_definitions.Length > 0) svg.Append("<defs>\n").Append(_definitions).Append("</defs>\n");
             svg.Append(_body).Append("</svg>");
             return svg.ToString();
@@ -471,52 +634,6 @@ internal static partial class OfficeMetafileSvgConverter {
         return path.ToString();
     }
 
-    private static string FillAttributes(SvgCanvas canvas, bool fill) {
-        DeviceContext state = canvas.State;
-        string fillValue = !fill || state.Brush.IsNull ? "none" : Color(state.Brush.Color);
-        string rule = state.PolyFillMode == 2 ? "nonzero" : "evenodd";
-        return " fill=\"" + fillValue + "\" fill-rule=\"" + rule + "\"";
-    }
-
-    private static string StrokeAttributes(SvgCanvas canvas, bool stroke) {
-        MetafilePen pen = canvas.State.Pen;
-        if (!stroke || pen.IsNull) return " stroke=\"none\"";
-        double width = pen.Cosmetic || pen.Width <= 0 ? 1D : Math.Max(1D, pen.Width * canvas.LengthScale);
-        var attributes = new StringBuilder();
-        attributes.Append(" stroke=\"").Append(Color(pen.Color)).Append("\" stroke-width=\"").Append(Number(width)).Append('"');
-        int cap = pen.Style & 0xF00;
-        int join = pen.Style & 0xF000;
-        attributes.Append(" stroke-linecap=\"").Append(cap == 0x100 ? "square" : cap == 0x200 ? "butt" : "round").Append('"');
-        attributes.Append(" stroke-linejoin=\"").Append(join == 0x1000 ? "bevel" : join == 0x2000 ? "miter" : "round").Append('"');
-        double unit = pen.Cosmetic ? 1D : width;
-        string? dashes = (pen.Style & 0xF) switch {
-            1 => Number(3 * unit) + " " + Number(unit),
-            2 => Number(unit) + " " + Number(unit),
-            3 => Number(3 * unit) + " " + Number(unit) + " " + Number(unit) + " " + Number(unit),
-            4 => Number(3 * unit) + " " + Number(unit) + " " + Number(unit) + " " + Number(unit) + " " + Number(unit) + " " + Number(unit),
-            _ => null
-        };
-        if (dashes != null) attributes.Append(" stroke-dasharray=\"").Append(dashes).Append('"');
-        return attributes.ToString();
-    }
-
-    private static void DrawPath(SvgCanvas canvas, string data, bool fill, bool stroke) {
-        if (string.IsNullOrEmpty(data)) return;
-        if (canvas.Path != null) {
-            canvas.AppendPathData(data);
-            return;
-        }
-
-        if (canvas.State.ForegroundMix == 11) return;
-        bool fills = fill && !canvas.State.Brush.IsNull;
-        bool strokes = stroke && !canvas.State.Pen.IsNull;
-        if (!fills && !strokes) return;
-        canvas.AddElement("<path d=\"" + data + "\"" + FillAttributes(canvas, fill) + StrokeAttributes(canvas, stroke) + "/>");
-    }
-
-    private static void FillRectangle(SvgCanvas canvas, string pathData, int color) =>
-        canvas.AddElement("<path d=\"" + pathData + "\" fill=\"" + Color(color) + "\" stroke=\"none\"/>");
-
     /// <summary>Draws text restricted to a logical rectangle (ETO_CLIPPED) for this one record.</summary>
     private static void DrawClippedText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances,
         IReadOnlyList<double>? verticalAdvances, (double Left, double Top, double Right, double Bottom)? clip) {
@@ -552,7 +669,7 @@ internal static partial class OfficeMetafileSvgConverter {
     private static void DrawText(SvgCanvas canvas, double x, double y, string text, IReadOnlyList<double>? advances,
         IReadOnlyList<double>? verticalAdvances = null) {
         DeviceContext state = canvas.State;
-        text = CleanText(text);
+        text = CleanText(ResolveSymbols(state.Font.FaceName, text));
         if (text.Length == 0) return;
         // Blank text draws no glyphs but still paints its background and moves the current position.
         bool blank = text.Trim().Length == 0;
@@ -609,15 +726,27 @@ internal static partial class OfficeMetafileSvgConverter {
         // An opaque background mode paints the character cells in the background colour before the glyphs.
         if (state.BackgroundMode == 2) AddBar(baseline - size * 0.905D, size * 1.117D, state.BackgroundColor);
 
+        // Text outside the picture is not written; the SVG reader counts it as content it cannot draw.
+        bool visible = rotation.Length != 0 || left < canvas.ViewLeft + canvas.ViewWidth && left + width * 1.5D > canvas.ViewLeft &&
+            baseline - size < canvas.ViewTop + canvas.ViewHeight && baseline + size * 0.05D > canvas.ViewTop;
         bool staggered = verticalAdvances != null && verticalAdvances.Count == text.Length && verticalAdvances.Any(advance => advance != 0);
         var element = new StringBuilder();
         element.Append("<text x=\"");
+        int first = 0, last = text.Length;
         if (advances != null && total > 0 && text.Length == advances.Count) {
-            double position = start;
-            for (int index = 0; index < text.Length; index++) {
-                if (index > 0) element.Append(' ');
-                element.Append(Number(position));
-                position += advances[index] * baselineScale;
+            var positions = new double[text.Length + 1];
+            positions[0] = start;
+            for (int index = 0; index < text.Length; index++) positions[index + 1] = positions[index] + advances[index] * baselineScale;
+            if (rotation.Length == 0) {
+                // Narrow marks fill only a part of the cell the picture gives them.
+                double RightEdge(int index) => ".,:;'|!".IndexOf(text[index]) < 0 ? positions[index + 1] : Math.Min(positions[index + 1], positions[index] + size * 0.4D);
+                while (first < last && RightEdge(first) <= canvas.ViewLeft) first++;
+                while (last > first && positions[last - 1] >= canvas.ViewLeft + canvas.ViewWidth) last--;
+                visible &= last > first;
+            }
+            for (int index = first; index < last; index++) {
+                if (index > first) element.Append(' ');
+                element.Append(Number(positions[index]));
             }
         } else {
             element.Append(Number(start));
@@ -625,9 +754,9 @@ internal static partial class OfficeMetafileSvgConverter {
         element.Append("\" y=\"");
         if (staggered) {
             double offset = 0;
-            for (int index = 0; index < text.Length; index++) {
-                if (index > 0) element.Append(' ');
-                element.Append(Number(baseline + offset * signedVerticalScale));
+            for (int index = 0; index < last; index++) {
+                if (index > first) element.Append(' ');
+                if (index >= first) element.Append(Number(baseline + offset * signedVerticalScale));
                 offset += verticalAdvances![index];
             }
         } else {
@@ -639,8 +768,8 @@ internal static partial class OfficeMetafileSvgConverter {
         if (font.Weight >= 600) element.Append(" font-weight=\"bold\"");
         if (font.Italic) element.Append(" font-style=\"italic\"");
         if (anchor != "start") element.Append(" text-anchor=\"").Append(anchor).Append('"');
-        element.Append(" fill=\"").Append(Color(state.TextColor)).Append("\" xml:space=\"preserve\">").Append(EscapeXml(text)).Append("</text>");
-        if (!blank) canvas.AddElement(element.ToString());
+        element.Append(" fill=\"").Append(Color(canvas.Paint(state.TextColor))).Append('"').Append(OpacityAttribute("fill-opacity", state.TextOpacity)).Append(" xml:space=\"preserve\">").Append(EscapeXml(text.Substring(first, last - first))).Append("</text>");
+        if (!blank && visible) canvas.AddElement(element.ToString());
 
         // Decorations are drawn as filled bars: the SVG drawing reader does not paint text-decoration.
         double thickness = Math.Max(size * 0.05D, 0.5D);
@@ -650,7 +779,7 @@ internal static partial class OfficeMetafileSvgConverter {
         if (updatePosition) state.Position = (x + logicalAdvance, y + (staggered ? Sum(verticalAdvances!) : 0));
 
         void AddBar(double top, double height, int color) => canvas.AddElement("<rect x=\"" + Number(left) + "\" y=\"" + Number(top) +
-            "\" width=\"" + Number(width) + "\" height=\"" + Number(height) + "\"" + rotation + " fill=\"" + Color(color) + "\"/>");
+            "\" width=\"" + Number(width) + "\" height=\"" + Number(height) + "\"" + rotation + " fill=\"" + Color(canvas.Paint(color)) + "\"/>");
     }
 
     private static double Sum(IReadOnlyList<double> values) {
@@ -673,145 +802,12 @@ internal static partial class OfficeMetafileSvgConverter {
     private static string EscapeXml(string text) =>
         text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
-    /// <summary>Draws a device-independent bitmap into a logical destination rectangle.</summary>
-    private static void DrawBitmap(SvgCanvas canvas, byte[] data, int infoOffset, int infoSize, int bitsOffset, int bitsSize,
-        double destinationX, double destinationY, double destinationWidth, double destinationHeight,
-        int sourceX, int sourceY, int sourceWidth, int sourceHeight) {
-        if (infoSize < 12 || bitsSize <= 0 || infoOffset < 0 || bitsOffset < 0 ||
-            infoOffset > data.Length - infoSize || bitsOffset > data.Length - bitsSize) return;
-        int headerSize = ReadInt32(data, infoOffset);
-        if (headerSize < 12 || headerSize > infoSize) return;
-        int bitmapWidth, bitmapHeight, compression = 0;
-        if (headerSize == 12) {
-            bitmapWidth = ReadUInt16(data, infoOffset + 4);
-            bitmapHeight = ReadInt16(data, infoOffset + 6);
-        } else {
-            bitmapWidth = ReadInt32(data, infoOffset + 4);
-            bitmapHeight = ReadInt32(data, infoOffset + 8);
-            compression = ReadInt32(data, infoOffset + 16);
-        }
-        // A negative height marks a top-down bitmap; int.MinValue has no positive counterpart.
-        if (bitmapHeight == int.MinValue) return;
-        bitmapHeight = Math.Abs(bitmapHeight);
-        if (bitmapWidth <= 0 || bitmapHeight <= 0) return;
-
-        string mediaType;
-        byte[] image;
-        if (!canvas.TryChargeBitmap(0, bitsSize)) return;
-        if (compression is 4 or 5) {
-            image = new byte[bitsSize];
-            Buffer.BlockCopy(data, bitsOffset, image, 0, bitsSize);
-            // The SVG reader rejects the whole picture for an unreadable embedded image, so only a readable one is kept.
-            OfficeImageFormat expected = compression == 4 ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png;
-            if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo? info) || info == null || info.Format != expected ||
-                !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out _) ||
-                !canvas.TryChargeBitmap((long)info.Width * info.Height, 0)) return;
-            // Valid chunks or markers can still carry pixel data that ends early, which later image preparation rejects.
-            try {
-                OfficeRasterImage? pixels;
-                bool decodable = compression == 4 ? OfficeJpegCodec.TryDecode(image, out pixels) : OfficePngReader.TryDecode(image, out pixels);
-                if (!decodable || pixels == null) return;
-            } catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or InvalidDataException) {
-                return;
-            }
-            mediaType = compression == 4 ? "image/jpeg" : "image/png";
-        } else {
-            // The BMP reader refuses a larger bitmap from its header, so that costs nothing.
-            if (OfficeRasterGuards.TryEnsurePixelCount(bitmapWidth, bitmapHeight, out int bitmapPixels) &&
-                !canvas.TryChargeBitmap(bitmapPixels, infoSize)) return;
-            var bitmap = new byte[14 + infoSize + bitsSize];
-            bitmap[0] = (byte)'B';
-            bitmap[1] = (byte)'M';
-            WriteInt32(bitmap, 2, bitmap.Length);
-            WriteInt32(bitmap, 10, 14 + infoSize);
-            Buffer.BlockCopy(data, infoOffset, bitmap, 14, infoSize);
-            Buffer.BlockCopy(data, bitsOffset, bitmap, 14 + infoSize, bitsSize);
-            // The bitmap is decoded here and carried as PNG, so a variant the drawing pipeline cannot read is left out
-            // of the picture instead of failing the whole document.
-            if (!OfficeBmpReader.TryDecode(bitmap, out OfficeRasterImage? decoded) || decoded == null) return;
-            mediaType = "image/png";
-            image = OfficePngWriter.Encode(decoded);
-        }
-
-        string href = "data:" + mediaType + ";base64," + Convert.ToBase64String(image);
-        bool wholeImage = sourceWidth <= 0 || sourceHeight <= 0 ||
-            sourceX == 0 && sourceY == 0 && sourceWidth == bitmapWidth && sourceHeight == bitmapHeight;
-        (double x0, double y0) = canvas.Map(destinationX, destinationY);
-        (double xu, double yu) = canvas.Map(destinationX + destinationWidth, destinationY);
-        (double xv, double yv) = canvas.Map(destinationX, destinationY + destinationHeight);
-        if (Math.Abs(yu - y0) > 1e-6 || Math.Abs(xv - x0) > 1e-6) {
-            // A rotated destination (a quarter turn or any other angle) maps the unit square through the full transform,
-            // so the bitmap keeps its orientation instead of being mirrored into the rotated box.
-            double determinant = (xu - x0) * (yv - y0) - (yu - y0) * (xv - x0);
-            if (Math.Abs(determinant) < 1e-12) return;
-            // The image carries the device size of each edge, so the matrix holds only unit-length edge directions:
-            // the SVG reader bounds transform coefficients, which a scaled unit square would exceed.
-            double edgeWidth = Math.Sqrt((xu - x0) * (xu - x0) + (yu - y0) * (yu - y0));
-            double edgeHeight = Math.Sqrt((xv - x0) * (xv - x0) + (yv - y0) * (yv - y0));
-            string matrix = " transform=\"matrix(" + Direction((xu - x0) / edgeWidth) + " " + Direction((yu - y0) / edgeWidth) + " " +
-                Direction((xv - x0) / edgeHeight) + " " + Direction((yv - y0) / edgeHeight) + " " + Number(x0) + " " + Number(y0) + ")\"";
-            canvas.AddElement(BitmapElement(0, 0, edgeWidth, edgeHeight, matrix));
-            return;
-        }
-
-        (double Left, double Top, double Right, double Bottom)? target = MappedAxisRectangle(canvas,
-            destinationX, destinationY, destinationX + destinationWidth, destinationY + destinationHeight);
-        if (target is not { } box || box.Right - box.Left <= 0 || box.Bottom - box.Top <= 0) return;
-        (double x1, double y1) = canvas.Map(destinationX + destinationWidth, destinationY + destinationHeight);
-        bool flipX = x1 < x0, flipY = y1 < y0;
-        string transform = flipX || flipY
-            ? " transform=\"translate(" + Number(flipX ? box.Left + box.Right : 0) + " " + Number(flipY ? box.Top + box.Bottom : 0) +
-              ") scale(" + (flipX ? "-1" : "1") + " " + (flipY ? "-1" : "1") + ")\""
-            : string.Empty;
-        canvas.AddElement(BitmapElement(box.Left, box.Top, box.Right - box.Left, box.Bottom - box.Top, transform));
-
-        string BitmapElement(double left, double top, double width, double height, string elementTransform) {
-            if (wholeImage) {
-                return "<image x=\"" + Number(left) + "\" y=\"" + Number(top) + "\" width=\"" + Number(width) + "\" height=\"" + Number(height) +
-                    "\" preserveAspectRatio=\"none\"" + elementTransform + " href=\"" + href + "\"/>";
-            }
-
-            return "<svg x=\"" + Number(left) + "\" y=\"" + Number(top) + "\" width=\"" + Number(width) + "\" height=\"" + Number(height) +
-                "\" viewBox=\"" + sourceX.ToString(CultureInfo.InvariantCulture) + " " + sourceY.ToString(CultureInfo.InvariantCulture) + " " +
-                sourceWidth.ToString(CultureInfo.InvariantCulture) + " " + sourceHeight.ToString(CultureInfo.InvariantCulture) +
-                "\" preserveAspectRatio=\"none\"" + elementTransform + "><image width=\"" + bitmapWidth.ToString(CultureInfo.InvariantCulture) +
-                "\" height=\"" + bitmapHeight.ToString(CultureInfo.InvariantCulture) + "\" preserveAspectRatio=\"none\" href=\"" + href + "\"/></svg>";
-        }
-    }
-
     private static void WriteInt32(byte[] target, int offset, int value) {
         target[offset] = (byte)value;
         target[offset + 1] = (byte)(value >> 8);
         target[offset + 2] = (byte)(value >> 16);
         target[offset + 3] = (byte)(value >> 24);
     }
-
-    /// <summary>Decodes single-byte text for a GDI character set.</summary>
-    private static string DecodeAnsi(byte[] data, int offset, int length, int charset) {
-        if (charset == 2) {
-            // Symbol fonts address their glyphs through the private-use range.
-            var symbols = new StringBuilder(length);
-            for (int index = 0; index < length; index++) symbols.Append((char)(0xF000 + data[offset + index]));
-            return symbols.ToString();
-        }
-        return OfficeLegacySingleByteEncoding.Decode(data, offset, length, CodePageForCharset(charset));
-    }
-
-    // The single-byte code page of a GDI character set. Double-byte sets are read as Windows-1252.
-    private static int CodePageForCharset(int charset) => charset switch {
-        77 => 10000,
-        161 => 1253,
-        162 => 1254,
-        163 => 1258,
-        177 => 1255,
-        178 => 1256,
-        186 => 1257,
-        204 => 1251,
-        222 => 874,
-        238 => 1250,
-        255 => 437,
-        _ => 1252
-    };
 
     private static MetafileBrush StockBrush(int index) => index switch {
         0 => new MetafileBrush { Color = 0xFFFFFF },

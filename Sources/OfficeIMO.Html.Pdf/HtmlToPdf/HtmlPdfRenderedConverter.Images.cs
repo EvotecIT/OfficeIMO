@@ -172,6 +172,8 @@ internal static partial class HtmlPdfRenderedConverter {
                 pdfBytes = bytes;
                 return true;
             }
+            // The PDF writer draws a Windows metafile as vectors and reports what it leaves out.
+            if (OfficeMetafileSvgConverter.TryConvertPreferred(bytes, _decodeOptions.ImageCodec, out pdfBytes, out _, _decodeOptions.CancellationToken)) return true;
             bool converted = OfficeImagePngConverter.TryConvertToPng(bytes, _decodeOptions, out pdfBytes, out var info);
             if (converted && (info.AnimationDiscarded || info.FramesOrPagesDiscarded)) {
                 frameLoss = info.Diagnostic ?? "The first image frame was selected; additional frames or animation were discarded.";

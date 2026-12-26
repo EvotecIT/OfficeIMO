@@ -968,11 +968,11 @@ Recovery reports distinguish approximation, omission and unassessed content.
 reports unassessed publication features, so a successful load is not a claim of
 complete Publisher fidelity.
 
-Native WMF/EMF assets remain available in `Images`. Their page projection uses an
-explicit application `PublisherLoadOptions.ImageCodec` when supplied; otherwise
-it displays a placeholder and reports the omission. Codec output is subject to
-pixel and encoded-byte limits. No external decoder is installed or invoked by
-the package.
+Native WMF/EMF assets remain available in `Images`, and pages draw them as
+vectors. For a picture with records that cannot be drawn, the page projection uses
+an explicit application `PublisherLoadOptions.ImageCodec` when supplied; otherwise
+it draws the rest and reports what is missing. Codec output is subject to pixel and
+encoded-byte limits. No external decoder is installed or invoked by the package.
 
 Publisher 97/98 and 2000 profiles are recognized and rejected. Native saving
 supports the documented modern imported-source profiles. Macro execution,

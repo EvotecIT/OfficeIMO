@@ -8,7 +8,7 @@ This area covers reading, editing, creating and saving Publisher files without P
 - **Lists, tabs and paragraph details**: Complete numbering sequences, [labeled lists](../../Sources/OfficeIMO.Publisher/SUPPORT.md#native-labelled-first-line-fitting), tab alignment and leaders, drop caps, underline patterns, style details and stored field text, checked against independent files.
 - **Text around pictures**: Support tight and through wrapping, centered and bottom-aligned text, transformed pictures and column balancing beyond the [current rectangular cases](../../Sources/OfficeIMO.Publisher/SUPPORT.md#native-rectangular-both-side-text-flow).
 - **Hyphenation and linked frames**: Extend [hyphenation](../../Sources/OfficeIMO.Publisher/SUPPORT.md#native-hyphenation-settings) to more zones, dictionaries, languages and scripts than the tested English and German, and match Publisher's text flow through more linked frames.
-- **Shapes, fills and pictures**: Draw more preset shapes, paths, fills, table styles, picture recoloring, WMF and EMF pictures, and page and master backgrounds. Report what is missing for each feature.
+- **Shapes, fills and pictures**: Draw more preset shapes, paths, fills, table styles, picture recoloring, and page and master backgrounds. Report what is missing for each feature.
 - **Comparison with Publisher**: Compare PDF and SVG output with Publisher's own across all test files. Record content, positions, text flow and appearance separately, including later versions, groups, crops, image scaling, tables and multilingual fonts.
 
 ## Editing and saving
