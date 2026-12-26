@@ -11,9 +11,12 @@ internal enum NsfNoteKind { Other, Message, Appointment, Task, Contact, Group }
 /// </remarks>
 internal sealed class NsfCalendarIndex {
     private const int MaximumFieldBytes = 256 * 1024;
+    // More notes than an entry can have occurrences are damage, and all of them would be opened together.
+    private const int MaximumNotes = NsfCalendarProjection.MaximumOccurrences;
 
     private readonly Dictionary<string, List<uint>> _series = new Dictionary<string, List<uint>>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<uint, List<uint>> _notes = new Dictionary<uint, List<uint>>();
+    private readonly Dictionary<uint, uint> _items = new Dictionary<uint, uint>();
     private readonly Dictionary<string, uint> _parents = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Number of entries that are not in the calendar.</summary>
@@ -46,6 +49,7 @@ internal sealed class NsfCalendarIndex {
         if (identity == null) return true;
         if (_series.TryGetValue(identity, out List<uint>? notes)) {
             notes.Add(note.Identifier);
+            _items.Add(note.Identifier, notes[0]);
             return false;
         }
         _series.Add(identity, notes = new List<uint>(1) { note.Identifier });
@@ -56,13 +60,23 @@ internal sealed class NsfCalendarIndex {
     /// <summary>Adds the parent to the notes of each entry, and counts those without an occurrence in the calendar.</summary>
     internal void Complete() {
         foreach (KeyValuePair<string, uint> parent in _parents) {
-            if (_series.TryGetValue(parent.Key, out List<uint>? notes)) notes.Add(parent.Value);
-            else HiddenCount++;
+            if (!_series.TryGetValue(parent.Key, out List<uint>? notes)) {
+                HiddenCount++;
+                continue;
+            }
+            notes.Add(parent.Value);
+            _items.Add(parent.Value, notes[0]);
         }
     }
 
     /// <summary>All notes of the entry that is listed under this one. The parent is the last one.</summary>
-    internal IReadOnlyList<uint> NotesOf(uint identifier) => _notes.TryGetValue(identifier, out List<uint>? notes) ? notes : new[] { identifier };
+    internal IReadOnlyList<uint> NotesOf(uint identifier) {
+        if (!_notes.TryGetValue(identifier, out List<uint>? notes)) return new[] { identifier };
+        return notes.Count <= MaximumNotes + 1 ? notes : throw NsfSource.Invalid("A calendar entry has too many occurrences.");
+    }
+
+    /// <summary>The note under which the entry of this note is listed.</summary>
+    internal uint ItemOf(uint identifier) => _items.TryGetValue(identifier, out uint item) ? item : identifier;
 
     internal static bool HasValue(NsfNote note, string name) => note.Items.Any(item => item.Is(name) && !item.IsPlaceholder && item.HasContent);
 }

@@ -13,6 +13,9 @@ internal sealed class NsfFields {
     private readonly NsfNote _note;
     private readonly long _maximumDecodedBytes;
     private readonly CancellationToken _cancellationToken;
+    // A long list is read once, because every changed occurrence of an entry needs it again.
+    private readonly Dictionary<string, List<string>> _textLists = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<NsfTime>> _timeLists = new Dictionary<string, List<NsfTime>>(StringComparer.OrdinalIgnoreCase);
     private bool _hasUnknownCharacters;
     private int _listValues;
 
@@ -30,6 +33,9 @@ internal sealed class NsfFields {
 
     /// <summary>Names of the fields that were left out because they are over the limit, or null when such a field stops the read.</summary>
     internal SortedSet<string>? OverLimitFields { get; private set; }
+
+    /// <summary>Names of the fields that were asked for and are encrypted, or have no value in this database.</summary>
+    internal SortedSet<string>? UnavailableFields { get; private set; }
 
     /// <summary>Leaves out fields that are over the limit from now on, instead of stopping at the first one.</summary>
     internal void SkipOverLimit() => OverLimitFields ??= new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -76,12 +82,24 @@ internal sealed class NsfFields {
         return value?.Trim();
     }
 
-    internal List<string> Texts(string name) => Texts(Named(name), skipDamaged: true);
+    /// <summary>Reads all texts of a field. The list belongs to this object and must not be changed.</summary>
+    internal List<string> Texts(string name) {
+        if (_textLists.TryGetValue(name, out List<string>? known)) return known;
+        List<string> result = Texts(Named(name), skipDamaged: true);
+        if (result.Count > 1) _textLists.Add(name, result);
+        return result;
+    }
+
+    private bool IsUnavailable(NsfNote.NsfItemEntry item) {
+        if (!item.IsEncrypted && !item.IsPlaceholder) return false;
+        (UnavailableFields ??= new SortedSet<string>(StringComparer.OrdinalIgnoreCase)).Add(item.Name);
+        return true;
+    }
 
     internal List<string> Texts(IEnumerable<NsfNote.NsfItemEntry> items, bool skipDamaged = false) {
         var result = new List<string>();
         foreach (NsfNote.NsfItemEntry item in items) {
-            if (item.IsEncrypted || item.IsPlaceholder) continue;
+            if (IsUnavailable(item)) continue;
             NsfValue value;
             if (!skipDamaged) value = Read(item);
             else if (!TryRead(item, out value)) continue;
@@ -109,7 +127,7 @@ internal sealed class NsfFields {
 
     internal DateTimeOffset? Time(string name) {
         foreach (NsfNote.NsfItemEntry item in Named(name)) {
-            if (item.IsEncrypted || item.IsPlaceholder || !TryRead(item, out NsfValue value)) continue;
+            if (IsUnavailable(item) || !TryRead(item, out NsfValue value)) continue;
             int start = value.Start;
             int length = value.Length;
             if (value.Type == NsfItemType.Rfc822Text) {
@@ -129,15 +147,17 @@ internal sealed class NsfFields {
         return null;
     }
 
-    /// <summary>Reads all dates of a field. A value without a date is left out.</summary>
+    /// <summary>Reads all dates of a field. A value without a date is left out. The list must not be changed.</summary>
     internal List<NsfTime> Times(string name) {
+        if (_timeLists.TryGetValue(name, out List<NsfTime>? known)) return known;
         var result = new List<NsfTime>();
         foreach (NsfNote.NsfItemEntry item in Named(name)) {
-            if (item.IsEncrypted || item.IsPlaceholder || !TryRead(item, out NsfValue value) || value.Length == 0) continue;
+            if (IsUnavailable(item) || !TryRead(item, out NsfValue value) || value.Length == 0) continue;
             if (value.Type == NsfItemType.Time) AddTimes(value.Bytes, value.Start, value.Length, 1, result);
             else if (value.Type == NsfItemType.TimeList && ReadListLength(value, 8) is { } count)
                 AddTimes(value.Bytes, value.Start + ListHeaderLength, value.Length - ListHeaderLength, count, result);
         }
+        if (result.Count > 1) _timeLists.Add(name, result);
         return result;
     }
 
@@ -157,7 +177,7 @@ internal sealed class NsfFields {
     /// <summary>First whole number of a field. The mail design stores some numbers as text.</summary>
     internal int? Integer(string name) {
         foreach (NsfNote.NsfItemEntry item in Named(name)) {
-            if (item.IsEncrypted || item.IsPlaceholder || !TryRead(item, out NsfValue value) || value.Length == 0) continue;
+            if (IsUnavailable(item) || !TryRead(item, out NsfValue value) || value.Length == 0) continue;
             int start = value.Start;
             if (value.Type == NsfItemType.NumberList) {
                 if (ReadListLength(value, 8) is not > 0) continue;

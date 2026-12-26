@@ -102,7 +102,7 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
                 Count(_calendar.HiddenCount) + " calendar entries or tasks are not listed, because Notes does not show them. They were declined, or are what is left of a repeating entry.",
                 OfficeDiagnosticSeverity.Information, "nsf:index"));
         }
-        IReadOnlyList<EmailStoreFolderInfo> folders = _folders.Build(messages, DisplayName, cancellationToken);
+        IReadOnlyList<EmailStoreFolderInfo> folders = _folders.Build(messages, _calendar.ItemOf, DisplayName, cancellationToken);
         _folders.Report(_diagnostics.Add);
         _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_READ_STATE_UNAVAILABLE",
             "Whether a message was read is not available.", OfficeDiagnosticSeverity.Information, "nsf:index"));

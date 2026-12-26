@@ -120,20 +120,25 @@ internal sealed class NsfFolderIndex {
 
     /// <summary>Reads the lists of all folders and gives every message its place.</summary>
     /// <param name="messages">Messages and the view that shows each of them when it is in no folder.</param>
+    /// <param name="itemOf">Finds the message or entry that a note belongs to.</param>
     /// <param name="displayName">Name of the folder for messages that have no other place.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     internal IReadOnlyList<EmailStoreFolderInfo> Build(IReadOnlyDictionary<uint, EmailStoreSpecialFolderKind> messages,
-        string displayName, CancellationToken cancellationToken) {
+        Func<uint, uint> itemOf, string displayName, CancellationToken cancellationToken) {
+        // The folder that takes an entry is one of its first note, and the other notes only add their folders.
+        var first = new Dictionary<uint, Folder>();
         _folders.Sort(CompareFolders);
         foreach (Folder folder in _folders) {
             cancellationToken.ThrowIfCancellationRequested();
             try {
-                foreach (uint identifier in ReadTable(folder, cancellationToken)) {
+                foreach (uint note in ReadTable(folder, cancellationToken)) {
+                    uint identifier = itemOf(note);
                     // The list keeps the identifiers of documents that were deleted since.
                     if (!messages.ContainsKey(identifier)) continue;
                     if (!_memberships.TryGetValue(identifier, out List<Folder>? folders))
                         _memberships.Add(identifier, folders = new List<Folder>(1));
-                    folders.Add(folder);
+                    if (folders.Count == 0 || folders[folders.Count - 1] != folder) folders.Add(folder);
+                    if (note == identifier && !first.ContainsKey(note)) first.Add(note, folder);
                 }
             } catch (InvalidDataException) {
                 ReportUnreadable(folder.Name);
@@ -148,11 +153,11 @@ internal sealed class NsfFolderIndex {
         foreach (KeyValuePair<uint, EmailStoreSpecialFolderKind> message in messages) {
             Node? node = null;
             // The folders are sorted by the order in which they take a message.
-            Folder? first = _memberships.TryGetValue(message.Key, out List<Folder>? folders) ? folders[0] : null;
+            first.TryGetValue(message.Key, out Folder? place);
             // Calendars, contacts and tasks have folders of their own, also when a mail folder has the item as well.
-            bool hasOwnFolder = HasOwnFolder(message.Value) && first?.Kind != EmailStoreSpecialFolderKind.DeletedItems;
-            if (first != null && !first.IsHidden && !hasOwnFolder) node = NodeOf(first);
-            else if (!_systemNodes.TryGetValue(message.Value, out node) && first != null) node = NodeOf(first);
+            bool hasOwnFolder = HasOwnFolder(message.Value) && place?.Kind != EmailStoreSpecialFolderKind.DeletedItems;
+            if (place != null && !place.IsHidden && !hasOwnFolder) node = NodeOf(place);
+            else if (!_systemNodes.TryGetValue(message.Value, out node) && place != null) node = NodeOf(place);
             node ??= remaining ??= AddNode("other", null, displayName, EmailStoreSpecialFolderKind.Unknown);
             node.ItemCount++;
             _locations.Add(message.Key, node);

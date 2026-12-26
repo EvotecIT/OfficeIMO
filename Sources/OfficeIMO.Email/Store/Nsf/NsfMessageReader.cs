@@ -109,10 +109,16 @@ internal sealed partial class NsfMessageReader {
         EmailDocument document = ReadOther(new EmailDocument(), entry, Array.Empty<NsfRichTextImage>(), new List<NsfAttachment>(),
             options: null, _options.MaxDecodedPropertyBytes, findAddress);
         ReportFieldState(all.Select(note => note.Fields));
+        ReportUnavailableFields(all.Select(note => note.Fields));
         string[] left = all.SelectMany(note => note.Fields.OverLimitFields ?? Enumerable.Empty<string>()).Distinct().ToArray();
         if (left.Length > 0) ReportUnavailable("Fields of the item are over the limit and were left out: " + string.Join(", ", left) + ".");
-        bool?[] states = all.Select(HasAttachments).ToArray();
-        return new EmailStoreItemSummary(document, states.Contains(true) ? true : states.Contains(null) ? null : false, isRead: null, isHeaderOnly: false);
+        bool? hasAttachments = false;
+        foreach (NsfCalendarNote note in all) {
+            bool? state = HasAttachments(note);
+            if (state != false) hasAttachments = state;
+            if (state == true) break;
+        }
+        return new EmailStoreItemSummary(document, hasAttachments, isRead: null, isHeaderOnly: false);
     }
 
     private bool? HasAttachments(NsfCalendarNote note) {
@@ -121,7 +127,8 @@ internal sealed partial class NsfMessageReader {
                 ReadRichTextItems(note.Fields, "Photograph", _options.MaxDecodedPropertyBytes, out _)?.Images.Count > 0) return true;
             var parts = new List<NsfValue>();
             bool hasOtherContent = ReadMimeParts(note.Note, note.Fields, parts);
-            return HasAttachments(note.Note, note.Fields, parts, hasOtherContent);
+            bool? result = HasAttachments(note.Note, note.Fields, parts, hasOtherContent);
+            return result == false && IsPhotographMissing(note.Fields) ? null : result;
         } catch (Exception exception) when (IsUnreadable(exception)) {
             return null;
         }
@@ -220,7 +227,9 @@ internal sealed partial class NsfMessageReader {
             if (_kind == NsfNoteKind.Message) ApplyFields(document, note, fields);
             else {
                 document = ReadOther(document, entry, pictures, attachments, options, maximumDecodedBytes, findAddress);
-                ReportFieldState(entry.Select(part => part.Fields).Append(fields));
+                NsfFields[] read = entry.Select(part => part.Fields).Append(fields).ToArray();
+                ReportFieldState(read);
+                ReportUnavailableFields(read);
             }
             CheckAttachmentLimits(document, pictures, attachments);
             if (includeAttachments && options.PreferStreamingAttachmentContent && pictures.Count + attachments.Count > 0) {
@@ -254,7 +263,7 @@ internal sealed partial class NsfMessageReader {
             if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbedded) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
             var item = new EmailStoreItem(itemId, folderId, document, loadedParts: loaded, format: EmailStoreFormat.Nsf) { SourceLosses = _losses };
-            resources.Adopt(result, files);
+            resources.Adopt(result, files, document);
             return item;
         } finally {
             result?.Dispose();
@@ -551,6 +560,13 @@ internal sealed partial class NsfMessageReader {
         foreach (string category in fields.Texts("Categories")) {
             if (!string.IsNullOrWhiteSpace(category) && categories.Add(category)) metadata.Categories.Add(category);
         }
+    }
+
+    /// <summary>Reports fields without a value. The text and files have reports of their own.</summary>
+    private void ReportUnavailableFields(IEnumerable<NsfFields> notes) {
+        string[] names = notes.SelectMany(fields => fields.UnavailableFields ?? Enumerable.Empty<string>())
+            .Where(name => !string.Equals(name, _bodyField, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (names.Length > 0) ReportUnavailable("Fields of the item are encrypted or not in the database: " + string.Join(", ", names) + ".");
     }
 
     /// <summary>Reports damaged fields once for all notes of an item, after everything has been read from them.</summary>

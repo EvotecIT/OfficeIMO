@@ -126,7 +126,7 @@ public sealed class NsfCorpusTests {
             if (note is { IsDeleted: false, IsView: true }) folders.AddDesign(note, default);
             if (note is { IsDeleted: false, IsDocument: true }) documents.Add(identifier, EmailStoreSpecialFolderKind.Unknown);
         }
-        folders.Build(documents, "Documents", default);
+        folders.Build(documents, identifier => identifier, "Documents", default);
 
         Assert.Equal(18, documents.Count);
         Assert.Equal(new uint[] { 0x926 }, documents.Keys.Where(identifier => folders.FolderPaths(identifier).Length > 0));

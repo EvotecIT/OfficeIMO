@@ -381,6 +381,61 @@ public sealed class NsfCalendarReaderTests {
     }
 
     [Fact]
+    public void ReportsAnotherAttendeeWithoutAnAddress() {
+        using EmailStore store = OpenTwoOccurrences(_ => new[] { Text("Chair", "jane@example.com"), Text("RequiredAttendees", "CN=John Roe/O=Example") },
+            _ => new[] { Text("Chair", "jane@example.com"), Text("RequiredAttendees", "CN=Ada Roe/O=Example") }, type: "3");
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OCCURRENCE_ATTENDEES");
+    }
+
+    [Fact]
+    public void KeepsTheFoldersOfAllOccurrences() {
+        DateTime[] starts = { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12) };
+        var builder = new NsfTestDatabase();
+        uint[] notes = starts.Select(start => builder.AddNote(new[] { Text("Form", "Appointment"), Text("Subject", "Review"), Text("Repeats", "1"),
+            Text("ApptUNID", "7"), Times("RepeatInstanceDates", start) }.Concat(Shown(new[] { start }, 30)))).ToArray();
+        builder.AddFolder("Audits", notes);
+        builder.AddFolder("Projects", new[] { notes[1] });
+        using EmailStore store = Open(builder);
+
+        EmailDocument document = ReadSingle(store);
+
+        Assert.Equal(new[] { "Audits", "Projects" }, document.Properties["Nsf:Folders"]);
+        Assert.Equal("Calendar", Assert.Single(store.Folders, folder => folder.ItemCount > 0).Name);
+    }
+
+    [Fact]
+    public void ReadsATaskWithManyDatesOfDifferentLengths() {
+        DateTime[] starts = Enumerable.Range(0, 1100).Select(index => Utc(2020, 1, 1).AddDays(3 * index)).ToArray();
+        DateTime[] ends = starts.Select((start, index) => start.AddDays(1 + index % 2)).ToArray();
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Task"), Text("Subject", "Report"), Text("ApptUNID", "3"), Times("StartDateTime", starts), Times("DueDateTime", ends) });
+        using EmailStore store = Open(builder);
+
+        Assert.Equal(551, ReadSingle(store).ToCalendar().Calendars[0].GetComponents("VTODO").Count());
+    }
+
+    [Fact]
+    public void ReportsWhatDiffersBetweenOccurrencesAndHasNoPlace() {
+        using (EmailStore files = OpenTwoOccurrences(builder => new[] { Body("Text"), builder.AddFile("a.txt", new byte[] { 1 }, 1) },
+            _ => new[] { Body("Other text") })) {
+            ReadSingle(files);
+            Assert.Contains(files.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OCCURRENCE_FILES");
+        }
+        using (EmailStore day = OpenTwoOccurrences(_ => new[] { Body("Text") }, _ => Array.Empty<Item>(), secondType: "2")) {
+            ReadSingle(day);
+            Assert.Contains(day.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN");
+        }
+        Item location = Text("Location", string.Empty);
+        using (EmailStore missing = OpenTwoOccurrences(_ => new[] { Body("Text") }, _ => new[] { location with { Flags = location.Flags | Placeholder } })) {
+            ReadSingle(missing);
+            Assert.Contains(missing.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE" && item.Message.Contains("Location"));
+        }
+    }
+
+    [Fact]
     public void ReportsAnotherOrganizerWithoutAnAddress() {
         DateTime first = Utc(2026, 5, 4, 12), second = Utc(2026, 5, 11, 12);
         Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("AppointmentType", "3"), Text("Repeats", "1"), Text("ApptUNID", "7"),
@@ -435,12 +490,14 @@ public sealed class NsfCalendarReaderTests {
 
     private static Item WithPicture(byte[] picture) => RichText(Paragraph, Picture(picture, picture.Length));
 
-    private static EmailStore OpenTwoOccurrences(Func<NsfTestDatabase, Item[]> first, Func<NsfTestDatabase, Item[]> second) {
+    private static EmailStore OpenTwoOccurrences(Func<NsfTestDatabase, Item[]> first, Func<NsfTestDatabase, Item[]> second,
+        string type = "0", string? secondType = null) {
         DateTime[] kept = { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12) };
-        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("AppointmentType", "0"), Text("Repeats", "1"), Text("ApptUNID", "7") };
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("Repeats", "1"), Text("ApptUNID", "7") };
         var builder = new NsfTestDatabase();
-        builder.AddNote(common.Concat(Shown(kept, 30)).Append(Times("RepeatInstanceDates", kept)).Concat(first(builder)));
-        builder.AddNote(common.Concat(Shown(new[] { Utc(2026, 5, 18, 12) }, 30)).Append(Times("RepeatInstanceDates", Utc(2026, 5, 18, 12))).Concat(second(builder)));
+        builder.AddNote(common.Concat(Shown(kept, 30)).Append(Times("RepeatInstanceDates", kept)).Append(Text("AppointmentType", type)).Concat(first(builder)));
+        builder.AddNote(common.Concat(Shown(new[] { Utc(2026, 5, 18, 12) }, 30)).Append(Times("RepeatInstanceDates", Utc(2026, 5, 18, 12)))
+            .Append(Text("AppointmentType", secondType ?? type)).Concat(second(builder)));
         return Open(builder);
     }
 

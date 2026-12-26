@@ -25,7 +25,7 @@ internal enum NsfCalendarMethod { None, Request, Cancel, Reply, Counter }
 internal sealed class NsfCalendarProjection {
     private const int CancelledIcon = 81;
     // Notes itself allows a few hundred.
-    private const int MaximumOccurrences = 10_000;
+    internal const int MaximumOccurrences = 10_000;
 
     private static readonly TimeSpan MaximumShift = TimeSpan.FromDays(366);
 
@@ -134,15 +134,22 @@ internal sealed class NsfCalendarProjection {
     /// stored from 0:00 to 23:59.
     /// </summary>
     private bool IsAllDay(List<Occurrence> occurrences) {
-        if (_fields.Text("AppointmentType") is not ("1" or "2")) return false;
+        if (!HasDayType(_fields)) {
+            if (_notes.Any(note => HasDayType(note.Fields))) ReportUncertain();
+            return false;
+        }
         if (occurrences.All(occurrence => occurrence.Start!.Value.IsMidnight(_zone?.Clock))) {
             _startsAtMidnight = true;
             return true;
         }
         if (occurrences.All(occurrence => occurrence.Start!.Value is var start && (!start.HasTime || start.ToLocal(_zone?.Clock).Hour is >= 3 and <= 5))) return true;
-        _report("EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN",
-            "The date of an all-day entry is not certain, because its time or time zone is unusual. It is kept as an entry with these times.", true);
+        ReportUncertain();
         return false;
+
+        static bool HasDayType(NsfFields fields) => fields.Text("AppointmentType") is "1" or "2";
+
+        void ReportUncertain() => _report("EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN",
+            "The date of an all-day entry is not certain, because its time or time zone is unusual. It is kept as an entry with these times.", true);
     }
 
     private string Write(IReadOnlyList<Occurrence> occurrences) {
@@ -228,7 +235,7 @@ internal sealed class NsfCalendarProjection {
             }
         }
 
-        bool hasOtherPeople = false;
+        bool hasOtherPeople = _notes.Skip(1).Any(HasOtherPeople);
         foreach (KeyValuePair<DateTime, Occurrence> place in places) {
             _cancellationToken.ThrowIfCancellationRequested();
             Occurrence occurrence = place.Value;
@@ -239,8 +246,6 @@ internal sealed class NsfCalendarProjection {
             ContentLineComponent component = AddComponent(calendar, occurrence.Note);
             AddTime(component, "RECURRENCE-ID", ToValue(place.Key + time));
             AddTimes(component, occurrence);
-            hasOtherPeople |= HasOtherOrganizer(occurrence.Note) || !ReferenceEquals(occurrence.Note, _notes[0]) && !ReadAttendees(occurrence.Note.Fields).Select(attendee => attendee.Address.RawValue)
-                .SequenceEqual(Attendees.Select(attendee => attendee.Address.RawValue), StringComparer.OrdinalIgnoreCase);
         }
         if (hasOtherPeople) {
             _report("EMAIL_STORE_NSF_OCCURRENCE_ATTENDEES", "Some occurrences of a repeating meeting have other attendees or another organizer. " +
@@ -248,9 +253,14 @@ internal sealed class NsfCalendarProjection {
         }
 
         // An organizer with an internet address is in the calendar file.
-        bool HasOtherOrganizer(NsfCalendarNote note) => ReadOrganizer(note.Fields) is { } organizer &&
-            EmailSmtpAddress.NormalizeValue(organizer.Address) == null &&
-            !string.Equals(organizer.RawValue, Organizer?.RawValue, StringComparison.OrdinalIgnoreCase);
+        bool HasOtherPeople(NsfCalendarNote note) => ReadOrganizer(note.Fields) is { } organizer &&
+            EmailSmtpAddress.NormalizeValue(organizer.Address) == null && Identify(organizer) != Identify(Organizer) ||
+            !ReadAttendees(note.Fields).Select(IdentifyAttendee).SequenceEqual(Attendees.Select(IdentifyAttendee));
+
+        // The Notes name counts too, because the calendar file has only people with an internet address.
+        static string Identify(EmailAddress? person) => (person?.RawValue + "\n" + EmailSmtpAddress.NormalizeValue(person?.Address)).ToUpperInvariant();
+
+        static string IdentifyAttendee(EmailRecipient attendee) => attendee.Kind + "\n" + Identify(attendee.Address);
 
         string Describe(NsfCalendarNote note) {
             if (descriptions.TryGetValue(note, out string? known)) return known;

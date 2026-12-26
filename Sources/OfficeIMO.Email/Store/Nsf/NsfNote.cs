@@ -49,6 +49,7 @@ internal sealed class NsfNote {
     private NsfNote? _limitOwner;
     private long _decodedBytes;
     private long _decodedBodyBytes;
+    private long _loadedBytes;
 
     private NsfNote(NsfDatabase database, NsfRecord record, uint identifier, byte[] header, uint length) {
         _database = database;
@@ -172,7 +173,7 @@ internal sealed class NsfNote {
     // Values are read again when a field is needed twice. Only the first time counts.
     private void CountDecoded(NsfItemEntry item, long length, long maximumDecodedBytes) {
         if (_decodedItems.Contains(item.Index)) return;
-        ref long total = ref SeparateBody != null && item.Is(SeparateBody) ? ref _decodedBodyBytes : ref (_limitOwner ?? this)._decodedBytes;
+        ref long total = ref SeparateBody != null && item.Is(SeparateBody) ? ref (_limitOwner ?? this)._decodedBodyBytes : ref (_limitOwner ?? this)._decodedBytes;
         if (length > maximumDecodedBytes - total) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 total + length, maximumDecodedBytes);
@@ -193,8 +194,11 @@ internal sealed class NsfNote {
                 throw;
             }
         }
-        if (_nonSummary == null && !_readsValuesAlone && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength)) {
+        // Notes of one entry are in memory together, so what they load at once shares a limit too.
+        ref long loaded = ref (_limitOwner ?? this)._loadedBytes;
+        if (_nonSummary == null && !_readsValuesAlone && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength) - loaded) {
             try {
+                loaded += NonSummaryLength;
                 _nonSummary = _nonSummaryRecord.Read(_nonSummaryStart, (int)NonSummaryLength, cancellationToken);
             } catch (InvalidDataException) {
                 _readsValuesAlone = true;

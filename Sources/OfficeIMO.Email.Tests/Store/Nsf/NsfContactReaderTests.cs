@@ -28,6 +28,8 @@ public sealed class NsfContactReaderTests {
             using EmailStore pst = EmailStore.Open(destination);
             EmailDocument[] copies = pst.EnumerateItems().Select(item => pst.ReadItem(item).Document).ToArray();
             AssertContact(Assert.Single(copies, item => item.Subject == "Jane Q. Doe"));
+            var parts = new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.ExtendedMapiProperties };
+            Assert.Contains(pst.EnumerateItems().SelectMany(item => pst.ReadItem(item, parts).Document.Attachments), file => file.IsContactPhoto);
             Assert.Equal(4, Assert.Single(copies, item => item.DistributionList != null).DistributionList!.Members.Count);
         } finally {
             File.Delete(destination);
@@ -64,6 +66,34 @@ public sealed class NsfContactReaderTests {
 
         using EmailStore limited = Open(builder, new EmailStoreReaderOptions { MaxAttachmentBytes = Photo.Length - 1 });
         Assert.Throws<OfficeLimitExceededException>(() => limited.ReadItem(limited.EnumerateItems().Single()));
+    }
+
+    [Theory]
+    [InlineData("Photograph")]
+    [InlineData("LastName")]
+    public void ReportsAContactFieldThatIsNotInTheDatabase(string name) {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Person"), Text("FirstName", "Jane"), new Item(name, 0x0500, Summary | Placeholder, Array.Empty<byte>()) });
+        using EmailStore store = Open(builder);
+
+        EmailStoreItem item = store.ReadItem(store.EnumerateItems().Single());
+
+        Assert.True(item.ContentAvailability.IsPotentiallyPartial);
+        Assert.Contains(store.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE");
+    }
+
+    [Fact]
+    public void CountsTheStreamedFilesOfAllReads() {
+        var content = new byte[200_000];
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Person"), Text("LastName", "Doe"), builder.AddFile("notes.bin", content, content.Length) });
+        using EmailStore store = Open(builder, new EmailStoreReaderOptions { MaxTotalAttachmentBytes = content.Length });
+        EmailStoreItemReference reference = store.EnumerateItems().Single();
+        var options = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
+
+        store.ReadItem(reference, options);
+
+        Assert.Throws<OfficeLimitExceededException>(() => store.ReadItem(reference, options));
     }
 
     [Fact]
