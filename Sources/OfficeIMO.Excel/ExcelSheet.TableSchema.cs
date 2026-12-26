@@ -157,7 +157,7 @@ namespace OfficeIMO.Excel {
                     .Select(column => Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty))
                     .Where(name => name.Length > 0)
                     .ToArray();
-                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => ReadLayoutUInt32(column, "id") ?? 0U) + 1U;
+                uint nextId = _excelDocument.NextTableColumnId(table, existing);
                 OfficeXmlNode terminal = columns.LastChild;
                 if (!terminal.Is(spreadsheet, "extLst")) terminal = default;
                 var renames = new List<(string OldName, string NewName)>();
@@ -563,6 +563,17 @@ namespace OfficeIMO.Excel {
 
 
     public partial class ExcelDocument {
+        /// <summary>
+        /// An id for a new column of a table. Slicers and formulas that a loaded .xlsb file keeps know columns by id, so
+        /// a new column never gets the id of a loaded one, even after that was removed.
+        /// </summary>
+        internal uint NextTableColumnId(OfficeXmlNode table, IEnumerable<OfficeXmlNode> columns) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (table.UInt32Attribute("id") is uint id && _xlsbAdvancedWorkbook?.Tables.TryGetValue(id, out Xlsb.Model.XlsbTable? loaded) == true)
+                columns = columns.Concat(loaded!.Definition.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn").ToList());
+            return checked(columns.Select(static column => column.UInt32Attribute("id") ?? 0U).DefaultIfEmpty().Max() + 1U);
+        }
+
         internal void RewriteTableNameReferences(IEnumerable<string> oldNames, string newName) {
             var aliases = new HashSet<string>(
                 oldNames.Where(name => !string.IsNullOrWhiteSpace(name)),

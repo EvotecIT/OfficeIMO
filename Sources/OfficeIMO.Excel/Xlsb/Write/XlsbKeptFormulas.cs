@@ -101,7 +101,7 @@ internal static class XlsbKeptFormulas {
 
             // A changed table is written anew like the other content.
             var keptTables = new HashSet<string>(XlsbWorksheetTableProjector.Pair(current, sheet)
-                .Where(static pair => XlsbProjectionXmlComparer.SameContent(pair.Part.Root, pair.Source.Definition)).Select(static pair => pair.Source.RelationshipId), StringComparer.Ordinal);
+                .Where(pair => sourceFormulas.Matches(pair.Part.Root, pair.Source)).Select(static pair => pair.Source.RelationshipId), StringComparer.Ordinal);
             foreach (XlsbPackageRelationship relationship in sheet.Relationships.Values) {
                 if (relationship.IsExternal || !relationship.Type.EndsWith(TableRelationshipSuffix, StringComparison.Ordinal)
                     || !sheet.HasUnreadableTables && !kept.Contains(current.Name, XlsbWriteLoss.Codes.Table) && !keptTables.Contains(relationship.Id)) continue;

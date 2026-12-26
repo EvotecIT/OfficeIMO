@@ -348,15 +348,24 @@ public sealed class ExcelXlsbLoadedEditsTests {
     [Fact]
     public void A_column_that_takes_the_name_of_a_deleted_one_is_not_mistaken_for_it() {
         using ExcelDocument created = CreateTableSource();
-        created["Report"].Cell(1, 1).Formula("SUM(Prices[Net])");
+        ExcelSheet report = created["Report"];
+        report.Cell(1, 1).Formula("SUM(Prices[Net])");
+        report.Cell(6, 1).Value("Code");
+        report.Cell(6, 2).Value("Share");
+        report.Cell(7, 1).Value("A");
+        report.AddTable("A6:B7", hasHeaderRow: true, name: "Shares");
+        report.Table("Shares").CalculatedColumn("Share", "SUM(Prices[Net])*2");
         using ExcelDocument document = Load(Save(created));
         document["Data"].DeleteColumns(2);
         document["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "Gross" });
         document["Report"].Cell(1, 1).Formula("SUM(Prices[Net])");
+        document["Report"].Table("Shares").CalculatedColumn("Share", "SUM(Prices[Net])*2");
         using ExcelDocument saved = Load(Save(document));
+        Assert.Contains("SUM(Prices[Net])*2", PackageEntries.ReadText(ToXlsx(saved), "xl/tables/table2.xml"));
         Assert.Equal("SUM(Prices[Net])", saved["Report"].GetFormulaText(1, 1));
         saved.Calculate();
         Assert.Equal(3D, saved["Report"].Cell(1, 1).GetValue<double>());
+        Assert.Equal(6D, saved["Report"].Cell(7, 2).GetValue<double>());
     }
 
     [Fact]
@@ -380,6 +389,11 @@ public sealed class ExcelXlsbLoadedEditsTests {
             if (column == 2) Assert.Contains("a slicer filters it", Assert.Throws<OfficeConversionException>(() => Save(filtered)).Message);
             else Assert.Equal(Slicer(column), PackageEntries.ReadBytes(Save(filtered), "xl/slicerCache.bin"));
         }
+        // A column that comes later doesn't take the place of the one that the slicer filters.
+        using ExcelDocument replaced = Load(AddPart(plain, "xl/_rels/workbook.bin.rels", "slicerCache", Slicer(4)));
+        replaced["Data"].Table("Prices").Resize("A1:C3");
+        replaced["Data"].Table("Prices").Resize("A1:D3");
+        Assert.Contains("a slicer filters it", Assert.Throws<OfficeConversionException>(() => Save(replaced)).Message);
     }
 
     private static byte[] AddPart(byte[] workbook, string owner, string kind, params byte[] content) => PackageEntries.RewriteXml(

@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 OfficeXmlNode current = part.Root;
                 if (!current.Is(Spreadsheet, "table"))
                     throw new NotSupportedException($"Native XLSB rewriting found an empty table part on worksheet '{context.Sheet.Name}'.");
-                if (XlsbProjectionXmlComparer.SameContent(current, table.Definition)) continue;
+                if (formulas.SourceFormulas.Matches(current, table)) continue;
                 if (table.HasUnsupportedContent) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change table '{table.DisplayName}' on worksheet '{context.Sheet.Name}' because its native part holds content outside the supported table subset; save as .xlsx to retain that change.");
                 }
