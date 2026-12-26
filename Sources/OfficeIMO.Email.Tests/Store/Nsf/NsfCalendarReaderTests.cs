@@ -591,6 +591,15 @@ public sealed class NsfCalendarReaderTests {
     }
 
     [Fact]
+    public void ReportsAnOccurrenceInAnotherTimeZone() {
+        using EmailStore store = OpenTwoOccurrences(_ => new[] { Text("StartTimeZone", Eastern) }, _ => new[] { Text("StartTimeZone", India) });
+
+        Assert.Equal(Utc(2026, 5, 18, 12), Expand(ReadSingle(store)).Last().StartInstant.UtcDateTime);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OCCURRENCE_TIME_ZONE");
+    }
+
+    [Fact]
     public void ReportsFieldsThatOnlyTheParentHas() {
         using EmailStore store = OpenWithParent((_, note) => note == 0 ? new[] { Text("Location", "Room 4") } : Array.Empty<Item>());
 

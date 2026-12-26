@@ -81,10 +81,14 @@ internal sealed class NsfCalendarProjection {
     internal string? Create() {
         Organizer = ReadOrganizer(_fields);
         Attendees = ReadAttendees(_fields);
-        string? description = _fields.Text("StartTimeZone") ?? _fields.Text("EndTimeZone");
+        string? description = ReadZone(_fields);
         _zone = NsfTimeZone.Read(description);
         if (_zone == null && description != null) {
             _report("EMAIL_STORE_NSF_TIME_ZONE_UNREADABLE", "The time zone of a calendar entry cannot be read. Its times are kept in UTC.", true);
+        }
+        if (_notes.Skip(1).Any(note => ReadZone(note.Fields) is { } other && other != description)) {
+            _report("EMAIL_STORE_NSF_OCCURRENCE_TIME_ZONE",
+                "Some occurrences of a repeating entry have another time zone. They keep their point in time, and are shown in the time zone of the entry.", true);
         }
         List<Occurrence> occurrences = _notes.SelectMany(ReadOccurrences).Take(MaximumOccurrences + 1).ToList();
         if (occurrences.Count > MaximumOccurrences) throw NsfSource.Invalid("A calendar entry has too many occurrences.");
@@ -123,6 +127,8 @@ internal sealed class NsfCalendarProjection {
                 originals.Count == starts.Count ? originals[index] : null);
         }
     }
+
+    private static string? ReadZone(NsfFields fields) => fields.Text("StartTimeZone") ?? fields.Text("EndTimeZone");
 
     private static List<NsfTime> FirstTimes(NsfFields fields, params string?[] names) {
         foreach (string? name in names) if (name != null && fields.Times(name) is { Count: > 0 } times) return times;
