@@ -118,6 +118,26 @@ public sealed class NsfCalendarReaderTests {
         AssertNoWarnings(store);
     }
 
+    [Theory]
+    // Holidays go from 0:00 to 23:59. The stored offset has no daylight saving time, so in summer they seem to start at 23:00.
+    [InlineData("2026-01-10T05:00", "2026-01-11T04:59", "2026-01-10")]
+    [InlineData("2026-07-04T04:00", "2026-07-05T03:59", "2026-07-04")]
+    public void ReadsTheDayOfAHoliday(string start, string end, string day) {
+        const byte easternWithDaylightTime = 0x85;
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Appointment"), Text("Subject", "Fair"), Text("AppointmentType", "1"), Text("ApptUNID", "7D"),
+            Number("$Alarm", 1), Number("$AlarmOffset", -1), Text("$AlarmUnit", "D"), Time("CalendarDateTime", Parse(start), easternWithDaylightTime),
+            Time("StartDateTime", Parse(start), easternWithDaylightTime), Time("EndDateTime", Parse(end), easternWithDaylightTime) });
+        using EmailStore store = Open(builder);
+
+        OutlookAppointment appointment = ReadSingle(store).Appointment!;
+
+        Assert.True(appointment.IsAllDay);
+        Assert.Equal((Parse(day), Parse(day).AddDays(1)), (appointment.Start!.Value.UtcDateTime, appointment.End!.Value.UtcDateTime));
+        Assert.Equal(1440, appointment.Reminder.DeltaMinutes);
+        AssertNoWarnings(store);
+    }
+
     [Fact]
     public void KeepsTheTimesOfAnEntryWhoseTimeZoneIsNotKnown() {
         var builder = new NsfTestDatabase();

@@ -38,6 +38,7 @@ internal sealed class NsfCalendarProjection {
     private readonly CancellationToken _cancellationToken;
     private NsfTimeZone? _zone;
     private bool _isDate;
+    private bool _startsAtMidnight;
 
     /// <param name="notes">Notes of the entry. The first one has the values that most occurrences share.</param>
     /// <param name="isTask">True for a task.</param>
@@ -128,9 +129,16 @@ internal sealed class NsfCalendarProjection {
     private bool HasDates(Occurrence occurrence) => occurrence.Start!.Value.ToDate(_zone?.Clock) != null &&
         (occurrence.End == null || occurrence.End.Value.ToDate(_zone?.Clock) != null);
 
-    /// <summary>Notes stores an entry without times from 4:00 to 20:00 in the time zone of its author.</summary>
+    /// <summary>
+    /// Notes stores an entry without times from 4:00 to 20:00 in the time zone of its author. The holidays of an address book are
+    /// stored from 0:00 to 23:59.
+    /// </summary>
     private bool IsAllDay(List<Occurrence> occurrences) {
         if (_fields.Text("AppointmentType") is not ("1" or "2")) return false;
+        if (occurrences.All(occurrence => occurrence.Start!.Value.IsMidnight(_zone?.Clock))) {
+            _startsAtMidnight = true;
+            return true;
+        }
         if (occurrences.All(occurrence => occurrence.Start!.Value is var start && (!start.HasTime || start.ToLocal(_zone?.Clock).Hour is >= 3 and <= 5))) return true;
         _report("EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN",
             "The date of an all-day entry is not certain, because its time or time zone is unusual. It is kept as an entry with these times.", true);
@@ -311,7 +319,7 @@ internal sealed class NsfCalendarProjection {
         }
         long minutes = (fields.Integer("$AlarmOffset") ?? 0) * (fields.Text("$AlarmUnit") switch { "H" => 60L, "D" => 1440L, _ => 1L });
         // The offset of an entry without times counts from 4:00, and a calendar counts from the beginning of the day.
-        if (_isDate && !_isTask) minutes += 240;
+        if (_isDate && !_isTask && !_startsAtMidnight) minutes += 240;
         alarm.AddProperty("TRIGGER", (minutes < 0 ? "-PT" : "PT") + Math.Abs(minutes).ToString(CultureInfo.InvariantCulture) + "M");
     }
 
@@ -385,7 +393,7 @@ internal sealed class NsfCalendarProjection {
         return _isDate && !_isTask ? local.AddDays(1) : local;
     }
 
-    private DateTime ToLocal(NsfTime time) => _isDate ? time.ToLocal(_zone?.Clock).Date : _zone == null ? time.Utc : time.ToLocal(_zone.Clock);
+    private DateTime ToLocal(NsfTime time) => _isDate ? time.ToDay(_zone?.Clock) : _zone == null ? time.Utc : time.ToLocal(_zone.Clock);
 
     private IcsTemporalValue GetValue(NsfTime time) => _isDate ? IcsTemporalValue.Date(ToLocal(time)) : GetValue(time.Utc);
 

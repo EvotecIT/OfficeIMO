@@ -1,9 +1,10 @@
 {
   "kind": "added",
+  "pr": 4912,
   "packages": [
     "OfficeIMO.Email",
     "OfficeIMO.Reader.Email",
     "OfficeIMO.Tool"
   ],
-  "description": "`EmailStore` also reads the calendar entries, tasks, contacts and contact groups of Notes and Domino databases (NSF) and carries them to PST, MSG, iCalendar, vCard and Zimbra. Repeating entries keep exactly the stored dates, with moved, changed and deleted occurrences, and meeting mail has its meeting. `EnumerateItems` returns these items next to the messages, so check `OutlookItemKind` when you only want mail. Contacts and groups were checked on a real address book, calendar entries, tasks and meeting mail only on generated databases. A PST keeps which attachment is the picture of a contact when it is read, and an iCalendar export reports an organizer who only has a name."
+  "description": "`EmailStore` also reads the calendar entries, tasks, contacts and contact groups of Notes and Domino databases (NSF) and carries them to PST, MSG, iCalendar, vCard and Zimbra. Repeating entries keep exactly the stored dates, with moved, changed and deleted occurrences, and meeting mail has its meeting. `EnumerateItems` returns these items next to the messages, so check `OutlookItemKind` when you only want mail. Contacts and groups were checked on two real address books, and calendar entries, tasks and meeting mail only on generated databases that follow the fields of public samples. A PST keeps which attachment is the picture of a contact when it is read, and an iCalendar export reports an organizer who only has a name."
 }

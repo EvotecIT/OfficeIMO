@@ -32,6 +32,33 @@ public sealed class NsfCorpusTests {
         }
     }
 
+    // Each holiday has its day as a date without a time, next to a start and an end that need a time zone.
+    [EnvironmentFact(Corpus, requireDirectory: true)]
+    public void FindsTheDaysOfTheHolidaysInAnAddressBook() {
+        const string file = "demonab.nsf", hash = "a3de15bdf6a58f6e4b84739ccb3481824f352741033566c7c310d4e271811303";
+        using (EmailStore session = Open(file, hash)) {
+            OutlookItemKind[] kinds = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.OutlookItemKind).ToArray();
+            Assert.Equal((12, 3, 15), (kinds.Count(kind => kind == OutlookItemKind.Contact), kinds.Count(kind => kind == OutlookItemKind.DistributionList), kinds.Length));
+        }
+
+        using FileStream stream = File.OpenRead(Verify(file, hash));
+        var database = new NsfDatabase(new NsfSource(stream), _ => { }, CancellationToken.None);
+        int count = 0;
+        foreach (uint identifier in database.EnumerateIdentifiers(() => { }, CancellationToken.None)) {
+            if (NsfNote.Open(database, identifier, CancellationToken.None) is not { } note) continue;
+            note.LoadItems(CancellationToken.None);
+            var fields = new NsfFields(note, 1 << 20, CancellationToken.None);
+            if (fields.Text("Form") != "Holiday") continue;
+            // Two of the 213 holidays have a start and an end without a date.
+            if (fields.Times("StartDateTime").Count == 0) continue;
+            DateTime day = fields.Times("RepeatStartDate")[0].Utc;
+            Assert.True(fields.Times("StartDateTime")[0].IsMidnight(clock: null));
+            Assert.Equal((day, day), (fields.Times("StartDateTime")[0].ToDay(clock: null), fields.Times("EndDateTime")[0].ToDay(clock: null)));
+            count++;
+        }
+        Assert.Equal(211, count);
+    }
+
     [EnvironmentFact(Corpus, requireDirectory: true)]
     public void ReadsEveryMessageCompletely() {
         ReadCompletely("SampleNSF.nsf", "0d71b76912ed8f448394ea9d2f77d93d5e2dc43465425f3b62b677f67340c03b", 45);

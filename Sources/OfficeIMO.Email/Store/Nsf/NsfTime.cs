@@ -23,7 +23,7 @@ internal readonly struct NsfTime {
             : null;
 
     /// <summary>The time that is this much later, in the same time zone.</summary>
-    internal NsfTime Add(TimeSpan length) => new NsfTime(Utc + length, HasTime, _zone);
+    internal NsfTime Add(TimeSpan length) => new NsfTime(new DateTime(IcsClock.Clamp(Utc.Ticks + length.Ticks), Utc.Kind), HasTime, _zone);
 
     private TimeSpan StandardOffset {
         get {
@@ -42,6 +42,19 @@ internal readonly struct NsfTime {
     /// <summary>Gets the date in the time zone of the entry, or null when it is not certain.</summary>
     internal DateTime? ToDate(IcsClock? clock) {
         DateTime local = ToLocal(clock);
-        return HasTime && clock == null && (_zone & ObservesDaylightTime) != 0 && local.Hour == 23 ? null : local.Date;
+        return IsUncertain(clock) && local.Hour == 23 ? null : local.Date;
     }
+
+    /// <summary>Gets the date of an entry without times. Such a day starts at midnight, so 23:00 is a midnight in daylight saving time.</summary>
+    internal DateTime ToDay(IcsClock? clock) {
+        DateTime local = ToLocal(clock);
+        return IsHourTooEarly(clock, local) ? local.Date.AddDays(1) : local.Date;
+    }
+
+    /// <summary>True for midnight in the time zone of the entry, or in the stored one with or without daylight saving time.</summary>
+    internal bool IsMidnight(IcsClock? clock) => HasTime && ToLocal(clock) is var local && (local.TimeOfDay == TimeSpan.Zero || IsHourTooEarly(clock, local));
+
+    private bool IsHourTooEarly(IcsClock? clock, DateTime local) => IsUncertain(clock) && local.TimeOfDay == TimeSpan.FromHours(23);
+
+    private bool IsUncertain(IcsClock? clock) => HasTime && clock == null && (_zone & ObservesDaylightTime) != 0;
 }
