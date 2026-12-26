@@ -1,0 +1,156 @@
+using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.OpenDocument;
+
+namespace OfficeIMO.Excel.OpenDocument;
+
+public static partial class ExcelOdsConverterExtensions {
+    /// <summary>Moves the paper, margins, scaling and printed parts of the sheet's master page to the Excel page setup.</summary>
+    /// <returns>The number of settings that Excel cannot hold.</returns>
+    private static int ApplyOdsPageLayout(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, ref int converted) {
+        XElement? master = OdfTextOutsideBlocks.FindMasterPage(source, odsSheet.Element);
+        string? layoutName = (string?)master?.Attribute(OdfNamespaces.Style + "page-layout-name");
+        XElement? layout = layoutName == null ? null : source.GetExistingXml("styles.xml")?.Root?
+            .Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "page-layout")
+            .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == layoutName);
+        XElement? properties = layout?.Element(OdfNamespaces.Style + "page-layout-properties");
+        if (properties == null) return 0;
+
+        int unsupported = 0;
+        ExcelSheetPageSetup setup = sheet.PageSetup;
+        double? width = ReadPagePoints(properties, OdfNamespaces.Fo + "page-width");
+        double? height = ReadPagePoints(properties, OdfNamespaces.Fo + "page-height");
+        string? orientation = (string?)properties.Attribute(OdfNamespaces.Style + "print-orientation");
+        if (orientation is "landscape" or "portrait" || width > 0D && height > 0D) {
+            bool landscape = orientation == "landscape" || orientation != "portrait" && width > height;
+            setup.Orientation = landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
+        }
+        if (width > 0D && height > 0D) {
+            ExcelPaperSize? paper = FindExcelPaperSize(Math.Min(width.Value, height.Value), Math.Max(width.Value, height.Value));
+            if (paper.HasValue) setup.PaperSize = paper.Value;
+            else unsupported++;
+        }
+
+        ExcelSheetPageMargins? existing = setup.Margins;
+        double Margin(string side, OfficeLength? fallback) => Math.Max(0D,
+            ReadPagePoints(properties, OdfNamespaces.Fo + ("margin-" + side)) ?? ReadPagePoints(properties, OdfNamespaces.Fo + "margin")
+            ?? fallback?.ToPoints() ?? 0D);
+        if (properties.Attributes().Any(static attribute => attribute.Name.Namespace == OdfNamespaces.Fo &&
+                attribute.Name.LocalName.StartsWith("margin", StringComparison.Ordinal))) {
+            double top = Margin("top", existing?.Top), bottom = Margin("bottom", existing?.Bottom);
+            // An ODF page margin ends where the header starts; Excel measures the cells from the edge of the paper.
+            setup.SetMargins(OfficeLength.Points(Margin("left", existing?.Left)), OfficeLength.Points(Margin("right", existing?.Right)),
+                OfficeLength.Points(top + ReadHeaderExtent(master!, layout!, "header", "bottom")),
+                OfficeLength.Points(bottom + ReadHeaderExtent(master!, layout!, "footer", "top")),
+                OfficeLength.Points(top), OfficeLength.Points(bottom));
+        }
+
+        uint? pagesWide = ReadPageCount(properties, "scale-to-X"), pagesHigh = ReadPageCount(properties, "scale-to-Y");
+        uint? pages = ReadPageCount(properties, "scale-to-pages");
+        if (pagesWide > 0U || pagesHigh > 0U) {
+            setup.FitToWidth = pagesWide ?? 0U;
+            setup.FitToHeight = pagesHigh ?? 0U;
+        } else if (pages == 1U) {
+            setup.FitToWidth = 1U;
+            setup.FitToHeight = 1U;
+        } else if (pages > 1U) {
+            unsupported++;
+        } else if ((string?)properties.Attribute(OdfNamespaces.Style + "scale-to") is { } scale &&
+                   double.TryParse(scale.Trim().TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double percent) &&
+                   percent > 0D && Math.Abs(percent - 100D) >= 0.5D) {
+            if (percent is >= 10D and <= 400D) setup.Scale = (uint)Math.Round(percent);
+            else unsupported++;
+        }
+
+        if ((string?)properties.Attribute(OdfNamespaces.Style + "print-page-order") == "ltr") setup.PageOrder = ExcelPageOrder.OverThenDown;
+        string? centering = (string?)properties.Attribute(OdfNamespaces.Style + "table-centering");
+        if (centering is "horizontal" or "both") setup.HorizontalCentered = true;
+        if (centering is "vertical" or "both") setup.VerticalCentered = true;
+        string[] printed = ((string?)properties.Attribute(OdfNamespaces.Style + "print") ?? string.Empty)
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (printed.Contains("grid")) setup.PrintGridLines = true;
+        if (printed.Contains("headers")) setup.PrintHeadings = true;
+        converted++;
+        return unsupported;
+    }
+
+    /// <summary>Moves the rows and columns that repeat on each page, and the page breaks a person set.</summary>
+    private static void ApplyOdsPageFlow(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
+        ref int printTitles, ref int pageBreaks) {
+        (int First, int Last)? titleRows = ReadHeaderExtent(odsSheet.Element, "row", options.MaxRows, out List<int> rowBreaks);
+        (int First, int Last)? titleColumns = ReadHeaderExtent(odsSheet.Element, "column", options.MaxColumns, out List<int> columnBreaks);
+        if (titleRows.HasValue || titleColumns.HasValue) {
+            sheet.PageSetup.SetPrintTitles(titleRows?.First, titleRows?.Last, titleColumns?.First, titleColumns?.Last);
+            printTitles++;
+        }
+        foreach (int row in rowBreaks) sheet.AddManualRowPageBreak(row, save: false);
+        foreach (int column in columnBreaks) sheet.AddManualColumnPageBreak(column, save: false);
+        pageBreaks += rowBreaks.Count + columnBreaks.Count;
+
+        (int First, int Last)? ReadHeaderExtent(XElement table, string axis, int maximum, out List<int> breaks) {
+            var breakStyles = new Dictionary<string, bool>(StringComparer.Ordinal);
+            var found = new List<int>();
+            (int First, int Last)? titles = null;
+            long position = 0;
+            Visit(table, inHeader: false);
+            breaks = found;
+            return titles;
+
+            void Visit(XElement container, bool inHeader) {
+                foreach (XElement child in container.Elements()) {
+                    if (child.Name.Namespace != OdfNamespaces.Table || position >= maximum) continue;
+                    string name = child.Name.LocalName;
+                    if (name == "table-header-" + axis + "s") Visit(child, inHeader: true);
+                    else if (name == "table-" + axis + "s" || name == "table-" + axis + "-group") Visit(child, inHeader);
+                    else if (name == "table-" + axis) {
+                        long next = SaturatingAdd(position, OdsRepeatModel.Read(child, OdfNamespaces.Table + ("number-" + axis + "s-repeated")));
+                        if (inHeader) titles = (titles?.First ?? (int)position + 1, (int)Math.Min(next, maximum));
+                        // Excel stores a break with the row or column before it. A repeated row that asks for one is padding.
+                        if (position > 0 && next == position + 1 && StartsPage((string?)child.Attribute(OdfNamespaces.Table + "style-name")))
+                            found.Add((int)position);
+                        position = next;
+                    }
+                }
+            }
+
+            bool StartsPage(string? styleName) {
+                if (styleName == null) return false;
+                if (!breakStyles.TryGetValue(styleName, out bool starts)) {
+                    OdfStyle? style = source.Styles.FindInPart(axis == "row" ? OdfStyleFamily.TableRow : OdfStyleFamily.TableColumn, styleName, "content.xml");
+                    starts = (string?)style?.Element.Element(OdfNamespaces.Style + ("table-" + axis + "-properties"))?
+                        .Attribute(OdfNamespaces.Fo + "break-before") == "page";
+                    breakStyles.Add(styleName, starts);
+                }
+                return starts;
+            }
+        }
+    }
+
+    private static ExcelPaperSize? FindExcelPaperSize(double shortSide, double longSide) {
+        const double tolerance = 3D;
+        for (ExcelPaperSize paper = ExcelPaperSize.Letter; paper <= ExcelPaperSize.B5Jis; paper++) {
+            if (!ExcelSheetPageSetup.TryGetPageSize(paper, out OfficePageSize size)) continue;
+            double width = size.Width.ToPoints(), height = size.Height.ToPoints();
+            if (Math.Abs(Math.Min(width, height) - shortSide) <= tolerance && Math.Abs(Math.Max(width, height) - longSide) <= tolerance)
+                return paper;
+        }
+        return null;
+    }
+
+    /// <summary>The height a shown header or footer takes from the page, with its distance to the cells.</summary>
+    private static double ReadHeaderExtent(XElement master, XElement layout, string kind, string innerSide) {
+        XElement? story = master.Element(OdfNamespaces.Style + kind);
+        if (story == null || !OdfBoolean.ReadCompatible((string?)story.Attribute(OdfNamespaces.Style + "display"), true)) return 0D;
+        XElement? properties = layout.Element(OdfNamespaces.Style + (kind + "-style"))?.Element(OdfNamespaces.Style + "header-footer-properties");
+        if (properties == null) return 0D;
+        return Math.Max(0D, ReadPagePoints(properties, OdfNamespaces.Svg + "height") ?? ReadPagePoints(properties, OdfNamespaces.Fo + "min-height") ?? 0D)
+            + Math.Max(0D, ReadPagePoints(properties, OdfNamespaces.Fo + ("margin-" + innerSide)) ?? 0D);
+    }
+
+    private static double? ReadPagePoints(XElement properties, XName name) =>
+        OdfLength.ParseOfficeLength((string?)properties.Attribute(name))?.ToPoints();
+
+    private static uint? ReadPageCount(XElement properties, string name) =>
+        uint.TryParse((string?)properties.Attribute(OdfNamespaces.Style + name), NumberStyles.None, CultureInfo.InvariantCulture, out uint count)
+            && count <= 32_767U ? count : null;
+}

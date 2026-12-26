@@ -441,6 +441,7 @@ public static partial class ExcelOdsConverterExtensions {
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
         int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0, paintedBlankTailRows = 0;
         int printRanges = 0, unsupportedPrintRanges = 0;
+        int pageLayouts = 0, unsupportedPageSettings = 0, printTitles = 0, pageBreaks = 0;
         int unsupportedRowGroups = 0, unsupportedColumnGroups = 0;
         int filteredRows = 0, filteredColumns = 0;
         int forcedVisibleWorksheets = 0;
@@ -582,6 +583,12 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 return (rows, columns);
             }
+            // The height of the unused rows below the data is the default one when every other row has its own.
+            OdsRowRun? unusedRows = !uniformDefaultRowHeight.HasValue && rowRuns.Count > 1 && effective.MaxRows == 1_048_576 ? rowRuns[rowRuns.Count - 1] : null;
+            if (unusedRows != null && (unusedRows.Hidden || !RunsToSheetEnd(unusedRows) || !unusedRows.Height.HasValue ||
+                    !TryGetPoints(unusedRows.Height, out double unusedHeight) || unusedHeight <= 0D ||
+                    !unusedRows.CellRuns.All(IsBlankCellRun) || rowRuns.Any(static run => !run.Height.HasValue))) unusedRows = null;
+            if (unusedRows != null) sheet.DefaultRowHeight(unusedRows.Height!.Value);
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -611,7 +618,7 @@ public static partial class ExcelOdsConverterExtensions {
                 bool emptyRun = !hiddenRowRun
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
                         .All(cellRun => cellRun.IsCovered || !IsSignificant(cellRun));
-                if (emptyRun && (!rowHeight.HasValue || uniformDefaultRowHeight.HasValue)) {
+                if (emptyRun && (!rowHeight.HasValue || uniformDefaultRowHeight.HasValue || rowRun == unusedRows)) {
                     long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows)
                         - rowRun.StartRow;
                     if (unsupportedInheritedBlankStyles < int.MaxValue && rowRun.StartRow < effective.MaxRows &&
@@ -862,6 +869,8 @@ public static partial class ExcelOdsConverterExtensions {
 
             sheet.AddImportedComments(sheetComments, default);
             ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
+            unsupportedPageSettings += ApplyOdsPageLayout(source, odsSheet, sheet, ref pageLayouts);
+            ApplyOdsPageFlow(source, odsSheet, sheet, effective, ref printTitles, ref pageBreaks);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -979,6 +988,11 @@ public static partial class ExcelOdsConverterExtensions {
             "ODS headers or footers longer than the 255 characters Excel accepts were omitted.");
         AddUnsupported(report, "text-outside-cells", omittedTexts,
             "Form field captions and values, alternative text, and lists or tables inside ODS cells have no place in the XLSX conversion and were omitted.");
+        AddConverted(report, "page-layouts", pageLayouts);
+        AddUnsupported(report, "page-layouts", unsupportedPageSettings,
+            "ODS paper sizes that Excel does not list, and scaling outside 10 to 400 percent or to a total number of pages, were not transferred.");
+        AddConverted(report, "print-titles", printTitles);
+        AddConverted(report, "page-breaks", pageBreaks);
         AddConverted(report, "print-ranges", printRanges);
         AddUnsupported(report, "print-ranges", unsupportedPrintRanges,
             "ODF print ranges that reference another sheet, are not cell ranges, or fall outside the configured row and column limits were not applied to the Excel print area.");
