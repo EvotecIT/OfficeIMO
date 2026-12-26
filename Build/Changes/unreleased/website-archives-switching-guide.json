@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["Website"],
+  "description": "A [switching guide](https://officeimo.com/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/) compares OfficeIMO.Archives with SharpCompress, SharpZipLib and `System.IO.Compression` and maps the common calls.",
+  "pr": 4910
+}

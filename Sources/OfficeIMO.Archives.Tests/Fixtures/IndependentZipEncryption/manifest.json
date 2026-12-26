@@ -1,11 +1,14 @@
 {
   "producers": [
     "This is Zip 3.0 (July 5th 2008), by Info-ZIP, with modifications by Apple Inc.",
-    "7-Zip (z) 26.06 (arm64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06"
+    "7-Zip (z) 26.06 (arm64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06",
+    "7-Zip 26.01 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-04-27",
+    "bsdtar 3.8.9 - libarchive 3.8.9 (Windows)"
   ],
   "sources": [
     "https://infozip.sourceforge.net/",
-    "https://www.7-zip.org/"
+    "https://www.7-zip.org/",
+    "https://www.libarchive.org/"
   ],
   "verification": "7-Zip test mode (7zz t) with the recorded password applied to each fixture.",
   "fixtures": [
@@ -56,6 +59,84 @@
       "password": "correct horse",
       "command": "zip -q -P <password> zipcrypto-infozip-descriptor.zip - < inputs/text.txt",
       "sha256": "07fb8605e793c72154ceaf90fc86f90f21bdecbd94b9eb0e4b9567b3a308dc51"
+    },
+    {
+      "file": "bzip2-zipcrypto-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=BZip2 -mem=ZipCrypto bzip2-zipcrypto-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "90b66aa81f90195c9f0e4fecc7e72c444cc2528c8c138b50a0af82dc9783888d"
+    },
+    {
+      "file": "bzip2-aes128-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=BZip2 -mem=AES128 bzip2-aes128-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "a58b86ba426082bc13edfee8890973240804a48a2addd5da48ab2b42bb5a0aec"
+    },
+    {
+      "file": "deflate64-zipcrypto-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=Deflate64 -mem=ZipCrypto deflate64-zipcrypto-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "088de51021139db0d70d82a23065c9c5aa405ffdca0019db34120b5a74ce7179"
+    },
+    {
+      "file": "deflate64-aes256-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=Deflate64 -mem=AES256 deflate64-aes256-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "82e79f717546e8a835519b26e08bd674e31c5e4596b92cfb7367311ccab400eb"
+    },
+    {
+      "file": "lzma-zipcrypto-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=LZMA -mem=ZipCrypto lzma-zipcrypto-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "b335bb8134d73281d35b4bb64876ca8f98290dbaacae829db9a996c461e7bdb3"
+    },
+    {
+      "file": "lzma-aes192-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=LZMA -mem=AES192 lzma-aes192-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "5903f4852acaeb3162df6b5b769c0590b004ab017d6977cc82b98ed16c1d3f61"
+    },
+    {
+      "file": "ppmd-aes128-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=PPMd -mem=AES128 ppmd-aes128-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "488236becf0fc6f10c62276d39315b991f576fa17e1a3730c6333b841b726576"
+    },
+    {
+      "file": "xz-zipcrypto-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=XZ -mem=ZipCrypto xz-zipcrypto-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "1e31a16d465ee862ac89787232800c44e70fa0795fa4349e3fe12d507785901c"
+    },
+    {
+      "file": "xz-aes256-7zip.zip",
+      "password": "correct horse",
+      "command": "7zz a -tzip -p<password> -mm=XZ -mem=AES256 xz-aes256-7zip.zip text.txt tiny.txt empty.bin",
+      "sha256": "40bbe186c92675fff5c1fb4bdb8c5a5d3f2c7666a5ab34ca5f5bc65d4e201baf"
+    },
+    {
+      "file": "bzip2-aes256-libarchive.zip",
+      "password": "correct horse",
+      "command": "bsdtar --format zip --options zip:compression=bzip2,zip:encryption=aes256 --passphrase <password> -cf bzip2-aes256-libarchive.zip text.txt tiny.txt empty.bin",
+      "sha256": "34425ca7059d1f44823ed1a668f5e02f433db64effa48548b7a804a7519267da"
+    },
+    {
+      "file": "zstd-zipcrypto-libarchive.zip",
+      "password": "correct horse",
+      "command": "bsdtar --format zip --options zip:compression=zstd,zip:encryption=zipcrypt --passphrase <password> -cf zstd-zipcrypto-libarchive.zip text.txt tiny.txt empty.bin",
+      "sha256": "1949f98e94bcb66b2d4dca7eb152b642c7300b9cbbc96df854154e36ee3bf1a5"
+    },
+    {
+      "file": "zstd-aes128-libarchive.zip",
+      "password": "correct horse",
+      "command": "bsdtar --format zip --options zip:compression=zstd,zip:encryption=aes128 --passphrase <password> -cf zstd-aes128-libarchive.zip text.txt tiny.txt empty.bin",
+      "sha256": "c8f9cbf28a04f8a1b5c4eb1f57c5de65a73946371d385f32d7f51f879ffa5f57"
+    },
+    {
+      "file": "zstd-aes256-libarchive.zip",
+      "password": "correct horse",
+      "command": "bsdtar --format zip --options zip:compression=zstd,zip:encryption=aes256 --passphrase <password> -cf zstd-aes256-libarchive.zip text.txt tiny.txt empty.bin",
+      "sha256": "4b7fdcb2494dd293fde5e0658e6ea18b50b16f8e483a7a3420740c08a5459556"
     }
   ]
 }

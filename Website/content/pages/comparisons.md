@@ -107,6 +107,13 @@ meta.primary_url: "/compatibility/"
       <a class="imo-comparison-card__link" href="/comparisons/officeimo-email-vs-mimekit/">Compare email libraries <span aria-hidden="true">→</span></a>
     </article>
     <article class="imo-comparison-card">
+      <div class="imo-comparison-card__top"><span class="imo-comparison-card__mark" aria-hidden="true">ZIP</span><span class="imo-comparison-card__type">Archives</span></div>
+      <h3><a href="/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/">OfficeIMO.Archives vs SharpCompress, SharpZipLib</a></h3>
+      <p>Choose an archive library by format, streaming and safety, and find the matching call for code you already have.</p>
+      <div class="imo-comparison-card__tags"><span>ZIP / 7z</span><span>RAR</span><span>TAR</span></div>
+      <a class="imo-comparison-card__link" href="/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/">Compare archive libraries <span aria-hidden="true">→</span></a>
+    </article>
+    <article class="imo-comparison-card">
       <div class="imo-comparison-card__top"><span class="imo-comparison-card__mark" aria-hidden="true">1N</span><span class="imo-comparison-card__type">OneNote access</span></div>
       <h3><a href="/comparisons/officeimo-onenote-vs-microsoft-graph/">OfficeIMO.OneNote vs Microsoft Graph</a></h3>
       <p>Choose native offline OneNote files or live Microsoft 365 notebooks, permissions, and collaboration state.</p>

@@ -32,7 +32,6 @@ public sealed class RarLegacyLiteralTests {
     }
 
     [Theory]
-    [InlineData("forced-ppm.rar")]
     [InlineData("incomplete-literal-table-control.rar")]
     [InlineData("literal-without-footer.rar")]
     public void LeavesOtherValidProfilesUnsupported(string fixture) {

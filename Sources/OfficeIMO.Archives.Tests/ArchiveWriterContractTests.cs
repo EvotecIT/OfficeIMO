@@ -70,6 +70,44 @@ public sealed class ArchiveWriterContractTests {
         Assert.Equal(new[] { "archive.zip" }, Directory.GetFiles(Path.Combine(fixture.Root, "out")).Select(Path.GetFileName));
     }
 
+    [Theory]
+    [MemberData(nameof(Formats))]
+    [InlineData("cab")]
+    public async Task DisposingAfterACancelledCallKeepsTheExistingFile(string name) {
+        using var fixture = new ArchiveFixtures();
+        ArchiveFormat format = name == "cab" ? ArchiveFormat.Cab : Format(name);
+        string path = Path.Combine(fixture.Root, "archive.bin");
+        byte[] existing = { 1, 2, 3 };
+        File.WriteAllBytes(path, existing);
+
+        foreach (string call in new[] { "Add", "AddAsync", "Complete", "CompleteAsync" }) {
+            using var cancellation = new CancellationTokenSource();
+            using (ArchiveWriter writer = ArchiveWriter.Create(path, format)) {
+                writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+                ArchiveWriteEntry large = ArchiveWriteEntry.File("b.bin", () => new CancellingStream(new byte[300_000], cancellation));
+                if (call.StartsWith("Complete", StringComparison.Ordinal)) cancellation.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
+                    if (call == "Add") writer.Add(large, cancellation.Token);
+                    else if (call == "AddAsync") await writer.AddAsync(large, cancellation.Token);
+                    else if (call == "Complete") writer.Complete(cancellation.Token);
+                    else await writer.CompleteAsync(cancellation.Token);
+                });
+                Assert.Throws<InvalidOperationException>(() => writer.Complete());
+            }
+            Assert.Equal(existing, File.ReadAllBytes(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(fixture.Root)));
+        }
+    }
+
+    // Cancels after its first bytes were read.
+    private sealed class CancellingStream(byte[] content, CancellationTokenSource cancellation) : MemoryStream(content) {
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, Math.Min(count, 1000));
+            cancellation.Cancel();
+            return read;
+        }
+    }
+
     [Fact]
     public void FailedZipEditKeepsTheArchiveAndDoesNotReportCompletion() {
         using var fixture = new ArchiveFixtures();
