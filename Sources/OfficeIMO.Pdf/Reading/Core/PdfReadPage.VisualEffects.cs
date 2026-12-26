@@ -47,7 +47,7 @@ public sealed partial class PdfReadPage {
         if (ResolveEffectObject(mask.Items.TryGetValue("G", out PdfObject? groupObject) ? groupObject : null) is not PdfStream group) return null;
         PdfDictionary? transparency = ResolveEffectObject(
             group.Dictionary.Items.TryGetValue("Group", out PdfObject? transparencyObject) ? transparencyObject : null) as PdfDictionary;
-        if (ResolveEffectObject(group.Dictionary.Items.TryGetValue("Type", out PdfObject? typeObject) ? typeObject : null) is not PdfName { Name: "XObject" } ||
+        if (ResolveEffectObject(group.Dictionary.Items.TryGetValue("Type", out PdfObject? typeObject) ? typeObject : null) is not PdfName { Name: "XObject" } and not (null or PdfNull) ||
             ResolveEffectObject(group.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtypeObject) ? subtypeObject : null) is not PdfName { Name: "Form" } ||
             transparency == null ||
             !HasOrdinaryTransparencyGroupDeclaration(transparency) ||
@@ -61,37 +61,30 @@ public sealed partial class PdfReadPage {
             ResolveEffectObject(isolatedObject) is PdfBoolean { Value: true };
         if (transparency.Items.TryGetValue("I", out isolatedObject) &&
             ResolveEffectObject(isolatedObject) is not PdfBoolean and not PdfNull) return null;
-        if (transparency.Items.TryGetValue("K", out PdfObject? knockoutObject) &&
-            ResolveEffectObject(knockoutObject) is not PdfBoolean { Value: false } and not PdfNull) return null;
-        PdfName? groupColorSpace = null;
+        // A knockout group is composited as an ordinary one, which differs only where its own elements overlap.
+        PdfPageColorSpace colorSpace = PdfPageColorSpaceKind.DeviceRgb;
         bool hasExplicitGroupColorSpace = false;
-        if (transparency.Items.TryGetValue("CS", out PdfObject? colorSpaceObject)) {
-            PdfObject? resolvedColorSpace = ResolveEffectObject(colorSpaceObject);
-            if (resolvedColorSpace is not PdfNull) {
-                if (resolvedColorSpace is not PdfName resolvedColorSpaceName ||
-                    resolvedColorSpaceName.Name != "DeviceGray" && resolvedColorSpaceName.Name != "DeviceRGB") return null;
-                groupColorSpace = resolvedColorSpaceName;
-                hasExplicitGroupColorSpace = true;
-            }
+        if (transparency.Items.TryGetValue("CS", out PdfObject? colorSpaceObject) && ResolveEffectObject(colorSpaceObject) is not (null or PdfNull)) {
+            hasExplicitGroupColorSpace = ResolveEffectObject(colorSpaceObject) is PdfName { Name: "DeviceGray" or "DeviceRGB" };
+            pageContentBudget ??= new PageContentBudget(this);
+            if (!TryReadColorSpaceResource(colorSpaceObject, pageContentBudget.TryConsumeColorFunctionEvaluation,
+                    pageContentBudget.ColorFunctionResolutionContext, out colorSpace)) return null;
         }
         OfficeSoftMaskMode mode = modeName.Name == "Luminosity" ? OfficeSoftMaskMode.Luminosity : OfficeSoftMaskMode.Alpha;
-        OfficeColor backdrop = OfficeColor.Transparent;
+        // Without a backdrop colour the mask starts from zero components: black, but bare paper in an ink-based colour space.
+        OfficeColor backdrop = mode == OfficeSoftMaskMode.Luminosity && colorSpace == PdfPageColorSpaceKind.DeviceCmyk
+            ? OfficeColor.White : OfficeColor.Transparent;
         bool hasByteExactBackdrop = true;
         if (mode == OfficeSoftMaskMode.Luminosity &&
             mask.Items.TryGetValue("BC", out PdfObject? backdropObject)) {
             PdfObject? resolvedBackdrop = ResolveEffectObject(backdropObject);
             if (resolvedBackdrop is not PdfNull) {
-                if (resolvedBackdrop is not PdfArray components) return null;
-                if (!TryReadStrictNumberArray(components, out double[] values)) return null;
-                int expectedComponents = groupColorSpace?.Name == "DeviceGray"
-                    ? 1
-                    : groupColorSpace?.Name == "DeviceRGB" ? 3 : values.Length;
-                if ((expectedComponents != 1 && expectedComponents != 3) ||
-                    values.Length != expectedComponents) return null;
-                hasByteExactBackdrop = values.All(IsByteRepresentableComponent);
-                backdrop = values.Length == 1
-                    ? OfficeColor.FromRgb(ToColorByte(values[0]), ToColorByte(values[0]), ToColorByte(values[0]))
-                    : OfficeColor.FromRgb(ToColorByte(values[0]), ToColorByte(values[1]), ToColorByte(values[2]));
+                if (resolvedBackdrop is not PdfArray components || !TryReadStrictNumberArray(components, out double[] values)) return null;
+                if (!transparency.Items.ContainsKey("CS") && values.Length == 1) colorSpace = PdfPageColorSpaceKind.DeviceGray;
+                hasByteExactBackdrop = values.Length == colorSpace.ComponentCount && values.All(IsByteRepresentableComponent);
+                // Producers write a single zero for a colour space with more components; the missing ones are zero as well.
+                Array.Resize(ref values, colorSpace.ComponentCount);
+                if (!colorSpace.TryConvertColor(values, out backdrop)) return null;
             }
         }
         return new PdfPageSoftMaskResource(group, mode, backdrop, hasByteExactBackdrop, isIsolated, hasExplicitGroupColorSpace, parentResources, transferTable);
