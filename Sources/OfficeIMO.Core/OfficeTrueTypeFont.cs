@@ -1522,6 +1522,25 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
     }
 
+    // Office can add cloud fonts while a process runs, so the paths are looked up again as often as its font catalog.
+    private static readonly TimeSpan FamilyPathsLifetime = TimeSpan.FromMinutes(1);
+    private static readonly Dictionary<string, (DateTime CreatedUtc, string[] Paths)> FamilyPaths = new(StringComparer.Ordinal);
+
+    /// <summary>Candidate paths kept for a short time, because finding them lists every font folder.</summary>
+    internal static IReadOnlyList<string> RecentCandidateFamilyPaths(string family, CancellationToken cancellationToken = default) {
+        string key = NormalizeFontFamilyKey(family);
+        DateTime now = DateTime.UtcNow;
+        lock (FontCacheLock) {
+            if (FamilyPaths.TryGetValue(key, out var recent) && now - recent.CreatedUtc <= FamilyPathsLifetime) return recent.Paths;
+        }
+        string[] paths = CandidateFamilyPaths(family, cancellationToken).ToArray();
+        lock (FontCacheLock) {
+            if (FamilyPaths.Count >= MaxFontCacheEntries) FamilyPaths.Clear();
+            FamilyPaths[key] = (now, paths);
+        }
+        return paths;
+    }
+
     private static IEnumerable<string> CandidateKnownFamilyPaths(string key) {
         foreach (string path in CandidateCjkFamilyPaths(key)) yield return path;
         if (key == "sfns") yield return "/System/Library/Fonts/SFNS.ttf";
