@@ -457,6 +457,8 @@ public sealed partial class PdfEmbeddedFontFamily {
         FontFaceKind kind = ClassifyMetadataStyle(style, primaryStyle, out score);
         // Name-table style labels may be localized; OS/2 flags identify the face independently of language.
         if (hasStyleFlags) {
+            // The bold faces of some macOS collections declare the regular weight and flags. Only this name differs.
+            bold |= weight == 400 && NormalizeFamilyKey(metadata.SubfamilyName ?? string.Empty) is ("bold" or "bolditalic");
             score = 120 - System.Math.Min(80, System.Math.Abs(weight - (bold ? 700 : 400)) / 10);
             return bold
                 ? (italic || oblique ? FontFaceKind.BoldItalic : FontFaceKind.Bold)

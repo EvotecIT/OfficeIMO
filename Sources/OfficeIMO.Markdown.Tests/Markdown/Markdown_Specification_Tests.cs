@@ -1,5 +1,7 @@
 using System.Text.Json;
 using OfficeIMO.Markdown;
+using OfficeIMO.Markdown.Html;
+using OfficeIMO.Word.Markdown;
 using Xunit;
 
 namespace OfficeIMO.Tests.MarkdownSuite;
@@ -64,6 +66,8 @@ public sealed class Markdown_Specification_Tests {
             MarkdownInvariantAssert.MappedAssociatedObjectsAreConsistent(result);
         }
 
+        Assert.Equal(expected, RenderCommonMark(MarkdownDocument.Parse(result.Document.ToMarkdown(), MarkdownLoadOptions.CreateCommonMarkProfile())));
+
         // The parse without a syntax tree takes its own paths through the block and inline parsers.
         Assert.Equal(expected, RenderCommonMark(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateCommonMarkProfile())));
         Assert.Equal(expected, RenderCommonMark(ParseWithoutSyntaxTree(example.Markdown.Replace("\n", "\r\n"), MarkdownLoadOptions.CreateCommonMarkProfile())));
@@ -79,6 +83,9 @@ public sealed class Markdown_Specification_Tests {
         string withoutSyntaxTree = RenderGitHub(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
 
         Assert.Equal(actual, withoutSyntaxTree);
+        Assert.Equal(actual, RenderGitHub(MarkdownDocument.Parse(
+            ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()).ToMarkdown(),
+            MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
         if (GitHubDifferences.TryGetValue(number, out var difference)) {
             Assert.False(expected == actual, "Example " + number + " now matches; remove it from the list: " + difference.Reason);
             Assert.Equal(MarkdownSpecHtml.Normalize(difference.Html), actual);
@@ -97,6 +104,14 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("- a\nb | c\n", "<ul><li>a b | c</li></ul>")]
     [InlineData("- a\n  -\n", "<ul><li><h2>a</h2></li></ul>")]
     [InlineData("- a\n===\n", "<ul><li>a ===</li></ul>")]
+    [InlineData("- a\n  ## b\n  c\n- d\n", "<ul><li>a<h2>b</h2>c</li><li>d</li></ul>")]
+    [InlineData("1. a\n   ***\n   # b\n", "<ol><li>a<hr /><h1>b</h1></li></ol>")]
+    [InlineData("- a\n  #b\n      # c\n", "<ul><li>a #b # c</li></ul>")]
+    [InlineData("- a\n  ---\n", "<ul><li><h2>a</h2></li></ul>")]
+    [InlineData("- <div>\n  # a\n  </div>\n", "<ul><li><div> # a </div></li></ul>")]
+    [InlineData("- ```\n  # a\n  ```\n", "<ul><li><pre><code># a\n</code></pre></li></ul>")]
+    [InlineData("- # a\n  # b\n", "<ul><li><h1>a</h1><h1>b</h1></li></ul>")]
+    [InlineData("- `a\n  b`\n", "<ul><li><code>a b</code></li></ul>")]
     [InlineData("- > a\nb\n", "<ul><li><blockquote><p>a b</p></blockquote></li></ul>")]
     [InlineData("- [a]: /u\n\n[a]\n", "<ul><li></li></ul><p><a href=\"/u\">a</a></p>")]
     [InlineData("-\ta\n\n  b\n", "<ul><li>a</li></ul><p>b</p>")]
@@ -140,6 +155,16 @@ public sealed class Markdown_Specification_Tests {
         Assert.Equal((4, 5), (text.SourceSpan!.Value.StartLine, text.SourceSpan.Value.StartColumn));
     }
 
+    [Fact]
+    public void A_Heading_Directly_After_Item_Text_Keeps_Its_Source_Position() {
+        MarkdownParseInfo result = MarkdownReader.ParseWithSyntaxTree("x\n\n- a\n  ## b\n", MarkdownLoadOptions.CreateCommonMarkProfile());
+
+        HeadingBlock heading = Assert.Single(result.Document.DescendantObjectsOfType<HeadingBlock>());
+        Assert.Equal((4, 3), (heading.SourceSpan!.Value.StartLine, heading.SourceSpan.Value.StartColumn!.Value));
+        MarkdownTextRun text = Assert.Single(result.Document.DescendantObjectsOfType<MarkdownTextRun>(), run => run.Text == "b");
+        Assert.Equal((4, 6), (text.SourceSpan!.Value.StartLine, text.SourceSpan.Value.StartColumn!.Value));
+    }
+
     // Addresses are links in text, but not in code, link destinations or link labels.
     [Theory]
     [InlineData("Run `npm i @a/b` and `git@example.com` now\n", "<p>Run <code>npm i @a/b</code> and <code>git@example.com</code> now</p>")]
@@ -152,6 +177,119 @@ public sealed class Markdown_Specification_Tests {
 
         Assert.Equal(expected, RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
         Assert.Equal(expected, RenderGitHub(ParseWithoutSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
+    }
+
+    // Text of another format is written so that it is read as the same text, and without escapes it does not need.
+    [Theory]
+    [InlineData("a &lt; b and <tag> &copy; `code`", @"a \&lt; b and \<tag> \&copy; \`code\`")]
+    [InlineData("~~a~~ H~2~O", @"\~\~a~~ H\~2~O")]
+    [InlineData("1. first", @"1\. first")]
+    [InlineData("- 5", @"\- 5")]
+    [InlineData("<div>", @"\<div>")]
+    [InlineData("AT&T, 5 < 6, a == b, C++, snake_case, (x), ~5", "AT&T, 5 < 6, a == b, C++, snake_case, (x), ~5")]
+    [InlineData("https://example.com/a_b_c", "https://example.com/a_b_c")]
+    public void Text_From_Word_And_Html_Is_Read_Back_As_The_Same_Text(string text, string markdown) {
+        using var word = OfficeIMO.Word.WordDocument.Create();
+        word.AddParagraph(text);
+        string encoded = text.Replace("&", "&amp;").Replace("<", "&lt;");
+        string[] written = {
+            word.ToMarkdown().ToMarkdown(),
+            OfficeIMO.Html.HtmlConversionDocument.Parse("<p>" + encoded + "</p>").ToMarkdown().ToMarkdown()
+        };
+
+        Assert.All(written, value => {
+            Assert.Equal(markdown, value.Trim());
+            MarkdownDocument read = MarkdownDocument.Parse(value, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
+            Assert.Equal(text, InlinePlainText.Extract(Assert.IsType<ParagraphBlock>(Assert.Single(read.Blocks)).Inlines));
+        });
+    }
+
+    private static UnorderedListBlock CreateItemWithHeading() {
+        var item = ListItem.Text("a");
+        item.AddNestedBlock(new HeadingBlock(2, "b"));
+        return new UnorderedListBlock([item]);
+    }
+
+    // Content added in code is written so that it is read as the same content.
+    public static TheoryData<string, IMarkdownBlock, string> ContentAddedInCode => new() {
+        { "image text", new ParagraphBlock(new InlineSequence().Image("&copy; <b>", "/i.png")), "<p><img src=\"/i.png\" alt=\"&amp;copy; &lt;b&gt;\" /></p>" },
+        { "image block text", new ImageBlock("/i.png", "&copy; <b>"), "<p><img src=\"/i.png\" alt=\"&amp;copy; &lt;b&gt;\" /></p>" },
+        { "address in a label", new ParagraphBlock(new InlineSequence().Link("https://example.com/_name_", "/u")), "<p><a href=\"/u\">https://example.com/_name_</a></p>" },
+        { "address in text", new ParagraphBlock(new InlineSequence().Text("https://example.com/__init__.py")), "<p><a href=\"https://example.com/__init__.py\">https://example.com/__init__.py</a></p>" },
+        { "text that is no address", new ParagraphBlock(new InlineSequence().Text("s3://bucket/_name_/file https://_a_/b")), "<p>s3://bucket/_name_/file https://_a_/b</p>" },
+        { "line ends in an item", new UnorderedListBlock([ListItem.Text("a\r# b\r\n# c")]), "<ul><li>a # b # c</li></ul>" },
+        { "raw tag before text with a tag", new UnorderedListBlock([new ListItem(new InlineSequence { AutoSpacing = false }.AddRaw(new HtmlRawInline("<a id=\"x\">")).Text("a <tag").AddRaw(new HtmlRawInline("</a>")))]), "<ul><li><a id=\"x\">a &lt;tag</a></li></ul>" },
+        { "heading in a tight item", CreateItemWithHeading(), "<ul><li>a<h2>b</h2></li></ul>" },
+        { "empty first line", new ParagraphBlock(new InlineSequence().Text("\nhello")), "<p>hello</p>" },
+        { "white first line", new ParagraphBlock(new InlineSequence().Text(" \nhello")), "<p>hello</p>" }
+    };
+
+    [Theory]
+    [MemberData(nameof(ContentAddedInCode), DisableDiscoveryEnumeration = true)]
+    public void Content_Added_In_Code_Is_Read_Back_As_The_Same_Content(string name, IMarkdownBlock block, string html) {
+        var document = MarkdownDocument.Create();
+        document.Add(block);
+
+        string markdown = document.ToMarkdown();
+
+        Assert.True(MarkdownSpecHtml.Normalize(html) == RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())), name + ": " + markdown);
+    }
+
+    // The writer does not know which profile reads the text, so an address is kept only when both make it a link.
+    [Theory]
+    [InlineData("https://example.com/a~_")]
+    [InlineData("https://example.com/_name_/file")]
+    [InlineData("www.example.com/_name_/file_.")]
+    [InlineData("ftp://example.com/_name_/file", true)]
+    [InlineData("(https://example.com/_name_/file)", true)]
+    [InlineData("s3://bucket/_name_/file")]
+    public void An_Address_In_Text_Reads_Back_As_The_Same_Text(string text, bool onlyDefault = false) {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().Text(text)));
+        string markdown = document.ToMarkdown();
+
+        foreach (var options in new[] { MarkdownLoadOptions.CreateOfficeIMOProfile(), MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile() }.Take(onlyDefault ? 1 : 2)) {
+            var paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(MarkdownDocument.Parse(markdown, options).Blocks));
+            Assert.Equal(text, InlinePlainText.Extract(paragraph.Inlines));
+        }
+    }
+
+    // What the reader accepted is written so that the same reader reads it again.
+    [Theory]
+    [InlineData("```math\n\n```\n")]
+    [InlineData("a | b\n--|--\n\\, \\: \\% | c\n")]
+    [InlineData("+48123456789 and https://example.com/\\_name\\_\n")]
+    [InlineData("a~~!b~~c\n")]
+    [InlineData("a@b.com{.foo}&copy;\n")]
+    [InlineData("&copy;https://b.com{.foo} c\n")]
+    [InlineData("&copy;https://b.com&copy; https://c.com&copy;\n")]
+    [InlineData("<span title=\"`\"> `x`{.foo}</span>\n")]
+    [InlineData("a ![&#94;a^^](/x) ![&#61;&#61;a===](/x)\n")]
+    public void Reading_What_Was_Written_Gives_The_Same_Document(string markdown) {
+        var withoutTags = MarkdownLoadOptions.CreateOfficeIMOProfile();
+        withoutTags.InlineHtml = false;
+        var withAttributes = MarkdownLoadOptions.CreateOfficeIMOProfile();
+        withAttributes.GenericAttributes = true;
+        foreach (var options in new[] { MarkdownLoadOptions.CreateCommonMarkProfile(), MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile(), MarkdownLoadOptions.CreateOfficeIMOProfile(), withoutTags, withAttributes }) {
+            MarkdownDocument read = MarkdownDocument.Parse(markdown, options);
+
+            string written = read.ToMarkdown();
+
+            Assert.Equal(read.ToHtml(), MarkdownDocument.Parse(written, options).ToHtml());
+            Assert.Equal(written, MarkdownDocument.Parse(written, options).ToMarkdown());
+        }
+    }
+
+    // Emphasis marks do not work between a letter and punctuation, so tags are written there.
+    [Fact]
+    public void Emphasis_Beside_A_Letter_And_Punctuation_Is_Kept() {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence { AutoSpacing = false }.Text("f").Bold("(x)").Text("y").Bold("z")));
+
+        string markdown = document.ToMarkdown();
+
+        Assert.Equal(@"f<strong>\(x)</strong>y**z**", markdown.Trim());
+        Assert.Equal("<p>f<strong>(x)</strong>y<strong>z</strong></p>", RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
     }
 
     // Notes written by GitHub indent their body by four columns, notes written by this library by two.

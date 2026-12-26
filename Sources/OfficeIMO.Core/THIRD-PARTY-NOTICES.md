@@ -18,7 +18,7 @@ Each generated file records its source files.
 Copyright © 1991-2026 Unicode, Inc. Distributed under the Unicode License V3, retained in
 `Licenses/Unicode-LICENSE.txt`.
 
-## Thai and Lao line-break dictionaries
+## Thai, Lao, Khmer and Burmese line-break dictionaries
 
 `Typography/LineBreaking/thai.trie.gz` uses the
 [PyThaiNLP word list](https://github.com/PyThaiNLP/pythainlp/blob/8edda70fa17b87559bfed80f487d4087fdc7e69f/pythainlp/corpus/words_th.txt),
@@ -29,6 +29,17 @@ dedicated to the public domain under CC0 1.0. The legal text is retained in
 [Lao Word List](https://github.com/veer66/lao-dictionary/blob/906682ac591334d06eb417947dfbc5c4cfdeee31/Lao-Dictionary.txt).
 Copyright © 2013 Brian Eugene Wilson and Robert Martin Campbell. The two-clause
 BSD license and copyright notice are retained in `Licenses/sa-lao-LICENSE.txt`.
+
+`Typography/LineBreaking/khmer.trie.gz` uses the
+[ICU Khmer dictionary](https://github.com/unicode-org/icu/blob/457157a92aa053e632cc7fcfd0e12f8a943b2d11/icu4c/source/data/brkitr/dictionaries/khmerdict.txt).
+Copyright © 2016 and later Unicode, Inc. and others; © 2011-2015 International Business Machines
+Corporation and others. Distributed under the Unicode License V3, retained in `Licenses/Unicode-LICENSE.txt`.
+
+`Typography/LineBreaking/burmese.trie.gz` uses the
+[ICU Burmese dictionary](https://github.com/unicode-org/icu/blob/457157a92aa053e632cc7fcfd0e12f8a943b2d11/icu4c/source/data/brkitr/dictionaries/burmesedict.txt),
+derived from the Myanmar Karen Word Lists. Copyright © 2013 LeRoy Benjamin Sharon; © 2015 International
+Business Machines Corporation and others; © 2016 and later Unicode, Inc. and others. The three-clause BSD
+license is retained in `Licenses/sa-burmese-LICENSE.txt`, the Unicode License V3 in `Licenses/Unicode-LICENSE.txt`.
 
 `Build/Generate-SaLineDictionaries.py` records the source digests and keeps entries
 consisting of UAX #14 class SA characters within each script's Unicode 17 block.

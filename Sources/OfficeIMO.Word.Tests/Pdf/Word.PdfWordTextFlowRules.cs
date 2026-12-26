@@ -404,6 +404,17 @@ public partial class Word {
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Leelawadee", letter.FontName, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("\u0E9E\u0EB2\u0EAA\u0EB2\u0EA5\u0EB2\u0EA7\u0EC0\u0E88\u0EBB\u0EC9\u0EB2", "Leelawadee UI")]
+    [InlineData("\u1781\u17D2\u1789\u17BB\u17C6\u179F\u17D2\u179A\u17A1\u17B6\u1789\u17CB", "Leelawadee UI")]
+    [InlineData("\u1019\u103C\u1014\u103A\u1019\u102C\u1014\u102D\u102F\u1004\u103A\u1004\u1036", "Myanmar Text")]
+    public void SaveAsPdf_LaoKhmerAndBurmeseTextUsesTheWindowsFontOfTheScript(string text, string family) {
+        if (!OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem(family, out _)) return;
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.NotEmpty(pdf.GetPage(1).Letters);
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains(family.Split(' ')[0], letter.FontName, StringComparison.Ordinal));
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);

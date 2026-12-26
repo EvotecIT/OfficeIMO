@@ -87,12 +87,37 @@ public sealed class LinkInline : MarkdownInline, IRenderableMarkdownInline, IPla
         string title = MarkdownEscaper.FormatOptionalTitle(Title);
         sb.Append('[');
         if (LabelInlines != null) {
-            LabelInlines.AppendMarkdown(sb);
+            bool wasInLinkLabel = MarkdownEscaper.IsInLinkLabel;
+            MarkdownEscaper.IsInLinkLabel = true;
+            try {
+                LabelInlines.AppendMarkdown(sb);
+            } finally {
+                MarkdownEscaper.IsInLinkLabel = wasInLinkLabel;
+            }
         } else {
             sb.Append(MarkdownEscaper.EscapeLinkText(Text));
         }
 
-        sb.Append("](").Append(MarkdownEscaper.EscapeLinkUrl(Url)).Append(title).Append(')');
+        sb.Append("](").Append(MarkdownEscaper.EscapeLinkUrl(Url, hasTitle: title.Length > 0)).Append(title).Append(')');
+    }
+
+    /// <summary>Whether the link was read from an address in the text and is written as that address.</summary>
+    internal int BareAddressLength => TryRenderAutolinkMarkdown()?.Length ?? 0;
+
+    internal bool IsWrittenAsBareAddress => TryRenderAutolinkMarkdown() is { Length: > 0 } markdown && markdown[0] != '<';
+
+    // An address next to text that reading would take into it, or that stops it from being one.
+    internal string RenderDelimitedAddress() {
+        // Angle brackets hold a whole address: one with its scheme, or an email.
+        bool isWhole = Text.IndexOf(':') > 0
+            || (Url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && string.Equals(Text, Url.Substring("mailto:".Length), StringComparison.Ordinal));
+        if (!isWhole || Text.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) {
+            var sb = new StringBuilder();
+            AppendLinkMarkdown(sb);
+            return sb.ToString();
+        }
+
+        return "<" + Text + ">";
     }
 
     private string? TryRenderAutolinkMarkdown() {

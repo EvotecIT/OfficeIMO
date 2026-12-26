@@ -138,6 +138,11 @@ internal static partial class MarkdownReader {
         internal static bool IsParagraphInterruptingHtmlBlockStart(string line, MarkdownLoadOptions options) =>
             TryGetHtmlBlockStart(line, options, out var blockState) && blockState.Kind != HtmlBlockKind.Type7;
 
+        internal static bool IsParagraphInterruptingHtmlBlockStart(string html) =>
+            IsParagraphInterruptingHtmlBlockStart(html, BlockStartOptions);
+
+        private static readonly MarkdownLoadOptions BlockStartOptions = new();
+
         private static bool TryGetHtmlBlockStart(string line, MarkdownLoadOptions options, out HtmlBlockState blockState) {
             blockState = default;
             if (options?.HtmlBlocks != true) return false;
@@ -156,7 +161,8 @@ internal static partial class MarkdownReader {
             MarkdownSourceLines lines,
             int startIndex,
             MarkdownLoadOptions options,
-            out int lineCount) {
+            out int lineCount,
+            int lastLine = int.MaxValue) {
             lineCount = 0;
             if (options?.HtmlBlocks != true || lines == null || startIndex < 0 || startIndex >= lines.Length) {
                 return false;
@@ -199,7 +205,7 @@ internal static partial class MarkdownReader {
                 bool completed = blockState.IsSatisfiedBy(normalized);
                 j++;
 
-                if (completed) {
+                if (completed || j > lastLine) {
                     break;
                 }
 
@@ -547,6 +553,37 @@ internal static partial class MarkdownReader {
 
         private static bool IsHtmlAttributeNameContinuation(char value) =>
             IsHtmlAttributeNameStart(value) || char.IsDigit(value) || value == '.' || value == '-';
+
+        /// <summary>The line on which each details element ends, by the line of its opening tag; the line count when it has no end.</summary>
+        internal static Dictionary<int, int> FindDetailsEnds(MarkdownSourceLines lines) {
+            var ends = new Dictionary<int, int>();
+            var open = new Stack<int>();
+            for (int index = 0; index < lines.Length; index++) {
+                if (!lines.LineContains(index, "details")) continue;
+                string line = lines[index];
+                for (int at = line.IndexOf('<'); at >= 0; at = line.IndexOf('<', at)) {
+                    if (!TryParseTagAt(line, at, out var tag, out bool isClosing, out int next, out int end)) {
+                        at++;
+                        continue;
+                    }
+
+                    if (string.Equals(tag, "details", StringComparison.OrdinalIgnoreCase) && !IsSelfClosing(line, at, end)) {
+                        if (!isClosing) {
+                            // Only the first element on a line is looked up.
+                            open.Push(ends.ContainsKey(index) ? -1 : index);
+                            if (!ends.ContainsKey(index)) ends[index] = lines.Length;
+                        } else if (open.Count > 0) {
+                            int start = open.Pop();
+                            if (start >= 0) ends[start] = index;
+                        }
+                    }
+
+                    at = next;
+                }
+            }
+
+            return ends;
+        }
 
         private static int UpdateStackDepth(HtmlBlockState state, string line, int currentDepth) {
             if (string.IsNullOrEmpty(state.PrimaryTagName)) return currentDepth;

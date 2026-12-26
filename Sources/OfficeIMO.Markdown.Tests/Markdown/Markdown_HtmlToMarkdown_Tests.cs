@@ -171,13 +171,13 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Contains("\\# not heading", markdown, StringComparison.Ordinal);
         Assert.Contains("\\- not a list", markdown, StringComparison.Ordinal);
         Assert.Contains("1\\. not ordered", markdown, StringComparison.Ordinal);
-        Assert.Contains("\\``` not code", markdown, StringComparison.Ordinal);
+        Assert.Contains("\\`\\`\\` not code", markdown, StringComparison.Ordinal);
         Assert.Contains("\\~~~ not code", markdown, StringComparison.Ordinal);
         Assert.Contains("\\===", markdown, StringComparison.Ordinal);
         Assert.Contains("1\\. split ordered", markdown, StringComparison.Ordinal);
         Assert.Contains("CPU&#58; Central", markdown, StringComparison.Ordinal);
         Assert.Contains("RAM&#58; Memory", markdown, StringComparison.Ordinal);
-        Assert.Contains("\\<div>literal</div>", markdown, StringComparison.Ordinal);
+        Assert.Contains("\\<div>literal\\</div>", markdown, StringComparison.Ordinal);
         Assert.Contains("\\<!-- literal comment -->", markdown, StringComparison.Ordinal);
         Assert.Contains("\\<!DOCTYPE html>", markdown, StringComparison.Ordinal);
         Assert.Contains("\\<?xml version=\"1.0\"?>", markdown, StringComparison.Ordinal);

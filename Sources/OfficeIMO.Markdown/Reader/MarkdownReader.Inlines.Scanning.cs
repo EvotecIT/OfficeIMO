@@ -64,7 +64,7 @@ internal static partial class MarkdownReader {
         return position;
     }
 
-    private static bool IsBackslashEscapable(char c) {
+    internal static bool IsBackslashEscapable(char c) {
         // CommonMark backslash-escapable ASCII punctuation.
         return c switch {
             '\\' => true,

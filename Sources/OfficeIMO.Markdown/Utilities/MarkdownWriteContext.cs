@@ -36,6 +36,20 @@ public sealed class MarkdownWriteContext {
 
     internal MarkdownHeadingCatalog HeadingCatalog { get; }
 
+    // The marker of the list written last, and the one the next list must not use because it follows that list.
+    private char _writtenListMarker;
+    private char _listMarkerToAvoid;
+
+    internal void AvoidWrittenListMarker() => _listMarkerToAvoid = _writtenListMarker;
+
+    internal char TakeListMarkerToAvoid() {
+        char marker = _listMarkerToAvoid;
+        _listMarkerToAvoid = '\0';
+        return marker;
+    }
+
+    internal void SetWrittenListMarker(char marker) => _writtenListMarker = marker;
+
     /// <summary>
     /// Returns the zero-based index of a top-level block in <see cref="Blocks"/>, or <c>-1</c> when the block is not present.
     /// </summary>
