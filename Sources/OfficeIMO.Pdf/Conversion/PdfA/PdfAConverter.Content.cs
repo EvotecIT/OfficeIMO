@@ -347,6 +347,9 @@ internal sealed partial class PdfAConverter {
                             break;
                         case "BDC":
                         case "DP":
+                            if (operands.Count >= 2 && operands[1] is PdfContentDictionary marked && marked.Items.TryGetValue("Type", out object? markedType)) {
+                                CheckLayerMembership(markedType as string, location, owner);
+                            }
                             if (operands.Count >= 2 && operands[1] is string listName) NoteResourceName(names, "Properties", listName, resources, location, owner);
                             if (operands.Count >= 2 && operands[1] is string propertiesName && ResolveResourceObject(resources, "Properties", propertiesName) is null) {
                                 ReportUndefinedResource(location, owner, "property list", propertiesName);

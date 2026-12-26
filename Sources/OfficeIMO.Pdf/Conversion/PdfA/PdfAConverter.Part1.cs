@@ -101,16 +101,25 @@ internal sealed partial class PdfAConverter {
         }) {
             hides |= shown.HiddenObjectNumbers.Count > 0 || shown.UnsupportedGroupNumbers.Count > 0 || shown.HasUnsupportedViewUsageApplications;
         }
-        // A membership can hide content while its layers are shown.
-        bool conditional = _objects.Values.Any(entry => entry.Value is PdfDictionary membership && GetName(membership, "Type") == "OCMD" &&
-            (membership.Items.ContainsKey("VE") || GetName(membership, "P") is "AnyOff" or "AllOff"));
-        if (hides || conditional) {
+        _hadLayers = true;
+        if (hides) {
             AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, "catalog",
                 "The PDF has hidden layers. PDF/A-1 forbids layers, and removing them would show the hidden content; choose PDF/A-2 or later.", catalog);
         } else if (Change(PdfAConversionChangeKind.OptionalContentUpdated, "catalog",
                 "Removed the layers (OCProperties), which PDF/A-1 forbids; all of them are shown, so the page draws the same.", catalog, OfficeConversionLossKind.Omission)) {
             catalog.Items.Remove("OCProperties");
         }
+    }
+
+    private bool _hadLayers;
+    private bool _refusedMembership;
+
+    /// <summary>A membership (OCMD) shows or hides content by the state of its layers, which no longer exists once the layers are removed.</summary>
+    private void CheckLayerMembership(string? type, string location, PdfObject? owner) {
+        if (!_hadLayers || type != "OCMD" || _refusedMembership) return;
+        _refusedMembership = true;
+        AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location,
+            "Content depends on a layer membership (OCMD). PDF/A-1 forbids layers, and removing them could show or hide that content; choose PDF/A-2 or later.", owner);
     }
 
     private void CheckAnnotationOpacity(PdfDictionary annotation, string location) {
@@ -229,8 +238,7 @@ internal sealed partial class PdfAConverter {
     /// PDF/A-1 allows a symbolic TrueType program one character map. Viewers use the Windows symbol one, so the others can go.
     /// The font gets a program of its own, because a nonsymbolic font can share the original and select glyphs by its other maps.
     /// </summary>
-    private void KeepSymbolCharacterMap(PdfDictionary descriptor, byte[] data, string location) {
-        if (Resolve(descriptor.Items["FontFile2"]) is not PdfStream program) return;
+    private void KeepSymbolCharacterMap(PdfDictionary descriptor, PdfStream program, byte[] data, string location) {
         for (int table = 0, tables = data[4] << 8 | data[5]; table < tables; table++) {
             int record = 12 + table * 16;
             if (record + 16 > data.Length) break;

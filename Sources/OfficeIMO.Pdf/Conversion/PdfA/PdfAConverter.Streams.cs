@@ -55,6 +55,7 @@ internal sealed partial class PdfAConverter {
         string location = "object " + (objectNumber?.ToString(CultureInfo.InvariantCulture) ?? "(direct)");
         string? type = GetName(dictionary, "Type");
         string? subtype = GetName(dictionary, "Subtype");
+        CheckLayerMembership(type, location, dictionary);
         if (stream is not null && subtype == "Image") {
             if (Resolve(dictionary.Items.TryGetValue("Interpolate", out PdfObject? interpolate) ? interpolate : null) is PdfBoolean { Value: true } &&
                 Change(PdfAConversionChangeKind.XObjectUpdated, location + " (image)",

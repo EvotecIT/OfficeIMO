@@ -125,7 +125,7 @@ internal sealed partial class PdfAConverter {
                 "The embedded symbolic TrueType font has several character maps but no Windows symbol one, which PDF/A requires.", font);
             return;
         }
-        if (_part == 1 && cmaps.Count > 1) KeepSymbolCharacterMap(descriptor, data, location);
+        if (_part == 1 && cmaps.Count > 1) KeepSymbolCharacterMap(descriptor, program, data, location);
         if (Resolve(font.Items.TryGetValue("Encoding", out PdfObject? encoding) ? encoding : null) is null or PdfNull) return;
         Func<byte, string> decode = CreateNameDecoder(font);
         List<int> different = use.Codes.Where(code => PdfTrueTypeUnicodeCmap.ResolveNamedCodeGlyph(data, code, decode) is int named && named > 0 &&

@@ -123,6 +123,45 @@ public class PdfAConversionTests {
         AssertVeraPdfPasses(converted, "1b");
     }
 
+    // Without its layers a membership would show what it hides, or hide what it shows.
+    [Theory]
+    [InlineData("page", "AllOff")]
+    [InlineData("page", "AnyOn")]
+    [InlineData("form", "AllOff")]
+    [InlineData("content", "AllOff")]
+    public void ConvertToPdfA_RefusesPdfA1WhenContentDependsOnALayerMembership(string place, string policy) {
+        string membership = "<< /Type /OCMD /OCGs [5 0 R] /P /" + policy + " >>";
+        const string marked = "/OC /M1 BDC 1 0 0 rg 20 20 80 80 re f EMC\n";
+        string properties = "/Properties << /M1 " + membership + " >>";
+        byte[] source = RawPdf.Build(
+            content: place switch { "page" => marked, "form" => "/Fm1 Do\n", _ => marked.Replace("/M1", membership) },
+            resources: place switch { "page" => properties, "form" => "/XObject << /Fm1 6 0 R >>", _ => string.Empty },
+            catalogEntries: "/OCProperties << /OCGs [5 0 R] /D << /ON [5 0 R] >> >>",
+            extraObjects: new[] {
+                "<< /Type /OCG /Name (Layer) >>",
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources << " + properties + " >>", marked)
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("OCMD", Assert.Single(result.Report.Violations).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CheckingPdfA1ListsASymbolicTrueTypeProgramFiledAsOpenType() {
+        PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /TrueType /BaseFont /Embedded /FirstChar 65 /LastChar 65 /Widths [578.613] /FontDescriptor 6 0 R >>",
+                "<< /Type /FontDescriptor /FontName /Embedded /Flags 4 /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile3 7 0 R >>",
+                RawPdf.Stream("/Subtype /OpenType", RawPdf.Latin1(TrueTypeWithoutUnicodeCmap()))
+            }));
+
+        IReadOnlyList<string> violations = PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None);
+
+        Assert.Contains(violations, static violation => violation.Contains("symbol character map", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void ConvertToPdfA_RemovesATranslucentHiddenAnnotationForPdfA1() {
         byte[] source = RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R]",
