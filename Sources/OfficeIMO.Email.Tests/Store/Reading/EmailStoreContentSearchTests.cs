@@ -9,7 +9,7 @@ public sealed class EmailStoreContentSearchTests {
         string root = CreateCorpus();
         try {
             using var session = EmailStore.Open(root);
-            var first = session.Search(new EmailStoreQuery { Terms = { "common needle" }, MaxResults = 10 });
+            var first = session.Search(new EmailStoreQuery { Terms = { "common needle" }, MaxResults = 10, Resumable = true });
             Assert.True(first.Results.Count > 1);
             var resume = EmailStoreSearchCheckpoint.Parse(first.Results[0].ResumeAfter!.Value);
             var remaining = session.Search(new EmailStoreQuery { Terms = { "common needle" }, MaxResults = 10, ContinueFrom = resume });
@@ -69,7 +69,7 @@ public sealed class EmailStoreContentSearchTests {
         string root = CreateCorpus();
         try {
             using EmailStore session = EmailStore.Open(root);
-            var firstQuery = new EmailStoreQuery { Terms = { "common needle" }, TextFields = EmailStoreTextFields.TextBody | EmailStoreTextFields.HtmlBody, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 10 };
+            var firstQuery = new EmailStoreQuery { Resumable = true, Terms = { "common needle" }, TextFields = EmailStoreTextFields.TextBody | EmailStoreTextFields.HtmlBody, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 10 };
 
             EmailStoreSearchReport first = session.Search(firstQuery);
             EmailStoreSearchReport second = session.Search(new EmailStoreQuery { Terms = { "common needle" }, TextFields = EmailStoreTextFields.TextBody | EmailStoreTextFields.HtmlBody, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 10, ContinueFrom = first.NextCheckpoint });
@@ -138,7 +138,7 @@ public sealed class EmailStoreContentSearchTests {
         string root = CreateCorpus();
         try {
             using EmailStore session = EmailStore.Open(root);
-            var query = new EmailStoreQuery { MaxResults = 3 };
+            var query = new EmailStoreQuery { MaxResults = 3, Resumable = true };
             EmailStoreSearchReport first = session.Search(query);
             query.ContinueFrom = EmailStoreSearchCheckpoint.Parse(first.NextCheckpoint!.Value);
             EmailStoreSearchReport second = session.Search(query);
@@ -147,9 +147,13 @@ public sealed class EmailStoreContentSearchTests {
                 first.Results.Concat(second.Results).Select(match => match.Summary.Subject));
             Assert.True(second.IsComplete);
             Assert.Null(second.NextCheckpoint);
-            query = new EmailStoreQuery { MaxResults = 3, Resumable = false };
-            Assert.Null(session.Search(query).NextCheckpoint);
-            Assert.False(session.Search(query).IsComplete);
+
+            // A checkpoint costs a complete read of the source, so a query has to ask for it.
+            EmailStoreSearchReport page = session.Search(new EmailStoreQuery { MaxResults = 3 });
+            Assert.Null(page.NextCheckpoint);
+            Assert.False(page.IsComplete);
+            Assert.Equal("EMAIL_STORE_SEARCH_NOT_RESUMABLE", Assert.Single(page.Diagnostics).Code);
+            Assert.Empty(session.Search(new EmailStoreQuery { MaxResults = 4 }).Diagnostics);
         } finally { Directory.Delete(root, recursive: true); }
     }
 
@@ -159,7 +163,7 @@ public sealed class EmailStoreContentSearchTests {
         try {
             using EmailStore session = EmailStore.Open(root);
             var query = new EmailStoreQuery {
-                Terms = { "needle" }, Sort = { new EmailStoreSort(EmailStoreFields.Subject, descending: true) }, MaxResults = 2
+                Terms = { "needle" }, Sort = { new EmailStoreSort(EmailStoreFields.Subject, descending: true) }, MaxResults = 2, Resumable = true
             };
             EmailStoreSearchReport first = session.Search(query);
             query.ContinueFrom = first.NextCheckpoint;
@@ -209,10 +213,10 @@ public sealed class EmailStoreContentSearchTests {
             EmailStoreSearchCheckpoint checkpoint;
             EmailStoreSearchCheckpoint sortedCheckpoint;
             using (EmailStore first = EmailStore.Open(root)) {
-                EmailStoreSearchReport page = first.Search(new EmailStoreQuery { Terms = { "needle" }, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 10 });
+                EmailStoreSearchReport page = first.Search(new EmailStoreQuery { Resumable = true, Terms = { "needle" }, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 10 });
                 checkpoint = EmailStoreSearchCheckpoint.Parse(Assert.IsType<EmailStoreSearchCheckpoint>(page.NextCheckpoint).Value);
                 sortedCheckpoint = EmailStoreSearchCheckpoint.Parse(Assert.IsType<EmailStoreSearchCheckpoint>(
-                    first.Search(new EmailStoreQuery { Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1, MaxItemsScanned = 10 }).NextCheckpoint).Value);
+                    first.Search(new EmailStoreQuery { Resumable = true, Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1, MaxItemsScanned = 10 }).NextCheckpoint).Value);
             }
 
             using (EmailStore reopened = EmailStore.Open(root)) {
@@ -244,7 +248,7 @@ public sealed class EmailStoreContentSearchTests {
         // The content search checks the messages it reads as well as its checkpoint.
         Exception exception = sortedSearch
             ? Assert.Throws<InvalidOperationException>(() => session.Search(
-                new EmailStoreQuery { Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1, MaxItemsScanned = 10 }))
+                new EmailStoreQuery { Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxResults = 1, MaxItemsScanned = 10, Resumable = true }))
             : Assert.Throws<InvalidDataException>(() => session.Search(
                 new EmailStoreQuery { Terms = { "needle" }, TextFields = EmailStoreTextFields.Subject, MaxItemsScanned = 10, MaxResults = 1 }));
 

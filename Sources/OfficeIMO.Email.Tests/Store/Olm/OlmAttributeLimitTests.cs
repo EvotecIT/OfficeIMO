@@ -63,7 +63,7 @@ public sealed class OlmAttributeLimitTests {
             DbxStoreReaderTests.WithDestination(destination => {
                 using var input = new MemoryStream(Archive(contacts + damage), writable: false);
                 EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination,
-                    new EmailStoreSalvageOptions { LoadOptions = options });
+                    new EmailStoreSalvageOptions { ReaderOptions = options });
 
                 Assert.True(report.Entries.Select(entry => entry.SourceLocation)
                     .SequenceEqual(Enumerable.Range(0, 3).Select(index => Location + "#" + index)), context);

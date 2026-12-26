@@ -75,7 +75,7 @@ internal sealed class OlmSalvage {
         EmailStoreSalvageWriter output, CancellationToken cancellationToken) {
         _source = source;
         _options = options;
-        _limits = options.LoadOptions;
+        _limits = options.ReaderOptions;
         _output = output;
         _cancellationToken = cancellationToken;
         _length = source.Length;

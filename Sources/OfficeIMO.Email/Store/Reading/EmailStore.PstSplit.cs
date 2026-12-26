@@ -126,12 +126,18 @@ public sealed partial class EmailStore {
                     staged.Add(WriteAndVerifySplitPart(part, plan.Options, state, cancellationToken));
                 }
             }
+            // What the source could not list or read is missing from every part.
+            var sourceDiagnostics = new List<EmailDiagnostic>();
+            IncludeMigrationSourceDiagnostics(sourceDiagnostics);
+            if (plan.Options.LossPolicy == OfficeLossPolicy.Fail && sourceDiagnostics.Any(EmailStoreFidelityProjection.HasLoss)) {
+                throw new InvalidOperationException(EmailStoreFidelityProjection.BlockedMessage("PST split", sourceDiagnostics));
+            }
             state.Report(OfficeProgressStage.Saving, plan.OutputBasePath);
             CommitSplitSet(staged, plan.Options.FileConflict == OfficeFileConflictPolicy.Replace, cancellationToken);
             var reports = staged.Select(item => item.ToCommittedReport()).ToArray();
             state.Report(OfficeProgressStage.Completed, plan.OutputBasePath);
             return new EmailStorePstSplitReport(plan, reports,
-                plan.Diagnostics.Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
+                plan.Diagnostics.Concat(sourceDiagnostics).Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
         } finally {
             foreach (StagedSplitPart part in staged) {
                 OfficeFileCommit.DeleteIfExists(part.StagingPath);
@@ -235,7 +241,7 @@ public sealed partial class EmailStore {
                     "A planned split part did not contain any writable selected items.");
                 writeReport = writer.Complete(cancellationToken);
                 state.PartWritten(writeReport.BytesWritten);
-                diagnostics.AddRange(writeReport.NativeDiagnostics);
+                diagnostics.AddRange(writeReport.WriterDiagnostics);
                 verification = VerifyPstConversion(writeReport, mappings,
                     conversionOptions, diagnostics, manifestStagingPath: null, cancellationToken);
             }
@@ -332,7 +338,7 @@ public sealed partial class EmailStore {
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_OVERSIZED_ITEM",
                 "One selected item alone exceeds the configured estimated part target; it remains isolated in its own part.",
-                OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Information,
                 destination));
         }
         return true;
@@ -394,13 +400,7 @@ public sealed partial class EmailStore {
         internal int SkippedItems { get; }
         internal IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
         internal EmailStorePstSplitPartReport ToCommittedReport() {
-            var report = new EmailStorePstWriteReport(
-                Plan.DestinationPath,
-                WriteReport.FolderCount,
-                WriteReport.ItemCount,
-                new FileInfo(Plan.DestinationPath).Length,
-                WriteReport.NativeDiagnostics,
-                WriteReport.DiagnosticsTruncated);
+            EmailStorePstWriteReport report = WriteReport.WithDestination(Plan.DestinationPath, new FileInfo(Plan.DestinationPath).Length);
             return new EmailStorePstSplitPartReport(Plan, report, Verification,
                 SkippedItems, Diagnostics);
         }

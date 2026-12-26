@@ -50,6 +50,10 @@ internal sealed class MimeSubjectEditSource {
     private static bool RequiresIncludingBcc(EmailDocument document) {
         if (document.Headers.Any(header => string.Equals(header.Name, "Bcc", StringComparison.OrdinalIgnoreCase)))
             return true;
+        return EmbeddedMessagesMayHoldBcc(document);
+    }
+
+    internal static bool EmbeddedMessagesMayHoldBcc(EmailDocument document) {
         foreach (EmailAttachment attachment in document.Attachments) {
             if (attachment.EmbeddedDocument != null) {
                 if (RequiresIncludingBcc(attachment.EmbeddedDocument)) return true;

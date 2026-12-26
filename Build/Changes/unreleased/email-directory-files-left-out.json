@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Opening a directory as a mail store reports the mail files it does not read, such as MSG, OFT and PST, and a directory that has files but no messages. Exports, conversions and merges of such a directory have a loss instead of an empty result without a finding. A PST split also reports what its source could not read, and refuses it when `LossPolicy` is `Fail`.",
+  "pr": 4949
+}
