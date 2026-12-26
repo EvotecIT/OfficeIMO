@@ -171,7 +171,7 @@ namespace OfficeIMO.Word.Pdf {
                 textSpacing = textSpacing with { Hyphenation = resolvedNativeDefaults.Hyphenation.For(textSpacing, paragraph, styleSource, styleDefaults,
                     tableRunStyleDefaults.SuppressAutoHyphens) };
             NativeRunFontFamilies fontFamilies = ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults);
-            if (resolvedNativeDefaults.LineBreaks?.For(paragraph.Text, textSpacing.EastAsianLanguage, fontFamilies.EastAsia, GetNativeEastAsiaHint(paragraph), nativeFontMap,
+            if (resolvedNativeDefaults.LineBreaks?.For(paragraph.Text, textSpacing.EastAsianLanguage, fontFamilies.EastAsia, HasNativeEastAsiaHint(paragraph, fontFamilies.EastAsia), nativeFontMap,
                     () => ResolveNativeParagraphSpacing(styleSource, styleDefaults, resolvedNativeDefaults, NativeTableStyleDefaults.Empty with {
                         ParagraphSpacing = new NativeParagraphSpacing { Kinsoku = tableRunStyleDefaults.Kinsoku }
                     })) is { } lineBreakRules)

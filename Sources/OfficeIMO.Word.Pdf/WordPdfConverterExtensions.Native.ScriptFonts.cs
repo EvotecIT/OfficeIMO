@@ -13,9 +13,9 @@ namespace OfficeIMO.Word.Pdf {
         /// <param name="HighAnsi">The registered high-ANSI family, or null when the run's font also draws those characters.</param>
         /// <param name="HighAnsiSlot">The standard slot of the high-ANSI font when it is not a named family.</param>
         /// <param name="EastAsia">The registered families for East Asian characters, in the order Word tries them.</param>
-        /// <param name="EastAsiaHint">Which characters several scripts share take the East Asian font.</param>
+        /// <param name="EastAsiaHint">Whether the characters several scripts share take the East Asian font.</param>
         private sealed record NativeScriptFonts(string? HighAnsi, PdfCore.PdfStandardFont? HighAnsiSlot,
-            IReadOnlyList<NativeEastAsianFont> EastAsia, NativeEastAsiaHint EastAsiaHint) {
+            IReadOnlyList<NativeEastAsianFont> EastAsia, bool EastAsiaHint) {
             /// <summary>The face the run is drawn with when it lacks Arabic or Hebrew letters, and the font that draws them instead.</summary>
             public NativeRightToLeftSubstitute? RightToLeft { get; init; }
         }
@@ -49,8 +49,11 @@ namespace OfficeIMO.Word.Pdf {
 
             internal string Family { get; }
 
+            // Word draws no character that only the hint sends here with a font without kana, ideographs and Hangul.
             internal bool Covers(int codePoint) {
-                if (!_covered.TryGetValue(codePoint, out bool covered)) _covered[codePoint] = covered = _reader.MapGlyph(codePoint) != 0;
+                if (!_covered.TryGetValue(codePoint, out bool covered))
+                    _covered[codePoint] = covered = _reader.MapGlyph(codePoint) != 0 &&
+                        (ClassifyNativeCharacter(codePoint, false) == NativeFontSlot.EastAsia || Covers(0x304B) || Covers(0x4E00) || Covers(0xAC00));
                 return covered;
             }
         }
@@ -83,7 +86,7 @@ namespace OfficeIMO.Word.Pdf {
             bool allowSystemFontEmbedding, NativeFontMap map) {
             string text = run.Text;
             if (!HasNativeNonAsciiText(text)) return;
-            NativeEastAsiaHint hint = GetNativeEastAsiaHint(run);
+            bool hint = HasNativeEastAsiaHint(run, families.EastAsia);
             bool highAnsi = false;
             var eastAsian = new HashSet<int>();
             for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index)) {
@@ -111,23 +114,17 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<NativeEastAsianFont> eastAsia = map.GetEastAsianFonts(families.EastAsia);
             NativeRightToLeftSubstitute? rightToLeft = map.GetRightToLeftSubstitute(ownFamily, ownSlot, bold, italic);
             return highAnsi == null && highAnsiSlot == null && eastAsia.Count == 0 && rightToLeft == null ? null
-                : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, GetNativeEastAsiaHint(run)) { RightToLeft = rightToLeft };
+                : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, HasNativeEastAsiaHint(run, families.EastAsia)) { RightToLeft = rightToLeft };
         }
 
         private static bool UsesNativeSeparateHighAnsiFont(NativeRunFontFamilies families) =>
             families.Ascii != null && families.HighAnsi != null &&
             !string.Equals(NormalizeNativeFontFamily(families.Ascii), NormalizeNativeFontFamily(families.HighAnsi), StringComparison.OrdinalIgnoreCase);
 
-        private enum NativeEastAsiaHint { None, Symbols, SymbolsAndAlphabets }
-
-        // Greek and Cyrillic follow the hint only where the run's East Asian language is Chinese, Japanese or Korean.
-        private static NativeEastAsiaHint GetNativeEastAsiaHint(WordParagraph run) {
-            OfficeXmlNode properties = GetNativeRunProperties(run);
-            if (properties.WChild("rFonts").WAttr("hint") != "eastAsia") return NativeEastAsiaHint.None;
-            string? language = properties.WChild("lang").WAttr("eastAsia") ?? run._document.StylesNode().WChild("docDefaults")
-                .WChild("rPrDefault").WChild("rPr").WChild("lang").WAttr("eastAsia");
-            return GetNativeThemeEastAsianScript(language) != null ? NativeEastAsiaHint.SymbolsAndAlphabets : NativeEastAsiaHint.Symbols;
-        }
+        // Word follows the hint whatever the run's language is, unless the run has no East Asian font or it is Times New Roman.
+        private static bool HasNativeEastAsiaHint(WordParagraph run, string? eastAsianFont) =>
+            eastAsianFont != null && !string.Equals(eastAsianFont.Trim(), "Times New Roman", StringComparison.OrdinalIgnoreCase) &&
+            GetNativeRunProperties(run).WChild("rFonts").WAttr("hint") == "eastAsia";
 
         private static bool HasNativeNonAsciiText(string? text) {
             if (text == null) return false;
@@ -200,7 +197,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeCharacterLength(text, index) == 2 ? char.ConvertToUtf32(text[index], text[index + 1]) : text[index];
 
         /// <summary>The font slot of a character, following the Unicode ranges Word documents for w:rFonts.</summary>
-        private static NativeFontSlot ClassifyNativeCharacter(int codePoint, NativeEastAsiaHint eastAsiaHint) {
+        private static NativeFontSlot ClassifyNativeCharacter(int codePoint, bool eastAsiaHint) {
             if (codePoint < 0x80) return NativeFontSlot.Default;
             if (codePoint >= 0x1100 && codePoint <= 0x11FF || codePoint >= 0x2E80 && codePoint <= 0xA4CF ||
                 codePoint >= 0xAC00 && codePoint <= 0xD7AF || codePoint >= 0xF900 && codePoint <= 0xFAFF ||
@@ -211,9 +208,7 @@ namespace OfficeIMO.Word.Pdf {
             if (codePoint >= 0x0590 && codePoint <= 0x10FF || codePoint >= 0x1200 && codePoint <= 0x1DFF ||
                 codePoint >= 0xD800 && codePoint <= 0xF8FF || codePoint >= 0xFB1D && codePoint <= 0xFE2F ||
                 codePoint >= 0xFE70) return NativeFontSlot.Default;
-            bool alphabet = codePoint >= 0x0370 && codePoint <= 0x04FF;
-            return eastAsiaHint >= (alphabet ? NativeEastAsiaHint.SymbolsAndAlphabets : NativeEastAsiaHint.Symbols) &&
-                IsNativeSharedEastAsianCharacter(codePoint) ? NativeFontSlot.EastAsia : NativeFontSlot.HighAnsi;
+            return eastAsiaHint && IsNativeSharedEastAsianCharacter(codePoint) ? NativeFontSlot.EastAsia : NativeFontSlot.HighAnsi;
         }
 
         // Characters that take the East Asian font only when the run's hint asks for it.
