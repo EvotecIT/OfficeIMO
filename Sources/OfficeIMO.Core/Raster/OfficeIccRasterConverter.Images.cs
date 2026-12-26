@@ -24,7 +24,7 @@ public static partial class OfficeIccRasterConverter {
             // Identification accepts more SOF markers than this decoder. Reject multiple or
             // unsupported frames before allocating from a different frame than the one admitted.
             if (!OfficeImageReader.HasCompleteJpegPayload(encoded, effective.CancellationToken,
-                    requireManagedFrame: true, validateMetadata: false)) return false;
+                    requireManagedFrame: true, validateMetadata: false, allowAppendedData: true)) return false;
             // Reserve RGBA plus a possible oriented copy while JPEG budgets coefficients and samples.
             if (!OfficeJpegCodec.TryDecodeColorComponents(encoded, null, false, out var samples,
                     out int width, out int height, out int channels, cancellationToken: effective.CancellationToken,

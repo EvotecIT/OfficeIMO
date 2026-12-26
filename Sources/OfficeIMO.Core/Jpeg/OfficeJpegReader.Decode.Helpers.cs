@@ -77,8 +77,14 @@ internal static partial class OfficeJpegReader {
     }
 
     private static byte[] ApplyOrientation(byte[] rgba, ref int width, ref int height,
-        int orientation, CancellationToken cancellationToken) =>
-        OfficeRasterOrientation.Apply(rgba, ref width, ref height, orientation, cancellationToken, JpegDimensionsLimitMessage);
+        int orientation, bool inPlace, CancellationToken cancellationToken) {
+        if (!inPlace) return OfficeRasterOrientation.Apply(rgba, ref width, ref height, orientation, cancellationToken, JpegDimensionsLimitMessage);
+        OfficeRasterImage turned = OfficeRasterOrientation.ApplyInPlace(OfficeRasterImage.FromOwnedRgba32(width, height, rgba),
+            (OfficeImageOrientation)orientation, cancellationToken);
+        width = turned.Width;
+        height = turned.Height;
+        return turned.PixelBuffer;
+    }
 
     private static double[,] BuildCosTable() {
         var table = new double[8, 8];

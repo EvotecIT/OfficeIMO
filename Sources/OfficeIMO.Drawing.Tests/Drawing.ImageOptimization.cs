@@ -1109,7 +1109,9 @@ namespace OfficeIMO.Tests {
             });
             SetJpegFrameDimensions(jpeg, 5000, 5000);
 
-            FormatException exception = Assert.Throws<FormatException>(() => OfficeJpegCodec.Decode(jpeg));
+            // One RGBA buffer fits next to the retained bytes, but nothing to turn it with.
+            FormatException exception = Assert.Throws<FormatException>(() => OfficeJpegReader.DecodeRgba32(
+                jpeg, out _, out _, default, CancellationToken.None, OfficeRasterGuards.MaxDecodedBytes - 5000L * 5000L * 4L - 1024L * 1024L));
 
             Assert.Contains("dimensions exceed", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
