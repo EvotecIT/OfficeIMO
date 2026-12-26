@@ -48,8 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double available = ResolveVerticalInlineExtent(style, parentStyle);
         if (style.ExplicitHeight.HasValue || IsDocumentRootBox(element)) return available;
         available = Math.Max(1D, available - style.MarginTop - style.MarginBottom);
-        return ConstrainVerticalLineLength(Math.Min(available,
-            MeasureVerticalLines(ResolveVerticalLineRuns(element, style, available, depth))), style);
+        return ConstrainVerticalLineLength(FitVerticalLines(ResolveVerticalLineRuns(element, style, available, depth), available), style);
     }
 
     private bool IsDocumentRootBox(IElement element) =>
@@ -74,6 +73,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureVerticalLines(IReadOnlyList<IntrinsicTextRun> runs) =>
         // The small allowance keeps rounding from wrapping the longest line.
         runs.Count == 0 ? 0D : MeasureMaxContentRuns(runs, 0D) + 0.01D;
+
+    /// <summary>Lets lines wrap at the end of the surface, but keeps room for a word that is longer than the surface.</summary>
+    private double FitVerticalLines(IReadOnlyList<IntrinsicTextRun> runs, double available) {
+        double lines = MeasureVerticalLines(runs);
+        return lines <= available ? lines : Math.Max(available, MeasureVerticalWord(runs));
+    }
+
+    private double MeasureVerticalWord(IReadOnlyList<IntrinsicTextRun> runs) =>
+        runs.Count == 0 ? 0D : MeasureMinContentRuns(runs, minimumWidth: 0D) + 0.01D;
+
+    /// <summary>
+    /// Automatic margins share the space beside the lines, which is only known after the box was laid out.
+    /// Other boxes keep the margins they were laid out with.
+    /// </summary>
+    private void ApplyVerticalAutoMargins(IElement element, HtmlRenderBoxStyle placement, HtmlRenderBoxStyle parentStyle, double containingWidth) {
+        if (!placement.MarginLeftAuto && !placement.MarginRightAuto || !IsVerticalWritingMode(placement.WritingMode)
+            || placement.ExplicitWidth.HasValue || IsDocumentRootBox(element) || IsVerticalFlowChild(element, placement, parentStyle)
+            || !_verticalContentWidths.TryGetValue(element, out double lines)) return;
+        HtmlRenderBoxStyle resolved = ResolveNormalFlowHorizontalAutoMargins(element, ApplyVerticalContentWidth(placement, lines), containingWidth);
+        placement.MarginLeft = resolved.MarginLeft;
+        placement.MarginRight = resolved.MarginRight;
+        placement.HorizontalAutoMarginLeftShare = resolved.HorizontalAutoMarginLeftShare;
+        placement.HorizontalAutoMarginRightShare = resolved.HorizontalAutoMarginRightShare;
+    }
 
     /// <summary>Measures how much of a vertical line a block or an atomic box of that line takes.</summary>
     private double MeasureVerticalLineContribution(IElement element, HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle,
@@ -174,8 +197,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         // The height of a cell is a minimum for its row, but it is also where its lines wrap.
         double length = Math.Max(1D, style.ExplicitHeight is double height
-            ? Math.Max(height - (style.BorderBox ? style.VerticalInsets : 0D), runs.Count == 0 ? 0D : MeasureMinContentRuns(runs, minimumWidth: 0D) + 0.01D)
-            : Math.Min(surface, MeasureVerticalLines(runs)));
+            ? Math.Max(height - (style.BorderBox ? style.VerticalInsets : 0D), MeasureVerticalWord(runs))
+            : FitVerticalLines(runs, surface));
         var visuals = new List<HtmlRenderVisual>();
         var assignments = new List<HtmlCssRunningStringAssignment>();
         IReadOnlyList<HtmlRenderFlowBlock> blocks;

@@ -221,6 +221,32 @@ public sealed class HtmlVerticalTextTests {
         Assert.InRange(edge, -0.5D, 3D);
     }
 
+    [Theory]
+    [InlineData("<div style='writing-mode:vertical-rl;white-space:nowrap'>{0}</div>")]
+    [InlineData("<div style='writing-mode:vertical-rl'><p style='white-space:nowrap'>{0}</p></div>")]
+    [InlineData("<table><tr><td style='writing-mode:vertical-rl;white-space:nowrap'>{0}</td></tr></table>")]
+    public void HtmlRender_TextAfterVerticalLinesLongerThanTheSurfaceStartsBelowThem(string html) {
+        string sentence = string.Join(" ", Enumerable.Repeat("word", 12)) + " end";
+        List<Painted> painted = Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(string.Format(html, sentence) + "<p>after</p>"),
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportHeight = 200D }));
+        double bottom = painted.Where(item => item.Visual is HtmlRenderText { Text: not "after" }).Max(item => item.Bounds.Bottom);
+
+        Assert.True(bottom > 300D);
+        Assert.True(painted.Single(item => (item.Visual as HtmlRenderText)?.Text == "after").Bounds.Top >= bottom - 0.5D);
+    }
+
+    [Theory]
+    [InlineData("0 auto")]
+    [InlineData("0 0 0 auto")]
+    public void HtmlRender_PositionedChildFollowsAVerticalBoxWithAutomaticMargins(string margin) {
+        List<Painted> painted = Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='position:relative;width:400px'><div style='writing-mode:vertical-rl;height:100px;margin:" + margin + ";background:red'>"
+            + "<span style='position:absolute;top:0;width:10px;height:10px;background:blue'></span>Text</div></div>")));
+        OfficeRectangle Box(OfficeColor color) => painted.Single(item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == color).Bounds;
+
+        Assert.InRange(Box(OfficeColor.Blue).Left, Box(OfficeColor.Red).Left - 0.5D, Box(OfficeColor.Red).Right + 0.5D);
+    }
+
     [Fact]
     public void HtmlRender_LinesOfATranslucentSpanKeepTheirOrder() {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(

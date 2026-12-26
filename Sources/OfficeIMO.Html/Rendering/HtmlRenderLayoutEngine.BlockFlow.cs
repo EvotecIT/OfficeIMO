@@ -421,6 +421,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     if (RecordsNormalFlowPlacement(element)) {
                         HtmlRenderBoxStyle placementStyle = childStyle.Clone();
+                        ApplyVerticalAutoMargins(element, placementStyle, parentStyle, width);
                         if (childBlock.HasCollapsibleMargins) {
                             placementStyle.MarginTop = childBlock.CollapsibleMarginTop;
                             placementStyle.MarginBottom = childBlock.CollapsibleMarginBottom;
