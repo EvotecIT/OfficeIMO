@@ -292,6 +292,9 @@ public static class OfficeImageOptimizer {
                     format: "OfficeIMO.Drawing.ImageMetadata"));
             }
         }
+        bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
+            OfficeImageOrientationNormalizer.TryRead(picture, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
+        picture = encodedBytes; // releases the copy without appended data, so resizing and encoding have its memory
         long retainedResamplingBytes = checked(
             encodedBytes.LongLength + 24L + GetRetainedMetadataBytes(metadata));
         int maximumDimension = OfficeRasterImageEncoder.GetMaximumDimension(ToExportFormat(outputFormat));
@@ -309,8 +312,6 @@ public static class OfficeImageOptimizer {
         } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
             return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception.Message);
         }
-        bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
-            OfficeImageOrientationNormalizer.TryRead(picture, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
         double physicalDpiX = metadata.PhysicalDpiX ?? original.DpiX;
         double physicalDpiY = metadata.PhysicalDpiY ?? original.DpiY;
         double sourceDpiX = orientationSwapsAxes ? physicalDpiY : physicalDpiX;
