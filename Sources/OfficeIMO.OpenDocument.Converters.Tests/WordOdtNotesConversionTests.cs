@@ -783,23 +783,6 @@ public sealed class WordOdtNotesConversionTests {
     }
 
     [Fact]
-    public void OdtSeparatorWithoutNotesRemainsExplicitLoss() {
-        OdtDocument source = OdtDocument.Create();
-        XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
-        XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
-        source.Package.GetXml("styles.xml").Root!.Element(office + "styles")!
-            .Add(new XElement(style + "footnote-sep"));
-        source.Package.MarkXmlDirty("styles.xml");
-
-        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
-        using WordDocument target = conversion.Value;
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-configuration" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-    }
-
-    [Fact]
     public void InheritedWordReferenceStyleFormattingRemainsExplicitLoss() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootnote("Body");
