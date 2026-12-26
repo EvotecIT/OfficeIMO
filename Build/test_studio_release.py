@@ -47,6 +47,13 @@ class StateTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "win-arm64.msi"):
             self.read([release("0.1.12", draft=True, names=["OfficeIMO-Studio-0.1.12-win-x64.msi"])], "Studio-v0.1.12")
 
+    def test_a_file_that_no_check_knows_is_refused(self):
+        version = "0.1.12"
+        names = studio_release.windows_assets(version) + studio_release.inventory_assets(version)
+        self.assertEqual("true", self.read([release(version, draft=True, names=names)], f"Studio-v{version}")["linux"])
+        with self.assertRaisesRegex(SystemExit, "OfficeIMO-Studio-0.1.11-win-x64.msi"):
+            self.read([release(version, draft=True, names=[*names, "OfficeIMO-Studio-0.1.11-win-x64.msi"])], f"Studio-v{version}")
+
 
 class PublishTests(unittest.TestCase):
     def publish(self, current, *tag_commits, checked=None, built=()):

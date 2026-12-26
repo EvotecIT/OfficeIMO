@@ -43,7 +43,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 storedName = FutureFunctionPrefix + function.Substring(FutureFunctionPrefix.Length).ToUpperInvariant();
                 return true;
             }
-            return XlsbFutureFunctions.TryGetName(function, out storedName) && XlsbFutureFunctions.IsEncodable(storedName);
+            return XlsbFutureFunctions.TryGetName(function, out storedName) && XlsbFutureFunctions.IsEncodable(storedName)
+                && !XlsbFutureFunctions.TakesLambdaNames(storedName);
         }
 
         /// <summary>Whether a defined name only stands for a function newer than Excel 2003.</summary>

@@ -15,7 +15,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         bool localPaint = transform.TryInvert(out var inverse);
         canvas.StrokeTransformedContours(contours, shape.StrokeWidth, shape.StrokeLineCap ?? OfficeStrokeLineCap.Round,
             shape.StrokeLineJoin ?? OfficeStrokeLineJoin.Round, shape.StrokeMiterLimit, pattern, shape.StrokeDashOffset, transform,
-            (px, py) => {
+            linear == null && radial == null ? OfficeRasterCanvas.SolidPaint(color ?? OfficeColor.Transparent) : (px, py) => {
                 if (localPaint) {
                     var point = inverse.TransformPoint(new OfficePoint(px, py));
                     return SampleStrokeGradient(linear, radial, 0D, 0D, shape.Width, shape.Height, point.X, point.Y)

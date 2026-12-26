@@ -1385,7 +1385,8 @@ public sealed partial class PdfReadPage {
                 retainPrimitiveData: false,
                 inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
                 operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
-                textClippingBudget: new PdfTextClippingBudget(_limits));
+                textClippingBudget: new PdfTextClippingBudget(_limits),
+                contentTransform: programState.Transform);
 
             foreach (PdfPageXObjectInvocation invocation in PdfPageXObjectInvocationParser.Parse(
                          content,

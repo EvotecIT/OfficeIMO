@@ -7,6 +7,10 @@ namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeRasterCanvas {
     private const int ContourSubScanlines = 8;
+    // A row crossed by more vertices than this is sampled at even steps instead of at every vertex height, so an
+    // intricate outline costs its crossings rather than its vertices times its crossings.
+    private const int MaximumRowVertices = 56;
+    private const int DenseContourSubScanlines = 64;
     private const long MaximumContourCrossingWork = 512_000_000L;
     private const long MaximumContourRowCrossingWork = 16_000_000L;
     private const int MaximumRetainedContourCrossings = 1_000_000;
@@ -59,12 +63,11 @@ internal sealed partial class OfficeRasterCanvas {
         IReadOnlyList<IReadOnlyList<OfficePoint>>? unionContours, ContourCoverageWorkspace workspace, IReadOnlyList<ClipContourSource>? intersectionClips = null,
         bool scaled = false, double scaleX = 1D, double scaleY = 1D) {
         double minX = double.PositiveInfinity, maxX = double.NegativeInfinity;
-        long contourEdges = 0L;
         workspace.BoundaryCount = workspace.EdgeCount = 0;
-        if (!CollectContourEdges(contours, 0, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
-        if (unionContours != null && !CollectContourEdges(unionContours, 1, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
+        if (!CollectContourEdges(contours, 0, workspace, scaled, scaleX, scaleY, ref minX, ref maxX)) return;
+        if (unionContours != null && !CollectContourEdges(unionContours, 1, workspace, scaled, scaleX, scaleY, ref minX, ref maxX)) return;
         if (intersectionClips != null) for (int clip = 1; clip < intersectionClips.Count; clip++) {
-            if (!CollectContourEdges(intersectionClips[clip].Contours, clip, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
+            if (!CollectContourEdges(intersectionClips[clip].Contours, clip, workspace, scaled, scaleX, scaleY, ref minX, ref maxX)) return;
         }
         if (workspace.BoundaryCount + workspace.EdgeCount == 0 || maxX <= 0D || minX >= Width) return;
         int edgeCount = workspace.EdgeCount;
@@ -81,10 +84,12 @@ internal sealed partial class OfficeRasterCanvas {
         int right = (int)Math.Min(Width - 1D, Math.Ceiling(maxX) - 1D);
         int top = (int)Math.Max(0D, Math.Floor(minY));
         int bottom = (int)Math.Min(Height - 1D, Math.Ceiling(maxY) - 1D);
+        // Pixels outside the clip never show, so a page-sized shape under a small clip costs the clip.
+        _clipRegion?.NarrowPixels(ref left, ref top, ref right, ref bottom, _cancellationToken);
         if (right < left || bottom < top) return;
-        // Each pixel row costs at least every edge times its sub-scanlines, so a shape whose lower bound already exceeds
-        // the work limit is rejected before any row is painted rather than after most of the work is spent.
-        if (contourEdges > MaximumContourCrossingWork / (ContourSubScanlines * (bottom - top + 1L))) {
+        // Every sample visits the edges it crosses, so the visible edge heights give the least work of the shape. One whose
+        // lower bound exceeds the limit is rejected before any row is painted rather than after most of the work is spent.
+        if (EstimateContourCrossings(edges, edgeCount, top, bottom + 1D) > MaximumContourCrossingWork) {
             throw new OfficeRasterWorkLimitException("Contour coverage work exceeds the rasterization limit.");
         }
         _transformedTextBudget.ChargePaintPixels((long)(right - left + 1) * (bottom - top + 1));
@@ -115,13 +120,6 @@ internal sealed partial class OfficeRasterCanvas {
                 double[] rowBoundaries = workspace.RowBoundaries(ContourSubScanlines + 1 + boundaryIndex - vertexStart);
                 int rowBoundaryCount = repeatedRow ? ContourSubScanlines + 1
                     : MergeRowBoundaries(y, boundaries, vertexStart, boundaryIndex, rowBoundaries);
-                long rowWork = contourEdges * (rowBoundaryCount - 1L);
-                if (rowWork > MaximumContourRowCrossingWork ||
-                    rowWork > MaximumContourCrossingWork - crossingWork) {
-                    throw new OfficeRasterWorkLimitException("Contour coverage work exceeds the rasterization limit.");
-                }
-                crossingWork += rowWork;
-                _transformedTextBudget.ChargePaintCrossings(rowWork);
                 if (repeatedRow) {
                     if (scanlineCount > 0) PaintCoverageRow(y, left, right, coverage, solid, paint);
                     continue;
@@ -130,10 +128,12 @@ internal sealed partial class OfficeRasterCanvas {
                 if (singleTile) Array.Clear(coverage, 0, tileLength);
                 bool uniformRow = singleTile && intersectionClips == null;
                 int retainedCrossings = 0;
+                long rowWork = 0L;
                 for (int index = 1; index < rowBoundaryCount; index++) {
                     double low = rowBoundaries[index - 1], high = rowBoundaries[index];
                     if (high <= low) continue;
                     double sample = (low + high) / 2D;
+                    int visitedEdges = activeCount;
                     if (nextEdge == edgeCount || edgeLows[nextEdge] > sample) {
                         // Most samples start no edge.
                         activeCount = ComputeCrossings(edges, workspace.Active, 0, activeCount, workspace.Active, sample);
@@ -143,15 +143,23 @@ internal sealed partial class OfficeRasterCanvas {
                             ContourCrossing[] grown = workspace.ActiveCrossings(activeCount + 1);
                             grown[activeCount++] = new ContourCrossing(0D, edgeOrder[nextEdge++], 0);
                         }
+                        visitedEdges = activeCount;
                         activeCount = UpdateActiveCrossings(edges, workspace.Active, activeCount, firstNew, sample,
                             workspace.AddedCrossings(activeCount - firstNew));
                     }
+                    rowWork += visitedEdges;
+                    if (rowWork > MaximumContourRowCrossingWork || rowWork > MaximumContourCrossingWork - crossingWork) {
+                        throw new OfficeRasterWorkLimitException("Contour coverage work exceeds the rasterization limit.");
+                    }
                     ContourCrossing[] crossings = workspace.Active;
                     if (activeCount >= 2) {
-                        if (activeCount > MaximumRetainedContourCrossings - retainedCrossings) {
-                            throw new OfficeRasterWorkLimitException("Contour coverage intersections exceed the rasterization limit.");
+                        // Only a shape wider than one tile keeps the crossings of every sample.
+                        if (!singleTile) {
+                            if (activeCount > MaximumRetainedContourCrossings - retainedCrossings) {
+                                throw new OfficeRasterWorkLimitException("Contour coverage intersections exceed the rasterization limit.");
+                            }
+                            retainedCrossings += activeCount;
                         }
-                        retainedCrossings += activeCount;
                         // Ordinary glyphs fit one tile. Accumulate in the same
                         // scanline order without retaining every sample's crossings;
                         // wide shapes still need those samples for subsequent tiles.
@@ -188,6 +196,8 @@ internal sealed partial class OfficeRasterCanvas {
                         }
                     }
                 }
+                crossingWork += rowWork;
+                _transformedTextBudget.ChargePaintCrossings(rowWork);
                 coverageRepeats = uniformRow && boundaryIndex == vertexStart && HasOnlyVerticalEdges(edges, workspace.Active, activeCount);
                 if (uniformRow && scanlineCount > 0) {
                     AccumulateUniformContourIntervals(workspace, rowCrossingCount, scanlineCount, edges, fillRule, left, right, coverage);
@@ -213,6 +223,16 @@ internal sealed partial class OfficeRasterCanvas {
         }
     }
 
+    private static double EstimateContourCrossings(ContourEdge[] edges, int edgeCount, double top, double bottom) {
+        double crossings = 0D;
+        for (int index = 0; index < edgeCount; index++) {
+            ref readonly ContourEdge edge = ref edges[index];
+            double visible = Math.Min(edge.High, bottom) - Math.Max(edge.High - Math.Abs(edge.DeltaY), top);
+            if (visible > 0D) crossings += visible * ContourSubScanlines;
+        }
+        return crossings;
+    }
+
     private void PaintCoverageRow(int y, int tileLeft, int tileRight, double[] coverage, OfficeColor? solid, Func<double, double, OfficeColor> paint) {
         if (solid.HasValue) {
             BlendSolidCoverage(y, tileLeft, tileRight, coverage, solid.Value);
@@ -234,11 +254,16 @@ internal sealed partial class OfficeRasterCanvas {
         _cancellationToken.ThrowIfCancellationRequested();
         OfficeRasterImage? image = _image;
         bool unclipped = _clipRegion == null;
-        if (unclipped && image != null && color.A == 255 && (uint)y < (uint)image.Height && tileRight < image.Width) {
-            BlendOpaqueCoverage(image, y, tileLeft, tileRight, coverage, color, _opaqueBlendCache ??= new OpaqueBlendCache());
-            return;
+        int openLeft = tileLeft, openRight = tileRight;
+        if (image != null && color.A == 255 && (uint)y < (uint)image.Height && tileRight < image.Width &&
+            (unclipped || _clipRegion!.TryGetUnclippedColumns(y, ref openLeft, ref openRight))) {
+            BlendOpaqueCoverage(image, y, tileLeft, openLeft, openRight, coverage, color, _opaqueBlendCache ??= new OpaqueBlendCache());
+            if (unclipped) return;
+        } else {
+            openRight = openLeft - 1;
         }
         for (int x = tileLeft; x <= tileRight; x++) {
+            if (x == openLeft && openRight >= openLeft) { x = openRight; continue; }
             double value = coverage[x - tileLeft];
             if (!(value > 0D)) continue;
             OfficeColor source = ApplyCoverage(color, Math.Min(1D, value));
@@ -258,12 +283,12 @@ internal sealed partial class OfficeRasterCanvas {
 
     // Full coverage of an opaque color replaces the pixel, as BlendPixel does, so runs of it are
     // stored directly; partial coverage still blends.
-    private static void BlendOpaqueCoverage(OfficeRasterImage image, int y, int tileLeft, int tileRight, double[] coverage, OfficeColor color,
+    private static void BlendOpaqueCoverage(OfficeRasterImage image, int y, int tileLeft, int firstColumn, int tileRight, double[] coverage, OfficeColor color,
         OpaqueBlendCache cache) {
         byte[] pixels = image.PixelBuffer;
         int rowOffset = y * image.Width * 4;
         cache.Use(color);
-        for (int x = tileLeft; x <= tileRight; x++) {
+        for (int x = firstColumn; x <= tileRight; x++) {
             double value = coverage[x - tileLeft];
             if (!(value > 0D)) continue;
             if (value < 0.999D) {
@@ -425,14 +450,18 @@ internal sealed partial class OfficeRasterCanvas {
     // The regular samples and the vertex heights inside the row are each ordered, so a merge
     // yields the same distinct sorted boundaries as sorting their concatenation.
     private static int MergeRowBoundaries(int y, double[] vertices, int vertexStart, int vertexEnd, double[] row) {
-        int count = 0, sample = 0, vertex = vertexStart;
+        int count = 0, sample = 0, vertex = vertexStart, regularSamples = ContourSubScanlines;
+        if (vertexEnd - vertexStart > MaximumRowVertices) {
+            vertex = vertexEnd;
+            regularSamples = DenseContourSubScanlines;
+        }
         double regular = y;
-        while (sample <= ContourSubScanlines || vertex < vertexEnd) {
+        while (sample <= regularSamples || vertex < vertexEnd) {
             double value;
-            if (vertex >= vertexEnd || (sample <= ContourSubScanlines && regular <= vertices[vertex])) {
+            if (vertex >= vertexEnd || (sample <= regularSamples && regular <= vertices[vertex])) {
                 value = regular;
                 sample++;
-                regular = y + sample / (double)ContourSubScanlines;
+                regular = y + sample / (double)regularSamples;
             } else {
                 value = vertices[vertex++];
             }
@@ -442,7 +471,7 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     private bool CollectContourEdges(IReadOnlyList<IReadOnlyList<OfficePoint>> contours, int group, ContourCoverageWorkspace workspace,
-        bool scaled, double scaleX, double scaleY, ref double minX, ref double maxX, ref long contourEdges) {
+        bool scaled, double scaleX, double scaleY, ref double minX, ref double maxX) {
         // Keep the shapes in source order without copying their contour lists
         // or boxing interface-backed point enumerators for every painted glyph.
         for (int contourIndex = 0; contourIndex < contours.Count; contourIndex++) {
@@ -450,7 +479,6 @@ internal sealed partial class OfficeRasterCanvas {
             IReadOnlyList<OfficePoint> contour = contours[contourIndex];
             int pointCount = contour.Count;
             if (pointCount < 3) continue;
-            contourEdges += pointCount;
             double[] boundaries = workspace.ReserveBoundaries(pointCount);
             int boundaryCount = workspace.BoundaryCount;
             OfficePoint first = default, start = default;

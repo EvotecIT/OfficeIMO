@@ -32,10 +32,28 @@ internal static partial class OfficeJpegReader {
         }
     }
 
+    // Keeps the average of each group of samples, so a reduced image needs no full-size plane.
+    private static void WriteReducedBlock(BaselineComponentState samples, int blockX, int blockY) {
+        int size = samples.BlockSize, group = 8 / size, half = group * group / 2;
+        byte[] pixels = samples.BlockPixels;
+        for (int y = 0; y < size; y++) {
+            int target = (blockY * size + y) * samples.Stride + blockX * size;
+            for (int x = 0; x < size; x++) {
+                int sum = half;
+                for (int row = 0; row < group; row++) {
+                    int source = (y * group + row) * 8 + x * group;
+                    for (int column = 0; column < group; column++) sum += pixels[source + column];
+                }
+                samples.Buffer[target + x] = (byte)(sum / (group * group));
+            }
+        }
+    }
+
     private static void WriteDctBlock(BaselineComponentState samples, int blockX, int blockY) {
         if (samples.WideBuffer == null) {
             InverseDct(samples.BlockCoeffs, samples.BlockPixels, samples.BlockWorkspace);
-            WriteBlock(samples.Buffer, samples.Stride, blockX, blockY, samples.BlockPixels);
+            if (samples.BlockSize == 8) WriteBlock(samples.Buffer, samples.Stride, blockX, blockY, samples.BlockPixels);
+            else WriteReducedBlock(samples, blockX, blockY);
             return;
         }
         // Separable floating-point IDCT avoids overflowing the eight-bit fixed-point

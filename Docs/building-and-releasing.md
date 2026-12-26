@@ -223,8 +223,11 @@ PowerForge owns package and module construction, signing, artifact selection,
 credentials, and publication. The configured order is NuGet, PowerShell Gallery,
 then GitHub. NuGet packages and PSWriteOffice share the resolved three-part public
 version. The module ZIP joins the package assets in the same
-`OfficeIMO-v<version>` GitHub release. The existing release workflows build the
-agent plugin and refresh the website from that source revision.
+`OfficeIMO-v<version>` GitHub release. The website refreshes from that release. The
+`Publish agent plugin` workflow then waits for NuGet and publishes the agent
+plugin and the MCP Registry entry. This can take an hour; if it fails, it opens an
+issue with the command that runs it again. See
+[Agent plugin distribution](officeimo.agent-distribution.md#release-contract).
 
 Before building, Publish validates the change files in `Build/Changes`. After
 the publisher reports the published GitHub release, it folds the unreleased

@@ -96,6 +96,12 @@ def linux_assets(version):
             "OfficeIMO-Studio-linux-x64-PortableCompat.zip", "OfficeIMO-Studio-linux-arm64-PortableCompat.zip"]
 
 
+def inventory_assets(version):
+    """The signed file lists that PowerForge adds for the portable Windows ZIPs."""
+    return [f"OfficeIMO-Studio-{version}-win-{architecture}-portable.zip.release-inventory.{extension}"
+            for architecture in ("x64", "arm64") for extension in ("json", "p7s")]
+
+
 def missing_assets(release, names):
     uploaded = {asset["name"] for asset in release["assets"] if asset["state"] == "uploaded" and asset.get("digest")}
     return [name for name in names if name not in uploaded]
@@ -109,6 +115,11 @@ def find_release(tag):
     if missing:
         raise SystemExit(f"{tag} has no complete Windows build. Missing: {', '.join(missing)}. "
                          "Delete the draft and run Publish-StudioRelease.ps1 again.")
+    version = release["version"]
+    known = {*windows_assets(version), *inventory_assets(version), *linux_assets(version)}
+    unknown = sorted(asset["name"] for asset in release["assets"] if asset["name"] not in known)
+    if unknown:
+        raise SystemExit(f"{tag} has files that no check knows: {', '.join(unknown)}. Remove them and run this again.")
     if not re.fullmatch(r"[0-9a-f]{40}", release["target_commitish"]):
         raise SystemExit(f"{tag} does not name the exact commit it was built from.")
     return release
