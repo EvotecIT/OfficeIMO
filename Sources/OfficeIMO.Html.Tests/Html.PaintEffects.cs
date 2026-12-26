@@ -29,6 +29,8 @@ public sealed class HtmlPaintEffectTests {
     // A masked tile that itself holds a pattern.
     [InlineData("<svg style='display:block' width='80' height='80'><pattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'><rect width='10' height='10' fill='red'/></pattern><mask id='m' maskContentUnits='objectBoundingBox'><rect width='50%' height='100%' fill='white'/></mask><pattern id='q' width='40' height='40' patternUnits='userSpaceOnUse'><rect width='40' height='40' fill='url(#p)' mask='url(#m)'/></pattern><rect width='80' height='80' fill='url(#q)'/></svg>",
         54, 24, "#f00", 74, 24, "#fff")]
+    // A body without margins still masks its content.
+    [InlineData("<style>body{mask-image:linear-gradient(to right,#000 50%,transparent 50%)}</style>" + Box + "'></div>", 20, 40, "#f00", 60, 40, "#fff")]
     // A mask moves with content that is placed after its layout.
     [InlineData("<div style='height:40px'></div><table style='border-spacing:0'><td style='padding:0'><div style='width:80px;height:40px;background:red;mask-image:linear-gradient(#000 50%,transparent 50%)'></div></table>",
         40, 50, "#f00", 40, 70, "#fff")]
@@ -153,6 +155,17 @@ public sealed class HtmlPaintEffectTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(boxes, new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1000D });
 
         Assert.Contains(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported && item.Message.Contains("blur", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("filter:blur(2px)")]
+    [InlineData("filter:drop-shadow(4px 4px 2px blue)")]
+    [InlineData("transform:perspective(100px) rotateY(30deg)")]
+    public void OutputLimitAndNotTheResourceLimitAppliesToEffectBitmaps(string style) {
+        IReadOnlyList<OfficeDiagnostic> Render(HtmlRenderOptions options) => HtmlRenderTestDriver.Render(Box + style + "'></div>", options).Diagnostics;
+
+        Assert.Empty(Render(new HtmlRenderOptions { MaxResourceBytes = 64L }));
+        Assert.Single(Render(new HtmlRenderOptions { MaxOutputBytes = 64L }));
     }
 
     private static void AssertPixel(string output, OfficeRasterImage image, int x, int y, string expected) {

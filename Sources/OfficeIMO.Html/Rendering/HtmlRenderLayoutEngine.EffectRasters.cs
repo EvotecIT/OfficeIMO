@@ -60,11 +60,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // The blur's cost grows with its width in pixels, and a blurred image needs no more detail than this.
     private static double BlurScale(double deviation) => Math.Min(EffectRasterScale, 6D / Math.Max(0.01D, deviation));
 
-    private HtmlRenderImage CreateRasterVisual(PaintRaster raster, double sourceWidth, double sourceHeight, double x, double y, string? altText, string? source) =>
-        new(EncodeEffectRaster(raster.Image), "image/png", x, y, sourceWidth, sourceHeight, 0, altText, source: source);
+    private HtmlRenderImage? CreateRasterVisual(PaintRaster raster, double sourceWidth, double sourceHeight, double x, double y, string? altText, string? source) =>
+        EncodeEffectRaster(raster.Image) is { } png ? new(png, "image/png", x, y, sourceWidth, sourceHeight, 0, altText, source: source) : null;
 
-    private byte[] EncodeEffectRaster(OfficeRasterImage image) =>
-        OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, _options.RasterEncoding, _options.MaxResourceBytes, _cancellationToken);
+    // MaxResourceBytes limits what a page loads. These bitmaps are output, and null means one exceeds the output limit.
+    private byte[]? EncodeEffectRaster(OfficeRasterImage image) {
+        try {
+            return OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, _options.RasterEncoding, _options.MaxOutputBytes, _cancellationToken);
+        } catch (OfficeLimitExceededException) {
+            return null;
+        }
+    }
 
     /// <summary>Replaces the pixels of an image, or returns null when it cannot be decoded within the limits.</summary>
     private byte[]? MapImagePixels(byte[] bytes, Func<OfficeColor, OfficeColor> map, string source) {
@@ -77,7 +83,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ReportUndrawnEffect("An image could not be decoded for a CSS mask or filter and was used unchanged.", source, "image");
             return null;
         }
-        return EncodeEffectRaster(OfficeRasterFilters.Map(image, (color, _, _) => color.A == 0 ? color : map(color), _cancellationToken));
+        byte[]? mapped = EncodeEffectRaster(OfficeRasterFilters.Map(image, (color, _, _) => color.A == 0 ? color : map(color), _cancellationToken));
+        if (mapped == null) ReportUndrawnEffect("An image changed by a CSS mask or filter exceeded the output limit and was used unchanged.", source, "image");
+        return mapped;
     }
 
     private void ReportUndrawnEffect(string message, string source, string detail) =>

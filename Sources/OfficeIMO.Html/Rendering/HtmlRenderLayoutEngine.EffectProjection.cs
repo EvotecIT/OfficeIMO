@@ -98,13 +98,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IReadOnlyList<HtmlRenderVisual> BlurPaint(IReadOnlyList<HtmlRenderVisual> visuals, double deviation, string source) {
         // Past this width nothing recognizable is left, and the blur would cover an unbounded area.
         deviation = Math.Min(deviation, 1000D);
-        if (RasterizePaint(visuals, BlurScale(deviation), deviation * 3D) is not { } raster) {
+        if (RasterizePaint(visuals, BlurScale(deviation), deviation * 3D) is not { } raster
+            || CreateRasterVisual(BlurRaster(raster, deviation), raster.Image.Width / raster.Scale, raster.Image.Height / raster.Scale,
+                raster.X, raster.Y, CollectAlternativeText(visuals), source) is not { } blurred) {
             ReportUndrawnEffect("A CSS blur exceeded the bitmap limits and was not drawn.", source, "filter=blur");
             return visuals;
         }
-        double width = raster.Image.Width / raster.Scale, height = raster.Image.Height / raster.Scale;
-        return RasterWithText(CreateRasterVisual(BlurRaster(raster, deviation), width, height, raster.X, raster.Y, CollectAlternativeText(visuals), source),
-            visuals, OfficeTransform.Identity, source);
+        return RasterWithText(blurred, visuals, OfficeTransform.Identity, source);
     }
 
     private static IReadOnlyList<HtmlRenderVisual> RasterWithText(HtmlRenderImage raster, IReadOnlyList<HtmlRenderVisual> visuals, OfficeTransform transform, string? source) {
@@ -117,15 +117,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (shadow.Opacity <= 0D) return visuals;
         double deviation = Math.Min(shadow.BlurRadius, 1000D);
         double scale = deviation > 0D ? BlurScale(deviation) : EffectRasterScale;
-        if (RasterizePaint(visuals, scale, deviation * 3D) is not { } raster) {
-            ReportUndrawnEffect("A CSS drop-shadow exceeded the bitmap limits and was not drawn.", source, "filter=drop-shadow");
-            return visuals;
-        }
+        if (RasterizePaint(visuals, scale, deviation * 3D) is not { } raster) return NotDrawn();
         double width = raster.Image.Width / raster.Scale, height = raster.Image.Height / raster.Scale;
         OfficeRasterImage silhouette = OfficeRasterFilters.Map(raster.Image, (color, _, _) =>
             OfficeColor.FromRgba(shadow.Color.R, shadow.Color.G, shadow.Color.B, (byte)Math.Round(color.A * shadow.Opacity)), _cancellationToken);
-        HtmlRenderVisual paint = AsArtifact(CreateRasterVisual(BlurRaster(raster with { Image = silhouette }, deviation), width, height,
-            raster.X + shadow.OffsetX, raster.Y + shadow.OffsetY, null, source + ":drop-shadow"), source + ":drop-shadow");
-        return new[] { paint }.Concat(visuals).Select((visual, index) => visual.Translate(0D, 0D, index)).ToArray();
+        if (CreateRasterVisual(BlurRaster(raster with { Image = silhouette }, deviation), width, height,
+            raster.X + shadow.OffsetX, raster.Y + shadow.OffsetY, null, source + ":drop-shadow") is not { } image) return NotDrawn();
+        return new[] { AsArtifact(image, source + ":drop-shadow") }.Concat(visuals).Select((visual, index) => visual.Translate(0D, 0D, index)).ToArray();
+
+        IReadOnlyList<HtmlRenderVisual> NotDrawn() {
+            ReportUndrawnEffect("A CSS drop-shadow exceeded the bitmap limits and was not drawn.", source, "filter=drop-shadow");
+            return visuals;
+        }
     }
 }

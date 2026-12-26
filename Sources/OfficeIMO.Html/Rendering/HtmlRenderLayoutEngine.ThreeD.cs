@@ -71,14 +71,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (matrix.TryGetAffine(out OfficeTransform affine)) return new[] { Group(affine) };
         string source = group.Source ?? "transform";
         IReadOnlyList<HtmlRenderVisual> flat = new[] { Group(OfficeTransform.Identity) };
-        if (RasterizePaint(flat, PlaneRasterScale, 1D) is not { } raster || WarpRaster(raster, matrix) is not { } warped) {
+        if (RasterizePaint(flat, PlaneRasterScale, 1D) is not { } raster || WarpRaster(raster, matrix) is not { } warped
+            || CreateRasterVisual(warped, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, warped.X, warped.Y,
+                CollectAlternativeText(flat), source) is not { } plane) {
             AddUnsupported(HtmlRenderDiagnosticCodes.TransformValueUnsupported,
                 "A CSS 3D transform that reaches behind the viewer or exceeds the bitmap limits was not applied.", source, "transform=3d", OfficeConversionLossKind.Omission);
             return flat;
         }
         // Text follows the plane closely enough for selection and search with the projection at its centre.
-        IReadOnlyList<HtmlRenderVisual> painted = RasterWithText(CreateRasterVisual(warped, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, warped.X, warped.Y,
-            CollectAlternativeText(flat), source), visuals, LinearizeAt(matrix, group.X + group.Width / 2D, group.Y + group.Height / 2D), source);
+        IReadOnlyList<HtmlRenderVisual> painted = RasterWithText(plane, visuals, LinearizeAt(matrix, group.X + group.Width / 2D, group.Y + group.Height / 2D), source);
         // The bitmap holds the box on its own, so it still has to blend with the paint below it.
         return effects is not { BlendMode: not OfficeBlendMode.Normal } ? painted : new[] {
             new HtmlRenderEffectGroup(warped.X, warped.Y, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, OfficeTransform.Identity, 1D,
