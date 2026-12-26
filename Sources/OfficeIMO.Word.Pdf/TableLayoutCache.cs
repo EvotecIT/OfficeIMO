@@ -156,7 +156,6 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool HasTrackedGrid(WordTable table) =>
-            table.PropertiesNode().WChild("tblLayout").WAttr("type") != "fixed" &&
             table.Node().WChild("tblGrid").WChild("tblGridChange").Exists;
 
         private static bool HasTrackedTableWidth(WordTable table) {

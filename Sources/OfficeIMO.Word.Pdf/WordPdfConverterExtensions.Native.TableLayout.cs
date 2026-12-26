@@ -247,7 +247,7 @@ namespace OfficeIMO.Word.Pdf {
             if (ShouldUseNativeAutoFitTableLayout(properties, tableStyleDefaults)) {
                 style.AutoFitColumns = true;
             }
-            style.ImportedColumnWidthFractions = CreateNativeColumnWidthFractions(layout);
+            if (style.AutoFitColumns || !layout.StoredWidthsAreFinal) style.ImportedColumnWidthFractions = CreateNativeColumnWidthFractions(layout);
 
             double? cellSpacing = GetNativeTableCellSpacing(properties.WChild("tblCellSpacing")) ?? tableStyleDefaults.CellSpacing;
             if (cellSpacing.HasValue) {
