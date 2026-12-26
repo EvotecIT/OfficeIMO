@@ -7,12 +7,14 @@ namespace PSWriteOffice.Cmdlets.Browser;
 /// <summary>Puts bookmarks into a browser profile, or makes a file the browser imports.</summary>
 /// <para>Chrome, Edge, Brave, Opera, Vivaldi and other Chromium profiles are written directly. The browser must be closed, and its
 /// previous file stays in the profile under a new name. Firefox and Safari profiles are never changed: the command writes
-/// -ImportFilePath and NextStep in the result says how to import it. The same happens when the
-/// encrypted copy a Chromium browser keeps of its bookmarks is newer than the plain file, or the only one.</para>
+/// -ImportFilePath and NextStep in the result says how to import it. The same happens for a
+/// Chromium profile whose local bookmarks have an encrypted copy that is more than five minutes newer than the plain file, or that
+/// exist only as an encrypted copy. An encrypted copy of only the signed-in account's bookmarks doesn't count.</para>
 /// <para>Importing an .html file only ever adds. A file made with -Mode Merge may hold only the bookmarks the browser is missing, so keep
 /// the ones it has. To replace them, make the file with -Mode Replace, export the browser's bookmarks as a backup, and only then
 /// delete them and import the file.</para>
 /// <para>The command asks for confirmation. -WhatIf shows how many items would be added and removed, and -PlanOnly returns them.
+/// Neither needs -ImportFilePath.
 /// Browser sync can undo a restore or copy it to other devices, so pause sync before -Mode Replace. Only bookmarks are restored.
 /// History, passwords, cookies and other data are not.</para>
 /// <example><summary>Merge an HTML file into the default Edge profile.</summary>
@@ -89,11 +91,15 @@ public sealed class RestoreOfficeBrowserBookmarkCommand : OfficeBrowserCmdlet {
                 return;
             }
             bool isImport = plan.Method == BrowserRestoreMethod.ImportFile;
-            if (isImport && options.ImportFilePath == null)
+            if (isImport && options.ImportFilePath == null && !IsWhatIf())
                 throw new InvalidOperationException("The " + label + " can't be written directly. Use -ImportFilePath to get a file the browser imports.");
             string action = (isImport ? "Write a file with bookmarks for the " : Mode + " bookmarks in the ") + label
                 + " (" + plan.Changes.Added.Count + " items to add, " + plan.Changes.Removed.Count + " to remove)";
-            if (ShouldProcess(isImport ? options.ImportFilePath! : Profile.Path, action)) WriteObject(plan.Apply(Token));
+            if (ShouldProcess(isImport ? options.ImportFilePath ?? "the file you name with -ImportFilePath" : Profile.Path, action)) WriteObject(plan.Apply(Token));
         });
     }
+
+    /// <summary>A preview needs no import file. ShouldProcess would tell only after it had asked for confirmation.</summary>
+    private bool IsWhatIf() => MyInvocation.BoundParameters.TryGetValue("WhatIf", out object? value)
+        ? LanguagePrimitives.IsTrue(value) : LanguagePrimitives.IsTrue(GetVariableValue("WhatIfPreference"));
 }

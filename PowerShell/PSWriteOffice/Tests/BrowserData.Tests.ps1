@@ -153,6 +153,11 @@ Describe 'Browser backup and restore' {
         $target = Get-OfficeBrowserProfile -LiteralPath $firefox.FullName
         $bookmarks = Get-OfficeBrowserProfile -LiteralPath (Join-Path $oldPc 'Default') | Get-OfficeBrowserBookmark
         { $bookmarks | Restore-OfficeBrowserBookmark -Profile $target -Confirm:$false -WarningAction SilentlyContinue -ErrorAction Stop } | Should -Throw '*-ImportFilePath*'
+        # A preview needs no path, however it was asked for.
+        $preview = @{ Profile = $target; WarningAction = 'SilentlyContinue'; ErrorAction = 'Stop' }
+        $bookmarks | Restore-OfficeBrowserBookmark @preview -WhatIf | Should -BeNullOrEmpty
+        & { $WhatIfPreference = $true; $bookmarks | Restore-OfficeBrowserBookmark @preview } | Should -BeNullOrEmpty
+        ($bookmarks | Restore-OfficeBrowserBookmark @preview -PlanOnly).Changes.Added.Count | Should -BeGreaterThan 0
         $import = Join-Path $TestDrive 'import.html'
         $result = $bookmarks | Restore-OfficeBrowserBookmark -Profile $target -ImportFilePath $import -Confirm:$false -WarningVariable warnings -WarningAction SilentlyContinue
         $result.NextStep | Should -Not -BeNullOrEmpty

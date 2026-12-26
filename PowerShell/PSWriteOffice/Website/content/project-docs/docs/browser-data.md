@@ -1,6 +1,6 @@
 ---
 title: "Move Browser Bookmarks and History"
-description: "Move bookmarks to a new PC or browser, export bookmarks and history, and back up browser profiles with PowerShell."
+description: "Move bookmarks to a new PC or browser, export bookmarks and history, and back up browser profiles with PowerShell, without automating a browser."
 layout: docs
 ---
 
@@ -44,7 +44,7 @@ $saved | Restore-OfficeBrowserBookmark -Profile $target -WhatIf
 $saved | Restore-OfficeBrowserBookmark -Profile $target
 ```
 
-The restore adds what the profile doesn't have and asks before it writes. `-Mode Replace` also removes the other bookmarks of a Chromium profile, except those the browser keeps for a signed-in account. `-PlanOnly` returns the lists of added and removed items. The browser's previous file stays in the profile; `KeptFiles` in the result has its path. Browser sync can undo a restore or copy it to other devices, so pause sync before `-Mode Replace`.
+The restore adds what the profile doesn't have and asks before it writes. `-Mode Replace` also removes the other bookmarks of a Chromium profile, except those the browser keeps for a signed-in account. `-PlanOnly` returns the lists of added and removed items. Neither `-WhatIf` nor `-PlanOnly` needs `-ImportFilePath`. The browser's previous file stays in the profile; `KeptFiles` in the result has its path. Browser sync can undo a restore or copy it to other devices, so pause sync before `-Mode Replace`.
 
 Firefox and Safari profiles are never changed. The command makes a file, and `NextStep` says how to import it:
 
@@ -54,7 +54,7 @@ $result = $saved | Restore-OfficeBrowserBookmark -Profile $target -ImportFilePat
 $result.NextStep
 ```
 
-Some Chromium profiles can't be written directly either: those whose encrypted copy of the bookmarks is newer than the plain `Bookmarks` file, or is the only one. The command then asks for `-ImportFilePath` and writes an HTML file in both modes. Import it in the browser's settings, as `NextStep` says.
+Some Chromium profiles can't be written directly either: those whose local bookmarks have an encrypted copy (`EncryptedBookmarks2`) that is more than five minutes newer than the plain `Bookmarks` file, or that exist only as an encrypted copy. An encrypted copy of only the signed-in account's bookmarks doesn't count. The command then asks for `-ImportFilePath` and writes an HTML file in both modes. Import it in the browser's settings, as `NextStep` says.
 
 **An HTML import only ever adds.** A file made with `-Mode Merge`, the default, may hold only the bookmarks the browser is missing, so keep the ones it has. To replace bookmarks:
 
