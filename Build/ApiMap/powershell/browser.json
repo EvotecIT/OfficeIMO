@@ -407,7 +407,6 @@
       "parameterSets": [
         {
           "name": "__AllParameterSets",
-          "default": true,
           "parameters": [
             {
               "name": "Profile",
@@ -593,7 +592,6 @@
       "parameterSets": [
         {
           "name": "__AllParameterSets",
-          "default": true,
           "parameters": [
             {
               "name": "Profile",
