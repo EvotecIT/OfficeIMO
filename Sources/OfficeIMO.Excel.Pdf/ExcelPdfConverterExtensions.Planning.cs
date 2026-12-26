@@ -496,6 +496,7 @@ namespace OfficeIMO.Excel.Pdf {
                         hasPrintArea || options.MaxRowsPerSheet.HasValue) {
                             PrintOptions = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.ReadPrintOptions() : null,
                             RightToLeft = rightToLeft,
+                            LeavesOutBlankPages = workbookSheet?.Document.SourceLayout != null,
                             DrawingObjects = drawings
                         });
                 }
