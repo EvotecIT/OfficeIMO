@@ -71,14 +71,14 @@ internal static partial class PdfWriter {
         private int FootnoteSourceOrdinal(PdfFootnoteDefinition definition) =>
             footnoteSourceOrdinals.TryGetValue(definition, out int ordinal) ? ordinal : int.MaxValue;
 
-        private bool TryReserveFootnotes(IReadOnlyList<List<RichSeg>> lines, int start, int count, double bodyBottom, bool commit, bool mayLeaveNotes = true) =>
-            TryReserveFootnotes(lines.Skip(start).Take(count).SelectMany(line => line), bodyBottom, commit, mayLeaveNotes);
+        private bool TryReserveFootnotes(IReadOnlyList<List<RichSeg>> lines, int start, int count, double bodyBottom, bool commit, bool mayLeaveNotes = true, double clearance = 0D) =>
+            TryReserveFootnotes(lines.Skip(start).Take(count).SelectMany(line => line), bodyBottom, commit, mayLeaveNotes, clearance);
 
         /// <summary>Preflights or accepts references carried by the actual candidate fragment. bodyBottom is a page Y coordinate.</summary>
-        private bool TryReserveFootnotes(IEnumerable<RichSeg> segments, double bodyBottom, bool commit, bool mayLeaveNotes = true) =>
-            TryReserveFootnotes(segments, bodyBottom, commit, out _, mayLeaveNotes);
+        private bool TryReserveFootnotes(IEnumerable<RichSeg> segments, double bodyBottom, bool commit, bool mayLeaveNotes = true, double clearance = 0D) =>
+            TryReserveFootnotes(segments, bodyBottom, commit, out _, mayLeaveNotes, clearance);
 
-        private bool TryReserveFootnotes(IEnumerable<RichSeg> segments, double bodyBottom, bool commit, out double reservedHeight, bool mayLeaveNotes = true) {
+        private bool TryReserveFootnotes(IEnumerable<RichSeg> segments, double bodyBottom, bool commit, out double reservedHeight, bool mayLeaveNotes = true, double clearance = 0D) {
             cancellationToken.ThrowIfCancellationRequested();
             reservedHeight = pageFootnoteHeight;
             var definitions = new List<PdfFootnoteDefinition>();
@@ -94,10 +94,10 @@ internal static partial class PdfWriter {
             if (bodyBottom < FootnoteBodyBottom - .001D) return false;
             if (definitions.Count == 0) return true;
             definitions.Sort((left, right) => FootnoteSourceOrdinal(left).CompareTo(FootnoteSourceOrdinal(right)));
-            return TryReservePreparedFootnotes(definitions.Select(PrepareFootnote).ToList(), bodyBottom, commit, out reservedHeight, mayLeaveNotes);
+            return TryReservePreparedFootnotes(definitions.Select(PrepareFootnote).ToList(), bodyBottom, commit, out reservedHeight, mayLeaveNotes, clearance);
         }
 
-        private bool TryReservePreparedFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, out double reservedHeight, bool mayLeaveNotes = true) {
+        private bool TryReservePreparedFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, out double reservedHeight, bool mayLeaveNotes = true, double clearance = 0D) {
             reservedHeight = pageFootnoteHeight;
             // Notes keep their order, so a note that waits for the next page leaves no room for a later one on this page.
             if (continuedFootnotes.Any(cursor => !pageFootnotes.Any(fragment => ReferenceEquals(fragment.Note, cursor.Note)))) {
@@ -116,7 +116,7 @@ internal static partial class PdfWriter {
             double noticeHeight = MeasureFootnoteUnits(notice);
             double oldNoticeHeight = pageFootnotesContinue || pageReserveContinuationNoticeSpaceOnFinalPage
                 ? MeasureFootnoteUnits(pageFootnoteContinuationNotice) : 0D;
-            double available = bodyBottom - currentOpts.MarginBottom.ToPoints() - (pageFootnoteHeight - oldNoticeHeight) - separatorHeight;
+            double available = bodyBottom - clearance - currentOpts.MarginBottom.ToPoints() - (pageFootnoteHeight - oldNoticeHeight) - separatorHeight;
             bool noticeAlreadyReserved = pageFootnotesContinue || reserveFinalNotice;
             if (!TryPlanNewFootnoteFragments(notes, available - (noticeAlreadyReserved ? noticeHeight : 0D), out var fragments))
                 return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, ref reservedHeight);

@@ -116,7 +116,7 @@ internal static partial class PdfWriter {
                 }
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
                     headingStyle?.LinePagination is { } split ? ResolveMinimumOrphanLines(split) : 1,
-                    headingStyle?.LinePagination is { } end ? ResolveMinimumWidowLines(end) : 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                    headingStyle?.LinePagination is { } end ? ResolveMinimumWidowLines(end) : 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), spacingAfter, ref take, ref heightSum);
                 if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The heading reference and first footnote fragment exceed the available page body height.");
@@ -139,7 +139,8 @@ internal static partial class PdfWriter {
                 var sliceLines = lines.GetRange(lineIndex, take);
                 var sliceHeights = lineHeights.GetRange(lineIndex, take);
                 bool admittedNewFootnote = HasUnscheduledFootnote(sliceLines.SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum,
+                    GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), spacingAfter);
                 EnsurePage();
                 double firstTextTop = y - lineGaps[lineIndex];
                 RecordFlowPlacement(firstTextTop);

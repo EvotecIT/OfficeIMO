@@ -120,7 +120,7 @@ internal static partial class PdfWriter {
                 }
 
                 int frameTake = take;
-                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, closingPadding, ref take, ref heightSum);
+                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, closingPadding, spacingAfter, ref take, ref heightSum);
                 // A slice cut short to admit a new footnote continues in the same frame, so it is not a page split.
                 // A slice cut before a footnote that does not fit ends the frame, so widow control still applies.
                 bool noteSlice = false;
@@ -163,7 +163,7 @@ internal static partial class PdfWriter {
 
                 double baselineY = FirstTextBaselineFromTop(listFont, size, y);
                 bool admittedNewFootnote = HasUnscheduledFootnote(segmentLines.SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? closingPadding : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum, closingPadding, spacingAfter);
                 int? listElementIndex = firstSegment ? EnsurePageStructureContainer("L", ref listStructureElementIndex, ref listStructurePage) : null;
                 SetListNumbering(listElementIndex, prepared.Block);
                 int? listItemElementIndex = firstSegment ? RegisterStructureContainer("LI", listElementIndex) : null;
