@@ -94,6 +94,28 @@ public partial class PdfPageImageRendererTests {
         AssertNestedAuxiliarySurfaceLimit(pdf);
     }
 
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(16, true)]
+    public void RenderPage_LimitsThePatternsPaintedInsideOtherPatterns(int levels, bool exceeds) {
+        // Every pattern paints the next one twice, so each level doubles what the page paints.
+        const string pattern = "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 8 8] /XStep 8 /YStep 8 /Resources ";
+        var patterns = new string[levels];
+        for (int level = 0; level < levels - 1; level++) {
+            patterns[level] = BuildStreamObject(5 + level, pattern + "<< /Pattern << /P " + (6 + level).ToString(CultureInfo.InvariantCulture) + " 0 R >> >>",
+                "/Pattern cs /P scn 0 0 4 8 re f 4 0 4 8 re f");
+        }
+        patterns[levels - 1] = BuildStreamObject(4 + levels, pattern + "<< >>", "1 0 0 rg 0 0 8 8 re f");
+        PdfReadPage page = PdfReadDocument.Open(BuildSingleStreamPdf("/Pattern cs /P scn 0 0 8 8 re f", "<< /Pattern << /P 5 0 R >> >>", patterns)).Pages[0];
+
+        if (exceeds) {
+            Assert.Equal("MaximumNestedTilingPatterns", Assert.Throws<OfficeLimitExceededException>(() => page.ToDrawing()).LimitName);
+        } else {
+            OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(page.ToDrawing(), background: OfficeColor.White);
+            Assert.Equal(OfficeColor.Red, image.GetPixel(2, image.Height - 3));
+        }
+    }
+
     [Fact]
     public void RenderCompatibility_BoundsNestedSoftMaskSurfaces() {
         string graphicsState1 = "5 0 obj\n<< /Type /ExtGState /SMask << /S /Alpha /G 6 0 R >> >>\nendobj";

@@ -6,7 +6,8 @@ namespace OfficeIMO.Drawing;
 /// Clipped, transform-aware repetition of a reusable vector drawing tile.
 /// </summary>
 public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
-    private readonly OfficeDrawing _tile;
+    private OfficeDrawing _tile;
+    private bool _sharesTile;
 
     /// <summary>Creates a bounded vector tiling pattern.</summary>
 #pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
@@ -60,6 +61,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         RepeatX = repeatX;
         RepeatY = repeatY;
         TileCount = GetTileTransforms(maxTileCount).Count;
+        ExpandedPatternCount = 1L + CountExpandedPatterns(_tile);
     }
 
     /// <summary>Detached vector tile drawing.</summary>
@@ -98,7 +100,35 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     /// <summary>Whether a tile covers the ones below it, as in PDF where rows follow a y axis that points up.</summary>
     internal bool PaintsRowsUpward { get; init; }
 
+    /// <summary>The tile for reading. Copies of a pattern share it, so edits go through <see cref="DetachTile"/>.</summary>
     internal OfficeDrawing InnerTile => _tile;
+
+    /// <summary>The tile for editing, which no other copy of this pattern uses.</summary>
+    internal OfficeDrawing DetachTile() {
+        if (_sharesTile) {
+            _tile = _tile.Clone();
+            _sharesTile = false;
+        }
+        return _tile;
+    }
+
+    /// <summary>This pattern and those its tile paints at every level, counted each time one is painted.</summary>
+    internal long ExpandedPatternCount { get; }
+
+    /// <summary>Counts the patterns a drawing paints, including those inside their tiles.</summary>
+    internal static long CountExpandedPatterns(OfficeDrawing drawing) {
+        long count = 0L;
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            count += element switch {
+                OfficeDrawingTilingPattern pattern => pattern.ExpandedPatternCount,
+                OfficeDrawingGroup group => CountExpandedPatterns(group.InnerDrawing),
+                OfficeDrawingEffectGroup effect => CountExpandedPatterns(effect.InnerDrawing) +
+                    (effect.SoftMask == null ? 0L : CountExpandedPatterns(effect.SoftMask.InnerDrawing)),
+                _ => 0L
+            };
+        }
+        return count;
+    }
 
     /// <summary>Number of tiles this pattern paints in its area.</summary>
     internal int TileCount { get; }
@@ -146,8 +176,13 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         return new ReadOnlyCollection<OfficeTransform>(result);
     }
 
-    internal override OfficeDrawingElement CloneElement() => new OfficeDrawingTilingPattern(
-        _tile, Area, HorizontalStep, VerticalStep, RepeatX, RepeatY, Transform, OriginX, OriginY, MaxTileCount, Opacity) { PaintsRowsUpward = PaintsRowsUpward };
+    internal override OfficeDrawingElement CloneElement() {
+        // Patterns inside a tile are copied again at every level around them, so copies keep the same tile until one is edited.
+        _sharesTile = true;
+        var clone = (OfficeDrawingTilingPattern)MemberwiseClone();
+        clone.SourceElementIds = null;
+        return clone;
+    }
 
     private static double ValidateStep(double value, string parameterName) {
         EnsureFinite(value, parameterName);

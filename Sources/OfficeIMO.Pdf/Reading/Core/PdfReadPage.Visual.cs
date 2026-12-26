@@ -697,12 +697,14 @@ public sealed partial class PdfReadPage {
         CancellationToken cancellationToken) {
         switch (element.Kind) {
             case PdfPageDrawingElementKind.Primitive:
+                pageContentBudget.ChargeNestedTilingPatterns(element.Primitive);
                 AddVisualPrimitive(drawing, element.Primitive, textClippingBudget, allowRedundantPageClipRemoval);
                 break;
             case PdfPageDrawingElementKind.Text:
                 AddTextSpan(drawing, pageHeight, element.TextSpan!, pageContentBudget, cancellationToken);
                 break;
             case PdfPageDrawingElementKind.Image:
+                if (element.Image!.IsImageMask) pageContentBudget.ChargeNestedTilingPatterns(element.ImagePlacement!.FillPattern?.TilingPattern?.NestedPatternCount ?? 0L);
                 AddImagePlacement(drawing, pageHeight, element.ImagePlacement!, element.Image!, cancellationToken);
                 break;
             case PdfPageDrawingElementKind.Group:

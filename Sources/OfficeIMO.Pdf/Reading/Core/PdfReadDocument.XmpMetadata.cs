@@ -246,14 +246,8 @@ internal sealed partial class PdfReadDocument {
         }
 
         try {
-            var settings = new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit,
-                MaxCharactersInDocument = MaxXmpMetadataBytes,
-                XmlResolver = null
-            };
             using var stringReader = new CancellationCheckingTextReader(rawXml!, cancellationToken);
-            using XmlReader reader = XmlReader.Create(stringReader, settings);
-            XDocument document = XDocument.Load(reader, LoadOptions.None);
+            XDocument document = PdfXmpPacketXml.Load(stringReader, cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return document;
         } catch (Exception ex) when (ex is System.Xml.XmlException || ex is InvalidOperationException) {

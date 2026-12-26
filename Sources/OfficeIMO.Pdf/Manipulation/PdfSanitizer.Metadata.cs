@@ -98,13 +98,7 @@ internal static partial class PdfSanitizer {
 
         XDocument document;
         try {
-            var settings = new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                MaxCharactersInDocument = PdfReadDocument.MaxXmpMetadataBytes
-            };
-            using var reader = XmlReader.Create(new MemoryStream(data, writable: false), settings);
-            document = XDocument.Load(reader);
+            document = PdfXmpPacketXml.Load(data);
         } catch (XmlException) {
             return reduction;
         }

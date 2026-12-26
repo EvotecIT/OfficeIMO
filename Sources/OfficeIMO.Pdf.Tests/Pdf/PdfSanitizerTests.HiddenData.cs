@@ -198,8 +198,21 @@ public partial class PdfSanitizerTests {
         }) + "\n");
     }
 
-    private static byte[] BuildConformingMetadataPdf() {
-        const string xmp =
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(300, false)]
+    public void MetadataRemovalKeepsNothingFromAPacketNestedBeyondTheDepthLimit(int depth, bool keepsIdentification) {
+        string part = string.Concat(Enumerable.Repeat("<n>", depth)) + "2" + string.Concat(Enumerable.Repeat("</n>", depth));
+
+        PdfSanitizationReport report = PdfDocument.Load(BuildConformingMetadataPdf(part)).InspectSanitization(
+            new PdfSanitizationOptions { ContentKindsToRemove = PdfSanitizationContentKind.UserMetadata });
+
+        Assert.Contains(report.Items, static item => item.Location == "Catalog/Metadata" && !item.IsRetained);
+        Assert.Equal(keepsIdentification, report.Items.Any(static item => item.Location == "Catalog/Metadata/pdfaid" && item.IsRetained));
+    }
+
+    private static byte[] BuildConformingMetadataPdf(string pdfAPart = "2") {
+        string xmp =
             "<?xpacket begin='' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta xmlns:x='adobe:ns:meta/' x:xmptk='PRIVATE-TOOLKIT'>" +
             "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
             "<rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1/' xmlns:xmp='http://ns.adobe.com/xap/1.0/' " +
@@ -209,7 +222,7 @@ public partial class PdfSanitizerTests {
             "<dc:creator><rdf:Seq><rdf:li>PRIVATE-XMP-AUTHOR</rdf:li></rdf:Seq></dc:creator>" +
             "<xmp:CreateDate>2026-01-02T03:04:05Z</xmp:CreateDate><pdf:Producer>OfficeIMO-Test</pdf:Producer>" +
             "<custom:Owner>PRIVATE-CUSTOM-OWNER</custom:Owner>" +
-            "<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>" +
+            "<pdfaid:part>" + pdfAPart + "</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>" +
             "<rdf:Description rdf:about='' xmlns:pdfaExtension='http://www.aiim.org/pdfa/ns/extension/' " +
             "xmlns:pdfaSchema='http://www.aiim.org/pdfa/ns/schema#'><pdfaExtension:schemas><rdf:Bag>" +
             "<rdf:li rdf:parseType='Resource'><pdfaSchema:schema>PDF/UA identification</pdfaSchema:schema>" +
