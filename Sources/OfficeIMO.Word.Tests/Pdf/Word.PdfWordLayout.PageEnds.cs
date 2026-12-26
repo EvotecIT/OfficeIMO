@@ -16,11 +16,12 @@ public sealed partial class WordPdfWordLayoutTests {
     // A floating table placed on the page covers the 400 points of text before it. Word pushes that text below the table when
     // it fits there, and otherwise takes the table to the same place on the next page.
     [Theory]
-    [InlineData(200D, 1)]
-    [InlineData(500D, 2)]
-    public void SaveAsPdf_PageAnchoredTableWithoutRoomForTheTextItCoversMovesToTheNextPage(double height, int page) {
+    [InlineData(200D, 1, false)]
+    [InlineData(500D, 2, false)]
+    [InlineData(500D, 2, true)]
+    public void SaveAsPdf_PageAnchoredTableWithoutRoomForTheTextItCoversMovesToTheNextPage(double height, int page, bool nested) {
         string text = string.Concat(Enumerable.Range(1, 20).Select(line => Exact("T" + line, 20D)));
-        using PdfPigDocument pdf = Render(text + Table(523D, Row(Cell(523D, Exact("CELL", 20D)), height),
+        using PdfPigDocument pdf = Render(text + Table(523D, Row(Cell(523D, Exact("CELL", 20D) + (nested ? Table(200D, Row(Cell(200D, Exact("INNER", 20D)), 20D)) + Exact("AFTER", 20D) : string.Empty)), height),
             "<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"2000\"/>") + Exact("ANCHOR", 20D));
         Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "T20");
         Assert.InRange(Below(pdf.GetPage(page), "CELL"), 105D, 125D);

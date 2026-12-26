@@ -53,7 +53,7 @@ internal static partial class PdfWriter {
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             style = geometry.Style;
             if (style.Position is { } position) {
-                RenderFloatingContainedTable(geometry, position, frameWidth);
+                RenderFloatingContainedTable(geometry, position, frameWidth, GetPrecedingFlowBlock(blocks, index));
                 return;
             }
             // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
@@ -117,10 +117,13 @@ internal static partial class PdfWriter {
         /// Places a table that floats on the page and holds ordered cell content. Text runs beside or below it as for
         /// other floating tables; rows that do not fit go on at the top of the next page.
         /// </summary>
-        private void RenderFloatingContainedTable(PreparedTableGeometry geometry, PdfTablePosition position, double frameWidth) {
+        private void RenderFloatingContainedTable(PreparedTableGeometry geometry, PdfTablePosition position, double frameWidth, IPdfBlock? precedingBlock) {
             TableBlock table = geometry.Table;
             PdfTableStyle style = geometry.Style;
-            double flowTop = y, height = GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap);
+            double height = GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap);
+            if (CoversEarlierParagraphs(position, precedingBlock, PositionTableX(position, geometry.Width, table, style) + style.HorizontalOffset.ToPoints(),
+                geometry.Width, height)) NewBlockFrame(forcePhysicalPage: true);
+            double flowTop = y;
             LayoutResult.Page? flowPage = currentPage;
             bool staysOnPage = isRunningContent || KeepsFloatOnPage(position), pageBounded = position.VerticalAnchor == PdfTableAnchor.Page;
             double Bottom() => staysOnPage ? -currentOpts.PageHeight.ToPoints() : pageBounded ? 0D : FootnoteBodyBottom;
