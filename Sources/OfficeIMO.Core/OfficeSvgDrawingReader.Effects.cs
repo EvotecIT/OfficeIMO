@@ -245,6 +245,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeDrawing source,
         SvgFilterEffect? effect,
         SvgElementReferenceRegistry references,
+        long chargedTiles,
         OfficeTransform transform,
         int maximumElements,
         ref int visited,
@@ -270,6 +271,11 @@ public static partial class OfficeSvgDrawingReader {
             : 0;
         long additionalElements = (long)sourceElements * copyCount;
         if (additionalElements > maximumElements - visited) {
+            unsupported++;
+            return false;
+        }
+        // Every blur sample paints the nested patterns of the source again.
+        if (!references.TryChargeNestedPatternTileCopies(chargedTiles, copyCount)) {
             unsupported++;
             return false;
         }

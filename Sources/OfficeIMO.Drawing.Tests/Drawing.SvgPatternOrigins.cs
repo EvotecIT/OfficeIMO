@@ -86,6 +86,17 @@ public sealed class DrawingSvgPatternOriginsTests {
         Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 20));
     }
 
+    [Theory]
+    [InlineData("<rect width='80' height='80' fill='url(#outer)'/>", 0)]
+    [InlineData("<rect width='20' height='20' fill='url(#outer)' filter='url(#blur)'/>", 0)]
+    // One copy of the fill fits the budget and the nine of a blur do not.
+    [InlineData("<rect width='80' height='80' fill='url(#outer)' filter='url(#blur)'/>", 1)]
+    public void BlurChargesEveryCopyOfNestedPatternTiles(string shape, int expectedUnsupported) {
+        Assert.True(OfficeSvgDrawingReader.TryRead(NestedPatternSvg(shape, height: 100), null, out var drawing, out int unsupported));
+        Assert.Equal(expectedUnsupported, unsupported);
+        Assert.InRange(OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(10, 10).A, 200, 255);
+    }
+
     private static byte[] NestedPatternSvg(string shapes, int height = 1000) => Encoding.UTF8.GetBytes(
         $"<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='{height}'><defs>"
         + "<pattern id='inner' patternUnits='userSpaceOnUse' width='1' height='1'><rect width='1' height='1' fill='red'/></pattern>"
@@ -94,5 +105,6 @@ public sealed class DrawingSvgPatternOriginsTests {
         + "<pattern id='masked' patternUnits='userSpaceOnUse' width='20' height='20'><rect width='20' height='20' fill='blue' mask='url(#mask)'/></pattern>"
         + "<pattern id='middle' patternUnits='userSpaceOnUse' width='10' height='10'><rect width='10' height='10' fill='url(#inner)'/></pattern>"
         + "<pattern id='deep' patternUnits='userSpaceOnUse' width='100' height='100'><rect width='100' height='100' fill='url(#middle)'/></pattern>"
+        + "<filter id='blur' filterUnits='userSpaceOnUse' width='100' height='100'><feGaussianBlur stdDeviation='1'/></filter>"
         + "</defs>" + shapes + "</svg>");
 }

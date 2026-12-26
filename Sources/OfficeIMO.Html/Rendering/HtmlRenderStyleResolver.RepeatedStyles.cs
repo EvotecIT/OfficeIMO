@@ -60,7 +60,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 && string.Equals(first.AbsoluteKeyword, second.AbsoluteKeyword, StringComparison.Ordinal);
 
     internal WidthIndependentResolution CaptureResolution() => new WidthIndependentResolution(_viewportWidth, _viewportHeight,
-        _activeContainerWidth, _activeContainerHeight, _activeCharacterAdvance, _activeUprightVerticalText, _fontGeneration?.Invoke());
+        _activeContainerWidth, _activeContainerHeight, _activeCharacterAdvance, _activeUprightVerticalText);
 
     /// <summary>The resolved row and cell styles of one table while its formatting structure is built.</summary>
     internal sealed class RepeatedTableStyles {

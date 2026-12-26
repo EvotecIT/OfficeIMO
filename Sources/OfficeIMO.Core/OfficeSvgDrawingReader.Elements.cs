@@ -238,6 +238,7 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return;
         }
+        long chargedTiles = references.NestedPatternTiles;
         OfficeDrawing target = hasEffects || capturesLink ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         if (!ReferenceEquals(target, drawing)) target.Fonts.AddRange(drawing.Fonts);
         if (name == "switch") {
@@ -251,7 +252,7 @@ public static partial class OfficeSvgDrawingReader {
         }
         OfficeDrawing linkContent = target;
         if (hasEffects) {
-            bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+            bool applied = TryApplySvgFilter(target, filterEffect, references, chargedTiles, transform, maximumElements, ref visited, ref unsupported, out target);
             AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
         } else if (capturesLink) {
             drawing.AddDrawingForClippedRendering(target, 0D, 0D, null);
@@ -311,6 +312,7 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return;
         }
+        long chargedTiles = references.NestedPatternTiles;
         OfficeDrawing target = hasEffects ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         if (hasEffects) target.Fonts.AddRange(drawing.Fonts);
         if (name == "use") {
@@ -337,7 +339,7 @@ public static partial class OfficeSvgDrawingReader {
                 ref unsupported);
         }
         if (hasEffects) {
-            bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+            bool applied = TryApplySvgFilter(target, filterEffect, references, chargedTiles, transform, maximumElements, ref visited, ref unsupported, out target);
             AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
         }
         return;
@@ -389,6 +391,7 @@ public static partial class OfficeSvgDrawingReader {
         ApplyTransform(shape, transform);
 
         var shapeBudget = references.CaptureSurfaceBudget();
+        long chargedTiles = references.NestedPatternTiles;
         try {
             var featureBudget = references.CaptureSurfaceBudget();
             bool hasPattern = TryAddSvgPatternFill(
@@ -487,7 +490,7 @@ public static partial class OfficeSvgDrawingReader {
                     target.AddEffectDrawing(markerLayer, OfficeTransform.Identity);
                     ((OfficeDrawingEffectGroup)target.Elements[target.Elements.Count - 1]).IsSvgMarkerPaint = true;
                 }
-                bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+                bool applied = TryApplySvgFilter(target, filterEffect, references, chargedTiles, transform, maximumElements, ref visited, ref unsupported, out target);
                 AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, shapeOpacity);
             } else {
                 drawing.AddShapeForClippedRendering(shape.Shape, shape.X, shape.Y);

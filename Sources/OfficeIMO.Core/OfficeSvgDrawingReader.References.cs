@@ -148,6 +148,14 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
+        /// <summary>Charges further copies of content that was charged since <paramref name="chargedBefore"/>.</summary>
+        internal bool TryChargeNestedPatternTileCopies(long chargedBefore, int copies) {
+            long tiles = (_nestedPatternTiles - chargedBefore) * copies;
+            if (tiles > MaximumNestedPatternTiles - _nestedPatternTiles) return false;
+            _nestedPatternTiles += tiles;
+            return true;
+        }
+
         internal bool TryChargeNestedViewport(double width, double height, double sceneWidth, double sceneHeight) {
             // The viewBox scene can be much larger than its displayed viewport.
             // Raster rendering retains that full scene before fitting. The clipped
