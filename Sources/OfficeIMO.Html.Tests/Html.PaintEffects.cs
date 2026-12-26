@@ -21,6 +21,9 @@ public sealed class HtmlPaintEffectTests {
         30, 40, "#f00", 50, 40, "#fff")]
     [InlineData("<table style='border-spacing:0'><tr style='mask-image:linear-gradient(to right,#000 50%,transparent 50%)'><td style='width:38px;height:40px;background:red'><td style='width:38px;background:red'></table>",
         20, 20, "#f00", 60, 20, "#fff")]
+    // A mask moves with content that is placed after its layout.
+    [InlineData("<div style='height:40px'></div><table style='border-spacing:0'><td style='padding:0'><div style='width:80px;height:40px;background:red;mask-image:linear-gradient(#000 50%,transparent 50%)'></div></table>",
+        40, 50, "#f00", 40, 70, "#fff")]
     // An address with slashes, and coloured luminance, which PDF weighs differently.
     [InlineData(Box + "mask:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc4MCcgaGVpZ2h0PSc4MCc+PHJlY3Qgd2lkdGg9JzQwJyBoZWlnaHQ9JzgwJy8+PC9zdmc+) 0 0/80px 80px no-repeat'></div>", 20, 40, "#f00", 60, 40, "#fff")]
     [InlineData(Box + "mask-image:linear-gradient(#0f0,#0f0);mask-mode:luminance'></div>", 20, 40, "#ff4949", 60, 40, "#ff4949")]
