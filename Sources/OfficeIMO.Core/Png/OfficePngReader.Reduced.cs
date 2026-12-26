@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Drawing;
 
@@ -18,13 +19,32 @@ internal static partial class OfficePngReader {
     /// Decodes a still, non-interlaced PNG at one decoded pixel per <paramref name="reduction"/> by
     /// <paramref name="reduction"/> source pixels. Rows are inflated one at a time and averaged with their opacity as weight.
     /// </summary>
-    internal static bool TryDecodeReduced(byte[] bytes, int reduction, CancellationToken cancellationToken, out OfficeRasterImage? image) {
+    internal static bool TryDecodeReduced(byte[] bytes, int reduction, CancellationToken cancellationToken, out OfficeRasterImage? image) =>
+        OfficePngContainerValidator.TryValidate(bytes, cancellationToken, int.MaxValue, long.MaxValue,
+            out _, out _, out _, limitPayload: false)
+            ? TryDecodeRows(bytes, reduction, cancellationToken, retainedManagedBytes: 0L, out image)
+            : (image = null) != null;
+
+    /// <summary>
+    /// Whether the inflated rows of a non-interlaced picture are too large to be held next to its pixels, so that they have to be read
+    /// one at a time. The caller validates the container.
+    /// </summary>
+    private static bool NeedsRowDecoding(byte[] bytes, long retainedManagedBytes) {
+        if (!TryReadSize(bytes, out int width, out int height) || bytes[28] != 0 || retainedManagedBytes < 0L ||
+            !IsSupportedColorLayout(bytes[25], bytes[24], new byte[3]) || !OfficeRasterGuards.TryEnsurePixelCount(width, height, out _)) return false;
+        long stride = ((long)width * GetBitsPerPixel(bytes[25], bytes[24]) + 7L) / 8L;
+        long rows = (stride + 1L) * height;
+        return rows > OfficeRasterGuards.MaxEncodedBytes ||
+            !IsDecodeWorkingSetWithinLimit(bytes.LongLength, bytes.LongLength, 0L, width, height, (int)stride, rows, 768L, 768L,
+                includeRgbaOutput: true, retainedManagedBytes);
+    }
+
+    private static bool TryDecodeRows(byte[] bytes, int reduction, CancellationToken cancellationToken, long retainedManagedBytes,
+        out OfficeRasterImage? image) {
         image = null;
         if (!TryReadSize(bytes, out int width, out int height)) return false;
         int bitDepth = bytes[24], colorType = bytes[25];
         if (bytes[26] != 0 || bytes[27] != 0 || bytes[28] != 0) return false;
-        if (!OfficePngContainerValidator.TryValidate(bytes, cancellationToken, int.MaxValue, long.MaxValue,
-                out _, out _, out _, limitPayload: false)) return false;
         byte[]? palette = null, transparency = null;
         var data = new List<(int Offset, int Length)>();
         int offset = Signature.Length;
@@ -54,7 +74,9 @@ internal static partial class OfficePngReader {
         int outputWidth = (int)OfficeRasterReducedDecoder.ReducedLength(width, reduction);
         int outputHeight = (int)OfficeRasterReducedDecoder.ReducedLength(height, reduction);
         // The reduced image, one expanded row, its sums and the two filter rows are held together.
-        if ((long)outputWidth * outputHeight * 4L + width * 4L + outputWidth * 32L + stride * 2L > OfficeRasterGuards.MaxDecodedBytes) return false;
+        // Files that are read at full size also count, reduced ones may be larger than the limit.
+        long fileBytes = reduction == 1 ? bytes.LongLength + retainedManagedBytes + 64L * 1024L : 0L;
+        if ((long)outputWidth * outputHeight * 4L + width * 4L + outputWidth * 32L + stride * 2L + fileBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         var result = new OfficeRasterImage(outputWidth, outputHeight);
         var row = new OfficeRasterImage(width, 1);
         // Color sums are weighted by alpha; the fourth entry of each group holds the sum of the alpha itself.
@@ -63,6 +85,7 @@ internal static partial class OfficePngReader {
         using var source = new ImageDataStream(bytes, data);
         if ((source.ReadByte() & 0x0F) != 8 || source.ReadByte() < 0) return false;
         using var inflater = new DeflateStream(source, CompressionMode.Decompress);
+        uint checksum = OfficeAdler32.Begin();
         for (int y = 0; y < height; y++) {
             if ((y & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
             int filter = inflater.ReadByte();
@@ -71,6 +94,13 @@ internal static partial class OfficePngReader {
                 int count = inflater.Read(current, read, stride - read);
                 if (count <= 0) return false;
                 read += count;
+            }
+            if (reduction == 1) {
+                checksum = OfficeAdler32.Append(OfficeAdler32.AppendByte(checksum, (byte)filter), current, 0, stride);
+                Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
+                ExpandScanline(current, width, y, colorType, bitDepth, palette, transparency, result, cancellationToken);
+                (previous, current) = (current, previous);
+                continue;
             }
             Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
             ExpandScanline(current, width, 0, colorType, bitDepth, palette, transparency, row, cancellationToken);
@@ -82,8 +112,21 @@ internal static partial class OfficePngReader {
                 Array.Clear(sums, 0, sums.Length);
             }
         }
+        if (reduction == 1 && (inflater.ReadByte() >= 0 || checksum != ReadChecksum(bytes, data))) return false;
         image = result;
         return true;
+    }
+
+    // The last four bytes of the image data, which can be split between chunks.
+    private static uint ReadChecksum(byte[] bytes, List<(int Offset, int Length)> data) {
+        uint value = 0;
+        int shift = 0;
+        for (int chunk = data.Count - 1; chunk >= 0; chunk--) {
+            for (int index = data[chunk].Length - 1; index >= 0 && shift < 32; index--, shift += 8) {
+                value |= (uint)bytes[data[chunk].Offset + index] << shift;
+            }
+        }
+        return value;
     }
 
     private static void AddRow(byte[] pixels, int width, int reduction, long[] sums) {

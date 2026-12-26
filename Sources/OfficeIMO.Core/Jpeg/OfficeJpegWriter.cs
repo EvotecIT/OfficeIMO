@@ -137,7 +137,6 @@ internal static partial class OfficeJpegWriter {
         if (width > OfficeRasterImageEncoder.JpegMaximumDimension) throw new ArgumentOutOfRangeException(nameof(width), "JPEG width cannot exceed 65535 pixels.");
         if (height > OfficeRasterImageEncoder.JpegMaximumDimension) throw new ArgumentOutOfRangeException(nameof(height), "JPEG height cannot exceed 65535 pixels.");
         _ = OfficeRasterGuards.EnsureOutputPixels(width, height, JpegOutputLimitMessage);
-        _ = OfficeRasterGuards.EnsureOutputBytes((long)width * height * 4, JpegOutputLimitMessage);
         ArgumentNullException.ThrowIfNull(rgba, bufferName);
         if (stride < width * 4) throw new ArgumentOutOfRangeException(nameof(stride));
         if (rowStride < rowOffset + stride) throw new ArgumentOutOfRangeException(nameof(rowStride));
@@ -155,7 +154,12 @@ internal static partial class OfficeJpegWriter {
         var sampling = grayscale ? OfficeJpegSubsampling.Y444 : options.Subsampling;
 
         BuildComponents(sampling, grayscale, out var components, out var maxH, out var maxV);
-        bool retainCoefficients = options.Progressive || options.OptimizeHuffman;
+        // Optimized tables need the symbol counts of the whole picture. Coefficients of the largest pictures do not fit next to
+        // their pixels and the output, so those are transformed twice instead: once to count and once to write the same file.
+        bool retainCoefficients = options.Progressive || options.OptimizeHuffman && IsEncodingWorkingSetWithinLimit(
+            GetFixedEncodingManagedBytes(rgba.LongLength, GetCoefficientStorageBytes(width, height, components, maxH, maxV),
+                GetMetadataManagedBytes(options.Metadata), options.RetainedManagedBytes),
+            GetMemoryStreamBackingBytes(stream), additionalOutputBytes: rgba.LongLength / 4L);
         long coefficientBytes = retainCoefficients ? GetCoefficientStorageBytes(width, height, components, maxH, maxV) : 0;
         long metadataBytes = GetMetadataManagedBytes(options.Metadata);
         long fixedManagedBytes = GetFixedEncodingManagedBytes(
@@ -182,7 +186,17 @@ internal static partial class OfficeJpegWriter {
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        var tables = BuildHuffmanTables(coeffs, components, options.OptimizeHuffman, cancellationToken);
+        SymbolCounts? counts = null;
+        if (options.OptimizeHuffman) {
+            counts = new SymbolCounts();
+            if (retainCoefficients) {
+                AccumulateFrequencies(coeffs, components, counts.DcLuma, counts.AcLuma, counts.DcChroma, counts.AcChroma, cancellationToken);
+            } else {
+                VisitBaselineBlocks(null, counts, width, height, rgba, stride, rowOffset, rowStride,
+                    components, maxH, maxV, qY, qC, default, cancellationToken, checkpointObserver);
+            }
+        }
+        var tables = BuildHuffmanTables(counts, cancellationToken);
         Stream output = OfficeRasterOutput.TryGetMemoryStream(stream, out MemoryStream? memoryStream)
             ? new JpegBudgetedMemoryStream(stream, memoryStream!, fixedManagedBytes)
             : stream;
@@ -431,9 +445,16 @@ internal static partial class OfficeJpegWriter {
         }
     }
 
-    private static HuffmanTableSet BuildHuffmanTables(ComponentCoefficients[] coeffs, ComponentSpec[] components, bool optimize, CancellationToken cancellationToken) {
+    private sealed class SymbolCounts {
+        public readonly int[] DcLuma = new int[256];
+        public readonly int[] AcLuma = new int[256];
+        public readonly int[] DcChroma = new int[256];
+        public readonly int[] AcChroma = new int[256];
+    }
+
+    private static HuffmanTableSet BuildHuffmanTables(SymbolCounts? counts, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!optimize) {
+        if (counts == null) {
             var dcLuma = new HuffmanSpec(DcLumaBits, DcValues, DcLumaTable);
             var acLuma = new HuffmanSpec(AcLumaBits, AcLumaValues, AcLumaTable);
             var dcChroma = new HuffmanSpec(DcChromaBits, DcValues, DcChromaTable);
@@ -441,17 +462,10 @@ internal static partial class OfficeJpegWriter {
             return new HuffmanTableSet(dcLuma, acLuma, dcChroma, acChroma);
         }
 
-        var freqDcLuma = new int[256];
-        var freqAcLuma = new int[256];
-        var freqDcChroma = new int[256];
-        var freqAcChroma = new int[256];
-
-        AccumulateFrequencies(coeffs, components, freqDcLuma, freqAcLuma, freqDcChroma, freqAcChroma, cancellationToken);
-
-        var dcL = BuildOptimizedHuffman(freqDcLuma);
-        var acL = BuildOptimizedHuffman(freqAcLuma);
-        var dcC = BuildOptimizedHuffman(freqDcChroma);
-        var acC = BuildOptimizedHuffman(freqAcChroma);
+        var dcL = BuildOptimizedHuffman(counts.DcLuma);
+        var acL = BuildOptimizedHuffman(counts.AcLuma);
+        var dcC = BuildOptimizedHuffman(counts.DcChroma);
+        var acC = BuildOptimizedHuffman(counts.AcChroma);
 
         return new HuffmanTableSet(dcL, acL, dcC, acC);
     }

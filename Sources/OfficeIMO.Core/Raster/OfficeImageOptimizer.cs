@@ -244,6 +244,9 @@ public static class OfficeImageOptimizer {
                 retainedManagedBytes: GetRetainedMetadataBytes(failedMetadata));
         }
 
+        // A JPEG shows its main picture whatever follows it, so what a new file would leave out has to be looked up.
+        long appendedBytes = encodedBytes.LongLength - OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken, out _);
+        appendedDataRemoved |= removesMetadata && appendedBytes > 0L;
         OfficeImageOrientation appliedOrientation = OfficeImageOrientation.Normal;
         if (removesMetadata && original.Format is OfficeImageFormat.Png or OfficeImageFormat.Webp) {
             // Decoding already turns JPEG and TIFF pictures. The others rely on a tag that no rewritten file keeps, even when it is selected.
@@ -286,13 +289,12 @@ public static class OfficeImageOptimizer {
             notes.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentApproximated, OfficeDiagnosticSeverity.Warning,
                 OfficeDeepSamples.ReducedMessage(sourceBits), format: "OfficeIMO.Drawing"));
         }
+        if (appendedBytes > 0L) {
+            notes.Add(new OfficeDiagnostic("IMAGE_APPENDED_DATA_REMOVED", OfficeDiagnosticSeverity.Information,
+                $"{appendedBytes} bytes after the end of the main picture were removed. They can hold further pictures, a gain or depth map, or a video.",
+                format: "OfficeIMO.Drawing.ImageMetadata"));
+        }
         if (removesMetadata) {
-            int pictureEnd = OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken, out _);
-            if (pictureEnd < encodedBytes.Length) {
-                notes.Add(new OfficeDiagnostic("IMAGE_APPENDED_DATA_REMOVED", OfficeDiagnosticSeverity.Information,
-                    $"{encodedBytes.Length - pictureEnd} bytes after the end of the main picture were removed. They can hold further pictures, a gain or depth map, or a video.",
-                    format: "OfficeIMO.Drawing.ImageMetadata"));
-            }
             // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
             if ((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
                 !TryConvertToSrgb(decoded, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken), cancellationToken)) {

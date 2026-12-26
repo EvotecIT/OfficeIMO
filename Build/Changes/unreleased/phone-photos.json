@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Photos from current phones open: JPEG files that carry a video, a gain map or other data after the picture, and 48-megapixel JPEG and PNG photos, rotated ones included. They can be resized, and saved at full size as JPEG or PNG. The limits stay at 50 million pixels, 128 MB per file and 256 MB of working memory, so 48-megapixel progressive JPEGs without reduced color resolution are still refused."
+}

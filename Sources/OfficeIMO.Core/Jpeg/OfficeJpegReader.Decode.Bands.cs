@@ -17,7 +17,7 @@ internal static partial class OfficeJpegReader {
         if (!TryCreateBandPlan(frame, state, adobeTransform, out BandPlan? plan, out int workers) || plan == null) return false;
         int bands = state.McuRows;
         if (workers <= 1) {
-            plan.RenderBands(0, bands, cancellationToken);
+            plan.RenderBands(0, bands, CreateBandRings(state), cancellationToken);
         } else {
             Parallel.For(0, workers, new ParallelOptions {
                 CancellationToken = cancellationToken,
@@ -25,6 +25,7 @@ internal static partial class OfficeJpegReader {
             }, worker => plan.RenderBands(
                 (int)((long)bands * worker / workers),
                 (int)((long)bands * (worker + 1) / workers),
+                CreateBandRings(state),
                 cancellationToken));
         }
         rgba = plan.Output;
@@ -45,25 +46,6 @@ internal static partial class OfficeJpegReader {
         plan = null;
         workers = 1;
         if (frame.Precision != 8 || frame.ComponentCount != 3 || state.Components.Length != 3) return false;
-        var components = frame.Components;
-        bool hasRgbComponentIds = FindComponentIndex(components, 'R') >= 0 &&
-            FindComponentIndex(components, 'G') >= 0 && FindComponentIndex(components, 'B') >= 0;
-        bool transformToRgb = adobeTransform.HasValue ? adobeTransform.Value == 1 : !hasRgbComponentIds;
-        if (!transformToRgb) return false;
-        int lumaIndex = FindComponentIndex(components, 1);
-        int cbIndex = FindComponentIndex(components, 2);
-        int crIndex = FindComponentIndex(components, 3);
-        if (lumaIndex < 0 || cbIndex < 0 || crIndex < 0) {
-            lumaIndex = 0;
-            cbIndex = 1;
-            crIndex = 2;
-        }
-
-        ProgressiveComponentState luma = state.Components[lumaIndex];
-        ProgressiveComponentState cb = state.Components[cbIndex];
-        ProgressiveComponentState cr = state.Components[crIndex];
-        int maxH = frame.MaxH;
-        int maxV = frame.MaxV;
         int bands = state.McuRows;
         workers = GetBandWorkers(frame, bands);
         // Band rings and axis tables replace the component planes the state reserved but
@@ -80,20 +62,77 @@ internal static partial class OfficeJpegReader {
         }
 
         // Bounded tables keep dequantization exception-free inside the parallel bands.
-        if (!HasBoundedQuantization(luma.Quantization) || !HasBoundedQuantization(cb.Quantization) ||
-            !HasBoundedQuantization(cr.Quantization) ||
-            luma.Component.H != maxH || luma.Component.V != maxV ||
-            !TryCreateChromaAxis(cb.Component.H, maxH, frame.Width, out ChromaAxis cbColumns) ||
-            !TryCreateChromaAxis(cr.Component.H, maxH, frame.Width, out ChromaAxis crColumns) ||
-            !TryCreateChromaAxis(cb.Component.V, maxV, frame.Height, out ChromaAxis cbRows) ||
-            !TryCreateChromaAxis(cr.Component.V, maxV, frame.Height, out ChromaAxis crRows)) {
-            return false;
+        foreach (ProgressiveComponentState component in state.Components) {
+            if (!HasBoundedQuantization(component.Quantization)) return false;
+        }
+        return TryCreateBandPlan(frame, bands, adobeTransform, highQualityChroma: true, output: null, out plan);
+    }
+
+    // Eight-bit YCbCr and grayscale pictures can be rendered by bands. The output is allocated unless one is given.
+    private static bool TryCreateBandPlan(JpegFrame frame, int mcuRows, int? adobeTransform, bool highQualityChroma,
+        byte[]? output, out BandPlan? plan) {
+        plan = null;
+        if (frame.Precision != 8 || frame.ComponentCount is not (1 or 3)) return false;
+        var components = frame.Components;
+        int luma = 0, cb = -1, cr = -1;
+        ChromaAxis? cbColumns = null, crColumns = null, cbRows = null, crRows = null;
+        if (frame.ComponentCount == 3) {
+            bool hasRgbComponentIds = FindComponentIndex(components, 'R') >= 0 &&
+                FindComponentIndex(components, 'G') >= 0 && FindComponentIndex(components, 'B') >= 0;
+            bool transformToRgb = adobeTransform.HasValue ? adobeTransform.Value == 1 : !hasRgbComponentIds;
+            if (!transformToRgb) return false;
+            luma = FindComponentIndex(components, 1);
+            cb = FindComponentIndex(components, 2);
+            cr = FindComponentIndex(components, 3);
+            if (luma < 0 || cb < 0 || cr < 0) {
+                luma = 0;
+                cb = 1;
+                cr = 2;
+            }
+            if (components[luma].H != frame.MaxH || components[luma].V != frame.MaxV ||
+                !TryCreateChromaAxis(components[cb].H, frame.MaxH, frame.Width, highQualityChroma, out cbColumns) ||
+                !TryCreateChromaAxis(components[cr].H, frame.MaxH, frame.Width, highQualityChroma, out crColumns) ||
+                !TryCreateChromaAxis(components[cb].V, frame.MaxV, frame.Height, highQualityChroma, out cbRows) ||
+                !TryCreateChromaAxis(components[cr].V, frame.MaxV, frame.Height, highQualityChroma, out crRows)) {
+                return false;
+            }
         }
 
         // Every band writes all of its rows, so the output needs no clearing.
-        byte[] output = OfficeRasterGuards.AllocateRgba32Uninitialized(frame.Width, frame.Height, JpegDimensionsLimitMessage);
-        plan = new BandPlan(frame, state, output, luma, cb, cr, cbColumns, crColumns, cbRows, crRows);
+        output ??= OfficeRasterGuards.AllocateRgba32Uninitialized(frame.Width, frame.Height, JpegDimensionsLimitMessage);
+        plan = new BandPlan(frame, mcuRows, output, luma, cb, cr, cbColumns, crColumns, cbRows, crRows);
         return true;
+    }
+
+    private static BandRing[] CreateBandRings(ProgressiveState state) {
+        var rings = new BandRing[state.Components.Length];
+        for (int i = 0; i < rings.Length; i++) rings[i] = new BandRing(state.Components[i]);
+        return rings;
+    }
+
+    // Renders a baseline picture while its only scan is read. Band b is complete once the scan
+    // row after it is, because interpolated chroma reads one row of the following band.
+    private sealed class BaselineBands {
+        private readonly BandPlan _plan;
+        private readonly BandRing[] _rings;
+        private readonly int _bands;
+
+        public BaselineBands(BandPlan plan, BandRing[] rings, int bands) {
+            _plan = plan;
+            _rings = rings;
+            _bands = bands;
+        }
+
+        public byte[] Output => _plan.Output;
+
+        public void BeginRow(int row) {
+            foreach (BandRing ring in _rings) ring.Select(row);
+        }
+
+        public void CompleteRow(int row) {
+            if (row > 0) _plan.ComposeBand(row - 1, _rings);
+            if (row == _bands - 1) _plan.ComposeBand(row, _rings);
+        }
     }
 
     // Renders the bands while the final progressive scan is still decoding. The scan reports
@@ -105,6 +144,7 @@ internal static partial class OfficeJpegReader {
     private sealed class BandOverlap {
         private const int ChunkBands = 4;
         private readonly BandPlan _plan;
+        private readonly ProgressiveState _state;
         private readonly int _bands;
         private readonly int _chunks;
         private readonly int _scanRows;
@@ -119,9 +159,11 @@ internal static partial class OfficeJpegReader {
         private int _wakeAt = int.MaxValue;
         private bool _stopped;
 
-        private BandOverlap(BandPlan plan, int bands, int scanRows, int rowsPerBand, int workers,
+        private BandOverlap(BandPlan plan, ProgressiveState state, int scanRows, int rowsPerBand, int workers,
             CancellationToken cancellationToken) {
+            int bands = state.McuRows;
             _plan = plan;
+            _state = state;
             _bands = bands;
             _chunks = (bands + ChunkBands - 1) / ChunkBands;
             _scanRows = scanRows;
@@ -145,7 +187,7 @@ internal static partial class OfficeJpegReader {
                 plan == null || workers <= 1) return null;
             // An interleaved scan row is one band of every component; a single-component row is one block row.
             int rowsPerBand = scan.ComponentIndices.Length == 1 ? frame.Components[scan.ComponentIndices[0]].V : 1;
-            return new BandOverlap(plan, state.McuRows, scanRows, rowsPerBand, workers, cancellationToken);
+            return new BandOverlap(plan, state, scanRows, rowsPerBand, workers, cancellationToken);
         }
 
         // Called by the scan after each of its MCU rows; the coefficients of those rows are final.
@@ -202,7 +244,7 @@ internal static partial class OfficeJpegReader {
                 int firstBand = chunk * ChunkBands;
                 int endBand = Math.Min(_bands, firstBand + ChunkBands);
                 if (waitForRows && !WaitForBand(endBand - 1)) return;
-                _plan.RenderBands(firstBand, endBand, rings ??= _plan.CreateRings(), _cancellationToken);
+                _plan.RenderBands(firstBand, endBand, rings ??= CreateBandRings(_state), _cancellationToken);
             }
         }
 
@@ -227,22 +269,22 @@ internal static partial class OfficeJpegReader {
 
     private sealed class BandPlan {
         private readonly JpegFrame _frame;
-        private readonly ProgressiveState _state;
+        private readonly int _mcuRows;
         private readonly byte[] _output;
         public byte[] Output => _output;
-        private readonly ProgressiveComponentState _luma;
-        private readonly ProgressiveComponentState _cb;
-        private readonly ProgressiveComponentState _cr;
-        private readonly ChromaAxis _cbColumns;
-        private readonly ChromaAxis _crColumns;
-        private readonly ChromaAxis _cbRows;
-        private readonly ChromaAxis _crRows;
+        // Component indices; a grayscale picture has no chroma.
+        private readonly int _luma;
+        private readonly int _cb;
+        private readonly int _cr;
+        private readonly ChromaAxis? _cbColumns;
+        private readonly ChromaAxis? _crColumns;
+        private readonly ChromaAxis? _cbRows;
+        private readonly ChromaAxis? _crRows;
 
-        public BandPlan(JpegFrame frame, ProgressiveState state, byte[] output,
-            ProgressiveComponentState luma, ProgressiveComponentState cb, ProgressiveComponentState cr,
-            ChromaAxis cbColumns, ChromaAxis crColumns, ChromaAxis cbRows, ChromaAxis crRows) {
+        public BandPlan(JpegFrame frame, int mcuRows, byte[] output, int luma, int cb, int cr,
+            ChromaAxis? cbColumns, ChromaAxis? crColumns, ChromaAxis? cbRows, ChromaAxis? crRows) {
             _frame = frame;
-            _state = state;
+            _mcuRows = mcuRows;
             _output = output;
             _luma = luma;
             _cb = cb;
@@ -255,73 +297,89 @@ internal static partial class OfficeJpegReader {
 
         // Renders bands [firstBand, endBand) with worker-local band buffers. Bands just
         // outside the range are transformed again here as chroma context.
-        public void RenderBands(int firstBand, int endBand, CancellationToken cancellationToken) =>
-            RenderBands(firstBand, endBand, CreateRings(), cancellationToken);
-
-        public BandRing[] CreateRings() => new[] { new BandRing(_luma), new BandRing(_cb), new BandRing(_cr) };
-
         // A worker can pass the same rings for several ranges: a slot is reused only for the band it
         // already holds, and bands are rendered only once their coefficients are final.
         public void RenderBands(int firstBand, int endBand, BandRing[] rings, CancellationToken cancellationToken) {
-            if (firstBand >= endBand) return;
-            BandRing lumaRing = rings[0];
-            BandRing cbRing = rings[1];
-            BandRing crRing = rings[2];
-            int bandHeight = _frame.MaxV * 8;
-            int width = _frame.Width;
             for (int band = firstBand; band < endBand; band++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 for (int neighbor = band - 1; neighbor <= band + 1; neighbor++) {
-                    if (neighbor < 0 || neighbor >= _state.McuRows) continue;
-                    lumaRing.Load(neighbor);
-                    cbRing.Load(neighbor);
-                    crRing.Load(neighbor);
+                    if (neighbor < 0 || neighbor >= _mcuRows) continue;
+                    foreach (BandRing ring in rings) ring.Load(neighbor);
                 }
-                int firstRow = band * bandHeight;
-                int endRow = Math.Min(_frame.Height, firstRow + bandHeight);
-                BaselineComponentState lumaBand = lumaRing.Get(band);
-                for (int y = firstRow; y < endRow; y++) {
-                    cbRing.Locate(_cbRows.First[y], out byte[] cbTop, out int cbTopOffset);
-                    cbRing.Locate(_cbRows.Second[y], out byte[] cbBottom, out int cbBottomOffset);
-                    crRing.Locate(_crRows.First[y], out byte[] crTop, out int crTopOffset);
-                    crRing.Locate(_crRows.Second[y], out byte[] crBottom, out int crBottomOffset);
-                    ComposeYccRow(_output, y * width * 4, width, outputRgba: true,
-                        lumaBand.Buffer, (y - firstRow) * lumaBand.Stride,
-                        new ChromaRows(cbTop, cbTopOffset, cbBottom, cbBottomOffset, _cbRows.Weight[y], _cbColumns),
-                        new ChromaRows(crTop, crTopOffset, crBottom, crBottomOffset, _crRows.Weight[y], _crColumns));
+                ComposeBand(band, rings);
+            }
+        }
+
+        // Converts one band whose own samples and neighboring chroma rows are in the rings, given in component order.
+        public void ComposeBand(int band, BandRing[] rings) {
+            int bandHeight = _frame.MaxV * 8;
+            int width = _frame.Width;
+            int firstRow = band * bandHeight;
+            int endRow = Math.Min(_frame.Height, firstRow + bandHeight);
+            BandRing lumaRing = rings[_luma];
+            for (int y = firstRow; y < endRow; y++) {
+                lumaRing.Locate(y, out byte[] luma, out int lumaOffset);
+                int target = y * width * 4;
+                if (_cb < 0) {
+                    for (int x = 0; x < width; x++, target += 4) {
+                        _output[target] = _output[target + 1] = _output[target + 2] = luma[lumaOffset + x];
+                        _output[target + 3] = byte.MaxValue;
+                    }
+                    continue;
                 }
+                rings[_cb].Locate(_cbRows!.First[y], out byte[] cbTop, out int cbTopOffset);
+                rings[_cb].Locate(_cbRows.Second[y], out byte[] cbBottom, out int cbBottomOffset);
+                rings[_cr].Locate(_crRows!.First[y], out byte[] crTop, out int crTopOffset);
+                rings[_cr].Locate(_crRows.Second[y], out byte[] crBottom, out int crBottomOffset);
+                ComposeYccRow(_output, target, width, outputRgba: true, luma, lumaOffset,
+                    new ChromaRows(cbTop, cbTopOffset, cbBottom, cbBottomOffset, _cbRows.Weight[y], _cbColumns!),
+                    new ChromaRows(crTop, crTopOffset, crBottom, crBottomOffset, _crRows.Weight[y], _crColumns!));
             }
         }
     }
 
     // Three one-band sample buffers for a component, slot = band % 3.
     private sealed class BandRing {
-        private readonly ProgressiveComponentState _component;
-        private readonly BaselineComponentState[] _slots = new BaselineComponentState[3];
+        private readonly ProgressiveComponentState? _component;
+        private readonly byte[][] _buffers = new byte[3][];
         private readonly int[] _bands = { -1, -1, -1 };
         private readonly int _bandRows;
+
+        // The state whose Buffer is the selected band.
+        public BaselineComponentState Samples { get; }
+
+        // Callers reserve the three bands before they create a ring.
+        public BandRing(Component component, int blocksPerRow, ref long aggregateBytes) {
+            _bandRows = component.V * 8;
+            Samples = new BaselineComponentState(component, blocksPerRow, component.V, ref aggregateBytes);
+            _buffers[0] = Samples.Buffer;
+            for (int slot = 1; slot < _buffers.Length; slot++) {
+                _buffers[slot] = new byte[OfficeRasterGuards.EnsureByteArrayLength(Samples.Buffer.Length, ref aggregateBytes, JpegDimensionsLimitMessage)];
+            }
+        }
 
         public BandRing(ProgressiveComponentState component) {
             _component = component;
             _bandRows = component.Component.V * 8;
-            long unusedBudget = 0L;
-            for (int slot = 0; slot < _slots.Length; slot++) {
-                _slots[slot] = new BaselineComponentState(component.Component, component.BlocksPerRow,
-                    component.Component.V, ref unusedBudget);
-            }
+            long reserved = 0L;
+            Samples = new BaselineComponentState(component.Component, component.BlocksPerRow, component.Component.V, ref reserved);
+            _buffers[0] = Samples.Buffer;
+            for (int slot = 1; slot < _buffers.Length; slot++) _buffers[slot] = new byte[Samples.Buffer.Length];
         }
 
-        public BaselineComponentState Get(int band) => _slots[band % 3];
+        public void Select(int band) => Samples.Buffer = _buffers[band % 3];
 
         public void Load(int band) {
             int slot = band % 3;
             if (_bands[slot] == band) return;
-            BaselineComponentState samples = _slots[slot];
+            BaselineComponentState samples = Samples;
+            Select(band);
+            _component!.ReadBand(band);
             int verticalBlocks = _component.Component.V;
             for (int row = 0; row < verticalBlocks; row++) {
                 int blockY = band * verticalBlocks + row;
                 for (int blockX = 0; blockX < _component.BlocksPerRow; blockX++) {
-                    int baseIndex = (blockY * _component.BlocksPerRow + blockX) * 64;
+                    int baseIndex = _component.GetBlockOffset(blockX, blockY);
                     Dequantize(_component.Coeffs, baseIndex, _component.Quantization, samples.BlockCoeffs);
                     WriteDctBlock(samples, blockX, row);
                 }
@@ -332,9 +390,8 @@ internal static partial class OfficeJpegReader {
         // Component sample row to its band buffer and row offset.
         public void Locate(int row, out byte[] samples, out int offset) {
             int band = row / _bandRows;
-            BaselineComponentState state = _slots[band % 3];
-            samples = state.Buffer;
-            offset = (row - band * _bandRows) * state.Stride;
+            samples = _buffers[band % 3];
+            offset = (row - band * _bandRows) * Samples.Stride;
         }
     }
 }
