@@ -118,6 +118,30 @@ public sealed class OpenDocumentHardeningTests {
     }
 
     [Fact]
+    public void OpensAnOldManifestWithADocumentTypeInAPackageWhoseMimetypeIsNotFirst() {
+        OdtDocument created = OdtDocument.Create();
+        created.AddParagraph("Kept");
+        using var output = new MemoryStream();
+        using (var source = new ZipArchive(new MemoryStream(created.ToBytes()), ZipArchiveMode.Read))
+        using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+            foreach (ZipArchiveEntry entry in source.Entries.Reverse()) {
+                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+                string text = reader.ReadToEnd();
+                if (entry.FullName == "META-INF/manifest.xml")
+                    text = text.Replace("<manifest:manifest", "<!DOCTYPE manifest:manifest PUBLIC \"-//OpenOffice.org//DTD Manifest 1.0//EN\" \"Manifest.dtd\"><manifest:manifest");
+                using Stream written = target.CreateEntry(entry.FullName).Open();
+                byte[] bytes = new UTF8Encoding(false).GetBytes(text);
+                written.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        OdtDocument document = OdtDocument.Load(new MemoryStream(output.ToArray()));
+
+        Assert.Equal("Kept", document.Paragraphs.Single().Text);
+        Assert.Contains(document.Diagnostics, diagnostic => diagnostic.Id == "ODF004");
+    }
+
+    [Fact]
     public void RejectsBrokenAndEncryptedManifestsBeforeEditing() {
         OdtDocument created = OdtDocument.Create();
         byte[] valid = created.ToBytes();
