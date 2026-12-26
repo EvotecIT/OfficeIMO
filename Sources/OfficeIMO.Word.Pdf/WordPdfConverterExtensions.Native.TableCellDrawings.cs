@@ -53,8 +53,7 @@ public static partial class WordPdfConverterExtensions {
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out layout)) return false;
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         // A content control or custom XML around the paragraph changes nothing.
-        OfficeXmlNode cell = paragraph.IsNone ? paragraph : paragraph.Parent;
-        while (IsNativeBlockWrapper(cell)) cell = cell.Parent;
+        OfficeXmlNode cell = paragraph.IsNone ? paragraph : GetNativeBlockContainer(paragraph);
         if (!cell.IsW("tc") || layout.Placement != WordDrawingPlacementKind.Anchored || layout.UsesSimplePosition ||
             !layout.LayoutInCell && !UsesModernNativeWordLayout(document) ||
             layout.HorizontalRelativeFrom is not ("column" or "page" or "margin") || layout.VerticalRelativeFrom is not ("paragraph" or "line" or "page" or "margin") ||
@@ -69,8 +68,6 @@ public static partial class WordPdfConverterExtensions {
         layout = layout.PlacedInCell(x, fromCell ? "paragraph" : layout.VerticalRelativeFrom);
         return true;
     }
-
-    private static bool IsNativeBlockWrapper(OfficeXmlNode node) => node.IsW("sdt") || node.IsW("sdtContent") || node.IsW("customXml");
 
     private static double GetNativeCellLeftMargin(WordDocument document, OfficeXmlNode cell) {
         OfficeXmlNode properties = cell.Ancestor(WordXml.W, "tbl").WChild("tblPr");
