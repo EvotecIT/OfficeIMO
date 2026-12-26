@@ -6,11 +6,41 @@ namespace OfficeIMO.Email;
 internal static class MboxSelectedMessageReader {
     internal static EmailReadResult Read(Stream input, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken, out EmailMailboxEntry entry) {
+        using BufferedStream buffered = OpenMessage(input, options, cancellationToken, out string envelope, out long length, out MboxVariant variant);
+        using FileStream spool = OfficeTemporaryFile.Create("OfficeIMO.Email.Mbox.", ".eml", FileOptions.SequentialScan, out _);
+        using (var output = new BufferedStream(spool, 64 * 1024)) {
+            Unescape(buffered, length, output, variant, cancellationToken);
+            output.Flush();
+            output.Position = 0;
+            EmailReadResult result = EmailMailboxReader.ReadEntryMessage(new EmailDocumentReader(options.LoadOptions),
+                output, options.LoadOptions, cancellationToken);
+            EmailMailboxReader.ParseEnvelope(envelope, out string? sender, out DateTimeOffset? date);
+            entry = new EmailMailboxEntry(result.Document) { EnvelopeSender = sender, EnvelopeDate = date, RawFromLine = envelope };
+            return result;
+        }
+    }
+
+    /// <summary>Returns the bytes of one message without its separator, the escaping and the blank line of the mailbox.</summary>
+    internal static byte[] ReadBytes(Stream input, EmailMailboxLoadOptions options, CancellationToken cancellationToken) {
+        using BufferedStream buffered = OpenMessage(input, options, cancellationToken, out _, out long length, out MboxVariant variant);
+        if (length > int.MaxValue) throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), length, int.MaxValue);
+        // Removing the escaping never makes a message longer.
+        var message = new byte[(int)length];
+        using var output = new MemoryStream(message);
+        Unescape(buffered, length, output, variant, cancellationToken);
+        int end = (int)output.Position;
+        int start = EmailMailboxReader.FindMessageStart(message, end);
+        return start == 0 && end == message.Length ? message : MsgBinary.Slice(message, start, end - start);
+    }
+
+    /// <summary>Finds the end and the escaping of the message, and leaves the stream after its separator.</summary>
+    private static BufferedStream OpenMessage(Stream input, EmailMailboxLoadOptions options,
+        CancellationToken cancellationToken, out string envelope, out long messageLength, out MboxVariant variant) {
         if (input.Length > options.MaxInputBytes)
             throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes), input.Length, options.MaxInputBytes);
-        using var buffered = new BufferedStream(input, 64 * 1024);
+        var buffered = new BufferedStream(input, 64 * 1024);
         buffered.Position = 0;
-        string envelope = ReadEnvelope(buffered, options.LoadOptions.MaxHeaderBytes, cancellationToken);
+        envelope = ReadEnvelope(buffered, options.LoadOptions.MaxHeaderBytes, cancellationToken);
         long start = buffered.Position;
         long length = buffered.Length - start;
         if (length > options.LoadOptions.MaxInputBytes)
@@ -20,20 +50,11 @@ internal static class MboxSelectedMessageReader {
         // Indexing already reported an unusable Content-Length for this entry.
         long end = bodyEnd >= 0 ? bodyEnd : FindEntryEnd(buffered, start);
         buffered.Position = start;
-        MboxVariant variant = options.MboxVariant == MboxVariant.Auto
+        variant = options.MboxVariant == MboxVariant.Auto
             ? DetectVariant(buffered, end - start, framed: bodyEnd >= 0, cancellationToken) : options.MboxVariant;
         buffered.Position = start;
-        using FileStream spool = OfficeTemporaryFile.Create("OfficeIMO.Email.Mbox.", ".eml", FileOptions.SequentialScan, out _);
-        using (var output = new BufferedStream(spool, 64 * 1024)) {
-            Unescape(buffered, end - start, output, variant, cancellationToken);
-            output.Flush();
-            output.Position = 0;
-            EmailReadResult result = EmailMailboxReader.ReadEntryMessage(new EmailDocumentReader(options.LoadOptions),
-                output, options.LoadOptions, cancellationToken);
-            EmailMailboxReader.ParseEnvelope(envelope, out string? sender, out DateTimeOffset? date);
-            entry = new EmailMailboxEntry(result.Document) { EnvelopeSender = sender, EnvelopeDate = date, RawFromLine = envelope };
-            return result;
-        }
+        messageLength = end - start;
+        return buffered;
     }
 
     private static long FindEntryEnd(Stream input, long start) {

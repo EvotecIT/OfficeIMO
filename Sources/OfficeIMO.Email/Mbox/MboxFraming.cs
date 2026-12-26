@@ -128,7 +128,7 @@ internal static class MboxFraming {
         }
 
         bool EndLine() {
-            bool isSecondMessage = maySeparate && IsHeaderField(line, length);
+            bool isSecondMessage = maySeparate && IsHeaderField(line, 0, length);
             maySeparate = false;
             if (!firstLine && !isSecondMessage && IsFromLine(line, 0, length)) {
                 bool dated = IsDatedSeparator(line, 0, length);
@@ -146,10 +146,10 @@ internal static class MboxFraming {
     private static bool IsEnvelopeSender(string? sender) => sender is "MAILER-DAEMON" or "-" ||
         sender?.IndexOf('@') > 0 && char.IsLetterOrDigit(sender[sender.Length - 1]);
 
-    private static bool IsHeaderField(byte[] line, int length) {
-        int position = 0;
+    internal static bool IsHeaderField(byte[] line, int start, int length) {
+        int position = start;
         while (position < length && line[position] > 32 && line[position] < 127 && line[position] != ':') position++;
-        if (position == 0 || !char.IsLetter((char)line[0])) return false;
+        if (position == start || !char.IsLetter((char)line[start])) return false;
         while (position < length && IsBlank(line[position])) position++;
         // The colon of a web address is followed by a slash.
         return position < length && line[position] == ':' && !(position + 1 < length && line[position + 1] == '/');

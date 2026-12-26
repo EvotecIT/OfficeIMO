@@ -4354,3 +4354,5 @@ static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Quality(this OfficeIMO.Dr
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeAvifEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeAvifEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
+OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Avif = 12 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
+OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Heic = 13 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat

@@ -117,8 +117,21 @@ internal static partial class OfficeProvenanceGif {
                     output?.Write(data, blockStart, offset - blockStart);
                 }
             } else {
-                offset = SkipSubBlocks(data, offset, options.MaxAssetBytes, ref entryCount, options.MaxContainerEntries, out _, options.CancellationToken);
-                output?.Write(data, blockStart, offset - blockStart);
+                int payloadStart = offset;
+                offset = SkipSubBlocks(data, offset, options.MaxAssetBytes, ref entryCount, options.MaxContainerEntries, out int payloadLength, options.CancellationToken);
+                bool remove = false;
+                // Removal always follows an inspection with the same limits, so its rereads are covered by this charge.
+                if (label == 0xFE) context?.ReserveExpandedBytes(payloadLength, "GIF comments exceed the configured expanded-byte limit.");
+                if (label == 0xFE && OfficeProvenanceBinary.MatchesAscii(data, 0, "GIF89a") && OfficeProvenanceAiGenerators.DescribeLabel(
+                    OfficeProvenanceAiGenerators.DecodeText(CollectSubBlocks(data, payloadStart, payloadLength, options.CancellationToken), 0, payloadLength),
+                    "Comment") is string product) {
+                    string location = $"GIF/Comment@{blockStart}";
+                    context?.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location, validStructure,
+                        payloadLength, product, OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia));
+                    remove = removalOptions?.RemoveAiSourceMetadata == true && (validStructure || !removalOptions.RequireStructurallyValidCarrier);
+                    if (remove) changes?.Add(new OfficeProvenanceChange(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location, offset - blockStart));
+                }
+                if (!remove) output?.Write(data, blockStart, offset - blockStart);
             }
         }
         if (!foundTrailer) throw new InvalidDataException("GIF does not contain a trailer.");

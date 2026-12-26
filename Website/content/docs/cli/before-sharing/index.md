@@ -15,7 +15,7 @@ officeimo hidden-data remove proposal.docx --output shared.docx --force --kinds 
 officeimo hidden-data remove poster.pdf --kinds default,provenance --keep-provenance c2pa
 ```
 
-`inspect` changes nothing. `remove` writes `<name>.cleaned<ext>`, such as `proposal.cleaned.docx`, unless you pass `--output`. Inputs are Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF.
+`inspect` changes nothing. `remove` writes `<name>.cleaned<ext>`, such as `proposal.cleaned.docx`, unless you pass `--output`. Inputs are Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC.
 
 | Option | Effect |
 |---|---|

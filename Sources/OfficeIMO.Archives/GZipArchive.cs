@@ -112,13 +112,13 @@ internal static class GZipContent {
                 while (skipped < written) {
                     int read = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, written - skipped));
                     if (read <= 0) return false;
-                    budget.Charge(0, read); // decoded again, so counted as work only
+                    budget.ChargeDone(0, read); // decoded again, so counted as work only
                     skipped += read;
                 }
                 int count;
                 while (produced < remaining && (count = inflater.Read(buffer, 0, (int)Math.Min(chunk, remaining - produced))) > 0) {
                     token.ThrowIfCancellationRequested();
-                    budget.Charge(count, count);
+                    budget.ChargeDone(count, count);
                     destination.Write(buffer, 0, count);
                     produced += count;
                 }
@@ -142,7 +142,7 @@ internal static class GZipContent {
         public override long Position { get => _inner.Position; set => _inner.Position = value; }
         public override int Read(byte[] buffer, int offset, int count) {
             int read = _inner.Read(buffer, offset, count);
-            _budget.Charge(0, read);
+            _budget.ChargeDone(0, read);
             return read;
         }
         public override void Flush() { }
@@ -252,13 +252,15 @@ internal static class GZipContent {
     /// <summary>Decodes one gzip member that fills the source from its current position, in a single pass sized by the
     /// member's stored length.</summary>
     /// <remarks>Returns null when the input is anything else, including damaged, or a limit might not allow it. Nothing is
-    /// charged then, and the source is back at its start, but <paramref name="destination"/> can hold part of the content.
+    /// charged then, <paramref name="attempted"/> is the most work that was done, and the source is back at its start, but <paramref name="destination"/> can hold part of the content.
     /// The caller empties it and lets <see cref="Decompress"/> measure each member, which finds the exact problem.
     /// Content of at most <paramref name="memoryLimit"/> bytes from an input in memory is returned in
     /// <paramref name="content"/> instead, and nothing is written to <paramref name="destination"/>.</remarks>
     internal static GZipReadResult? TryDecompressOnce(Stream source, Stream destination, long maximumOutput, long memoryLimit,
-        ArchiveBlockBudget budget, CancellationToken token, out byte[]? content) {
+        ArchiveBlockBudget budget, CancellationToken token, out byte[]? content, out long attempted) {
         content = null;
+        attempted = 0;
+        long decoded = 0;
         long origin = source.Position;
         GZipReadResult? result = null;
         try {
@@ -272,12 +274,13 @@ internal static class GZipContent {
             long size = ArchiveLittleEndian.Read32(trailer, 4);
             // Deflate can't pack tighter than 258 bytes into two bits, and a stored length wraps at 4 GiB.
             if (size == 0 || size > 1032 * packed || size > maximumOutput || !budget.Allows(size, packed + size)) return null;
+            attempted = packed + size;
             uint crc;
 #if NET8_0_OR_GREATER
             if (size <= memoryLimit && source is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> input)) {
                 byte[] output = ArchiveBuffers.Allocate((int)size);
                 if (!OfficeDeflateStreamValidator.TryInflateExact(input.Array!, input.Offset + (int)start, (int)packed, output, output.Length,
-                        publish: null, token)) return null;
+                        publish: count => decoded = count, token)) return null;
                 crc = OfficeCrc32.Compute(output, 0, output.Length);
                 content = output;
             } else
@@ -289,6 +292,7 @@ internal static class GZipContent {
                     new SeekableReadWindowStream(source, start, packed, cancellationToken: token), size, token);
                 int read;
                 while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0) {
+                    decoded += read;
                     token.ThrowIfCancellationRequested();
                     crc = OfficeCrc32.Append(crc, buffer, 0, read);
                     destination.Write(buffer, 0, read);
@@ -302,6 +306,9 @@ internal static class GZipContent {
             return result;
         } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException) {
             return null;
+        } catch {
+            budget.Spend(decoded);
+            throw;
         } finally {
             if (result == null) {
                 content = null;
@@ -334,17 +341,25 @@ internal static class GZipContent {
                 return new GZipReadResult(header.FileName, header.ModificationTime, 1, size);
 #endif
             buffer ??= new byte[81920];
-            if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
-                    out bool exceeded, token)) {
+            long consumed = 0, expected = 0;
+            bool valid, charged = false;
+            try {
+                valid = OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, budget.RemainingWork, out consumed, out expected,
+                    out bool exceeded, out bool tooMuchWork, token);
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
-                if (keepDamagedPrefix) {
-                    // The failed measurement read the member once already; it is work even though nothing is kept from it.
-                    budget.Charge(0, consumed + expected);
-                    DecodePrefix(source, start, length, destination, remaining, budget, buffer, token);
+                if (tooMuchWork) throw budget.WorkExceeded();
+                if (valid) {
+                    budget.Charge(expected, consumed + expected);
+                    charged = true;
                 }
+            } finally {
+                // The measurement read the member once already; it is work even though nothing is kept from it.
+                if (!charged) budget.Spend(consumed + expected);
+            }
+            if (!valid) {
+                if (keepDamagedPrefix) DecodePrefix(source, start, length, destination, remaining, budget, buffer, token);
                 throw ArchiveCorruption.At(start, "The gzip member contains truncated or invalid Deflate data.");
             }
-            budget.Charge(expected, consumed + expected);
             // Standalone gzip output is the caller's content; for .tar.gz the TAR members are charged when selected.
             if (selected) limits.Operation.Select(expected);
             uint crc = OfficeCrc32.Begin();

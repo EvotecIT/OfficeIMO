@@ -90,7 +90,7 @@ internal sealed class XzDecoder {
             int zeros = 0;
             while (zeros < read && _buffer[zeros] == 0) zeros++;
             // Only the bytes up to and including the first nonzero one are inspected; the rest are read again later.
-            _settings.Budget.Charge(0, zeros < read ? zeros + 1 : read);
+            _settings.Budget.ChargeDone(0, zeros < read ? zeros + 1 : read);
             padding += zeros;
             if (zeros < read) {
                 _source.Position -= read - zeros;

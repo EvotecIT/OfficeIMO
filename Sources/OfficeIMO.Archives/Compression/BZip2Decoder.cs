@@ -17,6 +17,8 @@ internal sealed partial class BZip2Decoder {
     private int _outputCount;
     private long _total;
     private uint _blockCrc;
+    private bool _columnUncharged;
+    private long _chargedRuns;
 
     private BZip2Decoder(Stream source, Action<byte[], int, int> emit, long maximumOutput, string limitName,
         ArchiveBlockBudget budget, CancellationToken token, bool chargeExpansion) {
@@ -34,8 +36,20 @@ internal sealed partial class BZip2Decoder {
     internal static long Decode(Stream source, Action<byte[], int, int> emit, long maximumOutput, string limitName,
         ArchiveBlockBudget budget, CancellationToken token, bool allowConcatenated, bool chargeExpansion = true) {
         if (maximumOutput < 0) throw new ArgumentOutOfRangeException(nameof(maximumOutput));
-        return new BZip2Decoder(source, emit, maximumOutput, limitName, budget, token, chargeExpansion)
-            .DecodeMembers(allowConcatenated);
+        var decoder = new BZip2Decoder(source, emit, maximumOutput, limitName, budget, token, chargeExpansion);
+        try {
+            return decoder.DecodeMembers(allowConcatenated);
+        } catch {
+            decoder.SpendUncharged();
+            throw;
+        }
+    }
+
+    // Input, column and output are charged in pieces, so a failure leaves some of the work that was done uncharged.
+    private void SpendUncharged() {
+        long work = _input.Uncharged + _outputCount;
+        if (_columnUncharged) work += _occurrences.Sum(count => (long)count) - _chargedRuns;
+        _budget.Spend(work);
     }
 
     private long DecodeMembers(bool allowConcatenated) {
@@ -105,12 +119,13 @@ internal sealed partial class BZip2Decoder {
     private void FlushOutput() {
         if (_outputCount == 0) return;
         _input.ChargeConsumed();
-        Charge(_chargeExpansion ? _outputCount : 0, 2L * _outputCount);
-        _blockCrc = BZip2Crc.Append(_blockCrc, _output, 0, _outputCount);
-        _token.ThrowIfCancellationRequested();
-        _emit(_output, 0, _outputCount);
-        _total += _outputCount;
+        int count = _outputCount;
+        Charge(_chargeExpansion ? count : 0, 2L * count);
         _outputCount = 0;
+        _total += count;
+        _blockCrc = BZip2Crc.Append(_blockCrc, _output, 0, count);
+        _token.ThrowIfCancellationRequested();
+        _emit(_output, 0, count);
     }
 
     private void Charge(long expanded, long work) {
@@ -131,6 +146,9 @@ internal sealed partial class BZip2Decoder {
 
         // The offset of the byte holding the next unread bit. A peek can leave more than one byte in the register.
         internal long Offset => _bytesConsumed - (_available + 7) / 8;
+
+        /// <summary>Parsed bytes that <see cref="ChargeConsumed"/> has not charged yet.</summary>
+        internal int Uncharged => _index - _charged;
 
         internal uint Read(int width, string expected) {
             while (_available < width) {

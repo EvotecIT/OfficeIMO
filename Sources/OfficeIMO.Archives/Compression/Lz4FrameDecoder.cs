@@ -117,10 +117,16 @@ internal sealed class Lz4FrameDecoder {
                 if (frame.ContentSize is long size) remaining = Math.Min(remaining, size - (_total - initial));
                 int capacity = (int)Math.Max(0, Math.Min(frame.BlockSize, remaining));
                 EnsureDecodedBuffer(capacity, history);
-                produced = DecodeBlock(_packed, packedLength, packedOffset, _decoded, WindowSize, history, capacity,
-                    (offset, count, input) => CheckOutput(offset, count, frame, initial, input), _token);
-                // Each literal and match byte counts as work, as the sequences are copied; the block bounds them all.
-                Charge(0, produced);
+                // Each literal and match byte counts as work, also when the block turns out to be damaged or too long.
+                int decoded = 0;
+                try {
+                    produced = DecodeBlock(_packed, packedLength, packedOffset, _decoded, WindowSize, history, capacity,
+                        (offset, count, input) => CheckOutput(offset, count, frame, initial, input), ref decoded, _token);
+                    Charge(0, produced);
+                } catch {
+                    _settings.Budget.Spend(decoded);
+                    throw;
+                }
             }
 
             int keep = frame.Independent ? 0 : Math.Min(WindowSize, history + produced);
@@ -171,8 +177,9 @@ internal sealed class Lz4FrameDecoder {
 
     internal static byte[] DecodeRaw(byte[] packed, int expectedSize, CancellationToken token) {
         var decoded = new byte[expectedSize];
+        int reached = 0;
         int produced = DecodeBlock(packed, packed.Length, 0, decoded, 0, 0, expectedSize,
-            static (_, _, input) => throw Corrupt(input, "output within the declared block size"), token);
+            static (_, _, input) => throw Corrupt(input, "output within the declared block size"), ref reached, token);
         if (produced != expectedSize) throw Corrupt(packed.Length, "the declared block size");
         return decoded;
     }
@@ -180,9 +187,10 @@ internal sealed class Lz4FrameDecoder {
     /// <summary>
     /// Decodes one block into <paramref name="decoded"/> at <paramref name="destination"/>. Output past
     /// <paramref name="capacity"/> goes to <paramref name="overflow"/>, which throws the limit the caller exceeded.
+    /// <paramref name="reached"/> is how much was decoded, also when it throws.
     /// </summary>
     private static int DecodeBlock(byte[] packed, int packedLength, long packedOffset, byte[] decoded, int destination,
-        int history, int capacity, Action<int, int, long> overflow, CancellationToken token) {
+        int history, int capacity, Action<int, int, long> overflow, ref int reached, CancellationToken token) {
         int input = 0, produced = 0;
         int lastMatchStart = -1, sequences = 0;
         while (input < packedLength) {
@@ -195,6 +203,7 @@ internal sealed class Lz4FrameDecoder {
             CopyLiterals(packed, input, decoded, destination + produced, literals);
             input += literals;
             produced += literals;
+            reached = produced;
 
             if (input == packedLength) {
                 if (lastMatchStart >= 0 && (literals < 5 || produced - lastMatchStart < 12))
@@ -213,6 +222,7 @@ internal sealed class Lz4FrameDecoder {
             if (!TryCopyShortMatch(decoded, target, distance, match)) CopyMatch(decoded, target, distance, match, token);
             lastMatchStart = produced;
             produced += match;
+            reached = produced;
         }
         throw Corrupt(packedOffset + input, "a final literal-only sequence");
     }

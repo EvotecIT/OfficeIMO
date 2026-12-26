@@ -25,6 +25,9 @@ namespace OfficeIMO.Core.Internal {
         private long _materializedNodes;
         private int _scopedElements;
         private long _attributes;
+        private long _recordNodes;
+        private long _maxRecordNodes = long.MaxValue;
+        private int _recordDepth;
 
         internal OfficeXmlLimitingReader(
             XmlReader inner,
@@ -54,6 +57,23 @@ namespace OfficeIMO.Core.Internal {
         internal static OfficeXmlLimitingReader Create(XmlReader inner, string formatName,
             CancellationToken cancellationToken = default, int maxDepth = DefaultMaxDepth) =>
             new(inner, formatName, maxDepth, int.MaxValue, int.MaxValue, cancellationToken);
+
+        /// <summary>
+        /// Bounds the nodes and attributes inside the current element until the next call, for a loader that keeps one record at a
+        /// time. A loader also reads the node after the element, which does not count. Reading can go on after the limit was
+        /// reached, so the rest of the record can be skipped.
+        /// </summary>
+        internal void BeginRecord(long maxNodes) {
+            _recordNodes = 0;
+            _maxRecordNodes = maxNodes;
+            _recordDepth = _inner.Depth;
+        }
+
+        /// <summary>Nodes and attributes inside the element of <see cref="BeginRecord"/>.</summary>
+        internal long RecordNodes => _recordNodes;
+
+        /// <summary>Whether the last failure was the limit of <see cref="BeginRecord"/>.</summary>
+        internal bool IsRecordTooLarge => _recordNodes > _maxRecordNodes;
 
         public override int AttributeCount => _inner.AttributeCount;
         public override string BaseURI => _inner.BaseURI;
@@ -99,8 +119,12 @@ namespace OfficeIMO.Core.Internal {
             _cancellationToken.ThrowIfCancellationRequested();
             bool result = _inner.Read();
             if (!result) return false;
-            if (IsMaterializedNode(_inner.NodeType) && ++_materializedNodes > _maxMaterializedNodes) {
-                throw Limit("MaxMaterializedNodes", limitName: "MaxElements");
+            if (IsMaterializedNode(_inner.NodeType)) {
+                if (++_materializedNodes > _maxMaterializedNodes) throw Limit("MaxMaterializedNodes", limitName: "MaxElements");
+                if (_inner.Depth > _recordDepth) {
+                    _recordNodes += 1L + (_inner.NodeType == XmlNodeType.Element ? _inner.AttributeCount : 0);
+                    if (IsRecordTooLarge) throw Limit("MaxRecordNodes");
+                }
             }
             if (_inner.NodeType != XmlNodeType.Element) return true;
             if (_inner.Depth > _maxDepth) throw Limit("MaxDepth");
