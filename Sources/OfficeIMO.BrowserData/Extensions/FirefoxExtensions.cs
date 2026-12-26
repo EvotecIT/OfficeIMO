@@ -54,17 +54,16 @@ internal static class FirefoxExtensions {
                 Installed = Time(addon, "installDate"),
                 Updated = Time(addon, "updateDate")
             };
+            bool isComplete = addon.IsObjectOrMissing("userPermissions") && addon.IsObjectOrMissing("requestedPermissions"), areSitesComplete = isComplete;
             // Themes, language packs and dictionaries can't ask for any.
             if (required != null || kind is not (BrowserExtensionKind.Extension or BrowserExtensionKind.Unknown)) {
-                bool isComplete = requested != null || !addon.TryGet("requestedPermissions", out _), areSitesComplete = isComplete;
                 extension.Permissions = ExtensionValues.Names(ref isComplete, required?.Items("permissions", ref isComplete), requested?.Items("permissions", ref isComplete));
-                extension.Sites = ExtensionValues.Names(ref areSitesComplete, required?.Items("origins", ref areSitesComplete), requested?.Items("origins", ref areSitesComplete));
+                extension.Sites = ExtensionValues.Sites(ref areSitesComplete, required?.Items("origins", ref areSitesComplete), requested?.Items("origins", ref areSitesComplete));
                 extension.AreSitesComplete = areSitesComplete;
-                if (!isComplete || !areSitesComplete) findings.Add(ExtensionValues.UnclearAccess, Addons);
             }
+            if (!isComplete || !areSitesComplete) findings.Add(ExtensionValues.UnclearAccess, Addons);
             SetSource(extension, addon);
-            SetState(extension, addon);
-            if (addon.TryGet("active", out JsonMembers.Member active) && StoredObject.Flag(active) == null) findings.Add(ExtensionValues.UnclearState, Addons);
+            SetState(extension, addon, findings);
             return extension;
         } catch (InvalidDataException) {
             findings.Add("A damaged entry is left out", Addons);
@@ -93,16 +92,21 @@ internal static class FirefoxExtensions {
     // The store takes "name@domain" and "{guid}".
     private static bool IsStoreId(string id) => id.All(static character => character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '@' or '.' or '_' or '-' or '{' or '}');
 
-    private static void SetState(BrowserExtensionInfo extension, StoredObject addon) {
+    private static void SetState(BrowserExtensionInfo extension, StoredObject addon, StoredFindings findings) {
         var reasons = new List<BrowserExtensionDisabledReason>();
         long blocked = addon.Whole("blocklistState") ?? 0;
         bool isTurnedOffByFirefox = addon.Flag("appDisabled") == true, isSoftBlocked = addon.Flag("softDisabled") == true;
         if (addon.Flag("userDisabled") == true) reasons.Add(BrowserExtensionDisabledReason.User);
         if (isTurnedOffByFirefox && blocked == HardBlocked || isSoftBlocked && blocked == SoftBlocked) reasons.Add(BrowserExtensionDisabledReason.Blocked);
         else if (isTurnedOffByFirefox) reasons.Add(addon.Whole("signedState") <= 0 ? BrowserExtensionDisabledReason.NotVerified : BrowserExtensionDisabledReason.Incompatible);
+        // The first two decide whether it is listed.
+        bool isClear = new[] { "visible", "pendingUninstall", "active", "userDisabled", "appDisabled", "softDisabled" }.All(addon.IsFlagOrMissing)
+            && addon.IsWholeOrMissing("blocklistState", 0, 5) && addon.IsWholeOrMissing("signedState", -2, 4);
+        if (!isClear) findings.Add(ExtensionValues.UnclearState, Addons);
         // A theme is off while another one is used.
-        extension.IsEnabled = addon.Flag("active") ?? reasons.Count == 0;
-        if (extension.IsEnabled) return;
+        bool isOn = addon.Flag("active") ?? reasons.Count == 0;
+        extension.IsEnabled = !isOn ? false : isClear ? true : null;
+        if (isOn) return;
         if (reasons.Count == 0) reasons.Add(BrowserExtensionDisabledReason.Other);
         extension.DisabledReasons = reasons;
     }

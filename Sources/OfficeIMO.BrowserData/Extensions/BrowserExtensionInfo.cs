@@ -107,10 +107,13 @@ public sealed class BrowserExtensionInfo {
     /// </summary>
     public string? UnpackedFolder { get; internal set; }
 
-    /// <summary>Whether the extension is turned on.</summary>
-    public bool IsEnabled { get; internal set; } = true;
+    /// <summary>
+    /// Whether the extension is turned on. Null when a value that decides it is damaged or unknown to this library, unless another one
+    /// says that the extension is off.
+    /// </summary>
+    public bool? IsEnabled { get; internal set; } = true;
 
-    /// <summary>Why the extension is turned off. Empty when it is on.</summary>
+    /// <summary>Why the extension is turned off. Empty when it is on or when that is unknown.</summary>
     public IReadOnlyList<BrowserExtensionDisabledReason> DisabledReasons { get; internal set; } = Array.Empty<BrowserExtensionDisabledReason>();
 
     /// <summary>

@@ -160,7 +160,7 @@ OfficeIMO.BrowserData.BrowserExtensionInfo.Description.get -> string?
 OfficeIMO.BrowserData.BrowserExtensionInfo.DisabledReasons.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.BrowserData.BrowserExtensionDisabledReason>!
 OfficeIMO.BrowserData.BrowserExtensionInfo.Id.get -> string!
 OfficeIMO.BrowserData.BrowserExtensionInfo.Installed.get -> System.DateTimeOffset?
-OfficeIMO.BrowserData.BrowserExtensionInfo.IsEnabled.get -> bool
+OfficeIMO.BrowserData.BrowserExtensionInfo.IsEnabled.get -> bool?
 OfficeIMO.BrowserData.BrowserExtensionInfo.IsSiteAccessLimited.get -> bool?
 OfficeIMO.BrowserData.BrowserExtensionInfo.Kind.get -> OfficeIMO.BrowserData.BrowserExtensionKind
 OfficeIMO.BrowserData.BrowserExtensionInfo.ManifestVersion.get -> int?

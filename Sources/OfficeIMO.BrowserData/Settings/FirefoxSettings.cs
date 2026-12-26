@@ -23,7 +23,7 @@ internal static class FirefoxSettings {
         if (stored.IsDamaged) findings.Add("A part of the settings file is damaged, so some settings may be missing", FileName);
         var settings = new BrowserSettingsInfo(profile) {
             // Firefox separates several home pages with a bar.
-            HomePages = Text(HomePage) is { } pages ? values.Addresses(pages.Split('|')) : null,
+            HomePages = Text(HomePage) is { } pages ? values.Addresses(pages.Split('|'), wereJoined: true) : null,
             Startup = Startup(),
             DownloadFolder = Whole(DownloadPlace) == CustomFolder ? StoredText.Display(Text(DownloadFolder), SettingValues.LongestPath) : null,
             AsksWhereToSave = !Flag(SavesWithoutAsking),

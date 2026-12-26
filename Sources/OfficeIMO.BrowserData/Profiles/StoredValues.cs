@@ -136,6 +136,15 @@ internal sealed class StoredObject {
         return Items(name);
     }
 
+    /// <summary>False when the member is there but isn't true or false.</summary>
+    internal bool IsFlagOrMissing(string name) => !TryGet(name, out _) || Flag(name) != null;
+
+    /// <summary>False when the member is there but isn't a whole number in this range.</summary>
+    internal bool IsWholeOrMissing(string name, long minimum, long maximum) => !TryGet(name, out _) || Whole(name) is { } value && value >= minimum && value <= maximum;
+
+    /// <summary>False when the member is there but isn't an object.</summary>
+    internal bool IsObjectOrMissing(string name) => !TryGet(name, out JsonMembers.Member member) || member.IsObject;
+
     internal static string? Text(JsonMembers.Member member) => Scalar(member) is { Kind: JsonDataKind.String } value ? value.GetString() : null;
 
     internal static bool? Flag(JsonMembers.Member member) => Scalar(member) is { Kind: JsonDataKind.Boolean } value ? value.GetBoolean() : null;

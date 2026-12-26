@@ -220,60 +220,178 @@ public sealed class ExtensionsAndSettingsTests {
         Assert.Null(Profile(folder, data + "/Default").LoadSettings().DisplayLanguage);
     }
 
-    /// <summary>A password in an address is a password, so it is never returned, with or without the query string.</summary>
+    /// <summary>What is left of an address whose password is "secret". Null means that nothing is, and a diagnostic says so.</summary>
     [Theory]
     [InlineData("https://u:secret@host.example/a?q=1#f", "https://host.example/a", "?q=1#f")]
-    [InlineData("//u:secret@host.example/a?q=1", "//host.example/a", "?q=1")]
-    [InlineData("u:secret@host.example/a", "host.example/a")]
-    [InlineData("HTTPS://u:secret@host.example/", "HTTPS://host.example/")]
-    [InlineData("https:\\\\u:secret@host.example\\a", "https:\\\\host.example\\a")]
-    [InlineData("\\\\u:secret@host.example/", "\\\\host.example/")]
-    [InlineData("https:/u:secret@host.example/", "https:/host.example/")]
-    [InlineData("https:u:secret@host.example/", "host.example/")]
-    [InlineData("  \t https://u:secret@host.example/", "https://host.example/")]
-    [InlineData("https:// u:secret@host.example/", "https:// host.example/")]
-    [InlineData("ht\ttps://u:sec\u200bret@host.example/", "ht tps://host.example/")]
-    [InlineData("https://u@x:secret@secret@host.example/", "https://host.example/")]
-    [InlineData("https://u%40x:secret%2Fsecret@host.example/", "https://host.example/")]
-    [InlineData("https://u:secret%40host.example/", "https://host.example/")]
-    [InlineData("https://u:secret/secret@host.example/", "https://host.example/")]
-    [InlineData("https://u:secret#secret?secret@host.example/a?q=1", "https://host.example/a", "?q=1")]
-    [InlineData("https://u:secret", "https://u")]
-    [InlineData("view-source:https://u:secret@host.example/a?q=1", "view-source:https://host.example/a", "?q=1")]
-    [InlineData("view-source:view-source:http://u:secret@host.example/", "view-source:view-source:http://host.example/")]
-    [InlineData("https%3A%2F%2Fu%3Asecret%40host.example%2F", "host.example%2F")]
-    [InlineData("about:reader?url=https%3A%2F%2Fu%3Asecret%40host.example%2Fa", "about:reader", "?url=https%3A%2F%2Fhost.example%2Fa")]
-    [InlineData("https://a.example/?next=http://u:secret@host.example/&x=%252F%252Fa", "https://a.example/", "?next=http://host.example/&x=%252F%252Fa")]
-    [InlineData("https://a.example/?next=https%253A%252F%252Fu%253Asecret%2540host.example", "https://a.example/", "?next=https%253A%252F%252Fhost.example")]
-    // Nothing to remove here.
-    [InlineData("https://host.example:8443/@name/a:b@c?mail=a@b.example", "https://host.example:8443/@name/a:b@c", "?mail=a@b.example")]
-    [InlineData("http://[::1]:80/@a", "http://[::1]:80/@a")]
+    [InlineData("HTTPS://u@x:secret@host.example:8080/", "HTTPS://host.example:8080/")]
+    [InlineData(" \t https://u%40x:secret%2Fsecret@host.example/", "https://host.example/")]
+    [InlineData("https://a.example/?next=//u:secret@host.example/", "https://a.example/")]
+    [InlineData("https://a.example/@me?next=%2F%2Fu%3Asecret%40host.example/", "https://a.example/@me")]
+    [InlineData("https://a.example/#/%25252Fsecret%2525254%30host.example/", "https://a.example/")]
+    [InlineData("u:secret/part@host.example/", null)]
+    [InlineData("//u:secret@host.example/", null)]
+    [InlineData("https:\\\\u:secret@host.example\\", null)]
+    [InlineData("https://u:1/secret@host.example/", null)]
+    [InlineData("https://u:1?secret@host.example/", null)]
+    [InlineData("https://u:x@secret/part@host.example/", null)]
+    [InlineData("https://u:secret%40host.example/", null)]
+    [InlineData("https://u:secret", null)]
+    [InlineData("https://a.example/https://u:secret@host.example/", null)]
+    [InlineData("view-source:https://u:secret@host.example/", null)]
+    [InlineData("https%3A%2F%2Fu%3Asecret%40host.example%2F", null)]
+    [InlineData("about:reader?url=https%3A%2F%2Fu%3Asecret%40host.example%2Fa", null)]
+    // Ordinary addresses stay as they are.
+    [InlineData("https://host.example/@user", "https://host.example/@user")]
+    [InlineData("https://host.example/a@b/c?mail=a@b.example&x=1#@top", "https://host.example/a@b/c", "?mail=a@b.example&x=1#@top")]
+    [InlineData("https://host.example/a:b//c?t=10:30&u=https://b.example/", "https://host.example/a:b//c", "?t=10:30&u=https://b.example/")]
+    [InlineData("http://[2001:db8::1]:80/a", "http://[2001:db8::1]:80/a")]
+    [InlineData("http://localhost:5173", "http://localhost:5173")]
+    [InlineData("https://zażółć.example/%C5%BC?q=100%", "https://zażółć.example/%C5%BC", "?q=100%")]
     [InlineData("file:///C:/me@home/start.html", "file:///C:/me@home/start.html")]
+    [InlineData("file:///home/me@example/start.html", "file:///home/me@example/start.html")]
+    [InlineData("host.example/start", "host.example/start")]
     [InlineData("about:blank", "about:blank")]
-    [InlineData("x://u:secret@host.example/", "x://host.example/")]
+    [InlineData("chrome://settings/", "chrome://settings/")]
+    [InlineData("view-source:https://host.example/", "view-source:https://host.example/")]
     [InlineData("https://", "https://")]
-    [InlineData("//", "//")]
-    public void APasswordInAnAddressIsNeverReturned(string stored, string expected, string query = "") {
+    public void APasswordInAnAddressIsNeverReturned(string stored, string? expected, string query = "") {
         using var folder = new TemporaryFolder();
-        string text = stored.Replace("\\", "\\\\").Replace("\t", "\\t");
-        folder.Write("chromium/Preferences", "{\"homepage\":\"" + text + "\",\"session\":{\"startup_urls\":[\"" + text + "\"]}}");
-        folder.Write("firefox/prefs.js", "user_pref(\"browser.startup.homepage\", \"" + text.Replace("\\t", "\\x09") + "\");");
-
-        foreach (BrowserProfile profile in new[] { Profile(folder, "chromium"), Profile(folder, "firefox") }) {
+        foreach (BrowserProfile profile in WithPage(folder, stored)) {
             BrowserSettingsInfo full = profile.LoadSettings(), shortened = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
-            Assert.Equal(expected + query, Assert.Single(full.HomePages!));
-            Assert.Equal(expected, Assert.Single(shortened.HomePages!));
-            Assert.Equal(full.StartupPages ?? full.HomePages, full.HomePages);
-            Assert.Equal(shortened.StartupPages ?? shortened.HomePages, shortened.HomePages);
+            Assert.Equal(expected == null ? null : new[] { expected + query }, full.HomePages);
+            Assert.Equal(expected == null ? null : new[] { expected }, shortened.HomePages);
+            Assert.Equal(profile.Browser == BrowserKind.Firefox ? null : full.HomePages, full.StartupPages);
+            Assert.Equal(profile.Browser == BrowserKind.Firefox ? null : shortened.HomePages, shortened.StartupPages);
+            Assert.Equal(expected == null || query.Length == 0 && stored.Contains("secret") && stored.IndexOfAny(new[] { '?', '#' }) >= 0, full.Diagnostics.Count > 0);
+            Assert.DoesNotContain(full.Diagnostics, diagnostic => diagnostic.Message.Contains("secret"));
         }
     }
 
+    /// <summary>
+    /// Addresses put together from a fixed series of random numbers. Each has a password with a marker, in front of an "@" and behind a
+    /// colon or two slashes, written in any way.
+    /// </summary>
     [Fact]
-    public void AVeryLongAddressIsCleanedQuickly() {
-        string address = "https://a.example/" + string.Concat(Enumerable.Repeat("x://a:b/", 250_000));
-        var time = System.Diagnostics.Stopwatch.StartNew();
-        Assert.DoesNotContain("a:b", AddressCredentials.Remove(address));
-        Assert.True(time.Elapsed < TimeSpan.FromSeconds(20), time.Elapsed.ToString());
+    public void NoCombinationOfAnAddressReturnsItsPassword() {
+        var random = new Random(4928);
+        string Any(params string[] choices) => choices[random.Next(choices.Length)];
+        string Encoded(string text) {
+            for (int round = random.Next(4); round > 0; round--) {
+                int chance = random.Next(1, 4);
+                text = string.Concat(text.Select(character => (chance == 1 || random.Next(chance) == 0) && !char.IsLetterOrDigit(character) && character < 128 ? "%" + ((int)character).ToString(random.Next(2) == 0 ? "X2" : "x2") : character.ToString()));
+            }
+            return text;
+        }
+        string Password() => string.Concat(Enumerable.Range(0, random.Next(4)).Select(_ => Any("1", "x", "/", "\\", "?", "#", "@", ":", "//", " ", ".", "[", "]", "%", "&", "=", "|", "://")))
+            + Marker + string.Concat(Enumerable.Range(0, random.Next(4)).Select(_ => Any("1", "x", "/", "\\", "?", "#", "@", ":", "//", " ", ".", "%", "&", "=", "|")));
+        string WithPassword() => Any("https:", "http:", "HTTPS:", "ftp:", "file:", "x:", "javascript:", "view-source:https:", "") + Any("//", "//", "//", "/", "///", "\\\\", "\\/", "// ", "")
+            + Any("user", "user", "user@mail", "12", "a.example") + ":" + Password() + "@" + Any("host.example", "host.example:8080", "[::1]", "host") + Any("", "/", "/a@b", "?q=1", "/@me#x");
+        string Outer() => Any("", "", "https://a.example/", "https://a.example:80/x/", "https://a.example/?next=", "https://a.example/@me?a=b@c&next=", "https://a.example/#", "http://u@a.example/", "file:///C:/", "file:///", "about:reader?url=", "a.example/", " \t");
+
+        for (int count = 0; count < 200_000; count++) {
+            string address = Outer() + Encoded((random.Next(4) == 0 ? Outer() : "") + Encoded(WithPassword()));
+            string? page = PageAddress.WithoutPassword(address, out _);
+            Assert.False(page != null && page.Contains(Marker), address);
+            if (count % 200 != 0) continue;
+            using var folder = new TemporaryFolder();
+            foreach (BrowserProfile profile in WithPage(folder, address)) AssertNoMarker(profile.LoadSettings());
+        }
+        // Firefox puts a bar between several pages, so each half of a password can look like a page.
+        for (int count = 0; count < 20_000; count++) {
+            string address = Outer() + WithPassword();
+            IReadOnlyList<string>? pages = new SettingValues(new BrowserSettingsLoadOptions(), new StoredFindings("Test")).Addresses(address.Split('|'), wereJoined: true);
+            Assert.False(pages != null && pages.Any(page => page.Contains(Marker)), address);
+        }
+    }
+
+    [Theory]
+    [InlineData("https://a.example/?next=//u:MARKER|x@host.example/")]
+    [InlineData("https://a.example/?next=//u:MARKER|x%4\u200b0host.example/")]
+    public void ABarInAPasswordDoesNotMakeTwoPages(string pages) {
+        using var folder = new TemporaryFolder();
+        BrowserSettingsInfo settings = WithPage(folder, pages)[1].LoadSettings();
+        Assert.Null(settings.HomePages);
+        Assert.Single(settings.Diagnostics);
+        AssertNoMarker(settings);
+    }
+
+    private static BrowserProfile[] WithPage(TemporaryFolder folder, string address) {
+        string text = address.Replace("\\", "\\\\").Replace("\t", "\\t");
+        folder.Write("chromium/Preferences", "{\"homepage\":\"" + text + "\",\"session\":{\"startup_urls\":[\"" + text + "\"]}}");
+        folder.Write("firefox/prefs.js", "user_pref(\"browser.startup.homepage\", \"" + text.Replace("\\t", "\\x09") + "\");");
+        return new[] { Profile(folder, "chromium"), Profile(folder, "firefox") };
+    }
+
+    /// <summary>
+    /// Each field that decides whether an extension is on or what it may access. A value of another type or outside the known range must
+    /// make that answer unknown, with a diagnostic. A new field belongs in this table.
+    /// </summary>
+    [Theory]
+    [InlineData("chromium", "state", "1", "2.5,3,-1", true)]
+    [InlineData("chromium", "disable_reasons", "[]", "-1,[-1],[1.5],[{}]", true)]
+    [InlineData("chromium", "blacklist_state", "0", "-1,99", true)]
+    [InlineData("chromium", "omaha_blocklist_state", "0", "-1,99", true)]
+    [InlineData("chromium", "extension_telemetry_service_blocklist_state", "0", "-1,99", true)]
+    [InlineData("chromium", "creation_flags", "0", "-1", true)]
+    [InlineData("chromium", "location", "1", "0,99", true, false)]
+    [InlineData("chromium", "withholding_permissions", "false", "0", false)]
+    [InlineData("chromium", "active_permissions", "{}", "", false)]
+    [InlineData("chromium", "active_permissions.api", "[]", "[5],[{}]", false)]
+    [InlineData("chromium", "active_permissions.manifest_permissions", "[]", "[5]", false)]
+    [InlineData("chromium", "active_permissions.explicit_host", "[\"https://a.example/*\"]", "[5],[\"odd\"],[\"https://a b/*\"],[\"https://a.example\"]", false)]
+    [InlineData("chromium", "active_permissions.scriptable_host", "[\"https://a.example/*\"]", "[5],[\"odd\"]", false)]
+    [InlineData("limited", "runtime_granted_permissions", "{}", "", false)]
+    [InlineData("limited", "runtime_granted_permissions.explicit_host", "[]", "[5],[\"odd\"]", false)]
+    [InlineData("limited", "runtime_granted_permissions.scriptable_host", "[]", "[5],[\"odd\"]", false)]
+    [InlineData("chromium", "manifest", "{}", "", false)]
+    [InlineData("chromium", "manifest.permissions", "[]", "[5],[\"odd://\"]", false)]
+    [InlineData("chromium", "manifest.host_permissions", "[]", "[5],[\"odd\"]", false)]
+    [InlineData("chromium", "manifest.content_scripts", "[]", "[5]", false)]
+    [InlineData("firefox", "active", "true", "1", true)]
+    [InlineData("firefox", "userDisabled", "false", "0", true)]
+    [InlineData("firefox", "appDisabled", "false", "0", true)]
+    [InlineData("firefox", "softDisabled", "false", "0", true)]
+    [InlineData("firefox", "visible", "true", "1", true)]
+    [InlineData("firefox", "pendingUninstall", "false", "0", true)]
+    [InlineData("firefox", "blocklistState", "0", "-1,99,1.5", true)]
+    [InlineData("firefox", "signedState", "2", "-9,99,1.5", true)]
+    [InlineData("firefox", "userPermissions", "{}", "", false)]
+    [InlineData("firefox", "userPermissions.permissions", "[]", "[5]", false)]
+    [InlineData("firefox", "userPermissions.origins", "[]", "[5],[\"odd\"]", false)]
+    [InlineData("firefox", "requestedPermissions", "{}", "", false)]
+    [InlineData("firefox", "requestedPermissions.permissions", "[]", "[5]", false)]
+    [InlineData("firefox", "requestedPermissions.origins", "[]", "[5],[\"odd\"]", false)]
+    public void AFieldThatIsNotClearMakesTheAnswerUnknown(string family, string field, string valid, string invalid, bool isState, bool isListedWithText = true) {
+        using var folder = new TemporaryFolder();
+        (BrowserExtensionInfo? Extension, IReadOnlyList<OfficeDiagnostic> Diagnostics) Read(string value) {
+            string[] names = field.Split('.');
+            string rest = $"\"{names[0]}\":" + (names.Length == 1 ? value : $"{{\"{names[1]}\":{value}}}");
+            BrowserExtensionsResult result;
+            if (family == "firefox") {
+                folder.Write("firefox/prefs.js", "");
+                string required = names[0] == "requestedPermissions" ? "\"userPermissions\":{}," : "";
+                folder.Write("firefox/extensions.json", "{\"addons\":[{\"id\":\"a@example.com\",\"type\":\"extension\"," + required + rest + "}]}");
+                result = Profile(folder, "firefox").LoadExtensions();
+            } else {
+                result = Chromium(folder, Entry('a', (family == "limited" ? "\"withholding_permissions\":true,\"active_permissions\":{\"explicit_host\":[\"<all_urls>\"],\"scriptable_host\":[\"<all_urls>\"]}," : "") + rest)).LoadExtensions();
+            }
+            AssertNoMarker(result);
+            return (result.Extensions.SingleOrDefault(), result.Diagnostics);
+        }
+
+        (BrowserExtensionInfo? clear, IReadOnlyList<OfficeDiagnostic> none) = Read(valid);
+        Assert.Empty(none);
+        Assert.True(clear!.IsEnabled);
+
+        string[] general = new[] { "\"" + Marker + "\"", "{}", "[]", "true" }.Where(value => value[0] != valid[0] && !(value == "true" && valid == "false")).ToArray();
+        foreach (string value in general.Concat(System.Text.RegularExpressions.Regex.Split(invalid, @",(?![^\[]*\])")).Where(value => value.Length > 0)) {
+            (BrowserExtensionInfo? extension, IReadOnlyList<OfficeDiagnostic> diagnostics) = Read(value);
+            Assert.Single(diagnostics);
+            // Without a place that can be read, an entry isn't listed at all.
+            if (!isListedWithText && general.Contains(value)) Assert.Null(extension);
+            else if (isState) Assert.Null(extension!.IsEnabled);
+            else if (!field.EndsWith("api") && !field.EndsWith("ermissions.permissions") && !field.EndsWith("manifest_permissions")) Assert.Null(extension!.CanAccessAllSites);
+        }
     }
 
     [Fact]
@@ -304,9 +422,8 @@ public sealed class ExtensionsAndSettingsTests {
             Assert.Equal(Id('a'), Assert.Single(result.Diagnostics).Location);
             AssertNoMarker(result);
         }
-        // Whether these are on isn't clear, and the result says so.
-        foreach (string state in new[] { "\"disable_reasons\":\"x\"", "\"disable_reasons\":[\"x\"]", "\"state\":\"x\"", "\"blacklist_state\":\"x\"" })
-            Assert.Contains("may be turned off", Assert.Single(Chromium(folder, Entry('a', state + "," + Manifest("One"))).LoadExtensions().Diagnostics).Message);
+        // What says that an extension is off counts even when another value isn't clear.
+        Assert.False(Assert.Single(Chromium(folder, Entry('a', "\"state\":\"x\",\"disable_reasons\":[1,\"x\"]")).LoadExtensions().Extensions).IsEnabled);
     }
 
     [Theory]
@@ -340,21 +457,17 @@ public sealed class ExtensionsAndSettingsTests {
     public void AccessThatIsNotFullyKnownIsNeverUnderstated() {
         using var folder = new TemporaryFolder();
         string many = string.Join(",", Enumerable.Range(0, 3000).Select(number => "\"https://s" + number + ".example/*\""));
-        BrowserExtensionInfo One(string rest, int diagnostics) {
+        BrowserExtensionInfo One(string rest) {
             BrowserExtensionsResult result = Chromium(folder, Entry('a', rest)).LoadExtensions();
-            Assert.Equal(diagnostics, result.Diagnostics.Count);
+            Assert.Empty(result.Diagnostics);
             return Assert.Single(result.Extensions);
         }
 
-        BrowserExtensionInfo complete = One("\"active_permissions\":{\"explicit_host\":[" + many + "],\"scriptable_host\":[\"<all_urls>\"]}", 0);
+        BrowserExtensionInfo complete = One("\"active_permissions\":{\"explicit_host\":[" + many + "],\"scriptable_host\":[\"<all_urls>\"]}");
         Assert.True(complete.CanAccessAllSites);
         Assert.Equal(3001, complete.Sites!.Count);
-        Assert.False(One("\"active_permissions\":{\"explicit_host\":[" + many + "]}", 0).CanAccessAllSites);
-        Assert.Null(One("\"active_permissions\":{\"scriptable_host\":[\"https://*/*.pdf\"]}", 0).CanAccessAllSites);
-        foreach (string damaged in new[] { "\"active_permissions\":{\"explicit_host\":[5]}", "\"active_permissions\":{\"explicit_host\":\"x\"}", "\"active_permissions\":7", "\"withholding_permissions\":7,\"active_permissions\":{\"explicit_host\":[\"https://a.example/*\"]}",
-            "\"withholding_permissions\":true,\"active_permissions\":{},\"runtime_granted_permissions\":7", Manifest("One", ",\"content_scripts\":[5]"), Manifest("One", ",\"host_permissions\":7") })
-            Assert.Null(One(damaged, 1).CanAccessAllSites);
-
+        Assert.False(One("\"active_permissions\":{\"explicit_host\":[" + many + "]}").CanAccessAllSites);
+        Assert.Null(One("\"active_permissions\":{\"scriptable_host\":[\"https://*/*.pdf\"]}").CanAccessAllSites);
         folder.Write("firefox/prefs.js", "");
         folder.Write("firefox/extensions.json", "{\"addons\":[{\"id\":\"a@example.com\",\"type\":\"extension\",\"userPermissions\":{\"origins\":[" + many + "]},\"requestedPermissions\":{\"origins\":[\"<all_urls>\"]}},"
             + "{\"id\":\"b@example.com\",\"type\":\"extension\",\"active\":\"x\",\"userPermissions\":{\"origins\":[]},\"requestedPermissions\":{\"origins\":\"x\"}}]}");
@@ -395,7 +508,7 @@ public sealed class ExtensionsAndSettingsTests {
         using var folder = new TemporaryFolder();
         folder.Write("firefox/prefs.js", "/* user_pref(\"browser.startup.page\", 0); */\r\n# user_pref(\"browser.startup.page\", 0);\r\n"
             + "user_pref(\"other.text\", \"user_pref(\\\"browser.startup.page\\\", 0);\");\r\n"
-            + "user_pref(\"browser.startup.homepage\", \"https://a.example/?t=1|https://b.example/\\u017c|user:pass@c.example/x?t=1\");\r\nuser_pref(\"browser.startup.page\", 1);\r\nuser_pref(\"browser.startup.page\", 3);\r\n"
+            + "user_pref(\"browser.startup.homepage\", \"https://a.example/?t=1|https://b.example/\\u017c|https://c.example/x@y?t=1\");\r\nuser_pref(\"browser.startup.page\", 1);\r\nuser_pref(\"browser.startup.page\", 3);\r\n"
             + "user_pref(\"browser.download.folderList\", 2);\r\nuser_pref(\"browser.download.dir\", \"D:\\\\Files\");\r\nuser_pref(\"browser.download.useDownloadDir\", false);\r\n"
             + "user_pref(\"intl.locale.requested\", \"pl,en-US\");\r\nuser_pref(\"intl.accept_languages\", \"pl, en\");\r\nuser_pref(\"signon.rememberSignons\", false);\r\n"
             + "user_pref(broken " + Marker + ");\r\nuser_pref(\"browser.formfill.enable\", true);\r\nuser_pref(\"browser.safebrowsing.malware.enabled\", false);\r\nuser_pref(\"services.sync.username\", \"" + Marker + "@example.com\");\r\n");
@@ -404,7 +517,7 @@ public sealed class ExtensionsAndSettingsTests {
 
         BrowserSettingsInfo settings = Profile(folder, "firefox").LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
 
-        Assert.Equal(("https://a.example/|https://b.example/\u017c|c.example/x", BrowserStartup.LastSession, "D:\\Files", true, "pl", "pl,en"),
+        Assert.Equal(("https://a.example/|https://b.example/\u017c|https://c.example/x@y", BrowserStartup.LastSession, "D:\\Files", true, "pl", "pl,en"),
             (string.Join("|", settings.HomePages!), settings.Startup, settings.DownloadFolder, settings.AsksWhereToSave, settings.DisplayLanguage, string.Join(",", settings.PageLanguages!)));
         Assert.Equal((false, true, false, true, "Second"), (settings.SavesPasswords, settings.SavesFormData, settings.IsSafeBrowsingOn, settings.IsSyncOn, settings.SearchEngine));
         Assert.Equal("prefs.js", Assert.Single(settings.Diagnostics).Location);

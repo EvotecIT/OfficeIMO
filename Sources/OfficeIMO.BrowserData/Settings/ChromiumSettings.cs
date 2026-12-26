@@ -7,10 +7,10 @@ internal static class ChromiumSettings {
         ChromiumPreferences preferences = ChromiumPreferences.Open(profile, options.MaxInputBytes, findings, cancellationToken);
         var values = new SettingValues(options, findings);
         var settings = new BrowserSettingsInfo(profile) {
-            HomePages = Value("homepage", member => StoredObject.Text(member) is { } page ? values.Addresses(new[] { page }) : null),
+            HomePages = Pages("homepage", static member => StoredObject.Text(member) is { } page ? new[] { page } : null),
             IsHomePageNewTab = Flag("homepage_is_newtabpage"),
             Startup = Value("session.restore_on_startup", Startup),
-            StartupPages = Value("session.startup_urls", member => member.IsArray ? values.Addresses(member.Items.Select(StoredObject.Text)) : null),
+            StartupPages = Pages("session.startup_urls", static member => member.IsArray ? member.Items.Select(StoredObject.Text).ToArray() : null),
             SearchEngine = Text("default_search_provider_data.template_url_data.short_name"),
             DownloadFolder = Text("download.default_directory", SettingValues.LongestPath),
             AsksWhereToSave = Flag("download.prompt_for_download"),
@@ -36,6 +36,8 @@ internal static class ChromiumSettings {
             if (value == null) values.Damaged(path);
             return value;
         }
+
+        IReadOnlyList<string>? Pages(string path, Func<JsonMembers.Member, string?[]?> read) => Value(path, read) is { } pages ? values.Addresses(pages) : null;
 
         bool? Flag(string path) => Value(path, StoredObject.Flag);
 
@@ -79,15 +81,33 @@ internal sealed class SettingValues {
     /// <param name="name">The setting's name, which this library knows. The value isn't quoted.</param>
     internal void Damaged(string name) => _findings.Add($"The stored value of {name} isn't one this library knows, so it is missing", name);
 
-    internal IReadOnlyList<string> Addresses(IEnumerable<string?> addresses) {
+    /// <summary>The addresses without user names and passwords, or null when all of them had to be left out for that.</summary>
+    internal IReadOnlyList<string>? Addresses(IReadOnlyList<string?> addresses, bool wereJoined = false) {
+        const string withheld = "An address that could hold a password is left out";
+        // A bar in a password looks like one between two addresses, so its first half could be in the address before.
+        if (wereJoined && addresses.Skip(1).Select(static address => StoredText.Display(address, LongestAddress)).OfType<string>()
+                .Any(static text => PageAddress.HasAt(text) && PageAddress.WithoutPassword(text, out _) != text)) {
+            _findings.Add(withheld);
+            return null;
+        }
+        bool isAnyWithheld = false;
         var kept = new List<string>();
         foreach (string? address in addresses) {
             if (address != null && address.Length > LongestAddress || kept.Count == MostItems) {
                 _findings.Add("An address is too long or one of too many, so it is missing");
                 if (kept.Count == MostItems) break;
-            } else if (StoredText.Display(address, LongestAddress) is { } text) kept.Add(_removesQueries ? HistoryAddress.WithoutQuery(text) : AddressCredentials.Remove(text));
+            } else if (StoredText.Display(address, LongestAddress) is { } text) {
+                if (PageAddress.WithoutPassword(text, out bool isShortened) is not { } safe) {
+                    isAnyWithheld = true;
+                    _findings.Add(withheld);
+                    continue;
+                }
+                int query = _removesQueries ? safe.IndexOfAny(new[] { '?', '#' }) : -1;
+                if (isShortened && !_removesQueries) _findings.Add("The query string of an address could hold a password, so it is left out");
+                kept.Add(query < 0 ? safe : safe.Substring(0, query));
+            }
         }
-        return kept;
+        return kept.Count == 0 && isAnyWithheld ? null : kept;
     }
 
     /// <summary>The language tags in a comma separated list. Anything else in it is left out.</summary>

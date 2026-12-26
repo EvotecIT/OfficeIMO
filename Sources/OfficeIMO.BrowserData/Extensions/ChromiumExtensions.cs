@@ -7,7 +7,7 @@ internal static class ChromiumExtensions {
     // Chromium's ManifestLocation values.
     private const long Internal = 1, ExternalFile = 2, ExternalRegistry = 3, Unpacked = 4, Component = 5, ExternalDownload = 6, PolicyDownload = 7,
         CommandLine = 8, Policy = 9, ExternalComponent = 10;
-    private const int BookmarkApp = 1 << 4, Malware = 1;
+    private const int BookmarkApp = 1 << 4, Malware = 1, HighestBlockState = 15;
 
     internal static BrowserExtensionsResult Read(BrowserProfile profile, BrowserExtensionsLoadOptions options, CancellationToken cancellationToken) {
         var findings = new StoredFindings(ExtensionValues.Format);
@@ -58,7 +58,7 @@ internal static class ChromiumExtensions {
             long? state = entry.Whole("state");
             // The browser also keeps notes about extensions it no longer has, and about its own parts. Those have no place.
             bool hasPlace = entry.TryGet("location", out _), hasPath = entry.TryGet("path", out _);
-            if ((flags & BookmarkApp) != 0 || state == 2 || !hasPlace && !hasPath) return null;
+            if (flags > 0 && (flags & BookmarkApp) != 0 || state == 2 || !hasPlace && !hasPath) return null;
             if (entry.Whole("location") is not { } location || entry.Text("path") is not { } path) {
                 if (hasPath || entry.Whole("location") is not (Component or ExternalComponent)) findings.Add("A damaged entry is left out", member.Name);
                 return null;
@@ -115,25 +115,27 @@ internal static class ChromiumExtensions {
         // Parts of the browser are always on.
         if (extension.Source == BrowserExtensionSource.BuiltIn) return;
         var reasons = new List<BrowserExtensionDisabledReason>();
-        bool isClear = state != null || !entry.TryGet("state", out _);
+        // The place and the flags decide whether it is a part of the browser and whether it's listed at all.
+        bool isClear = entry.IsWholeOrMissing("location", Internal, ExternalComponent) && entry.IsWholeOrMissing("creation_flags", 0, int.MaxValue)
+            && entry.IsWholeOrMissing("state", 0, 1) && entry.IsWholeOrMissing("blacklist_state", 0, HighestBlockState)
+            && entry.IsWholeOrMissing("omaha_blocklist_state", 0, HighestBlockState) && entry.IsWholeOrMissing("extension_telemetry_service_blocklist_state", 0, HighestBlockState);
         if (entry.Items("disable_reasons") is { } list) {
             foreach (JsonMembers.Member item in list) {
-                if (StoredObject.Whole(item) is { } value) Add(value);
+                if (StoredObject.Whole(item) is >= 0 and { } value) Add(value);
                 else isClear = false;
             }
-        } else if (entry.Whole("disable_reasons") is { } bits) {
+        } else if (entry.Whole("disable_reasons") is >= 0 and { } bits) {
             // Until 2025 the reasons were the bits of one number.
             for (int bit = 0; bit < 62; bit++) if ((bits & 1L << bit) != 0) Add(1L << bit);
         } else isClear &= !entry.TryGet("disable_reasons", out _);
-        isClear &= entry.Whole("blacklist_state") != null || !entry.TryGet("blacklist_state", out _);
         if (entry.Whole("blacklist_state") == Malware || IsMalware("omaha_blocklist_state") || IsMalware("extension_telemetry_service_blocklist_state"))
             reasons.Add(BrowserExtensionDisabledReason.Blocked);
         if (reasons.Count == 0 && state == 0) reasons.Add(BrowserExtensionDisabledReason.Other);
         extension.DisabledReasons = reasons.Distinct().ToArray();
-        extension.IsEnabled = reasons.Count == 0;
+        extension.IsEnabled = reasons.Count > 0 ? false : isClear ? true : null;
         if (!isClear) findings.Add(ExtensionValues.UnclearState, extension.Id);
 
-        bool IsMalware(string name) => ((entry.Whole(name) ?? 0) & Malware) != 0;
+        bool IsMalware(string name) => entry.Whole(name) is > 0 and <= HighestBlockState and { } value && (value & Malware) != 0;
         void Add(long reason) {
             if (reason != 0) reasons.Add(Reason(reason));
         }
@@ -160,20 +162,20 @@ internal static class ChromiumExtensions {
         bool? isLimited = entry.Flag("withholding_permissions");
         extension.IsSiteAccessLimited = isLimited;
         // Without a clear answer here, the list of sites could be too long as well as too short.
-        bool isUnclear = isLimited == null && entry.TryGet("withholding_permissions", out _);
+        bool isUnclear = !entry.IsFlagOrMissing("withholding_permissions");
         if (entry.Object("active_permissions") is { } active) {
             extension.Permissions = ExtensionValues.Names(ref isComplete, active.Items("api", ref isComplete), active.Items("manifest_permissions", ref isComplete));
-            IReadOnlyList<string> pages = ExtensionValues.Names(ref areSitesComplete, active.Items("explicit_host", ref areSitesComplete));
-            IReadOnlyList<string> scripts = ExtensionValues.Names(ref areSitesComplete, active.Items("scriptable_host", ref areSitesComplete));
+            IReadOnlyList<string> pages = ExtensionValues.Sites(ref areSitesComplete, active.Items("explicit_host", ref areSitesComplete));
+            IReadOnlyList<string> scripts = ExtensionValues.Sites(ref areSitesComplete, active.Items("scriptable_host", ref areSitesComplete));
             if (isLimited == true) {
                 StoredObject? granted = entry.Object("runtime_granted_permissions");
-                areSitesComplete &= granted != null || !entry.TryGet("runtime_granted_permissions", out _);
+                areSitesComplete &= entry.IsObjectOrMissing("runtime_granted_permissions");
                 // The browser stores the user's choice as it was made, which can be wider than what the extension asked for.
-                pages = SitePattern.Common(pages, ExtensionValues.Names(ref areSitesComplete, granted?.Items("explicit_host", ref areSitesComplete)), ref areSitesComplete);
-                scripts = SitePattern.Common(scripts, ExtensionValues.Names(ref areSitesComplete, granted?.Items("scriptable_host", ref areSitesComplete)), ref areSitesComplete);
+                pages = SitePattern.Common(pages, ExtensionValues.Sites(ref areSitesComplete, granted?.Items("explicit_host", ref areSitesComplete)), ref areSitesComplete);
+                scripts = SitePattern.Common(scripts, ExtensionValues.Sites(ref areSitesComplete, granted?.Items("scriptable_host", ref areSitesComplete)), ref areSitesComplete);
             }
             if (!isUnclear) extension.Sites = pages.Concat(scripts).Distinct(StringComparer.Ordinal).ToArray();
-        } else if (entry.TryGet("active_permissions", out _)) {
+        } else if (entry.TryGet("active_permissions", out _) || !entry.IsObjectOrMissing("manifest")) {
             isUnclear = true;
         } else if (manifest != null) {
             // Manifest version 2 mixes both kinds in one list.
@@ -187,8 +189,8 @@ internal static class ChromiumExtensions {
                     areSitesComplete &= script != null;
                     lists.Add(script?.Items("matches", ref areSitesComplete));
                 }
-                extension.Sites = ExtensionValues.Names(ref areSitesComplete, lists.ToArray())
-                    .Concat(asked.Where(ExtensionValues.IsSitePattern)).Distinct(StringComparer.Ordinal).ToArray();
+                extension.Sites = ExtensionValues.Sites(ref areSitesComplete, lists.ToArray())
+                    .Concat(SitePattern.Known(asked.Where(ExtensionValues.IsSitePattern), ref areSitesComplete)).Distinct(StringComparer.Ordinal).ToArray();
                 areSitesComplete &= isComplete;
             }
         }
@@ -202,7 +204,7 @@ internal static class ExtensionValues {
     internal const string Format = "Browser extensions";
     internal const int LongestDescription = 1000, LongestPath = 1000;
     internal const string UnclearAccess = "A part of an extension's permissions or sites isn't clear, so it may be allowed more than the lists say",
-        UnclearState = "A part of an extension's state is damaged, so it may be turned off";
+        UnclearState = "A part of an extension's state isn't clear, so it may be turned on or off";
 
     internal static void CheckCount(int count, BrowserExtensionsLoadOptions options) {
         if (count > options.MaxExtensions) {
@@ -218,6 +220,9 @@ internal static class ExtensionValues {
     internal static int? ManifestVersion(long? value) => value is > 0 and < 100 ? (int)value : null;
 
     internal static bool IsSitePattern(string name) => name == "<all_urls>" || name.IndexOf("://", StringComparison.Ordinal) >= 0;
+
+    /// <summary>As <see cref="Names"/>, for lists of sites. A text that isn't a pattern is left out like an item without a name.</summary>
+    internal static IReadOnlyList<string> Sites(ref bool isComplete, params IEnumerable<JsonMembers.Member>?[] lists) => SitePattern.Known(Names(ref isComplete, lists), ref isComplete);
 
     /// <summary>
     /// The names in several lists, each once. A permission with details is an object whose first member is its name; the details, such as

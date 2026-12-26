@@ -116,7 +116,7 @@ using OfficeIMO.BrowserData;
 BrowserProfile profile = BrowserProfile.Find(BrowserProfile.GetDefaultFolder(BrowserKind.Edge)!).First(item => item.IsDefault);
 foreach (BrowserExtensionInfo extension in profile.LoadExtensions().Extensions) {
     if (extension.Source == BrowserExtensionSource.BuiltIn) continue;
-    Console.WriteLine($"{extension.Name ?? extension.Id} {extension.Version}: {extension.Source}{(extension.IsEnabled ? "" : ", off")}");
+    Console.WriteLine($"{extension.Name ?? extension.Id} {extension.Version}: {extension.Source}{(extension.IsEnabled == false ? ", off" : "")}");
     if (extension.CanAccessAllSites == true) Console.WriteLine("  can read and change every website");
 }
 ```
@@ -139,6 +139,7 @@ The list has extensions, themes, and in Firefox dictionaries and language packs.
 - `StoreUrl` is only given when the browser stored that the extension comes from there. The page isn't opened and may be gone.
 - A wide access or an unusual source is a reason to look, not proof of a bad extension. Password managers and ad blockers need every website.
 - `CanAccessAllSites` is null when the answer isn't certain, and a diagnostic says when a part of the list couldn't be read. It is never `false` only because something is missing.
+- `IsEnabled` is null when a value that decides it is damaged or not one this library knows, and a diagnostic says so.
 - An unpacked extension's folder is only named in `UnpackedFolder`, never read. The path often contains the user's name.
 - macOS documents no file with Safari's extensions, so `LoadExtensions` throws `NotSupportedException` instead of returning an empty list.
 
@@ -171,7 +172,7 @@ These settings are read, and no others:
 
 Null can also mean that the stored value is damaged, which a diagnostic says, or that it doesn't give a clear answer: `IsSyncOn` stays null for a Chromium profile that stores sync as not set up, because an account can still sync.
 
-A user name and password in a home or startup page are always taken out. These pages can also hold private access tokens; `RemoveQueryStrings` takes the query string and the fragment out too, but not the path. `DownloadFolder` often contains the user's name. Safari keeps its settings outside the folder you name, so `LoadSettings` throws `NotSupportedException`.
+A home or startup page never comes with a password. A user name and password are taken out of a usual address. An `@` that could belong to a password anywhere else, for example behind a port, in an address inside the query string or in one without `https://`, takes the query string or the whole address with it, and a diagnostic says so. `https://example.com/@user` stays as it is. These pages can also hold private access tokens; `RemoveQueryStrings` takes the query string and the fragment out too, but not the path. `DownloadFolder` often contains the user's name. Safari keeps its settings outside the folder you name, so `LoadSettings` throws `NotSupportedException`.
 
 A running browser can take some seconds to write a change to its files. Neither list is part of a backup, and neither can be put back into a browser.
 

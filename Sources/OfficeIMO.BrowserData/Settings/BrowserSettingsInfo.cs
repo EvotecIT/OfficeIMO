@@ -33,7 +33,8 @@ public sealed class BrowserSettingsInfo {
     public string ProfileName { get; }
 
     /// <summary>
-    /// The home page. Firefox can have several. A user name and password in an address are always left out. It can also hold
+    /// The home page. Firefox can have several. An address never comes with a password; one that could have it in an
+    /// unusual place is left out, with a diagnostic. It can also hold
     /// private access tokens; <see cref="BrowserSettingsLoadOptions.RemoveQueryStrings"/> removes most of these.
     /// </summary>
     public IReadOnlyList<string>? HomePages { get; internal set; }
