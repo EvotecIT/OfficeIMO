@@ -2,7 +2,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>AV1 Q15 arithmetic symbol decoder bounded to one tile and a caller-supplied symbol budget.</summary>
 /// <remarks>Implements AV1 sections 8.2.2–8.2.6. Syntax/context selection and pixel reconstruction are separate owners.</remarks>
-internal sealed class OfficeAv1SymbolReader {
+internal class OfficeAv1SymbolReader {
     private readonly byte[] _bytes;
     private readonly int _offset;
     private readonly int _lengthBits;
@@ -28,6 +28,12 @@ internal sealed class OfficeAv1SymbolReader {
         int count = Math.Min(_lengthBits, 15);
         _value = 32767 ^ (ReadBits(count) << (15 - count));
         _remainingBits = _lengthBits - 15;
+    }
+
+    /// <summary>Creates a symbol source without an entropy payload; the derived type supplies every symbol.</summary>
+    private protected OfficeAv1SymbolReader(CancellationToken cancellation) {
+        _bytes = Array.Empty<byte>();
+        _cancellation = cancellation;
     }
 
     /// <summary>Reads and optionally adapts a rising CDF of N probabilities followed by its saturating update count.</summary>
@@ -63,7 +69,7 @@ internal sealed class OfficeAv1SymbolReader {
         return value < threshold ? value : (value << 1) - threshold + (ReadBool() ? 1 : 0);
     }
 
-    private int ReadCore(int[]? cdf, int count) {
+    private protected virtual int ReadCore(int[]? cdf, int count) {
         _cancellation.ThrowIfCancellationRequested();
         Require(!_finished && !_failed && _symbolsRemaining > 0);
         _symbolsRemaining--;
@@ -87,20 +93,22 @@ internal sealed class OfficeAv1SymbolReader {
         _remainingBits -= shift;
         // Once more than fourteen synthetic zeros were consumed, no later exit can be conforming.
         Require(_remainingBits >= -14);
-        if (cdf != null && !_disableCdfUpdate) {
-            int rate = 3 + (cdf[count] > 15 ? 1 : 0) + (cdf[count] > 31 ? 1 : 0) + Math.Min(FloorLog2(count), 2);
-            for (int i = 0; i < count - 1; i++) {
-                int target = i >= symbol ? 32768 : 0;
-                if (target < cdf[i]) cdf[i] -= (cdf[i] - target) >> rate;
-                else cdf[i] += (target - cdf[i]) >> rate;
-            }
-            if (cdf[count] < 32) cdf[count]++;
-        }
+        if (cdf != null && !_disableCdfUpdate) Adapt(cdf, count, symbol);
         return symbol;
     }
 
+    private protected static void Adapt(int[] cdf, int count, int symbol) {
+        int rate = 3 + (cdf[count] > 15 ? 1 : 0) + (cdf[count] > 31 ? 1 : 0) + Math.Min(FloorLog2(count), 2);
+        for (int i = 0; i < count - 1; i++) {
+            int target = i >= symbol ? 32768 : 0;
+            if (target < cdf[i]) cdf[i] -= (cdf[i] - target) >> rate;
+            else cdf[i] += (target - cdf[i]) >> rate;
+        }
+        if (cdf[count] < 32) cdf[count]++;
+    }
+
     /// <summary>Checks the tile's mandatory trailing one and zero padding after the caller has decoded its complete syntax.</summary>
-    internal void Finish() {
+    internal virtual void Finish() {
         _cancellation.ThrowIfCancellationRequested();
         Require(!_finished && !_failed && _remainingBits >= -14);
         int trailing = _position - Math.Min(15, _remainingBits + 15);

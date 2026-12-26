@@ -5,6 +5,12 @@ namespace OfficeIMO.Drawing;
 /// immutable syntax and residuals at a time; pixel prediction, inverse transforms and filters are separate.
 /// Failure, cancellation or a consumer exception permanently retires this reader and its partial output.</remarks>
 internal sealed class OfficeAv1TileReader {
+    /// <summary>Live probabilities, read by the encoder to estimate the size of a choice.</summary>
+    internal OfficeAv1PartitionContext Partitions => _partitions;
+    internal OfficeAv1BlockPreludeReader Preludes => _preludes;
+    internal OfficeAv1IntraModeReader Modes => _modes;
+    internal OfficeAv1TransformReader Transforms => _transforms;
+    internal OfficeAv1CoefficientReader Coefficients => _coefficients;
     private readonly OfficeAv1TileGeometry _geometry;
     private readonly OfficeAv1PartitionContext _partitions;
     private readonly OfficeAv1BlockPreludeReader _preludes;
@@ -63,8 +69,7 @@ internal sealed class OfficeAv1TileReader {
     internal void Read(byte[] bytes, IOfficeAv1TileConsumer consumer) {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(consumer);
-        if(_started) throw new InvalidOperationException("The AV1 tile reader cannot be resumed or reused.");
-        _started=true; _cancellation.ThrowIfCancellationRequested();
+        Start(); _cancellation.ThrowIfCancellationRequested();
         if(bytes.Length>_maximumEncodedBytes) throw new FormatException("AV1 tile input exceeds the encoded-byte limit.");
         // The entropy reader retains the backing array, including bytes outside this tile's slice.
         if(bytes.LongLength>OfficeRasterGuards.MaxDecodedBytes-_retainedContextBytes)
@@ -74,6 +79,24 @@ internal sealed class OfficeAv1TileReader {
         // This conservative per-padded-pixel bound also covers partition, mode, palette and restoration syntax.
         long maximumSymbols=(long)(tile.MiRowEnd-tile.MiRowStart)*(tile.MiColEnd-tile.MiColStart)*16*128+4096;
         var symbols=new OfficeAv1SymbolReader(bytes,tile.Offset,tile.Length,maximumSymbols,_disableCdfUpdate,_cancellation);
+        ReadTile(symbols,consumer);
+    }
+
+    /// <summary>Consumes the tile from a supplied symbol source; the encoder replays its own decisions through this path.</summary>
+    internal void Read(OfficeAv1SymbolReader symbols, IOfficeAv1TileConsumer consumer) {
+        ArgumentNullException.ThrowIfNull(symbols);
+        ArgumentNullException.ThrowIfNull(consumer);
+        Start();
+        ReadTile(symbols,consumer);
+    }
+
+    private void Start() {
+        if(_started) throw new InvalidOperationException("The AV1 tile reader cannot be resumed or reused.");
+        _started=true;
+    }
+
+    private void ReadTile(OfficeAv1SymbolReader symbols, IOfficeAv1TileConsumer consumer) {
+        var tile=_geometry.Tile;
         int units=_geometry.SuperblockPixels/4;
         for(int row=tile.MiRowStart;row<tile.MiRowEnd;row+=units)
             for(int col=tile.MiColStart;col<tile.MiColEnd;col+=units) {

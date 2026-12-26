@@ -26,6 +26,7 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm => int.MaxValue,
         OfficeImageExportFormat.Tga => ushort.MaxValue,
         OfficeImageExportFormat.Gif => GifMaximumDimension,
+        OfficeImageExportFormat.Avif => OfficeAvifWriter.MaximumDimension,
         OfficeImageExportFormat.Icon => 256,
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not have a raster dimension limit.", nameof(format)),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
@@ -38,6 +39,7 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat.Tiff => long.MaxValue,
         OfficeImageExportFormat.Webp => long.MaxValue,
         OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif => OfficeRasterGuards.MaxPixels,
+        OfficeImageExportFormat.Avif => OfficeAvifWriter.MaximumPixels,
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not have a raster pixel limit.", nameof(format)),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
@@ -48,6 +50,7 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat.Tiff => TiffMinimumDpi,
         OfficeImageExportFormat.Webp => WebpMinimumDpi,
         OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif => PngMinimumDpi,
+        OfficeImageExportFormat.Avif => 0D, // no density is written
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not encode raster density.", nameof(format)),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
@@ -58,7 +61,7 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat.Tiff => TiffMaximumDpi,
         OfficeImageExportFormat.Webp => WebpMaximumDpi,
         OfficeImageExportFormat.Bmp => BmpMaximumDpi,
-        OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif => PngMaximumDpi,
+        OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif or OfficeImageExportFormat.Avif => PngMaximumDpi,
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not encode raster density.", nameof(format)),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };

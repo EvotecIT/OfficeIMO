@@ -50,7 +50,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         while(!symbols.ReadBool()) { if(length==20) throw new FormatException("AV1 coefficient Golomb length exceeds 20."); length++; }
         return (1<<(length-1))|symbols.ReadLiteral(length-1);
     }
-    private static int LastContext(int c,int area) => c==0?0:c<=area/8?1:c<=area/4?2:3;
-    private static int Square(int size) => Log2(Math.Min(OfficeAv1TransformSize.Width(size),OfficeAv1TransformSize.Height(size))/4);
-    private static int Log2(int value) { int n=0; while((value>>=1)!=0)n++; return n; }
+    internal static int LastContext(int c,int area) => c==0?0:c<=area/8?1:c<=area/4?2:3;
+    internal static int Square(int size) => Log2(Math.Min(OfficeAv1TransformSize.Width(size),OfficeAv1TransformSize.Height(size))/4);
+    internal static int Log2(int value) { int n=0; while((value>>=1)!=0)n++; return n; }
 }
