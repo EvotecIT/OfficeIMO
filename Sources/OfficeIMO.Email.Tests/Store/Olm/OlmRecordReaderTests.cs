@@ -43,6 +43,18 @@ public sealed class OlmRecordReaderTests {
         Assert.Equal(1, records.Openings);
     }
 
+    [Fact]
+    public void AttributesOfTheNextRecordDoNotCountTowardsARecord() {
+        // Instructions are read but are no fields. The first record is just within the nodes that are read for one.
+        string xml = "<notes><note>" + string.Concat(Enumerable.Repeat("<?a?>", 1_400)) + "</note><note" +
+            string.Concat(Enumerable.Range(0, 100).Select(index => " a" + index + "=''")) + "/></notes>";
+        using var records = new OlmRecordReader(() => new MemoryStream(Encoding.UTF8.GetBytes(xml)),
+            new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 });
+
+        Assert.Equal(1_400, records.Read(0)!.Nodes().Count());
+        Assert.Equal(100, records.Read(1)!.Attributes().Count());
+    }
+
     [Theory]
     [InlineData("utf-8", true)]
     [InlineData("utf-16", true)]

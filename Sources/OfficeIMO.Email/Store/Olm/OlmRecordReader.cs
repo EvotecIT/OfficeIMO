@@ -157,10 +157,8 @@ internal sealed class OlmRecordReader : IDisposable {
         long nodes = reader.RecordNodes + ownAttributes;
         reader.BeginRecord(long.MaxValue);
         if (element != null) return new Record(element, nodes, nodes * BytesPerNode + 2 * (_text.CharactersRead - start));
-        // The limit can also be reached at the node after the record, which then is the next one to read.
-        bool isInside = reader.Depth > depth;
         while (reader.Depth > depth) reader.Read();
-        if (isInside) reader.Read();
+        reader.Read();
         return new Record(null, nodes, 0);
     }
 
