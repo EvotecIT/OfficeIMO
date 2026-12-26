@@ -54,7 +54,14 @@ internal static partial class OfficePngReader {
         int bitDepth = bytes[24], colorType = bytes[25];
         if (bytes[26] != 0 || bytes[27] != 0 || bytes[28] != 0) return false;
         byte[]? palette = null, transparency = null;
-        var data = new List<(int Offset, int Length)>();
+        // Counted first, so the list never has to grow: a file can consist of millions of tiny chunks.
+        int chunks = 0;
+        for (long at = Signature.Length; at <= bytes.Length - 12; at += 12L + ReadBigEndianInt32(bytes, (int)at)) {
+            if (ReadBigEndianInt32(bytes, (int)at) < 0) return false;
+            if (bytes[at + 4] == 'I' && bytes[at + 5] == 'D') chunks++;
+        }
+        if (chunks * 8L > OfficeRasterGuards.MaxDecodedBytes) return false;
+        var data = new List<(int Offset, int Length)>(chunks);
         int offset = Signature.Length;
         while (bytes.Length - offset >= 12) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -104,8 +111,8 @@ internal static partial class OfficePngReader {
                 if (count <= 0) return false;
                 read += count;
             }
+            checksum = OfficeAdler32.Append(OfficeAdler32.AppendByte(checksum, (byte)filter), current, 0, stride);
             if (reduction == 1) {
-                checksum = OfficeAdler32.Append(OfficeAdler32.AppendByte(checksum, (byte)filter), current, 0, stride);
                 Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
                 ExpandScanline(current, width, y, colorType, bitDepth, palette, transparency, result, cancellationToken);
                 (previous, current) = (current, previous);
@@ -121,7 +128,7 @@ internal static partial class OfficePngReader {
                 Array.Clear(sums, 0, sums.Length);
             }
         }
-        if (reduction == 1 && (inflater.ReadByte() >= 0 || checksum != expectedChecksum)) return false;
+        if (inflater.ReadByte() >= 0 || checksum != expectedChecksum) return false;
         image = result;
         return true;
     }
@@ -186,50 +193,49 @@ internal static partial class OfficePngReader {
         private readonly List<(int Offset, int Length)> _chunks;
         private int _chunk;
         private int _position;
+        private readonly long _length;
+        private long _offset;
 
         internal ImageDataStream(byte[] bytes, List<(int Offset, int Length)> chunks) {
             _bytes = bytes;
             _chunks = chunks;
+            foreach ((int _, int size) in chunks) _length += size;
         }
 
         public override bool CanRead => true;
         public override bool CanSeek => true;
         public override bool CanWrite => false;
 
-        public override long Length {
-            get {
-                long length = 0L;
-                foreach ((int _, int size) in _chunks) length += size;
-                return length;
-            }
-        }
+        public override long Length => _length;
 
         public override long Position {
-            get {
-                long position = _position;
-                for (int chunk = 0; chunk < _chunk; chunk++) position += _chunks[chunk].Length;
-                return position;
-            }
+            get => _offset;
             set {
-                if (value < 0L || value > Length) throw new ArgumentOutOfRangeException(nameof(value));
-                for (_chunk = 0; _chunk < _chunks.Count && value >= _chunks[_chunk].Length; _chunk++) value -= _chunks[_chunk].Length;
-                _position = (int)value;
+                if (value == _offset) return;
+                if (value < 0L || value > _length) throw new ArgumentOutOfRangeException(nameof(value));
+                // Walks from the current chunk, because readers step back a few bytes at every refill.
+                long position = _position + value - _offset;
+                while (position < 0L) position += _chunks[--_chunk].Length;
+                while (_chunk < _chunks.Count && position >= _chunks[_chunk].Length) position -= _chunks[_chunk++].Length;
+                _position = (int)position;
+                _offset = value;
             }
         }
 
         public override int Read(byte[] buffer, int offset, int count) {
-            while (_chunk < _chunks.Count) {
+            int read = 0;
+            while (read < count && _chunk < _chunks.Count) {
                 (int start, int length) = _chunks[_chunk];
-                int available = Math.Min(count, length - _position);
-                if (available > 0 || count == 0) {
-                    Buffer.BlockCopy(_bytes, start + _position, buffer, offset, available);
-                    _position += available;
-                    return available;
-                }
+                int available = Math.Min(count - read, length - _position);
+                Buffer.BlockCopy(_bytes, start + _position, buffer, offset + read, available);
+                read += available;
+                _position += available;
+                if (_position < length) continue;
                 _chunk++;
                 _position = 0;
             }
-            return 0;
+            _offset += read;
+            return read;
         }
 
         public override void Flush() { }

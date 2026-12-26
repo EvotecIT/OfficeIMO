@@ -112,6 +112,7 @@ public sealed class LargePhotoTests {
         Assert.Equal(valid, OfficePngReader.TryDecode(changed, default, 0L, out _));
         Assert.Equal(valid, OfficePngReader.TryDecode(changed, default, retained, out OfficeRasterImage? low));
         if (valid) Assert.Equal(photo.PixelBuffer, low!.PixelBuffer);
+        if (change != "trailing") Assert.Equal(valid, OfficePngReader.TryDecodeReduced(changed, 4, default, out _));
 
         static byte[] Chunk(byte[] content) {
             byte[] body = Join(Encoding.ASCII.GetBytes("IDAT"), content);
