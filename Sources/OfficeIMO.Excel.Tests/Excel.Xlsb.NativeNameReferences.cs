@@ -26,6 +26,91 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
     }
 
     [Fact]
+    public void Names_added_changed_and_removed_in_a_loaded_xlsb_keep_formulas_on_the_right_name() {
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        seed.SetNamedRange("Unused", "'Data'!$C$1", save: false);
+        seed.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        seed.SetNamedRange("Total", "'Data'!$A$2", save: false);
+        data.Cell(1, 2).Formula("Rate+Total");
+        byte[] source = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        Assert.True(loaded.RemoveNamedRange("Unused"));
+        loaded.SetNamedRange("Rate", "'Data'!$A$5", save: false);
+        loaded.SetNamedRange("Bonus", "'Data'!$A$3:$A$4", save: false);
+        loaded.SetNamedRange("Local", "$D$1", loaded["Data"], save: false);
+        loaded["Data"].Cell(2, 2).Formula("SUM(Bonus)*Local");
+        byte[] edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
+        Assert.Equal("Rate+Total", reloaded["Data"].GetFormulaText(1, 2));
+        Assert.Equal("SUM(Bonus)*Local", reloaded["Data"].GetFormulaText(2, 2));
+        Assert.Null(reloaded.GetNamedRange("Unused"));
+        Assert.Equal("A5:A5", reloaded.GetNamedRange("Rate")!.Address.Replace("$", string.Empty));
+        Assert.Equal("A3:A4", reloaded.GetNamedRange("Bonus")!.Address.Replace("$", string.Empty));
+
+        // A name that kept formulas use can't go: their tokens would turn into errors.
+        Assert.True(reloaded.RemoveNamedRange("Total"));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Total"));
+
+        // Once the formula that used the name is gone, so can the name be.
+        reloaded["Data"].Cell(1, 2).Formula("Rate*2");
+        using ExcelDocument last = ExcelDocument.Load(new MemoryStream(reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.Null(last.GetNamedRange("Total"));
+        Assert.Equal("Rate*2", last["Data"].GetFormulaText(1, 2));
+    }
+
+    [Fact]
+    public void A_name_that_falls_back_to_its_source_formula_keeps_the_names_in_it() {
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        seed.SetNamedRange("BaseRate", "'Data'!$A$1", save: false);
+        seed.SetNamedFormula("Alias", "BaseRate*2", save: false);
+        seed.SetNamedRange("Last", "'Data'!$A$2", save: false);
+        data.Cell(1, 2).Formula("Alias+Last");
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.True(loaded.RemoveNamedRange("BaseRate"));
+        loaded.SetNamedFormula("Alias", "LET(x,1,x+4)", save: false);
+        loaded.SetNamedFormula("Bonus", "BaseRate*3", save: false);
+        loaded["Data"].Cell(2, 2).Formula("Last+Bonus");
+
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
+        Assert.NotNull(saved.GetNamedRange("BaseRate"));
+        Assert.Equal("Alias+Last", saved["Data"].GetFormulaText(1, 2));
+        Assert.Equal("Last+Bonus", saved["Data"].GetFormulaText(2, 2));
+        // Alias still refers to it.
+        Assert.True(saved.RemoveNamedRange("BaseRate"));
+        Assert.Throws<OfficeConversionException>(() => saved.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+    }
+
+    [Fact]
+    public void Renamed_sheets_do_not_hide_which_formulas_were_edited() {
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        ExcelSheet other = seed.AddSheet("Other");
+        seed.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        seed.SetNamedRange("Total", "'Data'!$A$2", save: false);
+        other.Cell(1, 1).Formula("Rate+Total");
+        other.Cell(2, 1).Formula("Data!B1*2");
+        other.Cell(3, 1).Formula("'Data'!B1*3");
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        loaded["Data"].Name = "My data";
+        loaded.AddSheet("Data");
+        loaded["Other"].Cell(1, 1).Formula("Rate*2");
+        // This one now means the new sheet, although its text is the loaded one.
+        loaded["Other"].Cell(3, 1).Formula("'Data'!B1*3");
+        Assert.True(loaded.RemoveNamedRange("Total"));
+
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.Null(saved.GetNamedRange("Total"));
+        Assert.Equal("Rate*2", saved["Other"].GetFormulaText(1, 1));
+        Assert.Equal("'My data'!B1*2", saved["Other"].GetFormulaText(2, 1));
+        Assert.Equal("'Data'!B1*3", saved["Other"].GetFormulaText(3, 1));
+    }
+
+    [Fact]
     public void Deleting_local_names_does_not_retarget_validation_condition_or_unknown_future_formulas() {
         using var seed = ExcelDocument.Create();
         var first = seed.AddSheet("First"); first.Cell(1, 1).Value(10);

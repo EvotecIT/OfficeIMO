@@ -66,10 +66,13 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         }));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(native));
+        // The declared name must not turn a call with a space before its parenthesis into an intersection.
+        loaded["Data"].Cell(1, 3).Formula("_xlfn.STDEV.S (A1:A3)");
         byte[] projected = loaded.ToBytes(ExcelFileFormat.Xlsx);
         using ExcelDocument roundTripped = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(projected)));
 
         Assert.Equal("_xlfn.STDEV.S(A1:A3)", roundTripped["Data"].GetFormulaText(1, 2));
+        Assert.Equal("_xlfn.STDEV.S(A1:A3)", roundTripped["Data"].GetFormulaText(1, 3));
         DefinedName name = Assert.Single(roundTripped.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(),
             item => item.Name?.Value == "_xlfn.STDEV.S");
         Assert.Equal("#NAME?", name.Text);
@@ -132,7 +135,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     }
 
     [Fact]
-    public void Editing_formulas_of_a_loaded_xlsb_reuses_declared_future_functions_and_refuses_new_ones() {
+    public void Editing_formulas_of_a_loaded_xlsb_reuses_declared_future_functions_and_declares_new_ones() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
             sheet.Cell(1, 2).Formula("STDEV.S(A1:A3)");
@@ -144,7 +147,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
             loaded["Data"].Cell(3, 2).Formula("STDEV.S(A1:A2)+SUM({4;5})");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
-        // Names cannot change on a rewrite: the workbook part is copied as it was.
+        // No name was added: the workbook part is copied as it was.
         Assert.Equal(PackageEntries.ReadBytes(source, "xl/workbook.bin"), PackageEntries.ReadBytes(edited, "xl/workbook.bin"));
         using (ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited))) {
             ExcelSheet data = reloaded["Data"];
@@ -153,11 +156,13 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
             Assert.Equal("_xlfn.STDEV.S(A1:A2)+SUM({4;5})", data.GetFormulaText(3, 2));
         }
 
-        using ExcelDocument refused = ExcelDocument.Load(new MemoryStream(source));
-        refused["Data"].Cell(3, 2).Formula("CONCAT(A1,A2)");
-        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
-            () => refused.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("_xlfn.CONCAT", exception.Message, StringComparison.Ordinal);
+        using (ExcelDocument extended = ExcelDocument.Load(new MemoryStream(edited))) {
+            extended["Data"].Cell(4, 2).Formula("CONCAT(A1,A2)");
+            edited = extended.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        }
+        using ExcelDocument declared = ExcelDocument.Load(new MemoryStream(edited));
+        Assert.Equal("_xlfn.CONCAT(A1,A2)", declared["Data"].GetFormulaText(4, 2));
+        Assert.Equal("_xlfn.STDEV.S(A1:A3)", declared["Data"].GetFormulaText(1, 2));
     }
 
     [Theory]

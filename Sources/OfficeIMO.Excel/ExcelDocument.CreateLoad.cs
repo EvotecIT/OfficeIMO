@@ -394,6 +394,16 @@ namespace OfficeIMO.Excel {
             }
 
             XlsbImportOptions effectiveOptions = importOptions ?? new XlsbImportOptions();
+            effectiveOptions.Validate();
+            try {
+                return ProjectXlsb(bytes, readOnly, filePath, effectiveOptions);
+            } catch (Exception exception) when (exception is OverflowException or ArgumentException) {
+                // The options are valid here, so a value the model or its XML cannot hold comes from the file.
+                throw new InvalidDataException("The XLSB workbook holds a value outside the range its records allow.", exception);
+            }
+        }
+
+        private static ExcelDocument ProjectXlsb(byte[] bytes, bool readOnly, string? filePath, XlsbImportOptions effectiveOptions) {
             XlsbWorkbook workbook = XlsbWorkbookReader.Load(bytes, effectiveOptions);
             ExcelDocument? owned = TryProjectXlsbOnOwnedPackage(workbook, readOnly,
                 effectiveOptions.CancellationToken, effectiveOptions.MaxCells);

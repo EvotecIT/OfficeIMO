@@ -22,6 +22,10 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
                 formulaText = XlsbFutureFunctions.NameFormulaText;
                 return true;
             }
+            if (definedName.FormulaTokens.Length == 0) {
+                reason = "defined names without a formula";
+                return false;
+            }
             if (!definedName.IsSimpleName) {
                 reason = "macro, future-function, published, or workbook-parameter defined names";
                 return false;
@@ -146,7 +150,7 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
             XlsbExternalSheetReference externalSheet = externalSheetReferences[externalSheetIndex];
             if (externalSheet.SupportingLinkIndex >= selfSupportingLinks.Count
                 || !selfSupportingLinks[checked((int)externalSheet.SupportingLinkIndex)]) {
-                reason = "an external workbook or non-self supporting link";
+                // The general formula reader spells references to other workbooks.
                 return false;
             }
             if (externalSheet.FirstSheetIndex == -1 || externalSheet.LastSheetIndex == -1) {

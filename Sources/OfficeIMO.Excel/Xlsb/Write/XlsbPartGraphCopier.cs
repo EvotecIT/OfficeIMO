@@ -36,28 +36,34 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>Copies <paramref name="part"/> with everything it relates to and returns its name in the generated package.</summary>
         internal string Copy(ExcelPartRef part) {
             if (_copied.TryGetValue(part, out string? existing)) return existing;
-            string partName = _asStored && _parts.Names.TryReserve(part.Name)
-                ? part.Name.TrimStart('/')
-                : _parts.Names.Next(NamePrefix(part.Name, out string extension), extension);
+            string partName = string.Empty;
+            // A part the package was loaded with keeps its name, and whatever it already relates to stays valid.
+            bool loaded = _parts.Source?.TryGetSourceName(part, out partName) == true;
+            if (!loaded) {
+                partName = _asStored && _parts.Names.TryReserve(part.Name)
+                    ? part.Name.TrimStart('/')
+                    : _parts.Names.Next(NamePrefix(part.Name, out string extension), extension);
+            }
             _copied.Add(part, partName);
-            var generated = new XlsbGeneratedPart(partName, part.ContentType, _asStored ? part.ReadAllBytes() : ReadContent(part));
+            byte[]? unedited = loaded ? _parts.Source!.UneditedContent(part, partName) : null;
+            var generated = new XlsbGeneratedPart(partName, part.ContentType, unedited ?? (_asStored ? part.ReadAllBytes() : ReadContent(part)));
             foreach ((string relationshipId, ExcelPartRef child) in part.Parts) {
                 string? childType = child.NormalizedRelationshipType;
-                if (childType == null || !_internalTypes.Contains(childType)) {
+                if (childType == null || !_internalTypes.Contains(childType) && _parts.Source?.TryGetSourceName(child, out _) != true) {
                     throw new NotSupportedException($"Native XLSB generation does not support {_content} content related as '{child.RelationshipType}'{_location}.");
                 }
                 generated.Relationships.Add(new XlsbPackageRelationship(relationshipId, childType,
                     XlsbWorksheetPackageParts.RelativeTarget(partName, Copy(child)), isExternal: false));
             }
             foreach (var (relationshipId, type, target, external) in part.ReferenceRelationships()) {
-                if (!external) {
+                if (!external && !loaded) {
                     throw new NotSupportedException($"Native XLSB generation does not support an internal {_content} hyperlink relationship{_location}.");
                 }
                 string normalized = OfficeXmlNamespaces.NormalizeRelationshipType(type);
-                if (!_externalTypes.Contains(normalized)) {
+                if (!_externalTypes.Contains(normalized) && !loaded) {
                     throw new NotSupportedException($"Native XLSB generation does not support external {_content} content related as '{type}'{_location}.");
                 }
-                generated.Relationships.Add(new XlsbPackageRelationship(relationshipId, normalized, target, isExternal: true));
+                generated.Relationships.Add(new XlsbPackageRelationship(relationshipId, normalized, target, isExternal: external));
             }
             if (part.HasDataPartReferences) {
                 throw new NotSupportedException($"Native XLSB generation does not support media data references in the {_content}{_location}.");

@@ -52,6 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     // OfficeIMO states the derived count when it adds tables; project it the same way.
                     _current.SetUInt32Attribute("count", actual);
                     if (_unresolved) {
+                        _owner.Sheet.HasUnreadableTables = true;
                         foreach (Model.XlsbTable table in _owner.Sheet.Tables.Values) table.IsProjected = false;
                         _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", OfficeDiagnosticSeverity.Warning,
                             $"Kept the tables of worksheet '{_owner.Sheet.Name}' native because a listed part is not a readable table.", _owner.PartName));

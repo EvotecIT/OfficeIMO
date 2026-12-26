@@ -37,6 +37,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var richText = new XlsbRichTextFontTable(stylesheet, XlsbCellTextRuns.ForWorkbook(document));
             long remainingBytes = maximumBytes - stylesPart.Length;
             var worksheetParts = new byte[sheets.Length][];
+            var extensionFormats = new XlsbExtensionFormats();
             var hyperlinkPlans = new XlsbWorksheetHyperlinkPlan[sheets.Length];
             var packageParts = new XlsbWorksheetPackageParts[sheets.Length];
             // Related parts copied from the workbook (drawings, charts, media) must not take the names of fixed parts.
@@ -45,6 +46,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
             XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
             bool hasDynamicArrays = false;
+            XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, Math.Max(1, remainingBytes), cancellationToken);
+            remainingBytes -= pivotCaches.Size;
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], formulas, richText);
@@ -56,7 +59,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 packageParts[index] = new XlsbWorksheetPackageParts(WorksheetPartName(index), partNames,
                     hyperlinkPlans[index].Relationships.Select(relationship => relationship.Id));
                 XlsbWorksheetFeatureRecords features = XlsbWorksheetFeatureRecords.Create(
-                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText));
+                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText) { PivotCaches = pivotCaches, ExtensionFormats = extensionFormats });
                 if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
                     cells = cells.Select(static cell => cell.WithDefaultFormat()).ToArray();
                 }
@@ -82,15 +85,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out _, Math.Max(1, remainingBytes), richText.AddedFonts);
                 remainingBytes -= stylesPart.Length;
             }
+            if (extensionFormats.HasAdditions) {
+                remainingBytes += stylesPart.Length;
+                stylesPart = extensionFormats.Apply(stylesPart, Math.Max(1, remainingBytes));
+                remainingBytes -= stylesPart.Length;
+            }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));
             // CreateWorkbookRelationships numbers its own ids from rId1: worksheets, styles, shared strings and theme.
             var workbookParts = new XlsbWorksheetPackageParts("xl/workbook.bin", partNames,
                 Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
+            formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
+            IReadOnlyList<XlsbGeneratedRecord> pivotCacheList = pivotCaches.AppendParts(workbookParts);
             if (hasDynamicArrays) XlsbWorkbookRelatedPartWriter.AppendDynamicArrayMetadata(workbookParts);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
-            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup);
+            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList);
         }
 
         private static OfficeXmlNode DefaultStylesheet() =>
@@ -296,7 +306,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWorksheetPackageParts workbookParts,
             ArraySegment<byte>? sharedStringsPart,
             XlsbNewWorkbookFormulaContext formulas,
-            WorkbookMarkup markup) {
+            WorkbookMarkup markup,
+            IReadOnlyList<XlsbGeneratedRecord> pivotCaches) {
             ExcelPartRef theme = ExcelPartRef.Workbook(document).Theme;
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
             using var positionReportingDestination = destination.CanSeek
@@ -316,6 +327,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     markup.Protection,
                     markup.Calculation,
                     XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)),
+                    pivotCaches,
                     formulas));
                 WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists,
                     workbookParts.Relationships));
@@ -361,7 +373,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static readonly (string Name, string Label)[] WorkbookElements = {
             ("workbookPr", "workbook properties"), ("workbookProtection", "workbook protection"),
             ("bookViews", "workbook views"), ("sheets", "worksheet collections"),
-            ("definedNames", "defined-name collections"), ("calcPr", "calculation properties")
+            ("externalReferences", "external reference collections"), ("definedNames", "defined-name collections"), ("calcPr", "calculation properties"),
+            (XlsbPivotCacheTable.ElementName, "pivot cache collections")
         };
 
         private static void ValidateWorkbook(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
@@ -418,10 +431,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles"
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "calcChain"
                     || carriesRelatedParts && XlsbWorkbookRelatedPartWriter.Carries(part)) continue;
-                if (carriesRelatedParts && part.RelationshipType == "http://schemas.microsoft.com/office/2017/10/relationships/person") {
-                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ThreadedComment, null, "Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
-                    continue;
-                }
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.PackagePart, null, $"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
             }
         }
@@ -432,12 +441,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// </summary>
         private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
             IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
+            XlsbExternalLinkTable links = XlsbExternalLinkTable.Create(document);
             while (true) {
-                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, all.Except(names));
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
+                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, links, all.Except(names));
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
                 var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                     () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
-                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
+                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
                 names = kept;
             }
         }
@@ -447,14 +457,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
         /// </summary>
         private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
-            IEnumerable<XlsbDefinedNameSource> leftOutNames) {
+            XlsbExternalLinkTable links, IEnumerable<XlsbDefinedNameSource> leftOutNames) {
             var leftOut = new HashSet<string>(StringComparer.Ordinal);
             if (!XlsbWriteLoss.Collecting) return leftOut;
             // A calculated column can name a table on another worksheet, so repeat until no more tables drop out.
             bool changed = true;
             while (changed) {
                 changed = false;
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOut, leftOutNames);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOut, leftOutNames);
                 for (int index = 0; index < sheets.Count; index++) {
                     ExcelSheet sheet = sheets[index];
                     if (leftOut.Contains(sheet.Name)) continue;

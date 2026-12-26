@@ -126,7 +126,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
     /// <summary>Encodes legacy comments as a BIFF12 Comments part (MS-XLSB 2.1.7.8) with its VML drawing and BrtLegacyDrawing.</summary>
     internal static class XlsbWorksheetCommentWriter {
-        private const int BrtLegacyDrawing = 551;
+        internal const int BrtLegacyDrawing = 551;
+        private const int BrtUid = 3072;
+        // cver = 1 and the ACProductVersion Excel writes before a BrtUid (MS-XLSB 2.5.1).
+        private static readonly byte[] RevisionProduct = { 0x01, 0x00, 0x00, 0x10, 0x00, 0x80 };
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) {
@@ -197,6 +200,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void WriteComment(Stream output, OfficeXmlNode comment, int row, int column, int authorIndex, OfficeXmlNode text,
             XlsbRichTextFontTable fonts, string sheetName, XlsbComment? original) {
             byte[] guid = original == null ? new byte[16] : WriteOriginalIdentity(output, original.Records);
+            if (original == null && XlsbThreadedCommentParts.FindRevisionId(comment) is Guid revision) {
+                XlsbRecordWriter.Write(output, Reader.BrtACBegin, RevisionProduct);
+                XlsbRecordWriter.Write(output, BrtUid, revision.ToByteArray());
+                XlsbRecordWriter.Write(output, Reader.BrtACEnd);
+            }
             using (var begin = new MemoryStream(36)) {
                 XlsbPayloadWriter.WriteInt32(begin, authorIndex);
                 XlsbPayloadWriter.WriteRfX(begin, row, column, row, column);

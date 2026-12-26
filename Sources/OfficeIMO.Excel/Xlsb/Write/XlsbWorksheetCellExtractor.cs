@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         allowNewStyles: sourceSheet == null,
                         availableCellFormatCount);
                     if (sourceCell != null
-                        && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, textRuns)) {
+                        && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, formulas, textRuns)) {
                         var preserved = XlsbWriteCell.PreserveSource(sourceCell, styleIndex);
                         result.Add(formulas?.RebindSourceCell(preserved) ?? preserved);
                         sequentialColumn = cellColumn + 1;
@@ -219,10 +219,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbCellTextRuns textRuns) {
             string formulaText = GetResolvedFormulaText(cell, resolvedFormulaTexts);
             byte[] formulaPayload;
-            if (sourceCell?.FormulaBytes != null
+            bool unchanged = sourceCell?.FormulaBytes != null
                 && !string.IsNullOrWhiteSpace(sourceCell.FormulaText)
-                && string.Equals(sourceCell.FormulaText, formulaText, StringComparison.Ordinal)) {
-                formulaPayload = sourceCell.FormulaPayloadBytes
+                && MatchesSource(formulas, sourceCell.FormulaText, formulaText);
+            if (unchanged) {
+                formulaPayload = sourceCell!.FormulaPayloadBytes
                     ?? throw new InvalidDataException($"The preserved XLSB formula at {ToAddress(row, column)} has no complete formula payload.");
                 formulaPayload = formulas?.RebindSourceFormula(formulaPayload) ?? formulaPayload;
             } else {
@@ -236,7 +237,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
             }
 
-            if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && (sourceCell?.FormulaBytes == null || sourceCell.FormulaText != formulaText)) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
+            if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && !unchanged) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
             if (cell.Value.IsNone && cell.InlineString.IsNone) {
                 formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
@@ -276,6 +277,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaNumber, 0D, formulaPayload);
         }
 
+        private static bool MatchesSource(IXlsbFormulaEncodingContext? formulas, string? source, string? current) =>
+            formulas?.MatchesSource(source, current) ?? string.Equals(source, current, StringComparison.Ordinal);
+
         private static string GetResolvedFormulaText(
             CellMarkup cell,
             IReadOnlyDictionary<string, string> resolvedFormulaTexts) {
@@ -290,6 +294,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             CellMarkup cell,
             XlsbCell sourceCell,
             IReadOnlyDictionary<string, string> resolvedFormulaTexts,
+            IXlsbFormulaEncodingContext? formulas,
             XlsbCellTextRuns textRuns) {
             string? currentFormula = cell.Formula.IsNone
                 ? null
@@ -297,7 +302,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (sourceCell.FormulaBytes != null) {
                 if (sourceCell.FormulaText == null) {
                     if (currentFormula != null) return false;
-                } else if (!string.Equals(sourceCell.FormulaText, currentFormula, StringComparison.Ordinal)) {
+                } else if (!MatchesSource(formulas, sourceCell.FormulaText, currentFormula)) {
                     return false;
                 }
             } else if (currentFormula != null) {
