@@ -11,7 +11,8 @@ and that the change files in Build/Changes are valid, and stops when they are no
 After the publisher reports the published release, it folds the unreleased
 changes into the changelog file for the version the publisher resolved and
 replaces that GitHub release's notes with it. Commit the changed Build/Changes
-files with the release. -JsonOnly only writes the configuration.
+files with the release. Last, Publish releases Studio from the same commit with
+Studio/Publish-StudioRelease.ps1. -JsonOnly only writes the configuration.
 .EXAMPLE
 ./Build/Build-Release.ps1
 .EXAMPLE
@@ -86,3 +87,10 @@ if (Get-Command gh -CommandType Application -ErrorAction SilentlyContinue) {
 Write-Host "The agent plugin and MCP Registry entry of $tag are published by GitHub once NuGet serves the packages, usually within an hour:"
 Write-Host 'https://github.com/EvotecIT/OfficeIMO/actions/workflows/agent-plugin-release.yml'
 Write-Host 'If that run fails, it opens an issue with the command to run it again.'
+
+# The libraries are out at this point, so a Studio problem is reported with the command that continues it.
+try {
+    & "$PSScriptRoot/Studio/Publish-StudioRelease.ps1" -Source $tag
+} catch {
+    Write-Error "$tag is published, but Studio is not: $($_.Exception.Message) Continue with ./Build/Studio/Publish-StudioRelease.ps1 -Source $tag" -ErrorAction Continue
+}
