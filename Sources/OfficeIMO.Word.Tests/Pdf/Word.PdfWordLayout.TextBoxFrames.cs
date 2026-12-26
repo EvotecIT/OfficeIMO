@@ -43,14 +43,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(left, Assert.Single(drawn.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1.5D);
     }
     // A group inside a group starts at its own origin, whose vertical part is left out when zero, and text keeps the default distance from its box.
-    [Fact]
-    public void SaveAsPdf_NestedVmlGroupKeepsItsOriginAndTextDistance() {
+    [Theory]
+    [InlineData("-500", 50D)]
+    [InlineData("NaN,", 0D)]
+    public void SaveAsPdf_NestedVmlGroupKeepsItsOriginAndTextDistance(string origin, double left) {
         string cover = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\"><v:group style=\"position:absolute;margin-left:0;margin-top:0;width:300pt;height:100pt\" coordsize=\"3000,1000\">" +
-            "<v:group style=\"position:absolute;width:3000;height:1000\" coordorigin=\"-500\" coordsize=\"3000,1000\"><v:rect style=\"position:absolute;left:0;width:2000;height:500\" fillcolor=\"#FF0000\" stroked=\"f\">" +
+            "<v:group style=\"position:absolute;width:3000;height:1000\" coordorigin=\"" + origin + "\" coordsize=\"3000,1000\"><v:rect style=\"position:absolute;left:0;width:2000;height:500\" fillcolor=\"#FF0000\" stroked=\"f\">" +
             $"<v:textbox><w:txbxContent>{Paragraph("BOX", 240)}</w:txbxContent></v:textbox></v:rect></v:group></v:group></w:pict></w:r></w:p></w:sdtContent></w:sdt>";
         using PdfPigDocument pdf = Render(cover + Paragraph("BODY", 240));
         var box = Assert.Single(pdf.GetPage(1).Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle()), bounds => bounds is { Width: > 100D })!.Value;
-        Assert.Equal(50D, box.Left, 0.1D);
+        Assert.Equal(left, box.Left, 0.1D);
         Assert.Equal(box.Left + 7.2D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOX").Letters[0].StartBaseLine.X, 0.1D);
     }
 }

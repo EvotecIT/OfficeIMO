@@ -399,13 +399,15 @@ public class PdfNestedTableCellFlowTests {
         if (offset < 150D) Assert.InRange(168D - offset - inner.Letters[0].StartBaseLine.Y, 6D, 10D);
     }
 
-    // The nested table fills the cell from its top on both pages, and the floating table's place is in its first part.
-    [Fact]
-    public void TablePlacedBesideANestedTableThatContinuesIsDrawnOnce() {
+    // The nested table fills the cell from its top on both pages, and the floating table stands beside the rows at its depth.
+    [Theory]
+    [InlineData(0D, 1, "ROW0")]
+    [InlineData(196D, 2, "ROW16")]
+    public void TablePlacedBesideANestedTableThatContinuesIsDrawnOnce(double offset, int place, string beside) {
         var floating = Style();
         floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) };
         floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
-            horizontalOffset: OfficeLength.Points(200D));
+            horizontalOffset: OfficeLength.Points(200D), verticalOffset: OfficeLength.Points(offset));
         var nested = Style();
         nested.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
         var rows = new TableBlock(Enumerable.Range(0, 20).Select(index => new[] { new PdfTableCell("ROW" + index) }), OfficeAlignment.Left, nested);
@@ -413,8 +415,23 @@ public class PdfNestedTableCellFlowTests {
 
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(new[] { new[] { Cell(rows, inner, Paragraph("END")) } }, style: Style()).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
-        Assert.Equal(1, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == "INNER")).Number);
-        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "INNER");
+        Assert.Equal(place, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == "INNER")).Number);
+        double Y(string text) => Assert.Single(pdf.GetPage(place).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+        Assert.InRange(Y("INNER") - Y(beside), -12D, 12D);
+    }
+
+    [Fact]
+    public void LinkOfADrawingBesideACellIsNotCutAtTheCell() {
+        var style = ParagraphStyle();
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfPageCanvas().Image(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(150D), OfficeLength.Zero,
+            OfficeLength.Points(40D), OfficeLength.Points(30D), linkUri: "https://example.test/").Items);
+        var narrow = Style();
+        narrow.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
+        var text = new RichParagraphBlock(new[] { PdfTextRun.Create("TEXT") }, OfficeAlignment.Left, null, style);
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(new[] { new[] { Cell(text) } }, style: narrow).ToBytes();
+        var link = Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations);
+        Assert.Equal((40D, 30D), (Math.Round(link.Width, 1), Math.Round(link.Height, 1)));
     }
 
     // The first header row is taller than the page, so the header rows no longer repeat and may break like other rows.

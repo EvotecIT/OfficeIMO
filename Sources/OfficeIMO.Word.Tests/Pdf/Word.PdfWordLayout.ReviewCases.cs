@@ -138,6 +138,28 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(2, pdf.GetPage(1).GetImages().Count());
     }
 
+    // The value goes into the branch of alternate content that is drawn.
+    [Fact]
+    public void SaveAsPdf_BoundTextIsWrittenWhereItIsDrawn() {
+        using WordDocument document = Load("<w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/></w:sdtPr><w:sdtContent><w:p>" +
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:r><w:t>Other</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Stored</w:t></w:r></mc:Fallback></mc:AlternateContent>" +
+            "</w:p></w:sdtContent></w:sdt>" + Exact("END", 20D));
+        document.Properties.Title = "BoundTitle";
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Contains("BoundTitle", pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    [Fact]
+    public void SaveAsPdf_PictureInTheTextOfACellGroupIsDrawnOnce() {
+        string size = $"cx=\"{Emus(200D)}\" cy=\"{Emus(60D)}\"";
+        string group = AnchoredShape(7, 0, 60D, "FFFFFF", Paragraph(null, 240, InlinePicture(0D)), "t").Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(200D), "relativeFrom=\"column\"><wp:posOffset>" + Emus(10D))
+            .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "relativeFrom=\"paragraph\"><wp:posOffset>" + Emus(5D))
+            .Replace("2010/wordprocessingShape\"><wps:wsp>", "2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+                $"<a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr><wps:wsp>").Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>");
+        using PdfPigDocument pdf = Render(Table(400D, Row(Cell(400D, "<w:p><w:r>" + group + "</w:r></w:p>" + Exact("ROOM", 140D)))) + "<w:p/>");
+        Assert.Single(pdf.GetPage(1).GetImages());
+    }
+
     // The text boxes of a shape group are laid out like any other text box, paragraph by paragraph.
     [Fact]
     public void SaveAsPdf_TextBoxInAGroupKeepsItsParagraphs() {

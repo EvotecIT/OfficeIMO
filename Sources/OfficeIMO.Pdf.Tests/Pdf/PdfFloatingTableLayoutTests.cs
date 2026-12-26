@@ -24,6 +24,20 @@ public class PdfFloatingTableLayoutTests {
     }
 
     [Fact]
+    public void KeptTableMovesWithAChainOfVerySmallLines() {
+        var line = new PdfParagraphStyle {
+            FontSize = global::OfficeIMO.OfficeLength.Points(1D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1.5D)), KeepWithNext = true,
+            SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
+        };
+        var style = Floating(); style.Position = null; style.KeepWithNext = true;
+        var document = PdfDocument.Create(Options(2000)).Paragraph(p => p.AddText("top")).Spacer(1200).Table(new[] { new[] { "table" } }, style: style);
+        for (int index = 0; index < 300; index++) document.Paragraph(p => p.AddText("x"), style: line);
+        var end = Floating(120, 400); end.Position = null;
+        using var pdf = PdfPigDocument.Open(document.Table(new[] { new[] { "end" } }, style: end).ToBytes());
+        Assert.Equal(new[] { 2 }, pdf.GetPages().Where(page => page.GetWords().Any(word => word.Text is "table" or "end")).Select(page => page.Number));
+    }
+
+    [Fact]
     public void OuterKeptFlowAccountsForNestedKeptFlowClearance() {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Canvas(c => c.Text("before", global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))).Spacer(60).Flow(flow => {
             flow.Table(new[] { new[] { "floating" } }, new PdfTableOptions { Style = Floating(100, 70) });

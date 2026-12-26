@@ -167,6 +167,21 @@ public sealed class PdfAnchoredPictureWrappingTests {
         }
     }
 
+    // The line no page has room for below its picture is laid over it, and its bookmark goes with it.
+    [Fact]
+    public void BookmarkOfALineLaidOverATallPicturePointsAtTheLine() {
+        PdfParagraphStyle style = TextStyle();
+        style.LayoutLineSpacing = PdfLineSpacing.Multiple(1.15D).WithFontLineBoxBaseline(1.15D);
+        var content = new PdfPageCanvas().ForegroundImage(PdfPngTestImages.CreateRgbPng(2, 2), 0D, 0D, 300D, 65D);
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfCanvasItem[] { new PdfCanvasAnchoredImageItem(new object(), new PdfCanvasBlock(content.Items), 300D, 65D,
+            new PdfAnchoredImagePosition(30D, 0D, false, 30D, true), new PdfImageTextExclusion(PdfImageTextWrapKind.TopAndBottom, PdfImageTextWrapSide.BothSides, 0D, 0D, 0D, 0D)) });
+        byte[] bytes = PdfDocument.Create(Options(120D)).Bookmark("target").Paragraph(p => p.AddText("LINE"), style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        var line = pdf.GetPages().SelectMany(page => page.GetWords()).Single(word => word.Text == "LINE");
+        var target = Assert.Single(PdfInspector.Inspect(bytes).NamedDestinations, item => item.Name == "target");
+        Assert.InRange(target.DestinationTop!.Value - line.Letters[0].StartBaseLine.Y, 5D, 20D);
+    }
+
     [Fact]
     public void HardBreakAdvancesPhysicalRowInsteadOfFillingTheNextInterval() {
         var document = PdfDocument.Create(Options()).Paragraph(p => { p.AddText("ALPHA"); p.AddLineBreak(); p.AddText("BETA"); },

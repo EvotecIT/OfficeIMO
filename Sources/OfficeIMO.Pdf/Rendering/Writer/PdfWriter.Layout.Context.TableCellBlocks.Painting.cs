@@ -46,6 +46,8 @@ internal static partial class PdfWriter {
                 fragment.Tables, fragment.StartTable != null, left + padLeft, structure, "P");
             EndRoundedClip(sb);
             orderedCellCanvases = canvases;
+            ClipLinkAnnotations(currentPage!.Annotations, annotationStart, clip.Left, clip.Top - clip.Height,
+                clip.Width, clip.Height, imagesOnly: true);
             // Drawings that float beside the text can reach past the cell, so its edges do not cut them.
             foreach (var floating in ownCanvases) {
                 double? previous = paragraphCanvasLeft;
@@ -53,6 +55,7 @@ internal static partial class PdfWriter {
                 try { RenderParagraphCanvas(floating.Canvas, floating.Top, floating.SpaceBefore); }
                 finally { paragraphCanvasLeft = previous; }
             }
+            annotationStart = currentPage.Annotations.Count;
             if (first && cell.AnchoredImages.Count > 0) RenderTableCellAnchoredImages(cell, left + padLeft, textTop, structure);
             ClipLinkAnnotations(currentPage!.Annotations, annotationStart, clip.Left, clip.Top - clip.Height,
                 clip.Width, clip.Height, imagesOnly: true);

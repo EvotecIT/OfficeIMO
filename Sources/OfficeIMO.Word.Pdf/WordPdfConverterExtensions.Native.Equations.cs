@@ -335,7 +335,8 @@ namespace OfficeIMO.Word.Pdf {
             revision = default;
             OfficeXmlNode change = default;
             int runs = 0, inserted = 0, deleted = 0;
-            foreach (OfficeXmlNode run in equation.DescendantElements().Where(node => node.Is(WordXml.M, "r"))) {
+            // An equation without text, such as an operator between empty places, goes by the change around it.
+            foreach (OfficeXmlNode run in equation.DescendantElements().Where(node => node.Is(WordXml.M, "r")).DefaultIfEmpty(equation)) {
                 runs++;
                 OfficeXmlNode found = run.Elements().FirstOrDefault(node => node.IsTrackedChangeContainer());
                 if (found.IsNone) found = run.WChild("rPr").Elements().FirstOrDefault(IsNativeContentRevision);

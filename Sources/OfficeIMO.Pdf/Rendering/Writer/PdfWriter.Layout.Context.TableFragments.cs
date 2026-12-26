@@ -14,6 +14,8 @@ internal static partial class PdfWriter {
             public TableSpanFlow Spans { get; }
             public bool SpanTail { get; }
             public IReadOnlyDictionary<int, CellFlowCursor>? Cells { get; }
+            /// <summary>The height of the table on earlier pages, without repeated headers.</summary>
+            public double Drawn { get; init; }
         }
 
         /// <summary>Accepted geometry and span cuts. Painting consumes this plan without repeating admission.</summary>
@@ -225,7 +227,9 @@ internal static partial class PdfWriter {
             double after = row == table.Rows.Count ? style.SpacingAfter.ToPoints() : 0D;
             if (used + after + (row == table.Rows.Count ? finalOutset : 0D) > available + .001D) return null;
             if (keepWhole && row < table.Rows.Count) return null;
-            return new TableFragmentPlan(geometry, start, new TableFlowCursor(row, line, spans, tail, cellsPosition), slices,
+            return new TableFragmentPlan(geometry, start, new TableFlowCursor(row, line, spans, tail, cellsPosition) {
+                    Drawn = start.Drawn + slices.Where(slice => !slice.IsRepeatedHeader).Sum(slice => slice.Height + slice.GapAfter)
+                }, slices,
                 before, after, used + after, finalSpans, textFrameHeight) { HeaderFullHeight = fullHeight };
         }
 

@@ -421,8 +421,8 @@ internal static partial class PdfWriter {
             PdfPunctuationFit punctuation = CurrentPunctuation(), run = currentRunBreakRules?.Punctuation ?? PdfPunctuationFit.None;
             PunctuationRoom room = startsLine ? default : MeasurePunctuationRoom(line, text, lines.Count - 1 == runStartLine ? runStartSegment : 0, run, punctuation, compressWordSpaces, options!)
                 with { EndsWithCharacter = !pendingLeadingSeparator && EndsWithCharacter(line, line.Count) };
-            // Marks give up width by the rules of their own run.
-            if (!run.HasFlag(PdfPunctuationFit.Compresses)) punctuation &= ~PdfPunctuationFit.Compresses;
+            // Marks give up width and hang by the rules of their own run.
+            punctuation &= run | ~(PdfPunctuationFit.Compresses | PdfPunctuationFit.Hangs);
             return part => MeasurePunctuationFit(part, style, punctuation, room, measure, options!);
         }
 

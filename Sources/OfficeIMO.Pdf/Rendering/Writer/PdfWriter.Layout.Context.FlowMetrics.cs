@@ -182,7 +182,7 @@ internal static partial class PdfWriter {
                     allowTableFragments: true, closingSpace: closingSpace));
         }
 
-        // Far more blocks than a page holds. A longer chain is measured up to here, which is already too tall to keep together.
+        // Far more blocks than a page usually holds. A longer chain is measured until it is too tall to keep together.
         private const int MaxKeepWithNextChainBlocks = 256;
 
         private double MeasureKeepWithNextChainHeight(System.Collections.Generic.IList<IPdfBlock> blocks, int startIndex, double frameX, double frameWidth, double fontSize, double precedingHeight,
@@ -229,7 +229,9 @@ internal static partial class PdfWriter {
                     if (IsNonVisualFlowMarker(block)) {
                         continue;
                     }
-                    if (++inspectedBlocks > MaxKeepWithNextChainBlocks) break;
+                    // Very small lines can still share a page.
+                    if (++inspectedBlocks > MaxKeepWithNextChainBlocks &&
+                        (startY - y > GetFullPageContentHeight() || inspectedBlocks > 16 * MaxKeepWithNextChainBlocks)) break;
 
                     bool keepWithNext = KeepsWithNext(block);
                     if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom, precedingBlock)) {

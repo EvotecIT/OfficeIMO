@@ -390,7 +390,9 @@ internal static partial class PdfWriter {
                 var sliceBidiLevels = new System.ArraySegment<BidiParagraphLine?>(CurrentParagraphBidiLevels(), lineIndex, take);
 
                 bool sliceStartsAtFirstLine = firstLogicalLine;
-                double firstLineTop = y - (floatingLineGaps?[lineIndex] ?? 0D);
+                // A line laid over a float is still painted below its gap.
+                List<double>? paintedGaps = floatingLineGaps == null ? null : sliceLines.Select(line => ((RichLine)line).FragmentTopGap).ToList();
+                double firstLineTop = y - (paintedGaps?[0] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
                 if (sliceStartsAtFirstLine && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
                     RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop, segmentSpacingBefore);
@@ -414,7 +416,7 @@ internal static partial class PdfWriter {
                     paragraphBidiLevels: sliceBidiLevels);
                 SetLineFlow(annotationStart);
                 NumberLines(sliceLines, sliceHeights, FirstTextBaselineFromTop(paragraphFont, size, y), size,
-                    paragraphStyle?.SuppressLineNumbers == true, gaps: floatingLineGaps?.GetRange(lineIndex, take));
+                    paragraphStyle?.SuppressLineNumbers == true, gaps: paintedGaps);
                 y -= heightSum;
                 lineIndex += take;
                 runningAdmission = null;

@@ -269,6 +269,17 @@ public partial class Word {
         Assert.Equal(shown, text.Contains("GoneEquation"));
     }
 
+    [Fact]
+    public void SaveAsPdf_MarkupStrikesADeletedOperatorWithoutText() {
+        const string equation = "<m:oMath><m:nary><m:naryPr><m:chr m:val=\"\u2211\"/></m:naryPr><m:sub/><m:sup/><m:e/></m:nary></m:oMath>";
+        int Lines(string body) {
+            using WordDocument document = LoadReviewMarkupDocument("<w:p>" + body + "</w:p>");
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Count(bounds => bounds is { Height: < 3D, Width: > 5D });
+        }
+        Assert.Equal(Lines(equation) + 1, Lines("<w:del w:id=\"1\" " + ReviewMarkupRevision + ">" + equation + "</w:del>"));
+    }
+
     // Word sets a changed equation in the revision colour: a deleted one struck through, one that moved away struck twice, and an inserted one without the
     // underline of inserted text. The change stands around the equation or inside its runs.
     [Theory]

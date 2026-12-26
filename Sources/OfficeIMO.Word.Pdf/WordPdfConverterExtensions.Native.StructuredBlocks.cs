@@ -181,7 +181,7 @@ namespace OfficeIMO.Word.Pdf {
                     // The value must be drawn, and must not look like something a reviewer wrote. A field draws its own result.
                     // Without such a run the value is drawn as plain text.
                     HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content);
-                    OfficeXmlNode target = texts.FirstOrDefault(text => !results.Contains(text) && !IsNativeHiddenRunContent(snapshot, text) &&
+                    OfficeXmlNode target = texts.FirstOrDefault(text => !results.Contains(text) && IsNativeSelectedBranchContent(text, content) && !IsNativeHiddenRunContent(snapshot, text) &&
                         !text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsTrackedChangeContainer()));
                     if (target.IsNone) continue;
                     foreach (OfficeXmlNode text in texts) text.SetInnerText(text == target ? value! : string.Empty);

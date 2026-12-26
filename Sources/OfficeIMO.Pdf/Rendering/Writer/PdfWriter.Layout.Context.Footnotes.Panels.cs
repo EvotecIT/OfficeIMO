@@ -68,8 +68,17 @@ internal static partial class PdfWriter {
                 double.PositiveInfinity, tables, continuedTable) - measuredHeight);
             var active = new List<FootnotePanelPaint>();
             double inset = 0D, fragmentTop = top;
-            // The fragment that holds the start of a table's place draws it; a nested table that continues here started earlier.
-            bool StartsHere(FootnoteUnit unit) => unit.FloatStart > start || unit.FloatStart == start && !continuedTable;
+            // The fragment that holds the start of a table's place draws it; of a nested table that spans pages, the part beside it.
+            bool StartsHere(FootnoteUnit unit) {
+                if (unit.FloatStart < start) return false;
+                if (tables == null || !tables.TryGetValue(unit.FloatStart, out var beside)) return unit.FloatStart > start || !continuedTable;
+                double depth = DepthBeside(unit);
+                return (unit.FloatStart > start || !continuedTable || depth >= beside.Start.Drawn - .001D) &&
+                    (!beside.Continues || depth < beside.Next.Drawn - .001D);
+            }
+            // How far below the top of the unit beside it a table starts.
+            double DepthBeside(FootnoteUnit floating) => floating.PrefixHeight - floating.Height - floating.Rise -
+                (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height);
             // Tables of this place in the cell that are anchored to text of a later fragment.
             var earlyFloats = units.Skip(end).Where(unit => unit.FloatingTable != null && unit.FloatStart < end && StartsHere(unit)).ToList();
             for (int index = start; index < end;) {
@@ -101,8 +110,11 @@ internal static partial class PdfWriter {
                 } else PaintFootnoteUnit(unit, ref top, originX, structureParent);
                 foreach (FootnoteUnit floating in earlyFloats) {
                     if (floating.FloatStart >= index && floating.FloatStart < next)
-                        PaintFloatingCellTable(floating, unitTop + floating.Rise - (floating.PrefixHeight - floating.Height) +
-                            unit.PrefixHeight - unit.Height, originX, structureParent);
+                        PaintFloatingCellTable(floating, unitTop - DepthBeside(floating) + (units[index].PrefixHeight - units[index].Height) -
+                            (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height) +
+                            (index == start && continuedTable && tables!.TryGetValue(index, out var rest)
+                                ? rest.Start.Drawn - rest.Slices.Where(slice => slice.IsRepeatedHeader).Sum(slice => slice.Height + slice.GapAfter) : 0D),
+                            originX, structureParent);
                 }
                 while (active.Count > 0 && (active[active.Count - 1].Panel.End == next || next == end)) {
                     FootnotePanelPaint paint = active[active.Count - 1];

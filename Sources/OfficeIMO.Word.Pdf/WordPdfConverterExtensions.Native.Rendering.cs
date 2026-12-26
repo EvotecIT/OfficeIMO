@@ -620,7 +620,9 @@ namespace OfficeIMO.Word.Pdf {
                     if (++imageCount > imageLimit)
                         throw ImageLimit(options);
                     OfficeXmlNode drawing = image.DrawingNode();
-                    if (drawings != null && drawings.TryGetValue(paragraphElement, out NativeCellDrawings? floating) && floating.Drawings.Contains(drawing)) return;
+                    if (drawings != null && drawings.TryGetValue(paragraphElement, out NativeCellDrawings? floating) &&
+                        // The text of a floating group is drawn with its pictures.
+                        (floating.Drawings.Contains(drawing) || image.OccurrenceNode().Ancestors().Any(floating.Drawings.Contains))) return;
                     // VML pictures have no drawing node, so ancestry is read from the picture's own occurrence.
                     OfficeXmlNode occurrence = image.OccurrenceNode();
                     // An inline VML picture flows with the cell text, as an inline DrawingML picture does.

@@ -173,8 +173,9 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     [InlineData("AAA\u2019", "\u6F22\u6F22", 96, 4, 80D)]
     [InlineData("\u6F22\u6F22", "A\u2019", 76, 2, null)]
     [InlineData("AAA", "\u6F22\u6F22", 103, 5, 103D)]
-    public void LineOfSeveralRunsTakesOnlyTheTextItCanSqueeze(string first, string second, int width, int characters, double? end) {
-        var line = FirstLine(Letters(first, true, null, justified: (width, true, false), afterEmptyRun: second));
+    [InlineData("\u6F22 ", "AA\u2019", 96, 1, null, false, true)]
+    public void LineOfSeveralRunsTakesOnlyTheTextItCanSqueeze(string first, string second, int width, int characters, double? end, bool compress = true, bool hang = false) {
+        var line = FirstLine(Letters(first, true, null, justified: (width, compress, hang), afterEmptyRun: second).Where(letter => letter.Value.Trim().Length > 0));
         Assert.Equal(characters, line.Count);
         if (end is { } edge) Assert.Equal(edge, line[line.Count - 1] + 20D - line[0], 0);
     }

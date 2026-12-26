@@ -210,8 +210,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // A coordinate of zero can be left out.
             string[] parts = coordOrigin!.Split(',');
-            double Read(int index) => parts.Length > index &&
-                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0D;
+            double Read(int index) => parts.Length > index ? ParseNativeVmlDouble(parts[index]) ?? 0D : 0D;
             return (Read(0), Read(1));
         }
 
