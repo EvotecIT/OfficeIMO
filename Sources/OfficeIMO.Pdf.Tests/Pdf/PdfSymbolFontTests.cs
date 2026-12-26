@@ -43,6 +43,26 @@ public sealed class PdfSymbolFontTests {
         Assert.Equal("Identity-H", ResourceResolver.CreateFontResource("F1", font, new Dictionary<int, PdfIndirectObject>()).Encoding);
     }
 
+    [Fact]
+    public void SymbolFontCodeCanStandForACharacterOutsideTheBasicPlane() {
+        var font = new PdfDictionary();
+        font.Items["Type"] = new PdfName("Font");
+        font.Items["Subtype"] = new PdfName("TrueType");
+        font.Items["BaseFont"] = new PdfName("Wingdings-Regular");
+        PdfFontResource resource = ResourceResolver.CreateFontResource("F1", font, new Dictionary<int, PdfIndirectObject>());
+
+        Assert.Equal("\U0001F589", ResourceResolver.CreateSimpleEncodingDecoder(resource)(0x21));
+    }
+
+    [Fact]
+    public void SymbolFontHasNoHyphenBehindTheHyphenCode() {
+        PdfTrueTypeFontProgram program = PdfTrueTypeFontProgram.Parse(CreateSymbolFont());
+
+        Assert.True(program.TryGetGlyphId('-', out _));
+        Assert.False(program.TryGetGlyphId(0x2010, out _));
+        Assert.False(program.TryGetGlyphId(0x2011, out _));
+    }
+
     [Theory]
     [InlineData("Symbol", "ap", "απ")]
     [InlineData("Wingdings", "Jl", "☺●")]

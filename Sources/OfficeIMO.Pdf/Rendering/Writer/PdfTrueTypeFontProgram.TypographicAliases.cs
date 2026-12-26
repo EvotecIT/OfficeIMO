@@ -25,9 +25,11 @@ internal sealed partial class PdfTrueTypeFontProgram {
         return result;
     }
 
-    private static Dictionary<int, int> AddTypographicAliases(Dictionary<int, int> cmap) {
+    private static Dictionary<int, int> AddTypographicAliases(Dictionary<int, int> cmap, bool symbolCodes) {
         Dictionary<int, int>? aliased = null;
         foreach ((int scalar, int[] substitutes) in TypographicAliases) {
+            // The hyphen's code is another symbol in these fonts: a mailbox in Wingdings.
+            if (symbolCodes && scalar is (0x2010 or 0x2011)) continue;
             Dictionary<int, int> current = aliased ?? cmap;
             if (current.TryGetValue(scalar, out int existing) && existing > 0) continue;
             foreach (int substitute in substitutes) {

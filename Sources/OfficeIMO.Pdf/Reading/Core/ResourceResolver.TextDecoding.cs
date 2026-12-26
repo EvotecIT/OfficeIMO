@@ -117,7 +117,7 @@ internal static partial class ResourceResolver {
         IReadOnlyDictionary<int, string>? differences = font.Differences;
         return code => differences != null && differences.TryGetValue(code, out string? difference)
             ? difference
-            : baseDecoder(new[] { code }, 1);
+            : baseDecoder(new[] { code }, 2); // Wingdings and Webdings have characters that take a surrogate pair.
     }
 
     private static System.Func<byte[], int, string> BuildBudgetedDecoderForFont(PdfFontResource font) {

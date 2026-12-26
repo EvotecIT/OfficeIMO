@@ -57,7 +57,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         _advanceWidths1000 = advanceWidths1000;
         _cmap = cmap;
         UsesSymbolCodes = symbolCmap;
-        _glyphLookup = AddTypographicAliases(symbolCmap ? AddSymbolCodes(cmap) : cmap);
+        _glyphLookup = AddTypographicAliases(symbolCmap ? AddSymbolCodes(cmap) : cmap, symbolCmap);
         _canonicalGlyphText = new PdfCanonicalGlyphText(_cmap, this, symbolEncoding);
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = new LazySubsetFontFingerprint(_data);
