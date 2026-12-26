@@ -36,6 +36,27 @@ public sealed class PstNamedPropertyMapTests {
     }
 
     [Fact]
+    public void ReadsASharedNameOnceAndRefusesNamesThatOverlap() {
+        // The second name starts inside the first one, so together they are longer than the stream that holds them.
+        byte[] strings = CreateStringStream("ABCDEFGH");
+        WriteUInt32(strings, 4, 12);
+        byte[] entries = new byte[24];
+        WriteEntry(entries, 0, 0, guidIndex: 2, stringNamed: true, propertyIndex: 0);
+        WriteEntry(entries, 8, 0, guidIndex: 2, stringNamed: true, propertyIndex: 1);
+        WriteEntry(entries, 16, 4, guidIndex: 2, stringNamed: true, propertyIndex: 2);
+        var diagnostics = new List<EmailDiagnostic>();
+
+        PstNamedPropertyMap map = PstNamedPropertyMap.Read(
+            new[] { BinaryProperty(0x0003, entries), BinaryProperty(0x0004, strings) }, diagnostics, "nameid");
+        MapiProperty[] values = { new(0x8000, MapiPropertyType.Unicode), new(0x8001, MapiPropertyType.Unicode), new(0x8002, MapiPropertyType.Unicode) };
+        map.Apply(values);
+
+        Assert.Same(values[0].Name!.Name, values[1].Name!.Name);
+        Assert.Null(values[2].Name);
+        Assert.Single(diagnostics);
+    }
+
+    [Fact]
     public void ReportsInvalidMappingReferencesWithoutAssigningNames() {
         byte[] entries = new byte[16];
         WriteEntry(entries, 0, 7, guidIndex: 8, stringNamed: false, propertyIndex: 0);

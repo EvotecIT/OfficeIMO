@@ -62,11 +62,41 @@ internal sealed class PstAttachmentContentSource : IEmailContentSource {
 internal sealed class PstAttachmentAggregateBudget {
     private readonly long _maximumBytes;
     private readonly object _gate = new object();
+    private readonly long _maximumMetadataBytes;
+    private readonly long _maximumStructureBytes;
     private long _totalBytes;
+    private long _metadataBytes;
+    private long _structureBytes;
 
-    internal PstAttachmentAggregateBudget(long maximumBytes) {
+    /// <summary>
+    /// Attachments and recipient tables of one item can point to the same blocks, so a small file could repeat them
+    /// without end. Real ones together hold no more than the file does.
+    /// </summary>
+    internal PstAttachmentAggregateBudget(long maximumBytes, long maximumMetadataBytes, long streamLength) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
         _maximumBytes = maximumBytes;
+        _maximumMetadataBytes = Math.Max(maximumMetadataBytes, streamLength);
+        _maximumStructureBytes = streamLength + 65536L;
+    }
+
+    /// <summary>Counts what was read about an item's attachments and recipients, apart from attachment content.</summary>
+    internal void AddMetadata(long bytes) {
+        _metadataBytes += bytes;
+        if (_metadataBytes > _maximumMetadataBytes) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
+                _metadataBytes, _maximumMetadataBytes);
+        }
+    }
+
+    internal void AddMetadata(IEnumerable<MapiProperty> properties) =>
+        AddMetadata(properties.Sum(static property => property.RawData?.LongLength ?? 0));
+
+    /// <summary>Counts subnodes and table rows, each of which takes at least eight bytes of the file.</summary>
+    internal void AddStructures(int count) {
+        _structureBytes += count * 8L;
+        if (_structureBytes > _maximumStructureBytes) {
+            throw new InvalidDataException("A PST item refers to more structures than the file can hold.");
+        }
     }
 
     internal void Add(long bytes) {

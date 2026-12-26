@@ -582,30 +582,63 @@ internal sealed class MorkRow {
 }
 
 internal sealed class MorkTable {
-    private readonly Dictionary<MorkKey, long> _membership = new Dictionary<MorkKey, long>();
-    private long _next;
+    private const int BlockSize = 1024;
+
+    // A file can move every row, so the order is kept in blocks: a move changes one or two of them, not the whole table.
+    private readonly List<List<MorkKey>> _blocks = new List<List<MorkKey>>();
+    private Dictionary<MorkKey, List<MorkKey>> _blockOf = new Dictionary<MorkKey, List<MorkKey>>();
 
     internal MorkTable(MorkKey key) { Key = key; }
     internal MorkKey Key { get; }
     internal string? Kind { get; set; }
 
     internal void Add(MorkKey row) {
-        if (!_membership.ContainsKey(row)) _membership.Add(row, _next++);
+        if (!_blockOf.ContainsKey(row)) Insert(row, ulong.MaxValue);
     }
 
-    internal void Remove(MorkKey row) => _membership.Remove(row);
+    internal bool Remove(MorkKey row) {
+        if (!_blockOf.TryGetValue(row, out List<MorkKey>? block)) return false;
+        _blockOf.Remove(row);
+        block.Remove(row);
+        if (block.Count == 0) _blocks.Remove(block);
+        return true;
+    }
 
     /// <summary>Moves a member row to a zero-based position; a position past the end moves it last.</summary>
     internal void Move(MorkKey row, ulong position) {
-        if (!_membership.ContainsKey(row)) return;
-        List<MorkKey> ordered = Rows.Where(key => !key.Equals(row)).ToList();
-        ordered.Insert(position >= (ulong)ordered.Count ? ordered.Count : (int)position, row);
-        _membership.Clear();
-        _next = 0;
-        foreach (MorkKey key in ordered) _membership.Add(key, _next++);
+        if (Remove(row)) Insert(row, position);
     }
 
-    internal void Clear() => _membership.Clear();
+    internal void Clear() {
+        _blocks.Clear();
+        _blockOf = new Dictionary<MorkKey, List<MorkKey>>();
+    }
 
-    internal IEnumerable<MorkKey> Rows => _membership.OrderBy(static pair => pair.Value).Select(static pair => pair.Key);
+    internal IEnumerable<MorkKey> Rows => _blocks.SelectMany(static block => block);
+
+    private void Insert(MorkKey row, ulong position) {
+        List<MorkKey>? block = null;
+        if (position < (ulong)_blockOf.Count) {
+            foreach (List<MorkKey> candidate in _blocks) {
+                block = candidate;
+                if (position < (ulong)candidate.Count) break;
+                position -= (ulong)candidate.Count;
+            }
+        } else if (_blocks.Count > 0) {
+            block = _blocks[_blocks.Count - 1];
+            position = (ulong)block.Count;
+        }
+        if (block == null) {
+            block = new List<MorkKey>();
+            _blocks.Add(block);
+            position = 0;
+        }
+        block.Insert((int)position, row);
+        _blockOf.Add(row, block);
+        if (block.Count <= BlockSize) return;
+        List<MorkKey> second = block.GetRange(BlockSize / 2, block.Count - BlockSize / 2);
+        block.RemoveRange(BlockSize / 2, second.Count);
+        _blocks.Insert(_blocks.IndexOf(block) + 1, second);
+        foreach (MorkKey moved in second) _blockOf[moved] = second;
+    }
 }

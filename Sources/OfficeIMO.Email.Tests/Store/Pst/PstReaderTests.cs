@@ -213,6 +213,27 @@ public sealed class PstReaderTests {
     }
 
     [Fact]
+    public void AttachmentsThatShareBlocksCountAgainstOneItem() {
+        // Eight attachments with one long name in one block. Each fits the limit, all of them don't.
+        EmailStoreReaderOptions options = new() { MaxDecodedPropertyBytes = 16 * 1024 };
+        Assert.Equal(2, Read(attachments: 2, subnodes: 1, nameLength: 3000).Document.Attachments.Count);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
+            () => Read(attachments: 8, subnodes: 1, nameLength: 3000));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), exception.LimitName);
+
+        // Attachments that list the same subnodes, more than a file of this size can hold.
+        Assert.Throws<InvalidDataException>(() => Read(attachments: 150, subnodes: 150, nameLength: 1));
+
+        EmailStoreItem Read(int attachments, int subnodes, int nameLength) {
+            using var stream = new MemoryStream(PstTestFileBuilder.Create(attachmentContent: new byte[] { 1 },
+                string8AttachmentFileName: Encoding.ASCII.GetBytes(new string('n', nameLength)),
+                attachmentCount: attachments, attachmentSubnodeCount: subnodes));
+            using EmailStore session = EmailStore.Open(stream, "mailbox.pst", options);
+            return session.ReadItem(Assert.Single(session.EnumerateItems()));
+        }
+    }
+
+    [Fact]
     public void SelectiveReadsSkipBodiesRecipientsAndAttachments() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: Encoding.UTF8.GetBytes("private payload")));

@@ -33,14 +33,20 @@ internal static class ThunderbirdSummaryReader {
         var tables = new List<ThunderbirdSummaryTable>(parser.Tables.Count);
         ThunderbirdSummaryTable? messageTable = null;
         ThunderbirdSummaryTable? folderTable = null;
+        // Tables can list the same row, so its cells are copied once.
+        var projectedRows = new Dictionary<MorkKey, ThunderbirdSummaryRow>();
         foreach (MorkTable table in parser.Tables) {
             cancellationToken.ThrowIfCancellationRequested();
             var rows = new List<ThunderbirdSummaryRow>();
             foreach (MorkKey key in table.Rows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!parser.Rows.TryGetValue(key, out MorkRow? row)) continue;
-                rows.Add(new ThunderbirdSummaryRow(row.Key.Id, row.Key.Scope,
-                    new Dictionary<string, string>(row.Cells, StringComparer.Ordinal)));
+                if (!projectedRows.TryGetValue(key, out ThunderbirdSummaryRow? projectedRow)) {
+                    projectedRow = new ThunderbirdSummaryRow(row.Key.Id, row.Key.Scope,
+                        new Dictionary<string, string>(row.Cells, StringComparer.Ordinal));
+                    projectedRows.Add(key, projectedRow);
+                }
+                rows.Add(projectedRow);
             }
             var projected = new ThunderbirdSummaryTable(table.Key.Id, table.Key.Scope, table.Kind, rows);
             tables.Add(projected);

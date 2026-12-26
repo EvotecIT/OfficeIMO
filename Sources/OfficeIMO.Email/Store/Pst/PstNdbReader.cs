@@ -98,6 +98,8 @@ internal sealed partial class PstNdbReader {
             budget, byteBudget)) yield return block;
     }
 
+    internal long StreamLength => _streamLength;
+
     internal IReadOnlyDictionary<uint, PstSubnodeReference> ReadSubnodes(ulong bid,
         CancellationToken cancellationToken = default) {
         if (bid == 0) return NoSubnodes;
