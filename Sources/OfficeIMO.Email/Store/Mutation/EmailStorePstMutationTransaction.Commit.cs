@@ -47,7 +47,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                     Parts = EmailStoreItemReadParts.All,
                     PreferStreamingAttachmentContent = true
                 };
-                foreach (ItemState item in _items!.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
+                int activeItems = _items!.Values.Count(static item => !item.Deleted);
+                foreach (ItemState item in _items.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (item.Deleted) continue;
                     if (!folderMap.TryGetValue(item.FolderId, out string? destinationFolder)) {
@@ -58,7 +59,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                     EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), document,
                         item.IsAssociated, cancellationToken);
                     itemMap.Add(item.Id, destinationItem.Value);
-                    ReportProgress(OfficeProgressStage.Rendering, itemMap.Count);
+                    ReportProgress(OfficeProgressStage.Rendering, itemMap.Count, activeItems);
                     verificationMappings.Add(new VerificationMapping(item,
                         destinationFolder, destinationItem.Value));
                     if (item.Source?.IsOrphaned == true) {
@@ -84,7 +85,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             FailOnFidelityDiagnostics();
             cancellationToken.ThrowIfCancellationRequested();
 
-            ReportProgress(OfficeProgressStage.Saving, itemMap.Count);
+            ReportProgress(OfficeProgressStage.Saving, itemMap.Count, itemMap.Count);
             string? committedBackupPath = null;
             _source.Dispose();
             _source = null;
@@ -110,7 +111,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                 writeReport.ItemCount, new FileInfo(_sourcePath).Length,
                 writeReport.NativeDiagnostics, writeReport.DiagnosticsTruncated);
 
-            ReportProgress(OfficeProgressStage.Completed, itemMap.Count, writeReport.BytesWritten);
+            ReportProgress(OfficeProgressStage.Completed, itemMap.Count, itemMap.Count, writeReport.BytesWritten);
             return CreateCommittedReport(committedBackupPath, plan, writeReport, verification,
                 folderMap, itemMap);
         } catch {
@@ -122,8 +123,8 @@ public sealed partial class EmailStorePstMutationTransaction {
         }
     }
 
-    private void ReportProgress(OfficeProgressStage stage, int items, long? bytes = null) =>
-        _options.Progress?.Report(new OfficeProgress(stage, items, _items!.Values.Count(static item => !item.Deleted),
+    private void ReportProgress(OfficeProgressStage stage, int items, int total, long? bytes = null) =>
+        _options.Progress?.Report(new OfficeProgress(stage, items, total,
             destinationPath: _sourcePath, completedBytes: bytes));
 
     private EmailStorePstMutationReport CreateCommittedReport(string? committedBackupPath,
