@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             for (int index = 0; index < line.Count; index++) {
                 RichSeg segment = line[index];
                 if (segment.InlineElement != null || segment.FormField != null || segment.LayoutAnchor != null ||
-                    segment.BackgroundColor.HasValue || segment.Underline || segment.Strike ||
+                    segment.BackgroundColor.HasValue || segment.Effects != null || segment.Underline || segment.Strike ||
                     !string.IsNullOrEmpty(segment.Uri) || !string.IsNullOrEmpty(segment.DestinationName) ||
                     segment.Baseline != OfficeTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
                     HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing)) return false;

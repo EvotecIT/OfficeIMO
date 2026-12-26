@@ -51,6 +51,9 @@ public sealed partial class RtfListLevel {
     /// <summary>Optional picture bullet index from <c>\levelpicture</c>.</summary>
     public int? PictureIndex { get; set; }
 
+    /// <summary>The picture shown as the bullet. Several levels can share one picture, and writing RTF numbers the pictures itself.</summary>
+    public RtfImage? Picture { get; set; }
+
     /// <summary>Whether picture bullets should keep their original size.</summary>
     public bool PictureNoSize { get; set; }
 

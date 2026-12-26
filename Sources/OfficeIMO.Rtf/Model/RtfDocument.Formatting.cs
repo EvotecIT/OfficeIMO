@@ -57,6 +57,7 @@ public sealed partial class RtfDocument {
             InheritBorder(result.LeftBorder, style.LeftBorder);
             InheritBorder(result.BottomBorder, style.BottomBorder);
             InheritBorder(result.RightBorder, style.RightBorder);
+            InheritBorder(result.BetweenBorder, style.BetweenBorder);
             if (!result.Frame.HasAnyValue) result.Frame.CopyFrom(style.Frame);
             if (!result.LegacyNumbering.HasAnyValue) result.LegacyNumbering.CopyFrom(style.LegacyNumbering);
         }
@@ -75,6 +76,10 @@ public sealed partial class RtfDocument {
         }
         return result;
     }
+
+    /// <summary>The frame a paragraph or style takes from this style and those it is based on, or null when none states one.</summary>
+    internal RtfParagraphFrame? GetStyleFrame(int styleId) =>
+        GetFormattingStyleChain(styleId, RtfStyleKind.Paragraph).Reverse().Select(static style => style.Frame).FirstOrDefault(static frame => frame.HasAnyValue);
 
     internal bool HasParagraphStyleSpacing(RtfParagraph paragraph, bool before) =>
         GetFormattingStyleChain(paragraph.StyleId ?? 0, RtfStyleKind.Paragraph)
@@ -195,6 +200,9 @@ public sealed partial class RtfDocument {
         target.DirectStyle = source.DirectStyle;
         target.Width ??= source.Width;
         target.Space ??= source.Space;
-        if (target.ColorIndex == null && target.Color == null) target.ColorIndex = source.ColorIndex;
+        if (target.ColorIndex != null || target.Color != null) return;
+        // A colour set in code has no table index until the document is bound.
+        if (source.ColorIndex != null) target.ColorIndex = source.ColorIndex;
+        else target.Color = source.Color;
     }
 }

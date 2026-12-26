@@ -147,7 +147,8 @@ internal static partial class RtfHtmlWriter {
             // Let the browser choose its natural line box when the source has no \sl control.
             effective.LineSpacingTwips = null;
         }
-        bool writesDirectFormatting = options.IncludeRoundTripMetadata && (document.Styles.Count > 0 || paragraph.UseParsedParagraphDefaults);
+        bool writesDirectFormatting = options.IncludeRoundTripMetadata && (document.Styles.Count > 0 || paragraph.UseParsedParagraphDefaults ||
+            paragraph.BetweenBorder.HasAnyValue);
         if (marker != null) {
             effective = effective.CopyFormattingView();
             effective.ListKind = marker.Formatting.Level.Kind;
@@ -179,7 +180,8 @@ internal static partial class RtfHtmlWriter {
             builder.Append("<span data-officeimo-rtf-list-marker=\"true\" style=\"position:absolute;inset-inline-end:100%;white-space:pre");
             AppendMarkerStyle(builder, markerFormat!, document);
             builder.Append("\">");
-            builder.Append(Encode(markerFormat!.Text + (marker!.Separator.Length > 0 ? "\u00A0\u00A0" : string.Empty)));
+            string separator = marker!.Separator.Length > 0 ? "\u00A0\u00A0" : string.Empty;
+            builder.Append(Encode(AppendMarkerPicture(builder, marker.Formatting, markerFormat!, options) ? separator : markerFormat!.Text + separator));
             builder.Append("</span>");
         }
         AppendInlines(builder, paragraph.Inlines, options, document, paragraph);
@@ -437,9 +439,7 @@ internal static partial class RtfHtmlWriter {
         }
         bool crop = HasImageCrop(image) && layout.WidthTwips.HasValue && layout.HeightTwips.HasValue;
         if (crop) {
-            builder.Append("<span style=\"display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;width:")
-                .Append(FormatPoints(layout.VisibleWidthTwips!.Value / 20d)).Append("pt;height:")
-                .Append(FormatPoints(layout.VisibleHeightTwips!.Value / 20d)).Append("pt\">");
+            OpenImageCrop(builder, layout);
         } else if (HasImageCrop(image)) {
             options.AddDiagnostic("RtfHtmlImageCropUnresolved", "Picture cropping requires known source or goal dimensions.", "Image", action: RtfConversionAction.Flattened);
         }
@@ -454,10 +454,7 @@ internal static partial class RtfHtmlWriter {
 
         if (options.IncludeRoundTripMetadata) AppendImageMetadata(builder, image);
         if (crop) {
-            builder.Append(" style=\"position:absolute;max-width:none;left:").Append(FormatPoints(-(image.CropLeftTwips ?? 0) * layout.ScaleX / 20d))
-                .Append("pt;top:").Append(FormatPoints(-(image.CropTopTwips ?? 0) * layout.ScaleY / 20d))
-                .Append("pt;width:").Append(FormatPoints(layout.WidthTwips!.Value * layout.ScaleX / 20d))
-                .Append("pt;height:").Append(FormatPoints(layout.HeightTwips!.Value * layout.ScaleY / 20d)).Append("pt\"");
+            AppendCroppedImageStyle(builder, image, layout);
         } else AppendImageSize(builder, image, layout);
         builder.Append('>');
         if (crop) builder.Append("</span>");

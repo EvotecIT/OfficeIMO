@@ -88,7 +88,7 @@ public class RtfPdfBarTabTests {
     }
 
     [Fact]
-    public void FlattenedNestedTableBarsReportOmissionAtEveryDepthWithoutChangingSource() {
+    public void BarsInNestedTablesAreDrawnAtEveryDepth() {
         RtfDocument source = Source("BODY", bar: false, positionTab: false, parsed: false);
         source.AddStyle(7, "Inherited nested bar").AddTabStop(OfficeLength.Points(72), RtfTabAlignment.Bar);
         RtfTableCell outer = source.AddTable(1, 1).Rows[0].Cells[0];
@@ -101,27 +101,9 @@ public class RtfPdfBarTabTests {
 
         PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(Options());
 
-        PdfCore.PdfConversionWarning[] omissions = result.Warnings.Where(item => item.Code == "BarTabOmitted").ToArray();
-        Assert.Equal(3, omissions.Length);
-        Assert.All(omissions, warning => {
-            Assert.Equal("OfficeIMO.Rtf.Pdf", warning.Converter);
-            Assert.Equal("TableCell/NestedTable/Paragraph/Tabs", warning.Source);
-            Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
-            Assert.Equal("Omitted", warning.Details["RtfAction"]);
-        });
-        Assert.Equal(OfficeConversionLossKind.Approximation,
-            Assert.Single(result.Warnings, item => item.Code == "NestedTableFlattened").LossKind);
-        Assert.DoesNotContain(result.Warnings, item => item.Code == "BarTabAppearanceApproximated");
-        Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
-        Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
-        byte[] bytes = result.ToBytes();
-        using var actual = PdfPigDocument.Open(bytes);
-        Assert.Empty(VerticalRules(actual.GetPage(1)));
-        string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
-        Assert.Contains("BODY", text, StringComparison.Ordinal);
-        Assert.Contains("OUTER", text, StringComparison.Ordinal);
-        Assert.Contains("NESTED", text, StringComparison.Ordinal);
-        Assert.Contains("DEEP", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Warnings, item => item.Code is "BarTabOmitted" or "NestedTableFlattened");
+        using var actual = PdfPigDocument.Open(result.ToBytes());
+        Assert.Equal(3, VerticalRules(actual.GetPage(1)).Count());
         Assert.Equal(before, Snapshot(source));
     }
 

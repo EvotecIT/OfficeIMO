@@ -8,21 +8,27 @@ internal static partial class RtfPdfConverter {
     /// <summary>Adds one paragraph with its borders, shading and contextual spacing.</summary>
     private static void AddParagraph(RtfDocument document, RtfParagraph source, PdfCore.PdfDocument pdf, IReadOnlyList<PdfCore.PdfTextRun> runs,
         PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, IRtfBlock? previous = null, IRtfBlock? next = null) {
+        (PdfCore.PdfParagraphStyle style, OfficeAlignment align, PdfCore.PdfPanelStyle? panel) = PrepareParagraph(document, source, runs, pageOptions, options, previous, next);
+        if (panel == null) pdf.Paragraph(builder => builder.AddRuns(runs), align, style: style);
+        else pdf.Panel(content => content.Paragraph(builder => builder.AddRuns(runs), align, style: style), panel);
+    }
+
+    /// <summary>Resolves the layout of one paragraph, with a panel when it has borders or shading.</summary>
+    private static (PdfCore.PdfParagraphStyle Style, OfficeAlignment Alignment, PdfCore.PdfPanelStyle? Panel) PrepareParagraph(RtfDocument document,
+        RtfParagraph source, IReadOnlyList<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, IRtfBlock? previous, IRtfBlock? next, bool inCell = false) {
         PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, source, runs, pageOptions);
         RtfParagraph paragraph = document.GetParagraphFormatting(source);
         OfficeAlignment align = RtfPdfMapping.ToPdfAlign(paragraph.Alignment);
         RtfParagraph? before = previous is RtfParagraph previousParagraph ? document.GetParagraphFormatting(previousParagraph) : null;
         RtfParagraph? after = next is RtfParagraph nextParagraph ? document.GetParagraphFormatting(nextParagraph) : null;
         ApplyAdjacentSpacing(document, source, paragraph, previous as RtfParagraph, next as RtfParagraph, style, pageOptions, options);
+        // A cell reads missing spacing as none. Automatic spacing parts paragraphs, so none follows the last one.
+        if (inCell) style.SpacingAfter ??= OfficeLength.Points(next == null ? 0D : PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions));
 
         OfficeColor? background = GetParagraphBackground(document, paragraph);
         bool hasBorder = HasVisibleBorder(paragraph);
-        if (!background.HasValue && !hasBorder) {
-            pdf.Paragraph(builder => builder.AddRuns(runs), align, style: style);
-            return;
-        }
+        if (!background.HasValue && !hasBorder) return (style, align, null);
 
-        if (hasBorder) ReportParagraphBorderPatterns(paragraph, options);
         // Matching neighbours share one frame: Word draws no line between them and fills the space.
         bool joinsPrevious = before != null && !paragraph.PageBreakBefore && SharesFrame(document, before, paragraph);
         bool joinsNext = after != null && !after.PageBreakBefore && SharesFrame(document, paragraph, after);
@@ -36,8 +42,8 @@ internal static partial class RtfPdfConverter {
             BorderColor = null,
             BorderWidth = OfficeLength.Zero,
             Padding = OfficeInsets.Uniform(OfficeLength.Zero),
-            PaddingTopOverride = joinsPrevious ? 0D : GetBorderPadding(paragraph.TopBorder),
-            PaddingBottomOverride = joinsNext ? 0D : GetBorderPadding(paragraph.BottomBorder),
+            PaddingTopOverride = joinsPrevious ? GetSharedPadding(paragraph.BetweenBorder) : GetBorderPadding(paragraph.TopBorder),
+            PaddingBottomOverride = joinsNext ? GetBorderPadding(paragraph.BetweenBorder) : GetBorderPadding(paragraph.BottomBorder),
             LeftInset = OfficeLength.Points(leftInset),
             RightInset = OfficeLength.Points(rightInset),
             FitInsetsToFrame = true,
@@ -45,7 +51,7 @@ internal static partial class RtfPdfConverter {
             AllowTrailingPaddingOverflow = hasBorder && !joinsPrevious,
             BorderContinuesWithNext = hasBorder && joinsNext,
             TopBorder = joinsPrevious ? null : CreatePanelBorder(document, paragraph.TopBorder, vertical: false),
-            BottomBorder = joinsNext ? null : CreatePanelBorder(document, paragraph.BottomBorder, vertical: false),
+            BottomBorder = CreatePanelBorder(document, joinsNext ? paragraph.BetweenBorder : paragraph.BottomBorder, vertical: false),
             LeftBorder = CreatePanelBorder(document, paragraph.LeftBorder, vertical: true),
             RightBorder = CreatePanelBorder(document, paragraph.RightBorder, vertical: true),
             SpacingBefore = OfficeLength.Points(joinsPrevious ? 0D : spacingBefore),
@@ -58,7 +64,12 @@ internal static partial class RtfPdfConverter {
         style.IndentEnd -= panel.RightInset;
         style.SpacingBefore = OfficeLength.Points(joinsPrevious ? spacingBefore : 0D);
         style.SpacingAfter = OfficeLength.Points(joinsNext ? spacingAfter : 0D);
-        pdf.Panel(content => content.Paragraph(builder => builder.AddRuns(runs), align, style: style), panel);
+        return (style, align, panel);
+    }
+
+    private static bool IsDecorated(RtfDocument document, RtfParagraph source) {
+        RtfParagraph paragraph = document.GetParagraphFormatting(source);
+        return HasVisibleBorder(paragraph) || GetParagraphBackground(document, paragraph).HasValue;
     }
 
     /// <summary>Settles the space towards the neighbouring paragraphs, which the PDF engine adds up.</summary>
@@ -98,23 +109,34 @@ internal static partial class RtfPdfConverter {
     private static bool IsVisible(RtfParagraphBorder border) => border.Style != RtfBorderStyle.None;
 
     private static bool HasVisibleBorder(RtfParagraph paragraph) => IsVisible(paragraph.TopBorder) || IsVisible(paragraph.LeftBorder) ||
-        IsVisible(paragraph.BottomBorder) || IsVisible(paragraph.RightBorder);
+        IsVisible(paragraph.BottomBorder) || IsVisible(paragraph.RightBorder) || IsVisible(paragraph.BetweenBorder);
 
     private static double GetBorderWidth(RtfParagraphBorder border) => border.Width is { } width && width > OfficeLength.Zero ? width.ToPoints() : 0.5D;
+
+    /// <summary>How deep the border paints: a double border has two lines with a gap between them.</summary>
+    private static double GetBorderThickness(RtfParagraphBorder border) {
+        double width = GetBorderWidth(border);
+        return border.Style == RtfBorderStyle.Double ? width + PdfCore.PdfCellBorderSide.DoubleTrackGap(width) : width;
+    }
 
     private static double GetBorderSpace(RtfParagraphBorder border) =>
         Math.Max(0D, Math.Min(border.Space?.ToPoints() ?? 0D, MaxParagraphBorderSpacePoints));
 
-    private static double GetBorderPadding(RtfParagraphBorder border) => IsVisible(border) ? GetBorderSpace(border) + GetBorderWidth(border) : 0D;
+    private static double GetBorderPadding(RtfParagraphBorder border) => IsVisible(border) ? GetBorderSpace(border) + GetBorderThickness(border) : 0D;
+
+    /// <summary>Text below a shared line keeps the same distance from it as the text above.</summary>
+    private static double GetSharedPadding(RtfParagraphBorder between) => IsVisible(between) ? GetBorderSpace(between) : 0D;
 
     private static PdfCore.PdfPanelBorder? CreatePanelBorder(RtfDocument document, RtfParagraphBorder border, bool vertical) {
         if (!IsVisible(border)) return null;
-        double width = GetBorderWidth(border);
+        double thickness = GetBorderThickness(border);
         return new PdfCore.PdfPanelBorder {
             Color = RtfPdfMapping.ToPdfColor(document, border.ColorIndex) ?? OfficeColor.Black,
-            Width = OfficeLength.Points(width),
+            Width = OfficeLength.Points(GetBorderWidth(border)),
+            DashStyle = RtfPdfMapping.ToPdfDashStyle(border.Style),
+            LineStyle = border.Style == RtfBorderStyle.Double ? PdfCore.PdfCellBorderLineStyle.TwoLine : PdfCore.PdfCellBorderLineStyle.Standard,
             // Side lines stand outside the text; top and bottom lines lie inside the padding reserved for them.
-            Offset = OfficeLength.Points(vertical ? GetBorderSpace(border) + width / 2D : -width / 2D)
+            Offset = OfficeLength.Points(vertical ? GetBorderSpace(border) + thickness / 2D : -thickness / 2D)
         };
     }
 
@@ -123,7 +145,8 @@ internal static partial class RtfPdfConverter {
         (first.RightIndentTwips ?? 0) == (second.RightIndentTwips ?? 0) &&
         Nullable.Equals(GetParagraphBackground(document, first), GetParagraphBackground(document, second)) &&
         SameBorder(first.TopBorder, second.TopBorder) && SameBorder(first.LeftBorder, second.LeftBorder) &&
-        SameBorder(first.BottomBorder, second.BottomBorder) && SameBorder(first.RightBorder, second.RightBorder);
+        SameBorder(first.BottomBorder, second.BottomBorder) && SameBorder(first.RightBorder, second.RightBorder) &&
+        SameBorder(first.BetweenBorder, second.BetweenBorder);
 
     private static int GetFrameStart(RtfParagraph paragraph) => (paragraph.LeftIndentTwips ?? 0) + Math.Min(paragraph.FirstLineIndentTwips ?? 0, 0);
 
@@ -131,18 +154,10 @@ internal static partial class RtfPdfConverter {
         (first.Style == RtfBorderStyle.None || GetBorderWidth(first) == GetBorderWidth(second) && GetBorderSpace(first) == GetBorderSpace(second) &&
             first.ColorIndex == second.ColorIndex);
 
-    private static void ReportParagraphBorderPatterns(RtfParagraph paragraph, RtfPdfExportOptions options) {
-        if (new[] { paragraph.TopBorder, paragraph.LeftBorder, paragraph.BottomBorder, paragraph.RightBorder }
-            .All(static border => border.Style is RtfBorderStyle.None or RtfBorderStyle.Single)) return;
-        AddConversionWarning(options, "ParagraphBorderStyleFlattened", "Paragraph/Borders",
-            "Dotted, dashed and double RTF paragraph borders are drawn as single lines in PDF output.", RtfConversionAction.Flattened);
-    }
-
-    /// <summary>PDF table cells draw no decoration around their single paragraphs.</summary>
+    /// <summary>Cells that the PDF engine cannot lay out as ordered blocks draw no decoration around their single paragraphs.</summary>
     private static void ReportCellParagraphDecorations(RtfDocument document, RtfParagraph source, RtfPdfExportOptions options) {
-        RtfParagraph paragraph = document.GetParagraphFormatting(source);
-        if (!HasVisibleBorder(paragraph) && !GetParagraphBackground(document, paragraph).HasValue) return;
+        if (!IsDecorated(document, source)) return;
         AddConversionWarning(options, "CellParagraphDecorationsOmitted", "TableCell/Paragraph",
-            "Borders and shading of RTF paragraphs inside table cells are not drawn in PDF output.", RtfConversionAction.Omitted);
+            "Borders and shading of RTF paragraphs are not drawn in vertically merged table rows, in tables inside columns or under a table style that rules them out.", RtfConversionAction.Omitted);
     }
 }
