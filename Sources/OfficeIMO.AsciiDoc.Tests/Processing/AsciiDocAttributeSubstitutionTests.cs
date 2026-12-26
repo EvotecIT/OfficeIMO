@@ -106,6 +106,19 @@ public sealed class AsciiDocAttributeSubstitutionTests {
     }
 
     [Fact]
+    public void ValueCutOffAtMaxDepth_IsNotReusedInsideAnotherValue() {
+        AsciiDocDocumentAttributes attributes = AsciiDocDocumentAttributes.Create(new Dictionary<string, string> {
+            ["r"] = "{b}{a}", ["b"] = "{x}", ["a"] = "{x}", ["x"] = "{a}"
+        });
+
+        AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute("{r}", attributes,
+            new AsciiDocAttributeSubstitutionOptions { MaxDepth = 3 });
+
+        Assert.Equal("{x}{a}", result.Value);
+        Assert.Equal(new[] { "ADOCEVAL003", "ADOCEVAL002" }, result.Diagnostics.Select(diagnostic => diagnostic.Code));
+    }
+
+    [Fact]
     public void EscapedReference_RemainsLiteralWithoutDiagnostic() {
         AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(":name: value\n").GetAttributes();
 

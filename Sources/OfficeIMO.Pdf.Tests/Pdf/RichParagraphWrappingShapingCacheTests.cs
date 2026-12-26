@@ -71,6 +71,17 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Fact]
+        public void WrapRichRuns_KeepsALongPartThatNegativeSpacingMakesFit() {
+            // The first 256 characters are far wider than the line. The narrow ones after them take the width back.
+            string part = new string('W', 256) + new string('i', 400) + ":";
+            PdfTextRun run = PdfTextRun.Create(part + new string('W', 256)).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(-6D));
+
+            object result = InvokeWrapRichRunsWithOptions(new[] { run }, 100D, 12D, PdfStandardFont.Helvetica, new PdfCreateOptions());
+
+            Assert.Equal(part, ExtractText(Assert.Single(ExtractLines(result)[0])));
+        }
+
+        [Fact]
         public void TableShrinkMeasurement_PreservesExplicitOpenTypeFeatures() {
             string? fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont();
             Assert.NotNull(fontPath);

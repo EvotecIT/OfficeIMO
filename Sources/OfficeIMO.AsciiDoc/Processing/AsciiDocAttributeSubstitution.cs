@@ -211,8 +211,7 @@ internal static class AsciiDocAttributeSubstitutor {
         }
 
         private string ExpandAttribute(string name, string value, int depth, int offset, out Dependencies dependencies) {
-            if (_expanded.TryGetValue(name, out (string Text, Dependencies Dependencies) known) && known.Dependencies.Height <= _options.MaxDepth - depth ||
-                _expanded.Count > 0 && _expanded.TryGetValue(TruncatedKey(), out known)) {
+            if (_expanded.TryGetValue(name, out (string Text, Dependencies Dependencies) known) && known.Dependencies.Height <= _options.MaxDepth - depth) {
                 dependencies = known.Dependencies;
                 return known.Text;
             }
@@ -220,11 +219,10 @@ internal static class AsciiDocAttributeSubstitutor {
             _active.Add(name);
             string text = Expand(value, depth, offset, out dependencies);
             _active.Remove(name);
-            if (!dependencies.Cyclic) _expanded[dependencies.Truncated ? TruncatedKey() : name] = (text, dependencies);
+            // Text that was cut off or kept a cyclic reference can differ where other values enclose it.
+            // Expanding it again adds that text to the output, so the output limits also bound this work.
+            if (!dependencies.Cyclic && !dependencies.Truncated) _expanded[name] = (text, dependencies);
             return text;
-
-            // Text that was cut off at MaxDepth is the same only at the same depth.
-            string TruncatedKey() => depth.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + name;
         }
     }
 

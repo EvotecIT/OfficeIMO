@@ -1938,6 +1938,8 @@ internal static partial class PdfWriter {
             // Measuring all the remaining text for every line takes too long in a long token. A start of it that is much
             // wider than the line tells that it doesn't fit.
             bool IsFarTooWide(int length, double availableWidth) {
+                // Text can become narrower again as it gets longer.
+                if (currentRunCharacterSpacing < 0D) return false;
                 for (int probe = 256; probe < length; probe *= 2) {
                     int end = position + probe;
                     if (char.IsHighSurrogate(token[end - 1])) end--;
