@@ -211,6 +211,20 @@ public sealed class DrawingChartRadialLayoutTests {
             }, new OfficeChartRenderOptions(), diagnostics);
         Assert.Equal(2, Labels(drawing, names).Count());
         Assert.DoesNotContain(diagnostics, item => item.Message.Contains("left out"));
+
+        // A thin slice along the horizontal has room to the right, but its label would reach into the next one.
+        diagnostics.Clear();
+        drawing = OfficeChartDrawingRenderer.Render(
+            new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 0.5D, 99.5D }) })) {
+                Width = global::OfficeIMO.OfficeLength.Points(900),
+                Height = global::OfficeIMO.OfficeLength.Points(900),
+                RadialLayout = new OfficeChartRadialLayout(90),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd,
+                    PlotAreaLayout = new OfficeChartManualLayout(0.05D, 0.05D, 0.9D, 0.9D) }
+            }, new OfficeChartRenderOptions(), diagnostics);
+        Assert.Equal(names[1], Assert.Single(Labels(drawing, names)).Text);
+        Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
     }
 
     [Fact]

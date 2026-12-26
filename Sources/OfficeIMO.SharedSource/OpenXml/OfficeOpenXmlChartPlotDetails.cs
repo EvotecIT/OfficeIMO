@@ -116,9 +116,9 @@ internal static class OfficeOpenXmlChartPlotDetails {
     /// <summary>Adds the plot decorations of all chart groups to the layout and reports the ones that are not drawn.</summary>
     internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme,
         OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
-        // Labels without a number format of their own show those of their cells.
+        // Labels without a number format of their own show those of their cells; beside a percentage their own belongs to that.
         if (layout.ShowDataLabels)
-            OfficeOpenXmlChartSourceFormats.QualifyLabels(plot, layout.ShowDataLabelValues && layout.DataLabelNumberFormat == null,
+            OfficeOpenXmlChartSourceFormats.QualifyLabels(plot, layout.ShowDataLabelValues && (layout.DataLabelNumberFormat == null || layout.ShowDataLabelPercentages),
                 layout.ShowDataLabelCategoryNames, cells);
         var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
         OfficeChartPlotDetails? secondary = null;

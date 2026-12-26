@@ -1037,6 +1037,8 @@ public static partial class OfficeChartDrawingRenderer {
         return (labelWidth, labelHeight);
     }
 
+    private static bool HasVisibleDataLabelBox(OfficeChartStyle style) => style.DataLabelFillColor != null || style.DataLabelBorderColor != null;
+
     private static void AddDataLabel(
         OfficeDrawing drawing,
         OfficeChartLayout layout,
@@ -1048,7 +1050,7 @@ public static partial class OfficeChartDrawingRenderer {
         double height,
         OfficeAlignment alignment,
         OfficeColor? fallbackTextColor = null) {
-        if (style.DataLabelFillColor == null && style.DataLabelBorderColor == null) {
+        if (!HasVisibleDataLabelBox(style)) {
             // Without a visible label box the text frame hugs the text, so neighbouring labels
             // only count as overlapping when their text does.
             double textWidth = Math.Min(width, MeasureDataLabelText(label, layout) + 3D);
