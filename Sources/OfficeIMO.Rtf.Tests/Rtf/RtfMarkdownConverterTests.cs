@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
@@ -1027,6 +1028,46 @@ public class RtfMarkdownConverterTests {
         Assert.Equal((inline, 1, "media/image 1.jpeg"), exported[1]);
         Assert.Contains("media/image%200.png", markdown, StringComparison.Ordinal);
         Assert.Contains("media/image%201.jpeg", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RtfDocumentToMarkdownReportsOnlyPicturesTheMarkdownLosesOrChanges() {
+        string payload = BitConverter.ToString(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red))).Replace("-", string.Empty);
+        string own = Picture(@"\picwgoal300\pichgoal150"), enlarged = Picture(@"\picwgoal1500\pichgoal750");
+        int saved = 0;
+        var saving = new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail, ImageExporter = (_, _, _) => saved++ };
+
+        // Only a picture in its own paragraph can state a size in Markdown.
+        string markdown = Load(enlarged + @"\par Text " + own + @"\par").ToMarkdown(saving).ToMarkdown();
+
+        Assert.Equal(2, saved);
+        Assert.Contains("{width=100 height=50}", markdown, StringComparison.Ordinal);
+        Load(@"\sl-240\slmult1 Single spacing\par").ToMarkdown(saving);
+        AssertLoss(@"\sl-240\slmult0 Exact line height", saving);
+        AssertLoss("Text " + enlarged, saving);
+        AssertLoss("Text " + Picture(@"\piccropl150"), saving);
+        AssertLoss(Picture(@"\picscalex0"), saving);
+        AssertLoss(Picture(@"\picwgoal2000000000\picscalex1000000000"), saving);
+        AssertLoss(own, new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail });
+
+        // A scale without a size applies to the picture's own size.
+        RtfDocument scaled = RtfDocument.Create();
+        scaled.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red))).ScaleXPercent = 200;
+        Assert.Contains("{width=40 height=10}", scaled.ToMarkdown(saving).ToMarkdown(), StringComparison.Ordinal);
+
+        // A metafile states its own size in hundredths of a millimeter.
+        Assert.Contains("{width=192 height=48}", Load(@"{\pict\wmetafile8\picw2540\pich1270\picscalex200 0102}\par").ToMarkdown(saving).ToMarkdown(), StringComparison.Ordinal);
+
+        // A bitmap states its size only in its own header, and an unknown own size can't be matched.
+        string bitmap = "28000000" + "14000000" + "0A000000" + "01001800" + new string('0', 48);
+        Load(@"Text {\pict\dibitmap0\picwgoal300\pichgoal150 " + bitmap + @"}\par").ToMarkdown(saving);
+        AssertLoss(@"Text {\pict\dibitmap0\picwgoal1500\pichgoal750 " + bitmap + "}", saving);
+        AssertLoss(@"Text {\pict\dibitmap0\picwgoal300\pichgoal150 0102}", saving);
+
+        string Picture(string size) => @"{\pict\pngblip\picw20\pich10" + size + " " + payload + "}";
+        static RtfDocument Load(string body) => RtfDocument.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(@"{\rtf1\ansi " + body + "}")));
+        static void AssertLoss(string body, RtfMarkdownExportOptions options) =>
+            Assert.ThrowsAny<OfficeConversionException>(() => Load(body + @"\par").ToMarkdown(options));
     }
 
     [Fact]
