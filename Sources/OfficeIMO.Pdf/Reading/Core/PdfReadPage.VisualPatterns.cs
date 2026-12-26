@@ -437,7 +437,8 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget? patternTextClippingBudget,
         OfficeIccRenderingIntent renderingIntent,
         out bool consumesInheritedLineState,
-        out bool hasMalformedStrictInvocation) {
+        out bool hasMalformedStrictInvocation,
+        double contentScale = 1D) {
         using IDisposable projectionScope = pageContentBudget.BeginTransparencyGroupProjectionScope();
         invocationTextClippingBudget ??= new PdfTextClippingBudget(_limits);
         patternTextClippingBudget ??= new PdfTextClippingBudget(_limits);
@@ -466,7 +467,7 @@ public sealed partial class PdfReadPage {
             type3GlyphBudget.RecordFailure();
             return drawing;
         }
-        Matrix2D transform = Matrix2D.Translation(-box.X1, -box.Y1);
+        var transform = new Matrix2D(contentScale, 0D, 0D, contentScale, -box.X1 * contentScale, -box.Y1 * contentScale);
         var activeForms = new HashSet<PdfStream>();
         var elements = new List<PdfPageDrawingElement>();
         var primitives = new List<PdfPageVisualPrimitive>();
@@ -584,6 +585,7 @@ public sealed partial class PdfReadPage {
         PdfArabicPaintedForms.Apply(spans, pageContentBudget.CancellationToken);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
+            spans[i].ApplyPageFontSize();
             elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
         }
 
@@ -744,7 +746,7 @@ public sealed partial class PdfReadPage {
 
         foreach (byte[] bytes in GetShownTextBytes(operation)) {
             for (int index = 0; index < bytes.Length; index++) {
-                if (!type3.TryGetGlyph(bytes[index], out PdfStream glyph)) continue;
+                PdfStream glyph = type3.GetGlyph(bytes[index]);
                 var cacheKey = (glyph, type3.Resources, authoredState.LineStateMask);
                 if (type3LineStateCache.TryGetValue(cacheKey, out bool cached)) {
                     if (cached) return true;

@@ -1352,8 +1352,11 @@ public sealed partial class PdfReadPage {
             unrenderedShadingVisitor: requireSupportedType3Content
                 ? _ => type3GlyphBudget.RecordFailure()
                 : null,
+            // A word that is no operator paints nothing; it does not make the rest of the glyph unusable.
             unsupportedOperatorVisitor: requireSupportedType3Content
-                ? _ => type3GlyphBudget.RecordFailure()
+                ? name => {
+                    if (PdfContentOperators.IsStandard(name)) type3GlyphBudget.RecordFailure();
+                }
                 : null,
             initialFillPattern: initialFillPattern,
             initialStrokePattern: initialStrokePattern,
@@ -1442,6 +1445,12 @@ public sealed partial class PdfReadPage {
                               type3PrimitiveVisitor,
                               type3GroupVisitor,
                               contentOrderPrefix?.Append(invocation.SourceOperatorIndex));
+                          if (!rendered && !requireSupportedType3Content) {
+                              rendered = TryRenderType3GlyphDrawings(
+                                  invocation, pageWidth, pageHeight, paintOrderScale, type3GlyphBudget, tilingPatternResourceCache,
+                                  textOutputBudget, pageContentBudget, contentNestingDepth, type3GroupVisitor,
+                                  contentOrderPrefix?.Append(invocation.SourceOperatorIndex));
+                          }
                           if (!rendered) type3GlyphBudget.RecordFailure();
                           return rendered;
                       },

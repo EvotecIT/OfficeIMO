@@ -719,9 +719,6 @@ internal static partial class PdfPageContentVisualParser {
             bool isSingleLine = TryGetSingleLinePath(out OfficePoint lineStart, out OfficePoint lineEnd);
 
             if (_requireExactType3ShadingProjection) {
-                if (PathContainsCurve()) {
-                    _unsupportedOperatorVisitor?.Invoke("c");
-                }
                 if (stroke && _state.StrokePattern.HasValue) {
                     _unsupportedOperatorVisitor?.Invoke("SCN");
                 }
@@ -946,9 +943,9 @@ internal static partial class PdfPageContentVisualParser {
                 case "Tr":
                     return HasExactFiniteNumbers(1) && NumberAt(0) >= 0D && NumberAt(0) <= 7D &&
                            NumberAt(0) == Math.Truncate(NumberAt(0));
-                case "Td": case "TD": case "d0":
+                case "Td": case "TD":
                     return HasExactFiniteNumbers(2);
-                case "Tm": case "d1":
+                case "Tm":
                     return HasExactFiniteNumbers(6);
                 case "Tj": case "'":
                     return _args.Count == 1 && _args[0] is byte[];
@@ -1212,15 +1209,6 @@ internal static partial class PdfPageContentVisualParser {
         private static bool CoordinatesEqual(double left, double right, bool requireExactCoordinates) =>
             requireExactCoordinates ? left == right : NearlyEqual(left, right);
 
-        private bool PathContainsCurve() {
-            for (int i = 0; i < _pathCommands.Count; i++) {
-                OfficePathCommandKind kind = _pathCommands[i].Kind;
-                if (kind == OfficePathCommandKind.CubicBezierTo || kind == OfficePathCommandKind.QuadraticBezierTo) {
-                    return true;
-                }
-            }
-            return false;
-        }
 
         private bool PathContainsJoin() {
             bool subpathHasSegment = false;

@@ -3211,6 +3211,7 @@ public sealed partial class PdfReadPage {
                     (long)_page._limits.MaxPageContentBytes + 1L);
             }
 
+            if (stream.IsType3Glyph) decoded = PdfType3GlyphContent.IgnoreShapeColors(decoded, _page._limits, CancellationToken);
             Charge(decoded.LongLength);
             (_decodedStreams ??= new Dictionary<PdfStream, byte[]>())[stream] = decoded;
             return decoded;

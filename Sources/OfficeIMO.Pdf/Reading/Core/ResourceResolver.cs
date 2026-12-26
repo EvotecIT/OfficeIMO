@@ -747,7 +747,9 @@ internal static partial class ResourceResolver {
 
         var glyphStreams = new Dictionary<string, PdfStream>(System.StringComparer.Ordinal);
         foreach (KeyValuePair<string, PdfObject> entry in charProcs.Items) {
-            if (ResolveObject(entry.Value, objects) is PdfStream stream) glyphStreams[entry.Key] = stream;
+            if (ResolveObject(entry.Value, objects) is not PdfStream stream) continue;
+            stream.IsType3Glyph = true;
+            glyphStreams[entry.Key] = stream;
         }
         if (glyphStreams.Count == 0) return null;
 
@@ -793,7 +795,17 @@ internal static partial class ResourceResolver {
         int paintType = TryReadType3Integer(font, "PaintType", objects, out int resolvedPaintType) ? resolvedPaintType : 1;
         if (paintType is not 1 and not 2) return null;
         return new PdfType3FontResource(fontMatrix, resources ?? new PdfDictionary(), paintType == 2, glyphNames, glyphStreams,
-            firstCharacter, widths, inheritsResources: resources == null);
+            firstCharacter, widths, inheritsResources: resources == null, fontBox: ReadType3FontBox(font, objects));
+    }
+
+    private static (double X1, double Y1, double X2, double Y2) ReadType3FontBox(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects) {
+        if (!font.Items.TryGetValue("FontBBox", out PdfObject? value) || ResolveArray(value, objects) is not PdfArray { Items.Count: 4 } array) return default;
+        var box = new double[4];
+        for (int index = 0; index < box.Length; index++) {
+            if (ResolveObject(array.Items[index], objects) is not PdfNumber number || double.IsNaN(number.Value) || double.IsInfinity(number.Value)) return default;
+            box[index] = number.Value;
+        }
+        return (Math.Min(box[0], box[2]), Math.Min(box[1], box[3]), Math.Max(box[0], box[2]), Math.Max(box[1], box[3]));
     }
 
     private static bool TryReadType3Integer(PdfDictionary dictionary, string key, Dictionary<int, PdfIndirectObject> objects, out int value) {

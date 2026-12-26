@@ -29,7 +29,7 @@ public sealed partial class PdfReadPage {
         for (int i = 0; i < invocation.Glyphs.Count; i++) {
             PdfPageType3GlyphInvocation glyph = invocation.Glyphs[i];
             if (glyph.Font.Type3 is not PdfType3FontResource type3 ||
-                !type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream) ||
+                type3.GetGlyph(glyph.CharacterCode) is not { } glyphStream ||
                 Filters.StreamDecoder.GetUnsupportedFilters(glyphStream.Dictionary, _objects).Count != 0 ||
                 activeType3Glyphs.Contains(glyphStream)) return false;
         }
@@ -49,7 +49,7 @@ public sealed partial class PdfReadPage {
         for (int i = 0; i < invocation.Glyphs.Count; i++) {
             PdfPageType3GlyphInvocation glyph = invocation.Glyphs[i];
             PdfType3FontResource type3 = glyph.Font.Type3!;
-            _ = type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream);
+            PdfStream glyphStream = type3.GetGlyph(glyph.CharacterCode);
             if (!activeType3Glyphs.Add(glyphStream)) return false;
             try {
                 PdfContentOrderKey glyphOrderPrefix = (contentOrderPrefix ?? PdfContentOrderKey.Root).Append(i);

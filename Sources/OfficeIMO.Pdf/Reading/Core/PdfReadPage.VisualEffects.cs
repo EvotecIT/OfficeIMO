@@ -444,7 +444,7 @@ public sealed partial class PdfReadPage {
                 for (int glyphIndex = 0; glyphIndex < invocation.Glyphs.Count; glyphIndex++) {
                     PdfPageType3GlyphInvocation glyph = invocation.Glyphs[glyphIndex];
                     if (glyph.Font.Type3 is not PdfType3FontResource type3 ||
-                        !type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream) ||
+                        type3.GetGlyph(glyph.CharacterCode) is not { } glyphStream ||
                         !CanProjectType3GlyphProgram(
                             glyphStream,
                             type3.Resources,
@@ -1172,6 +1172,7 @@ public sealed partial class PdfReadPage {
         PdfArabicPaintedForms.Apply(spans, cancellationToken);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
+            spans[i].ApplyPageFontSize();
             elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
         }
 
