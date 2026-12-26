@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "Saving a message with thousands of inline parts and image references takes a fraction of a second instead of up to a minute, and folder scopes in a PST with very deep folders open faster."
+  "description": "Saving a message with thousands of inline parts and image references takes a fraction of a second instead of up to a minute, and folder scopes in a PST with very deep folders open faster.",
+  "pr": 4900
 }

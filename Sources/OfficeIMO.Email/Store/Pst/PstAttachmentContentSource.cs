@@ -67,6 +67,7 @@ internal sealed class PstAttachmentAggregateBudget {
     private long _totalBytes;
     private long _metadataBytes;
     private long _structureBytes;
+    private long _tableBytes;
 
     /// <summary>
     /// Attachments and recipient tables of one item can point to the same blocks, so a small file could repeat them
@@ -90,6 +91,15 @@ internal sealed class PstAttachmentAggregateBudget {
 
     internal void AddMetadata(IEnumerable<MapiProperty> properties) =>
         AddMetadata(properties.Sum(static property => property.RawData?.LongLength ?? 0));
+
+    /// <summary>Counts a recipient table before it is read. Its values count as metadata as well once they are read.</summary>
+    internal void AddTable(long bytes) {
+        _tableBytes += bytes;
+        if (_tableBytes > _maximumMetadataBytes) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
+                _tableBytes, _maximumMetadataBytes);
+        }
+    }
 
     /// <summary>Counts subnodes and table rows, each of which takes at least eight bytes of the file.</summary>
     internal void AddStructures(int count) {

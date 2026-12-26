@@ -148,6 +148,10 @@ EmailStoreSearchReport found = store.Search(new EmailStoreQuery { Terms = { "inv
 
 Every search now leaves out an item that cannot be read, counts it in `ItemsSkipped` and lists it in `Diagnostics`. Set `EmailStoreQuery.ContinueOnError = false` to stop at it, as metadata and table searches did before. `EnumerateMatches` has no report and still throws.
 
+### OLM archives with very deep folders
+
+`MaxDirectoryDepth` (64 by default) now also applies to the folders of an OLM archive, as it already did for Zimbra exports. An archive with deeper folders is refused with `OfficeLimitExceededException`. Raise the option to open it.
+
 ### Saved checkpoints from 4.0
 
 Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work.

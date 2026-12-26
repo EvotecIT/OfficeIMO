@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store.Tests;
@@ -248,6 +249,27 @@ public sealed class PstReaderTests {
         Assert.Null(item.Document.Body.Text);
         Assert.Empty(item.Document.Recipients);
         Assert.Empty(item.Document.Attachments);
+    }
+
+    [Fact]
+    public void RecipientValuesCountOnceAgainstTheLimitOfAnItem() {
+        const int count = 1000;
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-pst-recipients-" + Guid.NewGuid().ToString("N") + ".pst");
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                var message = new EmailDocument { Subject = "Many recipients" };
+                for (int index = 0; index < count; index++) {
+                    message.AddRecipient(EmailRecipientKind.To, new EmailAddress("person" + index.ToString(CultureInfo.InvariantCulture) + "@example.com", new string('n', 1400)));
+                }
+                writer.AddItem(writer.AddFolder("Inbox"), message);
+                writer.Complete();
+            }
+
+            using EmailStore session = EmailStore.Open(path, new EmailStoreReaderOptions { MaxDecodedPropertyBytes = new FileInfo(path).Length });
+            Assert.Equal(count, session.ReadItem(Assert.Single(session.EnumerateItems())).Document.Recipients.Count);
+        } finally {
+            File.Delete(path);
+        }
     }
 
     [Fact]

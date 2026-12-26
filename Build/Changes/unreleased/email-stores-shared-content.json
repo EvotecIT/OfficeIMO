@@ -3,5 +3,9 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "Small damaged or crafted PST, OST, OLM and Thunderbird `.msf` files no longer exhaust memory or keep a process busy for minutes. Attachments, recipients, names and index pages that share the same content are read once, counted against the existing limits or refused. An OLM archive with folders nested deeper than `EmailStoreReaderOptions.MaxDirectoryDepth` (64) is now refused, as Zimbra exports already were."
+  "description": "Small damaged or crafted PST, OST, OLM and Thunderbird `.msf` files no longer exhaust memory or keep a process busy for minutes: content that many entries share is read once, counted against the existing limits or refused. An OLM archive with folders nested deeper than `EmailStoreReaderOptions.MaxDirectoryDepth` (64) is now refused, as Zimbra exports already were.",
+  "breaking": [
+    "email/olm-folder-depth"
+  ],
+  "pr": 4900
 }

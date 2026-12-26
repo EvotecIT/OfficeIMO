@@ -128,7 +128,7 @@ internal sealed partial class PstStoreReader {
             .Where(item => item.Type == 0x12).OrderBy(item => item.Nid)) {
             IReadOnlyList<EmailRecipient> recipients;
             try {
-                itemBudget.AddMetadata(Ndb.GetDataTreeLength(recipientTable.DataBid));
+                itemBudget.AddTable(Ndb.GetDataTreeLength(recipientTable.DataBid));
                 long? maximumRecipientBytes = decodedObjectBudget == null
                     ? null
                     : GetEmbeddedMessageMaximumDecodedBytes(
