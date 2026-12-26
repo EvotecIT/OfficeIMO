@@ -148,11 +148,15 @@ internal static class OfficeProvenanceXmp {
         if (!TryLoad(packet, options, out XDocument? document) || document == null) return false;
         XElement[] graphs = document.Descendants(RdfNamespace + "RDF").ToArray();
         if (graphs.Length == 0) return false;
+        // Comments, and text that belongs to no property, can hold anything.
+        if (document.DescendantNodes().Any(node => node is XComment || node is XText && !IsWhitespace(node) &&
+            (node.Parent == null || node.Parent.Name == RdfNamespace + "RDF" || node.Parent.Name == RdfNamespace + "Description" ||
+                !node.Ancestors(RdfNamespace + "RDF").Any()))) return false;
         foreach (XElement graph in graphs) {
             foreach (XElement description in graph.Elements()) {
                 if (description.Name != RdfNamespace + "Description") return false;
                 foreach (XAttribute attribute in description.Attributes()) {
-                    if (attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about") continue;
+                    if (attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about" && attribute.Value.Length == 0) continue;
                     if (allowAuxiliaryValues && IsAuxiliaryValue(attribute.Name, attribute.Value)) continue;
                     if (!IsDigitalSourceType(attribute.Name) && !IsBareAiGeneratorField(attribute.Name, attribute.Value)) return false;
                 }
@@ -175,13 +179,20 @@ internal static class OfficeProvenanceXmp {
     };
 
     /// <summary>
-    /// A number that phones store for an auxiliary picture such as an HDR gain map. Without it the picture displays differently,
-    /// and it describes no person or place.
+    /// A number or switch that phones store for an auxiliary picture such as an HDR gain map, or Apple's name for the kind of
+    /// auxiliary picture. Without it the picture displays differently. Any other text in these namespaces is private.
     /// </summary>
-    private static bool IsAuxiliaryValue(XName name, string value) =>
-        value.Trim().Length <= 64 && AuxiliaryNamespaces.Any(item => item.Value == name.NamespaceName);
+    private static bool IsAuxiliaryValue(XName name, string value) {
+        value = value.Trim();
+        return value.Length <= 64 && AuxiliaryNamespaces.Any(item => item.Value == name.NamespaceName) &&
+            (value is "True" or "False" or "true" or "false" ||
+                double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _) ||
+                name.LocalName == "AuxiliaryImageType" && value.StartsWith("urn:com:apple:photo:", StringComparison.Ordinal));
+    }
 
+    /// <summary>A property holding only such values. Attributes such as a data type can carry text of their own, so none are accepted.</summary>
     private static bool IsAuxiliaryProperty(XElement property) =>
+        property.DescendantsAndSelf().Attributes().All(static attribute => attribute.IsNamespaceDeclaration) &&
         TryReadPlainText(property, out string[] texts) && texts.All(text => IsAuxiliaryValue(property.Name, text));
 
     /// <summary>Copies the auxiliary-picture values of each description, without namespaces declared for anything else.</summary>
@@ -248,6 +259,8 @@ internal static class OfficeProvenanceXmp {
     private static string GeneratorFieldName(XmpValue field) =>
         GeneratorNamespaces.First(item => item.Value == field.Name.NamespaceName).Key + ":" + field.Name.LocalName;
 
+    private static bool IsWhitespace(XNode node) => node is XText text && string.IsNullOrWhiteSpace(text.Value);
+
     /// <summary>Reads a scalar property, or the items of the language alternative or list that XMP uses for descriptions and creators.</summary>
     private static bool TryReadPlainText(XElement property, out string[] texts) {
         texts = new[] { property.Value };
@@ -256,6 +269,8 @@ internal static class OfficeProvenanceXmp {
         if (children.Length != 1 || property.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) ||
             children[0].Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) ||
             children[0].Name != RdfNamespace + "Alt" && children[0].Name != RdfNamespace + "Seq" && children[0].Name != RdfNamespace + "Bag") return false;
+        // Text beside the list or its items is not part of the value, so it must not go unnoticed.
+        if (property.Nodes().Concat(children[0].Nodes()).Any(node => node is not XElement && !IsWhitespace(node))) return false;
         XElement[] items = children[0].Elements().ToArray();
         if (items.Length == 0 || items.Any(item => item.Name != RdfNamespace + "li" || !IsScalarRdfProperty(item, null))) return false;
         texts = items.Select(item => item.Value).ToArray();

@@ -50,6 +50,8 @@ internal static class OfficeProvenanceJpeg {
             bool hasCompleteImagePayload = hasImageFrameAndScan && IsCompleteJpegPayload(data, imageStart, completeImageEnd);
             // Reports a comment that is an AI label; true when it also has to be left out of the output.
             bool RemovesComment(int start, int payloadStart, int end) {
+                // Removal always follows an inspection with the same limits, so its rereads are covered by this charge.
+                context?.ReserveExpandedBytes(end - payloadStart, "JPEG comments exceed the configured expanded-byte limit.");
                 if (OfficeProvenanceAiGenerators.DescribeLabel(
                     OfficeProvenanceAiGenerators.DecodeText(data, payloadStart, end - payloadStart), "Comment") is not string label) return false;
                 string location = $"JPEG[{imageIndex}]/COM@{start}";

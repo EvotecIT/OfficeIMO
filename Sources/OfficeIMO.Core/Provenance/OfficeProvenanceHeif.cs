@@ -121,11 +121,12 @@ internal static class OfficeProvenanceHeif {
 
     /// <summary>
     /// The TIFF structure or XMP packet of every EXIF and XMP item that has content, for all pictures in the file. The content is
-    /// null when the item cannot be read.
+    /// null when the item cannot be read. Throws when the file's structure or limits prevent finding the items.
     /// </summary>
     internal static IEnumerable<(bool IsXmp, byte[]? Content)> ReadStoredMetadata(byte[] data, OfficeProvenanceOptions options) {
-        foreach (MetadataItem item in Read(data, options).MetadataItems) {
-            if (!item.IsEmpty) yield return (item.IsXmp, ReadContent(data, item));
+        long remainingBytes = options.MaxExpandedContainerBytes;
+        foreach (MetadataItem item in ReadItems(data, options).MetadataItems) {
+            if (!item.IsEmpty) yield return (item.IsXmp, ReadContent(data, item, ref remainingBytes));
         }
     }
 
@@ -134,13 +135,14 @@ internal static class OfficeProvenanceHeif {
     /// new one, or null to leave the item alone. Returns null, and changes nothing, when an item cannot be read or written.
     /// </summary>
     internal static byte[]? ReplaceStoredMetadata(byte[] data, OfficeProvenanceOptions options, Func<bool, byte[], byte[]?> edit) {
-        HeifFile file = Read(data, options);
+        HeifFile file = ReadItems(data, options);
+        long remainingBytes = options.MaxExpandedContainerBytes;
         byte[] output = (byte[])data.Clone();
         var moved = new OfficeImageMetadata();
         OfficeImageMetadataProfileKinds movedKinds = OfficeImageMetadataProfileKinds.None;
         foreach (MetadataItem item in file.MetadataItems) {
             if (item.IsEmpty) continue;
-            byte[]? content = ReadContent(data, item);
+            byte[]? content = ReadContent(data, item, ref remainingBytes);
             if (content == null) return null;
             byte[]? replacement = edit(item.IsXmp, content);
             if (replacement == null) continue;
@@ -166,8 +168,15 @@ internal static class OfficeProvenanceHeif {
         return OfficeHeifMetadataReader.TryWriteMetadata(output, moved, movedKinds, out byte[]? relocated, options.CancellationToken) ? relocated : null;
     }
 
-    private static byte[]? ReadContent(byte[] data, MetadataItem item) {
-        if (!item.IsReadable) return null;
+    private static HeifFile ReadItems(byte[] data, OfficeProvenanceOptions options) {
+        HeifFile file = Read(data, options);
+        return file.Info != null ? file : throw new InvalidDataException("The picture's item structure could not be read.");
+    }
+
+    /// <summary>Reads an item within a budget, because many items can name the same bytes.</summary>
+    private static byte[]? ReadContent(byte[] data, MetadataItem item, ref long remainingBytes) {
+        if (!item.IsReadable || item.Length > remainingBytes) return null;
+        remainingBytes -= item.Length;
         byte[] payload = ReadItem(data, item);
         if (item.IsXmp) return payload;
         return TryGetTiff(payload, out int offset) ? CopyFrom(payload, offset) : null;

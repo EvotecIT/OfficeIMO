@@ -187,6 +187,7 @@ public sealed class ProvenanceHeifContracts {
     [Theory]
     [InlineData("encoded")]
     [InlineData("damaged-exif")]
+    [InlineData("truncated-file")]
     public void MetadataThatCannotBeCleanedIsReportedAsKept(string problem) {
         var readable = new OfficeImageMetadata();
         readable.SetExifValue(OfficeExifTag.Make, "Camera maker");
@@ -194,6 +195,7 @@ public sealed class ProvenanceHeifContracts {
             ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", ExifItem(readable)),
             problem == "encoded" ? ("mime", "deflate", new byte[] { 9, 9, 9 }) : ("Exif", "", new byte[40])
         });
+        if (problem == "truncated-file") source = Join(source, UInt32(100), Encoding.ASCII.GetBytes("free"));
 
         Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
         Assert.NotNull(outcome);

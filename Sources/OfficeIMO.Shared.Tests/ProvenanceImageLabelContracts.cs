@@ -55,15 +55,25 @@ public sealed class ProvenanceImageLabelContracts {
         Assert.Equal(ProvenanceAiGeneratorMetadataContracts.CreatePng(title), OfficeProvenanceRemover.Remove(source, "image.png").ToBytes());
     }
 
-    [Fact]
-    public void GifCommentsAreReadWithinTheExpandedByteBudget() {
+    [Theory]
+    [InlineData("image.gif")]
+    [InlineData("image.jpg")]
+    [InlineData("image.png")]
+    public void OrdinaryCommentsAreReadWithinTheExpandedByteBudget(string name) {
         byte[] gif = AsGif89a(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.CornflowerBlue), OfficeImageExportFormat.Gif));
-        byte[] source = Insert(gif, GifBody(gif), Enumerable.Repeat(GifComment(new byte[200]), 6).SelectMany(static block => block).ToArray());
+        string text = new string('x', 200);
+        byte[] source = name switch {
+            "image.gif" => Insert(gif, GifBody(gif), Enumerable.Repeat(GifComment(Encoding.ASCII.GetBytes(text)), 6).SelectMany(static block => block).ToArray()),
+            "image.jpg" => Insert(OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.CornflowerBlue)), 2,
+                Enumerable.Repeat(JpegComment(Encoding.ASCII.GetBytes(text)), 6).SelectMany(static block => block).ToArray()),
+            _ => ProvenanceAiGeneratorMetadataContracts.CreatePng(Enumerable.Repeat(ProvenanceAiGeneratorMetadataContracts.CreateTextChunk("tEXt", "Comment", text), 6).ToArray())
+        };
         var removal = new OfficeProvenanceRemovalOptions();
         removal.Limits.MaxExpandedContainerBytes = 1024;
 
-        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(source, "image.gif", removal.Limits));
-        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(source, "image.gif", removal));
+        Assert.Empty(OfficeProvenanceInspector.Inspect(source, name).Evidence);
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(source, name, removal.Limits));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(source, name, removal));
     }
 
     [Fact]
@@ -97,13 +107,24 @@ public sealed class ProvenanceImageLabelContracts {
         Assert.Empty(OfficeProvenanceInspector.Inspect(jpeg, "photo.jpg").Evidence);
     }
 
-    [Fact]
-    public void PrivateAttributesOnAnXmpListAreNotTakenForADeclaration() {
+    [Theory]
+    [InlineData("<rdf:Description rdf:about=\"\" h:Version=\"1.0\"><dc:creator> <rdf:Seq> <rdf:li>Midjourney</rdf:li> </rdf:Seq> </dc:creator></rdf:Description>", true)]
+    [InlineData("<rdf:Description><dc:creator><rdf:Seq h:owner=\"Alice\"><rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description>", false)]
+    [InlineData("<rdf:Description><dc:creator>Alice<rdf:Seq><rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description>", false)]
+    [InlineData("<rdf:Description><dc:creator><rdf:Seq>Alice<rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description>", false)]
+    [InlineData("<rdf:Description rdf:about=\"mailto:alice@example.test\" h:Version=\"1.0\"/>", false)]
+    [InlineData("<rdf:Description h:Owner=\"Alice Example\"/>", false)]
+    [InlineData("<rdf:Description><h:Owner>Alice Example</h:Owner></rdf:Description>", false)]
+    [InlineData("<rdf:Description><h:Gamma>1.0</h:Gamma></rdf:Description>", true)]
+    [InlineData("<rdf:Description><h:Gamma rdf:datatype=\"mailto:alice@example.test\">1.0</h:Gamma></rdf:Description>", false)]
+    [InlineData("<rdf:Description>Alice</rdf:Description>", false)]
+    [InlineData("<rdf:Description/><!-- Alice -->", false)]
+    public void OnlyDeclarationsAndGainMapNumbersCountAsHarmlessXmp(string content, bool harmless) {
         byte[] packet = Encoding.UTF8.GetBytes(
-            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:p=\"urn:example\">" +
-            "<rdf:Description><dc:creator><rdf:Seq p:owner=\"Alice\"><rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF>");
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
+            "xmlns:h=\"http://ns.adobe.com/hdr-gain-map/1.0/\">" + content + "</rdf:RDF>");
 
-        Assert.False(OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(packet, new OfficeProvenanceOptions()));
+        Assert.Equal(harmless, OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(packet, new OfficeProvenanceOptions(), allowAuxiliaryValues: true));
     }
 
     [Fact]

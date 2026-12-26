@@ -388,6 +388,8 @@ internal static class OfficeProvenancePng {
             if (inflated == null) return false;
             text = OfficeProvenanceAiGenerators.DecodeText(inflated, 0, inflated.Length);
         } else {
+            // Removal always follows an inspection with the same limits, so its rereads are covered by this charge.
+            context?.ReserveExpandedBytes(end - cursor, "PNG text exceeds the configured expanded-byte limit.");
             text = OfficeProvenanceAiGenerators.DecodeText(data, cursor, end - cursor);
         }
         string? value = keyword != "Software" ? OfficeProvenanceAiGenerators.DescribeLabel(text, keyword)

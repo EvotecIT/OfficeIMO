@@ -224,7 +224,8 @@ internal static class OfficeHiddenDataAssets {
                 hasIptc = metadata.IptcProfile != null;
             }
         } catch (Exception exception) when (exception is FormatException or InvalidDataException or OfficeLimitExceededException or NotSupportedException or ArgumentException) {
-            return null;
+            // A phone picture that cannot be read through can still hold a location, so it is not passed off as clean.
+            return IsHeif(data) ? "Image metadata that could not be checked" : null;
         }
 
         var profiles = new List<string>();
