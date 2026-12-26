@@ -14,10 +14,10 @@ public sealed partial class EmailStorePstMutationTransaction {
             throw new InvalidOperationException("A normal folder cannot be created below a search folder.");
         }
         int activeFolders = _folders.Values.Count(folder => !folder.Deleted);
-        if (activeFolders >= _options.MaxFolderCount) {
+        if (activeFolders >= _options.MaxFolders) {
             throw EmailStoreLimit.Exceeded(
-                nameof(EmailStorePstMutationOptions.MaxFolderCount),
-                activeFolders + 1L, _options.MaxFolderCount);
+                nameof(EmailStorePstMutationOptions.MaxFolders),
+                activeFolders + 1L, _options.MaxFolders);
         }
         string id;
         do {
@@ -120,10 +120,10 @@ public sealed partial class EmailStorePstMutationTransaction {
         EnsureWritableItemFolder(GetFolder(folderId));
         EnsureItemsIndexed(cancellationToken);
         int activeItems = _items!.Values.Count(item => !item.Deleted);
-        if (activeItems >= _options.MaxItemCount) {
+        if (activeItems >= _options.MaxItems) {
             throw EmailStoreLimit.Exceeded(
-                nameof(EmailStorePstMutationOptions.MaxItemCount),
-                activeItems + 1L, _options.MaxItemCount);
+                nameof(EmailStorePstMutationOptions.MaxItems),
+                activeItems + 1L, _options.MaxItems);
         }
         string id;
         do {
@@ -164,19 +164,20 @@ public sealed partial class EmailStorePstMutationTransaction {
         return copyId;
     }
 
-    /// <summary>Copies a source folder, optionally including its complete subtree and items.</summary>
+    /// <summary>
+    /// Copies a source folder, optionally including its complete subtree and items. A folder of the same name below the
+    /// destination refuses the copy unless <paramref name="allowDuplicateName"/> is true.
+    /// </summary>
     public EmailStorePstFolderCopyResult CopyFolder(EmailStoreFolderId folderId, EmailStoreFolderId destinationParentFolderId,
         bool includeDescendants = true,
-        EmailStorePstCopyConflictPolicy conflictPolicy = EmailStorePstCopyConflictPolicy.Fail,
+        bool allowDuplicateName = false,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         FolderState sourceRoot = GetFolder(folderId);
         FolderState destinationParent = GetFolder(destinationParentFolderId);
         if (destinationParent.IsSearchFolder)
             throw new InvalidOperationException("A folder cannot be copied below a search folder.");
-        if (!Enum.IsDefined(typeof(EmailStorePstCopyConflictPolicy), conflictPolicy))
-            throw new ArgumentOutOfRangeException(nameof(conflictPolicy));
-        if (conflictPolicy == EmailStorePstCopyConflictPolicy.Fail && _folders.Values.Any(folder =>
+        if (!allowDuplicateName && _folders.Values.Any(folder =>
             !folder.Deleted && string.Equals(folder.ParentId, destinationParent.Id, StringComparison.Ordinal) &&
             string.Equals(folder.Name, sourceRoot.Name, StringComparison.OrdinalIgnoreCase))) {
             throw new InvalidOperationException("The destination already contains a folder with the copied display name.");
@@ -207,12 +208,12 @@ public sealed partial class EmailStorePstMutationTransaction {
         int sourceItemCount = _items!.Values.Count(item => !item.Deleted && !item.IsCreated &&
             sourceFolders.Any(folder => string.Equals(folder.Id, item.FolderId, StringComparison.Ordinal)));
         int prospectiveItems = _items.Values.Count(item => !item.Deleted) + sourceItemCount;
-        if (prospectiveFolders > _options.MaxFolderCount)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStorePstMutationOptions.MaxFolderCount),
-                prospectiveFolders, _options.MaxFolderCount);
-        if (prospectiveItems > _options.MaxItemCount)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStorePstMutationOptions.MaxItemCount),
-                prospectiveItems, _options.MaxItemCount);
+        if (prospectiveFolders > _options.MaxFolders)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStorePstMutationOptions.MaxFolders),
+                prospectiveFolders, _options.MaxFolders);
+        if (prospectiveItems > _options.MaxItems)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStorePstMutationOptions.MaxItems),
+                prospectiveItems, _options.MaxItems);
 
         var folderMap = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (FolderState source in sourceFolders) {
@@ -249,32 +250,24 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>
-    /// Applies one reusable typed patch to every row selected by a bounded table query. Selection completes before
-    /// any item is changed, and a scan-limit result is rejected rather than partially mutating the transaction.
+    /// Applies one reusable typed patch to every item that a query selects. Selection completes before any item
+    /// is changed. It throws when it reaches <see cref="EmailStoreQuery.MaxItemsScanned"/> or finds an item it cannot read,
+    /// instead of patching a part of the matches. <see cref="EmailStoreQuery.MaxResults"/> and
+    /// <see cref="EmailStoreQuery.ContinueOnError"/> are ignored.
     /// </summary>
-    public EmailStorePstMutationSelectionReport PatchItems(EmailStoreTableQuery query,
+    public EmailStorePstMutationSelectionReport PatchItems(EmailStoreQuery query,
         EmailStoreItemPatch patch, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(patch);
         ThrowIfUnavailable();
-        if (query.ContinuationToken != null)
-            throw new ArgumentException("A mutation selection query must start without a continuation token.", nameof(query));
-        var selected = new List<EmailStoreItemId>();
-        EmailStoreTableQuery pageQuery = query;
-        int itemsScanned = 0;
-        while (true) {
-            cancellationToken.ThrowIfCancellationRequested();
-            EmailStoreTablePage page = _source!.SearchPage(pageQuery, cancellationToken);
-            itemsScanned = Math.Max(itemsScanned, page.ItemsScanned);
-            if (page.ScanLimitReached) {
-                throw new InvalidOperationException(
-                    "The bounded mutation query reached MaxItemsScanned; no selected item was patched.");
-            }
-            selected.AddRange(page.Rows.Select(row => row.Reference.Id));
-            if (page.NextToken == null) break;
-            pageQuery = query.ContinueFrom(page.NextToken);
+        if (query.ContinueFrom != null)
+            throw new ArgumentException("A mutation selection query must start at the beginning, without ContinueFrom.", nameof(query));
+        EmailStoreItemId[] selected = _source!.SelectAll(query, out int itemsScanned, out bool stoppedAtItemLimit, cancellationToken)
+            .Select(match => match.Reference.Id).ToArray();
+        if (stoppedAtItemLimit) {
+            throw new InvalidOperationException("The mutation query reached MaxItemsScanned; no selected item was patched.");
         }
-        var targets = new List<Tuple<ItemState, EmailDocument>>(selected.Count);
+        var targets = new List<Tuple<ItemState, EmailDocument>>(selected.Length);
         foreach (EmailStoreItemId itemId in selected) {
             cancellationToken.ThrowIfCancellationRequested();
             ItemState item = GetItem(itemId, cancellationToken);
@@ -289,7 +282,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             target.Item1.AttachmentPatchChanges = checked(target.Item1.AttachmentPatchChanges +
                 patch.Attachments.Changes.Count);
         }
-        return new EmailStorePstMutationSelectionReport(selected.AsReadOnly(), itemsScanned);
+        return new EmailStorePstMutationSelectionReport(Array.AsReadOnly(selected), itemsScanned);
     }
 
     /// <summary>

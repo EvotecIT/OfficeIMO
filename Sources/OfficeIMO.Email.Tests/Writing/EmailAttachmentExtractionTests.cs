@@ -80,7 +80,7 @@ public sealed class EmailAttachmentExtractionTests {
 
     [Theory]
     [InlineData(true, "cycle")]
-    [InlineData(false, "MaxDepth")]
+    [InlineData(false, "MaxNestedMessageDepth")]
     public void CyclicOrVeryDeepAttachedMessageIsReportedAndNotSaved(bool cycle, string expected) {
         InDirectory(root => {
             var document = EmailDocument.Create();
@@ -125,7 +125,7 @@ public sealed class EmailAttachmentExtractionTests {
             nested.AddAttachment(new EmailAttachment { EmbeddedDocument = deep });
             var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
-            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxDepth = 1 });
+            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxNestedMessageDepth = 1 });
             Assert.True(result.Truncated);
             Assert.Null(Assert.Single(result.Entries).OutputPath);
             Assert.Equal(0, source.OpenCount);
@@ -210,7 +210,7 @@ public sealed class EmailAttachmentExtractionTests {
                 nested.AddAttachment(payload);
                 document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             }
-            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 4096, MaxTotalBytes = 4096 });
+            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 4096, MaxOutputBytes = 4096 });
             Assert.True(result.Truncated);
             Assert.Single(result.Entries);
             Assert.Equal(4097, first.Stream!.BytesRead);
@@ -291,7 +291,7 @@ public sealed class EmailAttachmentExtractionTests {
             var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { FileName = "large.dat", ContentSource = content });
             document.AddAttachment(new EmailAttachment { FileName = "later.dat", Content = new byte[] { 1 } });
-            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 20, MaxTotalBytes = 20 });
+            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 20, MaxOutputBytes = 20 });
             Assert.True(result.Truncated);
             Assert.Null(Assert.Single(result.Entries).OutputPath);
             Assert.Equal(21, result.BytesRead);
@@ -310,7 +310,7 @@ public sealed class EmailAttachmentExtractionTests {
             document.AddAttachment(new EmailAttachment { LinkedPath = "must-not-open" });
             document.AddAttachment(new EmailAttachment { IsHidden = true, Content = new byte[] { 2 } });
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
-            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxDepth = 0, RecurseEmbeddedMessages = true });
+            var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxNestedMessageDepth = 0, RecurseEmbeddedMessages = true });
             Assert.Equal(3, result.Entries.Count);
             Assert.Contains(result.Entries[0].Diagnostics, d => d.Code == "EMAIL_EXTRACTION_CONTENT_UNAVAILABLE");
             Assert.Contains(result.Entries[1].Diagnostics, d => d.Code == "EMAIL_EXTRACTION_SKIPPED");

@@ -14,7 +14,7 @@ internal sealed class PstStoreSessionBackend : IEmailStoreSessionBackend {
     public string? DisplayName => _reader.DisplayName;
     public long SourceLength => _reader.SourceLength;
     public IReadOnlyList<EmailStoreFolderInfo> Folders => _reader.Folders;
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _reader.Diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _reader.Diagnostics;
     internal bool IsPasswordProtected => _reader.IsPasswordProtected;
     internal bool IsOfficeImoWriterStore => _reader.IsOfficeImoWriterStore;
 

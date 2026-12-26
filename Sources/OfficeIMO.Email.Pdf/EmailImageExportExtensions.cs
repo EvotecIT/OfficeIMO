@@ -113,7 +113,7 @@ public static partial class EmailImageExportExtensions {
     // The render options are configured in place with the inline resolvers and effective base URI.
     private static EmailMessageHtml PrepareMessage(EmailDocument source, EmailMessageLayout layout, HtmlRenderOptions render) {
         ArgumentNullException.ThrowIfNull(source);
-        EmailBodyProjectionResult bodyProjection = EmailBodyProjection.Create(source,
+        EmailBodyProjectionResult bodyProjection = source.ProjectBody(
             new EmailBodyProjectionOptions {
                 IncludeResources = layout.IncludeInlineResources,
                 SelectionPolicy = layout.PreferHtmlBody

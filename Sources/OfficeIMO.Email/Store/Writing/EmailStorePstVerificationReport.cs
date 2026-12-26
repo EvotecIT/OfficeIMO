@@ -1,10 +1,11 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Aggregate, privacy-safe proof produced by reopening and comparing a converted PST.</summary>
+/// <summary>What opening a written PST again and comparing it found: counts, and details without message content.</summary>
 public sealed class EmailStorePstVerificationReport {
     internal EmailStorePstVerificationReport(int attemptedItems, int matchedItems,
         int mismatchedItems, int failedItems, IReadOnlyList<EmailStorePstVerificationIssue> issues,
-        bool issuesTruncated, string? manifestPath, int failedFolderRoles = 0) {
+        bool issuesTruncated, string? manifestPath, int failedFolderRoles = 0,
+        int attemptedFolders = 0, int matchedFolders = 0, int mismatchedFolders = 0, int failedFolders = 0, int unexpectedFolders = 0) {
         AttemptedItems = attemptedItems;
         MatchedItems = matchedItems;
         MismatchedItems = mismatchedItems;
@@ -13,7 +14,27 @@ public sealed class EmailStorePstVerificationReport {
         Issues = issues;
         IssuesTruncated = issuesTruncated;
         ManifestPath = manifestPath;
+        AttemptedFolders = attemptedFolders;
+        MatchedFolders = matchedFolders;
+        MismatchedFolders = mismatchedFolders;
+        FailedFolders = failedFolders;
+        UnexpectedFolders = unexpectedFolders;
     }
+
+    /// <summary>Number of folders compared one by one. Only changing an existing PST does that; other PST outputs report 0.</summary>
+    public int AttemptedFolders { get; }
+
+    /// <summary>Number of folders with the expected parent, name and type.</summary>
+    public int MatchedFolders { get; }
+
+    /// <summary>Number of folders whose parent, name, type or role differs.</summary>
+    public int MismatchedFolders { get; }
+
+    /// <summary>Number of expected folders missing from the written PST.</summary>
+    public int FailedFolders { get; }
+
+    /// <summary>Number of folders in the written PST that were not expected.</summary>
+    public int UnexpectedFolders { get; }
 
     /// <summary>Number of written items inspected.</summary>
     public int AttemptedItems { get; }
@@ -39,11 +60,13 @@ public sealed class EmailStorePstVerificationReport {
     /// <summary>Committed aggregate manifest path, or null when no manifest was requested.</summary>
     public string? ManifestPath { get; }
 
-    /// <summary>True when every written item and every planned native default-folder role verified.</summary>
+    /// <summary>True when every written item, every compared folder and every planned default-folder role matched.</summary>
     public bool IsSuccessful => AttemptedItems == MatchedItems && MismatchedItems == 0 &&
-        FailedItems == 0 && FailedFolderRoles == 0;
+        FailedItems == 0 && FailedFolderRoles == 0 &&
+        MismatchedFolders == 0 && FailedFolders == 0 && UnexpectedFolders == 0;
 
     internal EmailStorePstVerificationReport WithManifestPath(string manifestPath) =>
         new EmailStorePstVerificationReport(AttemptedItems, MatchedItems, MismatchedItems,
-            FailedItems, Issues, IssuesTruncated, manifestPath, FailedFolderRoles);
+            FailedItems, Issues, IssuesTruncated, manifestPath, FailedFolderRoles,
+            AttemptedFolders, MatchedFolders, MismatchedFolders, FailedFolders, UnexpectedFolders);
 }

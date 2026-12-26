@@ -17,7 +17,7 @@ public sealed class IcsRecurrencePart {
 
 /// <summary>Parsed recurrence rule that retains unknown rule parts in source order.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class IcsRecurrenceRule {
+public sealed partial class IcsRecurrenceRule {
     private readonly List<IcsRecurrencePart> _parts = new List<IcsRecurrencePart>();
 
     /// <summary>Ordered recurrence rule parts.</summary>

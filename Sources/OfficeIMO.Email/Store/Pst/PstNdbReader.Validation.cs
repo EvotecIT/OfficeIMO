@@ -17,8 +17,8 @@ internal sealed partial class PstNdbReader {
         private readonly PstHeader _header;
         private readonly EmailStoreValidationOptions _options;
         private readonly CancellationToken _cancellationToken;
-        private readonly List<EmailStoreDiagnostic> _diagnostics =
-            new List<EmailStoreDiagnostic>();
+        private readonly List<EmailDiagnostic> _diagnostics =
+            new List<EmailDiagnostic>();
         private readonly HashSet<long> _visitedPages = new HashSet<long>();
         private readonly List<PstBlockReference> _blocks = new List<PstBlockReference>();
         private int _pagesExamined;
@@ -378,13 +378,13 @@ internal sealed partial class PstNdbReader {
         }
 
         private void AddPageDiagnostic(string code, string message, long offset) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 code, message, OfficeDiagnosticSeverity.Error,
                 string.Concat("page/0x", offset.ToString("X", CultureInfo.InvariantCulture))));
         }
 
         private void AddBlockDiagnostic(string code, string message, string location) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 code, message, OfficeDiagnosticSeverity.Error, location));
         }
     }

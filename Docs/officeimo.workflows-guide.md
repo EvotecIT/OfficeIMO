@@ -1865,7 +1865,7 @@ content without network access, signature verification, decryption or certificat
 var evidence = EmailEvidenceWorkflow.Create("message.eml");
 File.WriteAllBytes("message-evidence.zip", evidence.ToZipBytes());
 
-using var mailbox = OfficeIMO.Email.Store.EmailStoreSession.Open("archive.pst");
+using var mailbox = OfficeIMO.Email.Store.EmailStore.Open("archive.pst");
 var selected = mailbox.EnumerateItems().First().Id;
 var dossier = EmailEvidenceWorkflow.CreateConversation(mailbox, selected,
     new EmailEvidenceOptions { MaxItemsScanned = 10_000, MaxMessages = 100 });

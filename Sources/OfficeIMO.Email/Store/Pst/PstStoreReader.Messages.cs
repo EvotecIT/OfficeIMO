@@ -84,7 +84,7 @@ internal sealed partial class PstStoreReader {
     private long ResolveMaximumDecodedBytes(
         EmailStoreItemReadOptions options,
         PstDecodedObjectBudget? decodedObjectBudget) {
-        long maximum = options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem;
+        long maximum = options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes;
         return decodedObjectBudget == null ? maximum : Math.Min(maximum, decodedObjectBudget.RemainingBytes);
     }
 
@@ -92,12 +92,12 @@ internal sealed partial class PstStoreReader {
     private string GetDecodedLimitName(
         EmailStoreItemReadOptions options,
         PstDecodedObjectBudget? decodedObjectBudget) {
-        long requested = options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem;
+        long requested = options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes;
         if (decodedObjectBudget != null && decodedObjectBudget.RemainingBytes < requested) {
             return nameof(EmailStoreReaderOptions.MaxAttachmentBytes);
         }
-        return requested == _options.MaxDecodedPropertyBytesPerItem
-            ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)
+        return requested == _options.MaxDecodedPropertyBytes
+            ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)
             : options.DecodedPropertyLimitName;
     }
 
@@ -124,7 +124,7 @@ internal sealed partial class PstStoreReader {
                 long? maximumRecipientBytes = decodedObjectBudget == null
                     ? null
                     : GetEmbeddedMessageMaximumDecodedBytes(
-                        _options.MaxDecodedPropertyBytesPerItem,
+                        _options.MaxDecodedPropertyBytes,
                         decodedObjectBudget,
                         _options.MaxAttachmentBytes);
                 foreach (EmailRecipient recipient in ReadRecipients(
@@ -132,16 +132,16 @@ internal sealed partial class PstStoreReader {
                     location,
                     maximumRecipientBytes,
                     messageCodePage,
-                    maximumRecipientBytes < _options.MaxDecodedPropertyBytesPerItem
+                    maximumRecipientBytes < _options.MaxDecodedPropertyBytes
                         ? nameof(EmailStoreReaderOptions.MaxAttachmentBytes)
-                        : nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem))) {
+                        : nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes))) {
                     decodedObjectBudget?.AddProperties(recipient.MapiProperties);
                     document.RecipientList.Add(recipient);
                 }
             } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
                 throw;
             } catch (InvalidDataException exception) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
+                _diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_RECIPIENT_TABLE",
                     exception.Message,
                     OfficeDiagnosticSeverity.Error,
@@ -159,9 +159,9 @@ internal sealed partial class PstStoreReader {
         foreach (PstSubnodeReference attachmentNode in subnodes.Values
             .Where(item => item.Type == 0x05).OrderBy(item => item.Nid)) {
             attachmentCount++;
-            if (attachmentCount > _options.MaxAttachmentsPerItem) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
-                    attachmentCount, _options.MaxAttachmentsPerItem);
+            if (attachmentCount > _options.MaxAttachments) {
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachments),
+                    attachmentCount, _options.MaxAttachments);
             }
 
             string attachmentLocation = string.Concat(location, "/attachment/", FormatId(attachmentNode.Nid));
@@ -180,7 +180,7 @@ internal sealed partial class PstStoreReader {
                     _options.MaxAttachmentBytes);
             string attachmentMetadataLimitName = maximumAttachmentMetadataBytes.HasValue
                 ? nameof(EmailStoreReaderOptions.MaxAttachmentBytes)
-                : nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem);
+                : nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes);
             PstHeap heap = CreateHeap(attachmentNode.DataBid, attachmentNode.SubnodeBid,
                 attachmentSubnodes, maximumAttachmentMetadataBytes, attachmentMetadataLimitName);
             IReadOnlyList<MapiProperty> attachmentProperties = ReadProperties(
@@ -287,7 +287,7 @@ internal sealed partial class PstStoreReader {
             !attachmentSubnodes.TryGetValue(embeddedNid, out PstSubnodeReference? embeddedNode)) return;
 
         if (nestedDepth >= _options.MaxNestedMessageDepth) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_EMBEDDED_DEPTH_LIMIT",
                 "An embedded message was preserved as an attachment but not projected because the configured depth limit was reached.",
                 OfficeDiagnosticSeverity.Warning,
@@ -300,7 +300,7 @@ internal sealed partial class PstStoreReader {
             new PstDecodedObjectBudget(_options.MaxAttachmentBytes);
         long bytesBefore = decodedObjectBudget.ConsumedBytes;
         long maximumDecodedBytes = GetEmbeddedMessageMaximumDecodedBytes(
-            readOptions.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
+            readOptions.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
             decodedObjectBudget,
             _options.MaxAttachmentBytes);
         string decodedLimitName = GetDecodedLimitName(readOptions, decodedObjectBudget);
@@ -344,11 +344,11 @@ internal sealed partial class PstStoreReader {
             properties.GetNullableMapiValue(MapiKnownProperties.PidTag.InternetCodepage) ??
             properties.GetNullableMapiValue(MapiKnownProperties.PidTag.CodePageId);
         IReadOnlyList<EmailDiagnostic> diagnostics = EmailMapiProjection.Project(document, codePage,
-            GetProjectionOptions(maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem), location,
+            GetProjectionOptions(maximumDecodedBytes ?? _options.MaxDecodedPropertyBytes), location,
             includePropertyValues, _cancellationToken);
         document.Subject = PstPropertyContextReader.DecodeMarkedSubject(properties) ?? document.Subject;
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 diagnostic.Code,
                 diagnostic.Message,
                 diagnostic.Severity == OfficeDiagnosticSeverity.Error
@@ -375,7 +375,7 @@ internal sealed partial class PstStoreReader {
 
     private IReadOnlyList<EmailRecipient> ReadRecipients(PstSubnodeReference table, string itemLocation,
         long? maximumDecodedBytes, int? messageCodePage, string limitName) {
-        long effectiveMaximum = maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem;
+        long effectiveMaximum = maximumDecodedBytes ?? _options.MaxDecodedPropertyBytes;
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes =
             Ndb.ReadSubnodes(table.SubnodeBid, _cancellationToken);
         PstHeap heap = CreateShortLivedHeap(table.DataBid, subnodes, effectiveMaximum, limitName);
@@ -414,12 +414,12 @@ internal sealed partial class PstStoreReader {
         bool applyNamedProperties = true, IDictionary<ushort, uint>? sourceHnids = null,
         ISet<ushort>? includedPropertyIds = null,
         long? maximumDecodedBytes = null,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         try {
             IReadOnlyDictionary<uint, PstSubnodeReference> subnodes = knownSubnodes ??
                 Ndb.ReadSubnodes(subnodeBid, _cancellationToken);
             PstHeap heap = CreateShortLivedHeap(dataBid, subnodes,
-                maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem, limitName);
+                maximumDecodedBytes ?? _options.MaxDecodedPropertyBytes, limitName);
             IReadOnlyList<MapiProperty> properties = ReadProperties(heap, location, sourceHnids, includedPropertyIds,
                 deferredPropertyIds: null, applyNamedProperties: applyNamedProperties,
                 maximumDecodedBytes: maximumDecodedBytes, limitName: limitName);
@@ -428,7 +428,7 @@ internal sealed partial class PstStoreReader {
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_PROPERTY_CONTEXT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -451,7 +451,7 @@ internal sealed partial class PstStoreReader {
         string limitName) {
         PstDataTree data = Ndb.OpenDataTree(
             dataBid,
-            maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem,
+            maximumDecodedBytes ?? _options.MaxDecodedPropertyBytes,
             _cancellationToken, limitName);
         return new PstHeap(data, subnodes, Ndb, _options, _cancellationToken);
     }
@@ -460,7 +460,7 @@ internal sealed partial class PstStoreReader {
         IDictionary<ushort, uint>? sourceHnids, ISet<ushort>? includedPropertyIds,
         ISet<ushort>? deferredPropertyIds, bool applyNamedProperties = true,
         long? maximumDecodedBytes = null, int? fallbackCodePage = null,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         try {
             IReadOnlyList<MapiProperty> properties =
                 new PstPropertyContextReader(heap, _options, _cancellationToken)
@@ -472,7 +472,7 @@ internal sealed partial class PstStoreReader {
             throw;
         } catch (Exception exception) when (
             exception is InvalidDataException || exception is NotSupportedException) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_PROPERTY_CONTEXT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,

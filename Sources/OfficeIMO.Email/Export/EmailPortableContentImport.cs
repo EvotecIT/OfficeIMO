@@ -2,8 +2,44 @@ using System.Diagnostics;
 
 namespace OfficeIMO.Email;
 
+public sealed partial class IcsDocument {
+    /// <summary>
+    /// Creates one Outlook item per event or task, ready to save as EML or MSG or to write to a PST. A series and its changed
+    /// occurrences become one item. The method of the calendar decides whether an event becomes an appointment, or a meeting
+    /// request, cancellation or response.
+    /// </summary>
+    /// <remarks>
+    /// Each item keeps the calendar text it was read from, and <see cref="EmailDocument.ToCalendar"/> returns it while the item
+    /// is unchanged. The report goes to <see cref="OfficeOutputOptions.OnReport"/>. It names values that could not be read as
+    /// written, those the item has no field for, and components that are not items.
+    /// </remarks>
+    /// <param name="options">Item limit, loss policy and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    public IReadOnlyList<EmailDocument> ToEmails(EmailItemImportOptions? options = null, CancellationToken cancellationToken = default) =>
+        EmailItemImportOptions.Run(options, maxItems => EmailPortableContentImport.FromCalendar(this, maxItems, cancellationToken));
+}
+
+public sealed partial class VCardDocument {
+    /// <summary>
+    /// Creates one contact item for every card, in the order of the file. Each contact keeps its source card, so exporting it
+    /// unchanged writes the whole card again.
+    /// </summary>
+    /// <remarks>
+    /// The report goes to <see cref="OfficeOutputOptions.OnReport"/>. It names card properties that have no contact field and that
+    /// an Outlook format cannot hold.
+    /// </remarks>
+    /// <param name="options">Item limit, loss policy and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <example><code>
+    /// using VCardDocument cards = VCardDocument.Load("contacts.vcf");
+    /// foreach (EmailDocument contact in cards.ToEmails()) Console.WriteLine(contact.Subject);
+    /// </code></example>
+    public IReadOnlyList<EmailDocument> ToEmails(EmailItemImportOptions? options = null, CancellationToken cancellationToken = default) =>
+        EmailItemImportOptions.Run(options, maxItems => EmailPortableContentImport.FromVCards(this, maxItems, cancellationToken));
+}
+
 /// <summary>Turns standalone calendars and contact files into Outlook items, the way back from <see cref="EmailPortableContentExport"/>.</summary>
-public static class EmailPortableContentImport {
+internal static class EmailPortableContentImport {
     /// <summary>
     /// Creates one item per event or task. A series and its changed occurrences become one item. The method of the calendar
     /// decides whether an event becomes an appointment, or a meeting request, cancellation or response.
@@ -25,7 +61,7 @@ public static class EmailPortableContentImport {
         var diagnostics = new List<EmailDiagnostic>();
         foreach (KeyValuePair<OutlookItemKind, Func<string>> item in IcsCalendarItems.Split(calendar)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (documents.Count == maxItems) throw EmailLimit.Exceeded(nameof(maxItems), documents.Count + 1, maxItems);
+            if (documents.Count == maxItems) throw EmailLimit.Exceeded(nameof(EmailItemImportOptions.MaxItems), documents.Count + 1, maxItems);
             string text = item.Value();
             var document = new EmailDocument();
             var found = new List<EmailDiagnostic>();
@@ -68,15 +104,11 @@ public static class EmailPortableContentImport {
     /// unchanged as EML or exporting it with <see cref="EmailPortableContentCollection.ToVCards"/> writes the whole card again. The report names the card
     /// properties that have no contact field and that an Outlook format cannot hold.
     /// </summary>
-    /// <example><code>
-    /// using VCardDocument cards = VCardDocument.Load("contacts.vcf");
-    /// foreach (EmailDocument contact in EmailPortableContentImport.FromVCards(cards).Value) Console.WriteLine(contact.Subject);
-    /// </code></example>
     public static OfficeConversionResult<IReadOnlyList<EmailDocument>> FromVCards(VCardDocument cards, int maxItems = 1000,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(cards);
         if (maxItems <= 0 || maxItems > 10000) throw new ArgumentOutOfRangeException(nameof(maxItems));
-        if (cards.Cards.Count > maxItems) throw EmailLimit.Exceeded(nameof(maxItems), cards.Cards.Count, maxItems);
+        if (cards.Cards.Count > maxItems) throw EmailLimit.Exceeded(nameof(EmailItemImportOptions.MaxItems), cards.Cards.Count, maxItems);
         var timer = Stopwatch.StartNew();
         var contacts = new List<EmailDocument>(cards.Cards.Count);
         var diagnostics = new List<EmailDiagnostic>();

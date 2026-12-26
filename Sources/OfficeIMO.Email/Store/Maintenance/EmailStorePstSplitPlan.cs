@@ -29,16 +29,15 @@ public sealed class EmailStorePstSplitPlanPart {
 
 /// <summary>Value-free-write dry run for a query- and estimated-size-based PST split.</summary>
 public sealed class EmailStorePstSplitPlan {
-    private readonly EmailStoreSession _owner;
-    internal EmailStorePstSplitPlan(EmailStoreSession owner, string outputBasePath,
-        EmailStorePstSplitOptions options, EmailStoreQueryPlan queryPlan,
+    private readonly EmailStore _owner;
+    internal EmailStorePstSplitPlan(EmailStore owner, string outputBasePath,
+        EmailStorePstSplitOptions options,
         int itemsScanned, int matchedItems, bool scanLimitReached, int unknownSizeItems,
         IReadOnlyList<EmailStorePstSplitPlanPart> parts,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         _owner = owner;
         OutputBasePath = outputBasePath;
         Options = options;
-        QueryPlan = queryPlan;
         ItemsScanned = itemsScanned;
         MatchedItems = matchedItems;
         ScanLimitReached = scanLimitReached;
@@ -51,8 +50,6 @@ public sealed class EmailStorePstSplitPlan {
     public string OutputBasePath { get; }
     /// <summary>Immutable split policy.</summary>
     public EmailStorePstSplitOptions Options { get; }
-    /// <summary>Typed selection and ordering plan.</summary>
-    public EmailStoreQueryPlan QueryPlan { get; }
     /// <summary>Lightweight references scanned by the query.</summary>
     public int ItemsScanned { get; }
     /// <summary>Total query matches after applying the search-folder policy and before the part-count bound.</summary>
@@ -64,7 +61,7 @@ public sealed class EmailStorePstSplitPlan {
     /// <summary>Deterministic output partitions.</summary>
     public IReadOnlyList<EmailStorePstSplitPlanPart> Parts { get; }
     /// <summary>Planning, size, conflict, and limit diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Total selected items.</summary>
     public int SelectedItems => Parts.Sum(part => part.Items.Count);
     /// <summary>Total estimated bytes across parts.</summary>
@@ -74,7 +71,7 @@ public sealed class EmailStorePstSplitPlan {
         SelectedItems == MatchedItems &&
         !Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
-    internal void ValidateOwner(EmailStoreSession session) {
+    internal void ValidateOwner(EmailStore session) {
         if (!ReferenceEquals(_owner, session)) throw new ArgumentException(
             "The split plan belongs to another store session snapshot.", nameof(session));
     }

@@ -50,7 +50,7 @@ public sealed class PstPasswordTests {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             ost: true, storePasswordChecksum: 0x12345678));
 
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.ost");
+        using EmailStore session = EmailStore.Open(stream, "mailbox.ost");
 
         Assert.Equal(EmailStoreFormat.Ost, session.Format);
     }
@@ -60,7 +60,7 @@ public sealed class PstPasswordTests {
         const string password = "OfficeIMO";
         uint checksum = PstPassword.ComputeChecksum(Encoding.ASCII.GetBytes(password));
         using var stream = new MemoryStream(PstTestFileBuilder.Create(storePasswordChecksum: checksum));
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             stream,
             "protected.pst",
             new EmailStoreReaderOptions { PstPassword = password });

@@ -25,7 +25,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             DbxIndexedRecord record = database.ReadIndexedRecord(address, cancellationToken);
             uint? sourceType = record.ReadUInt32(0x0a, cancellationToken);
             if (sourceType != 3) {
-                AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DBX_NONLOCAL_FOLDER_SKIPPED",
+                AddDiagnostic(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_NONLOCAL_FOLDER_SKIPPED",
                     "The Outlook Express catalog contains a non-local folder outside the local mail profile.",
                     OfficeDiagnosticSeverity.Information));
                 continue;
@@ -92,7 +92,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         }
 
         if (folder.DeclaredCount.HasValue && folder.DeclaredCount.Value != count) {
-            AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DBX_FOLDER_COUNT_MISMATCH",
+            AddDiagnostic(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_FOLDER_COUNT_MISMATCH",
                 "The folder catalog count differs from the selected mailbox's active message index.",
                 OfficeDiagnosticSeverity.Warning, id));
         }
@@ -108,11 +108,10 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private void ReportMissingDbxMailbox(string id) =>
-        AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DBX_MAILBOX_MISSING",
-            "An active local folder refers to a mailbox whose local bytes are unavailable.",
-            OfficeDiagnosticSeverity.Error, id, "index-dbx-catalog", null, null, null, null,
-            EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Possible,
-            "Provide the complete original Outlook Express store directory and reopen the catalog."));
+        AddDiagnostic(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_MAILBOX_MISSING",
+            "An active local folder refers to a mailbox whose local bytes are unavailable.", OfficeDiagnosticSeverity.Error, id,
+            OfficeConversionLossKind.Omission, operation: "index-dbx-catalog",
+            suggestedAction: "Provide the complete original Outlook Express store directory and reopen the catalog."));
 
     private void ValidateDbxCatalog(CancellationToken cancellationToken) {
         if (_dbxCatalogPath == null) return;

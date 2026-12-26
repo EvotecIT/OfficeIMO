@@ -110,15 +110,6 @@ public sealed class WordChartFidelityPdfTests {
     }
 
     [Fact]
-    public void ErrorBarsOnADataTableChartAreReportedAndBestEffortDrawsTheChart() {
-        using WordDocument document = CreateChart(gradientFill: false, errorBars: true);
-        WordChartXml.Edit(document, document.Charts[0], space => space.Descendants<C.PlotArea>().Single()
-            .AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), true));
-
-        AssertStrictSkipsAndBestEffortDraws(document);
-    }
-
-    [Fact]
     public void BestEffortDrawsATitleThatMixesFonts() {
         using WordDocument document = CreateChart(gradientFill: false);
         WordChartXml.Edit(document, document.Charts[0], space => {

@@ -3,27 +3,27 @@ using System.Collections;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds repeated diagnostics emitted during selected reads of an open store.</summary>
-internal sealed class EmailStoreDiagnosticCollection : IReadOnlyList<EmailStoreDiagnostic> {
+internal sealed class EmailStoreDiagnosticCollection : IReadOnlyList<EmailDiagnostic> {
     private const int MaxDiagnostics = 10_000;
-    private readonly List<EmailStoreDiagnostic> _items = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _items = new List<EmailDiagnostic>();
     private readonly HashSet<string> _keys = new HashSet<string>(StringComparer.Ordinal);
 
-    internal void Add(EmailStoreDiagnostic diagnostic) {
+    internal void Add(EmailDiagnostic diagnostic) {
         if (_items.Count > MaxDiagnostics) return;
         string key = string.Concat(diagnostic.Code.Length, ":", diagnostic.Code,
             diagnostic.Message.Length, ":", diagnostic.Message, ":", (int)diagnostic.Severity, ":", diagnostic.Location);
         if (!_keys.Add(key)) return;
         if (_items.Count == MaxDiagnostics) {
             _keys.Clear();
-            _items.Add(new EmailStoreDiagnostic("EMAIL_STORE_DIAGNOSTICS_TRUNCATED",
+            _items.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DIAGNOSTICS_TRUNCATED",
                 "Further store diagnostics were omitted after the bounded diagnostic catalog was filled.",
                 OfficeDiagnosticSeverity.Warning));
         } else _items.Add(diagnostic);
     }
 
-    internal IReadOnlyList<EmailStoreDiagnostic> AsReadOnly() => this;
+    internal IReadOnlyList<EmailDiagnostic> AsReadOnly() => this;
     public int Count => _items.Count;
-    public EmailStoreDiagnostic this[int index] => _items[index];
-    public IEnumerator<EmailStoreDiagnostic> GetEnumerator() => _items.GetEnumerator();
+    public EmailDiagnostic this[int index] => _items[index];
+    public IEnumerator<EmailDiagnostic> GetEnumerator() => _items.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

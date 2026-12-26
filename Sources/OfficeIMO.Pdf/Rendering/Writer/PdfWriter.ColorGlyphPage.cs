@@ -8,10 +8,14 @@ internal static partial class PdfWriter {
     // one ExtGState per alpha with the page's other opacity states.
     private sealed class PageColorGlyphs : IColorGlyphPage {
         private readonly Func<LayoutResult.Page?> _page;
+        private readonly Func<PdfCreateOptions> _options;
 
-        internal PageColorGlyphs(Func<LayoutResult.Page?> page) => _page = page;
+        internal PageColorGlyphs(Func<LayoutResult.Page?> page, Func<PdfCreateOptions> options) {
+            _page = page;
+            _options = options;
+        }
 
-        internal PageColorGlyphs(LayoutResult.Page page) : this(() => page) {
+        internal PageColorGlyphs(LayoutResult.Page page, PdfCreateOptions options) : this(() => page, () => options) {
         }
 
         public string? PlaceImage(OfficeBitmapGlyphImage image, OfficeTransform unitSquare) {
@@ -42,5 +46,8 @@ internal static partial class PdfWriter {
             LayoutResult.Page? page = _page();
             return page == null ? null : EnsureHeaderFooterGraphicsState(page, alpha, alpha);
         }
+
+        public OfficeColor? Flatten(OfficeColor color) => _options() is { WritesOpaqueArtwork: true } options
+            ? CompositeOverBackground(color, color.A / 255D, options.PdfXTransparencyBackground) : null;
     }
 }

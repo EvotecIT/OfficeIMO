@@ -45,7 +45,7 @@ public sealed class ExternalZimbraCorpusTests {
         string path = Path.Combine(Environment.GetEnvironmentVariable("OFFICEIMO_EMAIL_ZIMBRA_CORPUS")!, name);
         Assert.Equal(hash, Hash(path));
         var result = new Dictionary<string, EmailDocument>(StringComparer.Ordinal);
-        using (EmailStoreSession session = EmailStoreSession.Open(path)) {
+        using (EmailStore session = EmailStore.Open(path)) {
             Assert.Equal(EmailStoreFormat.ZimbraTgz, session.Format);
             var kinds = new List<OutlookItemKind>();
             foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
@@ -64,10 +64,10 @@ public sealed class ExternalZimbraCorpusTests {
 
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-zimbra-" + Guid.NewGuid().ToString("N") + ".tgz");
         try {
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(path, destination, EmailStoreMailboxFormat.ZimbraTgz,
-                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+            EmailStoreFolderExportReport report = StoreConversion.ToMailbox(path, destination, MailboxTarget.ZimbraTgz,
+                options: new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(report.Committed);
-            using EmailStoreSession written = EmailStoreSession.Open(destination);
+            using EmailStore written = EmailStore.Open(destination);
             Assert.Equal(messages + contacts + appointments + tasks, written.EnumerateItems().Count());
         } finally {
             if (File.Exists(destination)) File.Delete(destination);

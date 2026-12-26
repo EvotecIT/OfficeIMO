@@ -647,7 +647,7 @@ public sealed class EmailContactConversionTests {
         EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions { MaxOutputBytes = 4096 })
             .AnalyzeConversion(source, EmailFileFormat.Eml);
 
-        string message = Assert.Single(report.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml).Message;
+        string message = Assert.Single(report.NativeDiagnostics, item => item.Code == EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml).Message;
         Assert.Contains("7A03", message);
         Assert.Contains("7A04", message);
         Assert.DoesNotContain("ContactPhoto", message);

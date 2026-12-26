@@ -40,7 +40,7 @@ internal static class MboxStreamReader {
                 bool fromLine = MboxFraming.IsFromLine(envelopeLine, 0, envelopeLine.Length);
                 bool insideBody = envelope != null && message.Length < envelope.BodyEnd;
                 if (fromLine && (envelope == null || !singleEntry && MboxFraming.StartsNextMessage(envelopeLine, 0,
-                        envelopeLine.Length, options.Variant, insideBody, envelope.BodyEnd >= 0 && !insideBody))) {
+                        envelopeLine.Length, options.MboxVariant, insideBody, envelope.BodyEnd >= 0 && !insideBody))) {
                     if (envelope != null) {
                         if (insideBody) envelope.BodyEnd = -1;
                         yield return ParseEntry(message.ToArray(), envelope, entryBytes, options, cancellationToken);
@@ -52,15 +52,15 @@ internal static class MboxStreamReader {
                     }
 
                     messageCount++;
-                    if (messageCount > options.MaxMessageCount) {
-                        throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMessageCount),
-                            messageCount, options.MaxMessageCount);
+                    if (messageCount > options.MaxItems) {
+                        throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxItems),
+                            messageCount, options.MaxItems);
                     }
                     string rawLine = Encoding.ASCII.GetString(envelopeLine);
                     EmailMailboxReader.ParseEnvelope(rawLine, out string? sender, out DateTimeOffset? date);
                     envelope = new Envelope(rawLine, sender, date);
                     entryBytes = lineBytes;
-                    inHeaders = MboxFraming.UsesLength(options.Variant);
+                    inHeaders = MboxFraming.UsesLength(options.MboxVariant);
                     continue;
                 }
 
@@ -69,9 +69,9 @@ internal static class MboxStreamReader {
                         "EMAIL_MBOX_ENVELOPE_MISSING: The mailbox does not begin with an mbox From separator.");
                 }
                 long messageLength = checked(message.Length + lineBytes);
-                if (messageLength > options.MessageOptions.MaxInputBytes) {
+                if (messageLength > options.LoadOptions.MaxInputBytes) {
                     throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), messageLength,
-                        options.MessageOptions.MaxInputBytes);
+                        options.LoadOptions.MaxInputBytes);
                 }
                 message.Write(line, 0, line.Length);
                 message.Write(ending, 0, ending.Length);
@@ -83,7 +83,7 @@ internal static class MboxStreamReader {
                     // A length past the message limit is still checked, so the limit is reported instead of cutting the message at a
                     // line inside it. A forward-only stream moves to a temporary file for that rather than into memory.
                     bool fitsInput = length <= options.MaxInputBytes - totalBytes;
-                    if (length > options.MessageOptions.MaxInputBytes - message.Length && fitsInput) {
+                    if (length > options.LoadOptions.MaxInputBytes - message.Length && fitsInput) {
                         source.MakeSeekable(options.MaxInputBytes - totalBytes, cancellationToken);
                     }
                     if (length >= 0 && (source.CanSeek || fitsInput)) {
@@ -115,19 +115,19 @@ internal static class MboxStreamReader {
         int end = framed ? (int)Math.Min(messageBytes.LongLength, envelope.BodyEnd)
             : MboxFraming.TrimSeparatingLine(messageBytes, 0, messageBytes.Length);
         if (end < messageBytes.Length) Array.Resize(ref messageBytes, end);
-        MboxVariant variant = MboxFraming.ResolveVariant(options.Variant, messageBytes,
+        MboxVariant variant = MboxFraming.ResolveVariant(options.MboxVariant, messageBytes,
             framed && envelope.HasUnescapedSeparator, cancellationToken);
         byte[] unescaped = EmailMailboxReader.UnescapeOwnedMessage(messageBytes, variant, cancellationToken);
-        var reader = new EmailDocumentReader(options.MessageOptions);
+        var reader = new EmailDocumentReader(options.LoadOptions);
         EmailReadResult message = EmailMailboxReader.ReadEntryMessage(
-            reader, unescaped, options.MessageOptions, cancellationToken);
+            reader, unescaped, options.LoadOptions, cancellationToken);
         var entry = new EmailMailboxEntry(message.Document) {
             EnvelopeSender = envelope.Sender,
             EnvelopeDate = envelope.Date,
             RawFromLine = envelope.RawLine
         };
         IReadOnlyList<EmailDiagnostic> diagnostics = message.Diagnostics;
-        if (!framed && MboxFraming.RequiresLength(options.Variant)) {
+        if (!framed && MboxFraming.RequiresLength(options.MboxVariant)) {
             diagnostics = new List<EmailDiagnostic>(diagnostics) { MboxFraming.CreateLengthDiagnostic() }.AsReadOnly();
         }
         return new EmailMailboxEntryReadResult(entry, diagnostics, bytesRead);
@@ -197,17 +197,17 @@ internal static class MboxStreamReader {
                 aggregateLength, options.MaxInputBytes);
         }
         if (couldBeEnvelope) {
-            if (lineBytes > options.MessageOptions.MaxInputBytes) {
+            if (lineBytes > options.LoadOptions.MaxInputBytes) {
                 throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), lineBytes,
-                    options.MessageOptions.MaxInputBytes);
+                    options.LoadOptions.MaxInputBytes);
             }
             return;
         }
         if (!hasEnvelope) return;
         long messageLength = checked(messageBytes + lineBytes);
-        if (messageLength > options.MessageOptions.MaxInputBytes) {
+        if (messageLength > options.LoadOptions.MaxInputBytes) {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), messageLength,
-                options.MessageOptions.MaxInputBytes);
+                options.LoadOptions.MaxInputBytes);
         }
     }
 

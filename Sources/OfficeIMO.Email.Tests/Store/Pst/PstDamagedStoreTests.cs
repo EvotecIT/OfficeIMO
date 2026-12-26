@@ -19,7 +19,7 @@ public sealed class PstDamagedStoreTests {
         byte[] store = damage(PstTestFileBuilder.Create());
 
         var exception = Assert.Throws<OfficeInvalidFileException>(() => {
-            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(store), "mailbox.pst");
+            using EmailStore session = EmailStore.Open(new MemoryStream(store), "mailbox.pst");
             _ = session.EnumerateItems().ToList();
         });
         Assert.False(string.IsNullOrEmpty(exception.Message), description);
@@ -33,7 +33,7 @@ public sealed class PstDamagedStoreTests {
 
     [Fact]
     public void OpenKeepsTheFirstOfTwoFoldersWithTheSameNodeId() {
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(Fixture("duplicate-node-id.pst.gz")), "mailbox.pst");
+        using EmailStore session = EmailStore.Open(new MemoryStream(Fixture("duplicate-node-id.pst.gz")), "mailbox.pst");
 
         Assert.NotEmpty(session.Folders);
         Assert.Equal(session.Folders.Count, session.Folders.Select(folder => folder.Id.Value).Distinct(StringComparer.Ordinal).Count());
@@ -65,16 +65,16 @@ public sealed class PstDamagedStoreTests {
             }
             Assert.True(patched > 0);
 
-            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(store), "mailbox.pst");
+            using EmailStore session = EmailStore.Open(new MemoryStream(store), "mailbox.pst");
             Assert.Equal(new[] { "First", "Last" }, session.Search(new EmailStoreQuery()).Results.Select(match => match.Summary.Subject));
             Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT" &&
-                diagnostic.DataLossRisk != EmailDataLossRisk.None);
-            Assert.Equal(2, session.SearchPage(new EmailStoreTableQuery()).Rows.Count);
+                diagnostic.HasEstablishedLoss);
+            Assert.Equal(2, session.Search(new EmailStoreQuery()).Results.Count);
             Assert.Equal(2, session.SaveAsMbox(Path.Combine(root, "out.mbox")).SucceededCount);
             Assert.Equal(2, session.SaveAsMessages(Path.Combine(root, "out")).SucceededCount);
             Assert.Equal(2, session.SaveAsPst(Path.Combine(root, "out.pst"),
-                new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems);
-            Assert.Contains("Damaged", session.EnumerateItems(new EmailStoreEnumerationOptions { IncludeOrphanedItems = true })
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems);
+            Assert.Contains("Damaged", session.EnumerateItems(new EmailStoreScope { IncludeOrphanedItems = true })
                 .Select(reference => session.ReadItem(reference).Document.Subject));
         } finally {
             Directory.Delete(root, recursive: true);
@@ -84,8 +84,8 @@ public sealed class PstDamagedStoreTests {
             System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private static IReadOnlyList<EmailStoreDiagnostic> ReadAll(byte[] store) {
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(store), "mailbox.pst");
+    private static IReadOnlyList<EmailDiagnostic> ReadAll(byte[] store) {
+        using EmailStore session = EmailStore.Open(new MemoryStream(store), "mailbox.pst");
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) _ = session.ReadItem(reference);
         return session.Diagnostics.ToList();
     }

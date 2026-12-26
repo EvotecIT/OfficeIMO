@@ -96,7 +96,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification`
+- `OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification`
 - `System.Boolean`
 
 ## RELATED LINKS

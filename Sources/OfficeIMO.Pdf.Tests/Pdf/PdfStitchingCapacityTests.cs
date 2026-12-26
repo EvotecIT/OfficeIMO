@@ -6,8 +6,8 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed partial class PdfColorFunctionTests {
     [Theory]
     [InlineData(64, true)]
-    [InlineData(256, true)]
-    [InlineData(257, false)]
+    [InlineData(1023, true)]
+    [InlineData(1024, false)]
     public void Type3SupportsExpandedGradientsWithinBoundedFunctionCount(int count, bool supported) {
         var children = new PdfArray();
         for (int i = 0; i < count; i++) children.Items.Add(Type2(new[] { 0D }, new[] { 1D }));

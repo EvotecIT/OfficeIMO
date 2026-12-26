@@ -14,7 +14,7 @@ internal static partial class PdfWriter {
     // caller's alpha mask/opacity once. This avoids cone-edge coverage seams and
     // does not depend on a consumer implementing shading /Background.
     private static void AddRadialPadResources(IList<byte[]> objects, PageShading shading, int shadingId,
-        List<(string Name, int Id)> xobjects, PdfPrintColorTransform? printColorTransform, CancellationToken cancellationToken) {
+        List<(string Name, int Id)> xobjects, PdfPrintColorTransform? printColorTransform, bool opaque, CancellationToken cancellationToken) {
         if (shading.OutsideColor is not OfficeColor outside) return;
         var buffer = new StringBuilder();
         new ContentStreamBuilder(buffer).FillColor(outside)
@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
         string entries = "/Type /XObject /Subtype /Form /FormType 1 /BBox [" +
             PdfNumberFormatter.Precise(shading.AlphaLeft) + " " + PdfNumberFormatter.Precise(shading.AlphaBottom) + " " +
             PdfNumberFormatter.Precise(shading.AlphaRight) + " " + PdfNumberFormatter.Precise(shading.AlphaTop) + "]" +
-            " /Group << /S /Transparency /CS " + (printColorTransform == null ? "/DeviceRGB" : "/DeviceCMYK") + " /I true >>" +
+            (opaque ? string.Empty : " /Group << /S /Transparency /CS " + (printColorTransform == null ? "/DeviceRGB" : "/DeviceCMYK") + " /I true >>") +
             " /Resources << /Shading << /A " + shadingId + " 0 R >> >>";
         int formId = AddFlateStreamObject(objects, Encoding.ASCII.GetBytes(content), entries);
         xobjects.Add(("/" + GradientPaintFormName(shading.Name), formId));

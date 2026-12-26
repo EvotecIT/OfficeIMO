@@ -21,7 +21,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`EmailStoreSession` (namespace `OfficeIMO.Email.Store`) opens PST, OST, Outlook for Mac OLM, Zimbra TGZ exports, Notes and Domino NSF, mbox, EMLX, Apple Mail, Maildir, and mailbox directories without Outlook. Items come back as ordinary `EmailDocument` objects, with folder, store metadata, and diagnostics alongside. Set `EmailStoreReaderOptions` limits before opening large or untrusted stores.
+`EmailStore` (namespace `OfficeIMO.Email.Store`) opens PST, OST, Outlook for Mac OLM, Zimbra TGZ exports, Notes and Domino NSF, mbox, EMLX, Apple Mail, Maildir, and mailbox directories without Outlook. Items come back as ordinary `EmailDocument` objects, with folder, store metadata, and diagnostics alongside. Set `EmailStoreReaderOptions` limits before opening large or untrusted stores.
 
 ## List folders and messages in a PST or OST
 
@@ -30,15 +30,14 @@ verified: 2026-11-14
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 
 Dictionary<EmailStoreFolderId, string> folderNames = session.Folders.ToDictionary(folder => folder.Id, folder => folder.Name);
 foreach (EmailStoreFolderInfo folder in session.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.ItemCount} items");
 }
 
-foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions { MaxItems = 1000 })) {
+foreach (EmailStoreItemReference reference in session.EnumerateItems().Take(1000)) {
     EmailStoreItem item = session.ReadItem(reference);
     Console.WriteLine($"{folderNames[item.FolderId]}: {item.Document.Subject}");
 }
@@ -59,7 +58,7 @@ officeimo agent search-email archive.pst --query invoice --take 10
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailStoreExportReport report = session.SaveAsMessages("messages");
 
 Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
@@ -73,7 +72,7 @@ message doesn't stop the rest. Set `EmailStoreExportOptions.Format` to write MSG
 
 ## Read an mbox file
 
-`EmailMailbox` loads a whole mbox file into memory and can save it again. For very large files, open it with `EmailStoreSession` as shown above.
+`EmailMailbox` loads a whole mbox file into memory and can save it again. For very large files, open it with `EmailStore` as shown above.
 
 ### C#
 
@@ -103,16 +102,17 @@ A local Notes mail database opens without Notes. Search it, export its messages,
 ### C#
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("jdoe.nsf");
+using EmailStore session = EmailStore.Open("jdoe.nsf");
 EmailStoreExportReport report = session.SaveAsMessages("Exported EML");
 
 Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
 foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Succeeded)) {
     Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
 }
-foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in session.Diagnostics) {
     Console.WriteLine($"{diagnostic.Location ?? "database"}: {diagnostic.Message}");
 }
 ```
@@ -121,7 +121,7 @@ The reader supports file versions 43 and 52, the defaults of release 9 and of re
 
 ## Convert an OST, OLM, or mbox store to PST
 
-`SaveAsPst` and `EmailStoreConverter.ConvertToPst` write a new PST and, by default, verify it against the source after writing. A conversion that would lose content stops and leaves the destination unchanged; the examples set `LossPolicy` to `Report`, which skips what cannot be read and lists every loss in the report.
+`SaveAsPst` writes a new PST and, by default, verifies it against the source after writing. A conversion that would lose content stops and leaves the destination unchanged; the examples set `LossPolicy` to `Report`, which skips what cannot be read and lists every loss in the report.
 
 ### C#
 
@@ -129,14 +129,13 @@ The reader supports file versions 43 and 52, the defaults of release 9 and of re
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
+using EmailStore source = EmailStore.Open("mailbox.ost");
 
-EmailStorePstConversionReport report = source.SaveAsPst(
+EmailStorePstExportReport report = source.SaveAsPst(
     "mailbox-export.pst",
-    new EmailStorePstConversionOptions {
+    new EmailStorePstExportOptions {
         LossPolicy = OfficeLossPolicy.Report,
-        IncludeAssociatedItems = true,
-        IncludeOrphanedItems = true
+        Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 
 Console.WriteLine($"Converted: {report.ConvertedItems}");
@@ -144,43 +143,40 @@ Console.WriteLine($"Skipped: {report.SkippedItems}");
 Console.WriteLine($"Verified: {report.Verification?.IsSuccessful}");
 ```
 
-For a path-to-path conversion with explicit input limits:
+With explicit input limits:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
 var readerOptions = new EmailStoreReaderOptions {
-    MaxItemCount = 100_000,
+    MaxItems = 100_000,
     MaxAttachmentBytes = 64L * 1024 * 1024,
     MaxTotalAttachmentBytes = 2L * 1024 * 1024 * 1024
 };
 
-EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
-    "archive.olm",
+using EmailStore source = EmailStore.Open("archive.olm", readerOptions);
+EmailStorePstExportReport report = source.SaveAsPst(
     "archive.pst",
-    readerOptions,
-    new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+    new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
 
 Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped");
 ```
 
 ## Read or create a Zimbra TGZ archive
 
-Zimbra exports a mailbox as a `.tgz` file. Open it like any other store: folders, messages, contacts, calendars and tasks come back with their flags, tags and dates. `ConvertMailbox` creates an archive for Zimbra's import from any store.
+Zimbra exports a mailbox as a `.tgz` file. Open it like any other store: folders, messages, contacts, calendars and tasks come back with their flags, tags and dates. `SaveAsZimbraArchive` creates an archive for Zimbra's import from any store.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("ann@example.com.tgz");
+using EmailStore session = EmailStore.Open("ann@example.com.tgz");
 Console.WriteLine($"{session.Folders.Count} folders, {session.EnumerateItems().Count()} items");
 
-EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(
-    "archive.pst",
-    "mailbox.tgz",
-    EmailStoreMailboxFormat.ZimbraTgz);
+using EmailStore archive = EmailStore.Open("archive.pst");
+EmailStoreFolderExportReport report = archive.SaveAsZimbraArchive("mailbox.tgz");
 
 Console.WriteLine($"{report.SucceededCount} written, loss reported: {report.HasLoss}");
 ```
@@ -202,11 +198,11 @@ string encodedKey = Environment.GetEnvironmentVariable("OFFICEIMO_EMAIL_DIGEST_K
 
 var verificationOptions = new EmailSemanticComparisonOptions { DigestKey = Convert.FromBase64String(encodedKey) };
 
-using EmailStoreSession source = EmailStoreSession.Open("source.ost");
+using EmailStore source = EmailStore.Open("source.ost");
 
-EmailStorePstConversionReport report = source.SaveAsPst(
+EmailStorePstExportReport report = source.SaveAsPst(
     "destination.pst",
-    new EmailStorePstConversionOptions {
+    new EmailStorePstExportOptions {
         VerificationOptions = verificationOptions,
         VerificationManifestPath = "destination.verification.tsv"
     });

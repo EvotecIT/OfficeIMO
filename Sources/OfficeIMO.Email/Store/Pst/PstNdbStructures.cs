@@ -89,7 +89,7 @@ internal sealed class PstDataTree {
 
     /// <summary>Returns the complete payload, which may be a block of this tree rather than a copy.</summary>
     internal byte[] ToArray(long maximum,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         if (TotalLength > maximum || TotalLength > int.MaxValue) {
             throw EmailStoreLimit.Exceeded(limitName,
                 TotalLength, Math.Min(maximum, int.MaxValue));

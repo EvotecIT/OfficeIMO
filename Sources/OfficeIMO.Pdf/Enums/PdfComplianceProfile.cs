@@ -35,5 +35,13 @@ public enum PdfComplianceProfile {
     /// <summary>PDF/X-1a:2003 print-production profile.</summary>
     PdfX1A2003 = 14,
     /// <summary>PDF/X-4 print-production profile.</summary>
-    PdfX4 = 15
+    PdfX4 = 15,
+    /// <summary>PDF/A-1b archival profile, for archives that accept only PDF 1.4. Content that still needs transparency, attachments or layers is refused.</summary>
+    PdfA1B = 16,
+    /// <summary>PDF/A-1a archival profile: PDF/A-1b with Unicode text mapping and accessibility structure requirements.</summary>
+    PdfA1A = 17,
+    /// <summary>PDF/X-3:2003 print-production profile: PDF 1.4 without transparency, with ICC-based color allowed.</summary>
+    PdfX3 = 18,
+    /// <summary>PDF/X-6 print-production profile, on PDF 2.0.</summary>
+    PdfX6 = 19
 }

@@ -16,7 +16,7 @@ internal sealed class PstTableContextReader {
     internal PstTableContextReader(PstHeap heap, bool isUnicode, EmailStoreReaderOptions options,
         CancellationToken cancellationToken, Action<string>? reportCellWarning = null,
         long? maximumDecodedPropertyBytes = null, int? fallbackCodePage = null,
-        string propertyLimitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string propertyLimitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         _propertyLimitName = propertyLimitName;
         _heap = heap;
         _fallbackCodePage = fallbackCodePage;
@@ -25,7 +25,7 @@ internal sealed class PstTableContextReader {
         _cancellationToken = cancellationToken;
         _reportCellWarning = reportCellWarning;
         _hasMaximumDecodedPropertyBytesOverride = maximumDecodedPropertyBytes.HasValue;
-        _maximumDecodedPropertyBytes = maximumDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem;
+        _maximumDecodedPropertyBytes = maximumDecodedPropertyBytes ?? options.MaxDecodedPropertyBytes;
     }
 
     internal IReadOnlyList<IReadOnlyList<MapiProperty>> ReadRows() => EnumerateRows().ToArray();

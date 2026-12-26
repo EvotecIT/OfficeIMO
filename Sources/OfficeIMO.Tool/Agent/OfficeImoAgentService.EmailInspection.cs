@@ -8,9 +8,12 @@ internal sealed partial class OfficeImoAgentService {
         int maxOutputCharacters = DefaultInspectOutputCharacters, CancellationToken cancellationToken = default) {
         maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         string inputPath = _pathPolicy.ResolveInput(path);
-        var policy = new EmailDataInspectionOptions();
-        AgentSourceRegistration source = _registry.RegisterEmailData(inputPath, policy.OpenOptions, cancellationToken);
-        EmailHtmlDataInspectionReport inspection = EmailHtmlDataInspector.Inspect(inputPath, policy, cancellationToken: cancellationToken);
+        EmailDataOpenOptions openOptions = EmailDataOpenOptions.CreateForInspection();
+        AgentSourceRegistration source = _registry.RegisterEmailData(inputPath, openOptions, cancellationToken);
+        EmailHtmlDataInspectionReport inspection;
+        using (EmailDataArtifact artifact = EmailDataArtifact.Open(inputPath, openOptions, cancellationToken)) {
+            inspection = artifact.InspectHtml(cancellationToken: cancellationToken);
+        }
         // Bind the reported source id to the bytes/catalog that remain after inspection.
         _registry.Resolve(source.SourceId, inputPath, cancellationToken);
         var metadata = inspection.Metadata;

@@ -151,7 +151,7 @@ internal sealed class ZimbraArchive : IDisposable {
         maximum, nameof(EmailStoreReaderOptions.MaxMessageBytes));
 
     internal ZimbraItemMetadata? ReadMetadata(ZimbraArchiveItem item) => item.HasMeta
-        ? ZimbraItemMetadata.TryParse(ReadBytes(item.MetaOffset, item.MetaLength, int.MaxValue, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)))
+        ? ZimbraItemMetadata.TryParse(ReadBytes(item.MetaOffset, item.MetaLength, int.MaxValue, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)))
         : null;
 
     public void Dispose() => Content.Dispose();
@@ -180,15 +180,15 @@ internal sealed class ZimbraArchive : IDisposable {
         try {
             while (reader.Next()) ReadMember(reader, latest, options, diagnostics);
             if (!reader.IsComplete) {
-                diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_ARCHIVE_TRUNCATED",
+                diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_ARCHIVE_TRUNCATED",
                     "The archive has no end marker, so items after its last member may be missing.",
-                    disposition: EmailDiagnosticDisposition.Stopped));
+                    lossKind: OfficeConversionLossKind.Failure));
             }
         } catch (InvalidDataException exception) {
-            diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED",
+            diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED",
                 string.Concat("The archive is damaged after ", _items.Count.ToString(CultureInfo.InvariantCulture),
                     " items; the items before the damage stay readable. ", exception.Message),
-                severity: OfficeDiagnosticSeverity.Error, disposition: EmailDiagnosticDisposition.Stopped));
+                severity: OfficeDiagnosticSeverity.Error, lossKind: OfficeConversionLossKind.Failure));
         }
     }
 
@@ -196,14 +196,14 @@ internal sealed class ZimbraArchive : IDisposable {
         EmailStoreReaderOptions options, EmailStoreDiagnosticCollection diagnostics) {
         if (IsResourceFork(reader.Name)) return;
         if (!TryNormalize(reader.Name, reader.IsDirectory, options.MaxDirectoryDepth, out string path) || path.Length == 0 && !reader.IsDirectory) {
-            diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_PATH_UNSAFE",
+            diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_PATH_UNSAFE",
                 "An archive member was skipped because its path is empty or leaves the archive root."));
             return;
         }
         if (path.Length == 0) return;
         if (reader.IsDirectory) { _directories.Add(path); return; }
         if (!reader.IsFile) {
-            diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_MEMBER_UNSUPPORTED",
+            diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_MEMBER_UNSUPPORTED",
                 "Links and special files in the archive were skipped."));
             return;
         }
@@ -215,11 +215,11 @@ internal sealed class ZimbraArchive : IDisposable {
         // A document can itself be named "x.meta"; its own description comes first and claims the path.
         bool isDescribedContent = item is { HasMeta: true, HasContent: false };
         if (!isDescribedContent && path.EndsWith(MetaSuffix, StringComparison.OrdinalIgnoreCase)) {
-            byte[] bytes = reader.ReadContent(options.MaxDecodedPropertyBytesPerItem, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem));
+            byte[] bytes = reader.ReadContent(options.MaxDecodedPropertyBytes, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes));
             string target = path.Substring(0, path.Length - MetaSuffix.Length);
             ZimbraItemMetadata? metadata = target.Length == 0 || target.EndsWith("/", StringComparison.Ordinal) ? null : ZimbraItemMetadata.TryParse(bytes);
             if (metadata == null) {
-                diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_METADATA_INVALID",
+                diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_METADATA_INVALID",
                     "An item description could not be read.", path));
                 return;
             }
@@ -240,8 +240,8 @@ internal sealed class ZimbraArchive : IDisposable {
 
     private ZimbraArchiveItem Add(string path, Dictionary<string, ZimbraArchiveItem> latest, EmailStoreReaderOptions options) {
         // Folders, tags and documents count too: the bound covers everything the index keeps.
-        long maximum = (long)options.MaxItemCount + options.MaxFolderCount;
-        if (_items.Count >= maximum) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount), _items.Count + 1L, maximum);
+        long maximum = (long)options.MaxItems + options.MaxFolders;
+        if (_items.Count >= maximum) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems), _items.Count + 1L, maximum);
         var item = new ZimbraArchiveItem(path);
         _items.Add(item);
         latest[path] = item;

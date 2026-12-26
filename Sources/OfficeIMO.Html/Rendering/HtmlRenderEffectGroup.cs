@@ -19,13 +19,15 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
         IEnumerable<HtmlRenderVisual> visuals,
         int paintOrder,
         string? source,
-        double? layoutY = null)
+        double? layoutY = null,
+        HtmlRenderGroupEffects? effects = null)
         : base(HtmlRenderVisualKind.EffectGroup, x, y, width, height, paintOrder, null, source, layoutY) {
         if (double.IsNaN(opacity) || double.IsInfinity(opacity) || opacity < 0D || opacity > 1D) {
             throw new ArgumentOutOfRangeException(nameof(opacity), "Effect-group opacity must be between zero and one.");
         }
         Transform = transform;
         Opacity = opacity;
+        Effects = effects;
         _visuals = new List<HtmlRenderVisual>(visuals ?? throw new ArgumentNullException(nameof(visuals)))
             .OrderBy(item => item.PaintOrder)
             .ToList()
@@ -34,10 +36,11 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
 
     // Children keep their order, so a moved copy does not sort them again.
     private HtmlRenderEffectGroup(HtmlRenderEffectGroup source, double x, double y, double layoutY, OfficeTransform transform,
-        List<HtmlRenderVisual> orderedVisuals, int paintOrder)
+        HtmlRenderGroupEffects? effects, List<HtmlRenderVisual> orderedVisuals, int paintOrder)
         : base(HtmlRenderVisualKind.EffectGroup, x, y, source.Width, source.Height, paintOrder, null, source.Source, layoutY) {
         Transform = transform;
         Opacity = source.Opacity;
+        Effects = effects;
         _visuals = orderedVisuals.AsReadOnly();
     }
 
@@ -46,6 +49,11 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
 
     /// <summary>Isolated group opacity from zero through one.</summary>
     public double Opacity { get; }
+
+    internal HtmlRenderGroupEffects? Effects { get; }
+
+    /// <summary>Whether the group only holds its children together and paints them unchanged.</summary>
+    internal bool IsPlain => Opacity >= 1D && Transform == OfficeTransform.Identity && Effects?.CompositesAsGroup != true;
 
     /// <summary>Ordered child visuals.</summary>
     public IReadOnlyList<HtmlRenderVisual> Visuals => _visuals;
@@ -62,21 +70,24 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
             _visuals.Select((visual, index) => visual.Translate(offsetX, offsetY, index)),
             paintOrder,
             Source,
-            LayoutY + offsetY);
+            LayoutY + offsetY,
+            Effects?.Translate(offsetX, offsetY));
     }
 
     internal override HtmlRenderVisual TranslateThrough(HtmlRenderOffset[] offsets, int paintOrder) {
         double x = X, y = Y, layoutY = LayoutY;
         OfficeTransform transform = Transform;
+        HtmlRenderGroupEffects? effects = Effects;
         foreach (HtmlRenderOffset offset in offsets) {
             x += offset.X;
             y += offset.Y;
             if (!offset.PaintOnly) layoutY += offset.Y;
             transform = RebaseTransform(transform, offset.X, offset.Y);
+            effects = effects?.Translate(offset.X, offset.Y);
         }
         var visuals = new List<HtmlRenderVisual>(_visuals.Count);
         for (int index = 0; index < _visuals.Count; index++) visuals.Add(_visuals[index].TranslateThrough(offsets, index));
-        return CopyStackingContextTo(new HtmlRenderEffectGroup(this, x, y, layoutY, transform, visuals, paintOrder));
+        return CopyStackingContextTo(new HtmlRenderEffectGroup(this, x, y, layoutY, transform, effects, visuals, paintOrder));
     }
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) {
@@ -91,14 +102,15 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
             _visuals.Select((visual, index) => visual.TranslatePaint(offsetX, offsetY, index)),
             paintOrder,
             Source,
-            LayoutY);
+            LayoutY,
+            Effects?.Translate(offsetX, offsetY));
     }
 
     internal HtmlRenderVisual ProjectPaint(IEnumerable<HtmlRenderVisual> visuals, double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderEffectGroup(
             X + offsetX, Y + offsetY, Width, Height,
             RebaseTransform(Transform, offsetX, offsetY), Opacity, visuals,
-            paintOrder, Source, LayoutY);
+            paintOrder, Source, LayoutY, Effects?.Translate(offsetX, offsetY));
 
     private static OfficeTransform RebaseTransform(OfficeTransform transform, double offsetX, double offsetY) =>
         OfficeTransform.Translate(-offsetX, -offsetY)

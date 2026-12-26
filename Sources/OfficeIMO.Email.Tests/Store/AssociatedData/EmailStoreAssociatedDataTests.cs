@@ -66,9 +66,9 @@ public sealed class EmailStoreAssociatedDataTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreItemReference[] associatedOnly = session.EnumerateItems(
-                EmailStoreEnumerationOptions.ForAssociated(maxItems: 100)).ToArray();
+                new EmailStoreScope { IncludeRegularItems = false, IncludeAssociatedItems = true }).ToArray();
             Assert.Equal(6, associatedOnly.Length);
             Assert.All(associatedOnly, reference => Assert.True(reference.IsAssociated));
 
@@ -114,7 +114,7 @@ public sealed class EmailStoreAssociatedDataTests {
         var document = EmailDocument.Create().MessageClass("IPM.Configuration.Test");
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingDatatypes, 2);
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingXmlStream, xml);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
 
         var data = new EmailStoreConfigurationData(document, 1024 * 1024, diagnostics, "test");
 
@@ -192,7 +192,7 @@ public sealed class EmailStoreAssociatedDataTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreReminderQueue active = session.GetReminders(
                 new EmailStoreReminderQueryOptions { AsOf = asOf });
             Assert.True(active.IsComplete);

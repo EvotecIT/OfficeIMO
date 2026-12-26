@@ -9,7 +9,7 @@ public sealed class PstWriterIndexCorrectnessTests {
         try {
             string[] expected = Enumerable.Range(0, 12).Select(value => "Message " + value).ToArray();
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { MaxIndexRecordsInMemory = 2, RetainCheckpointOnDispose = false })) {
+                new EmailStorePstWriterOptions { MaxIndexRecordsInMemory = 2, KeepCheckpoint = false })) {
                 EmailStoreFolderId first = writer.AddFolder("First");
                 EmailStoreFolderId second = writer.AddFolder("Second");
                 for (int index = 0; index < expected.Length; index++) {
@@ -17,7 +17,7 @@ public sealed class PstWriterIndexCorrectnessTests {
                 }
                 Assert.Equal(expected.Length, writer.Complete().ItemCount);
             }
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             string[] actual = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Subject!).ToArray();
             Assert.Equal(expected.OrderBy(value => value, StringComparer.Ordinal), actual.OrderBy(value => value, StringComparer.Ordinal));
         } finally {

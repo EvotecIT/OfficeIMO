@@ -50,10 +50,10 @@ internal sealed class DbxDatabase {
         if (!folderDatabase) ValidateLocalMessageDatabase(header, cancellationToken);
 
         uint expectedCount = UInt32(header, folderDatabase ? 0xcc : 0xc4);
-        int maximumCount = folderDatabase ? _options.MaxFolderCount : _options.MaxItemCount;
+        int maximumCount = folderDatabase ? _options.MaxFolders : _options.MaxItems;
         string limitName = folderDatabase
-            ? nameof(EmailStoreReaderOptions.MaxFolderCount)
-            : nameof(EmailStoreReaderOptions.MaxItemCount);
+            ? nameof(EmailStoreReaderOptions.MaxFolders)
+            : nameof(EmailStoreReaderOptions.MaxItems);
         long totalCount = (long)expectedCount + indexedItemCount;
         if (totalCount > maximumCount)
             throw EmailStoreLimit.Exceeded(limitName, totalCount, maximumCount);
@@ -88,9 +88,9 @@ internal sealed class DbxDatabase {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                 propertyCount, _options.MaxPropertiesPerItem);
         uint bodyLength = UInt32(header, 4);
-        if (bodyLength > _options.MaxDecodedPropertyBytesPerItem)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-                bodyLength, _options.MaxDecodedPropertyBytesPerItem);
+        if (bodyLength > _options.MaxDecodedPropertyBytes)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
+                bodyLength, _options.MaxDecodedPropertyBytes);
         int tableLength = propertyCount * 4;
         if (bodyLength < tableLength) throw Invalid("The indexed property table extends past its record.");
         long bodyOffset = (long)address + IndexedHeaderLength;

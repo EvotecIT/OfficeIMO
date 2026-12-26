@@ -46,7 +46,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                     AddItem(new EmailStoreItemReference(itemId, folderId, false, false), cancellationToken);
                     _aggregateItems.Add(itemId, new AggregateItem(backend, inner, folderId, candidate.RelativePath));
                 }
-                foreach (EmailStoreDiagnostic diagnostic in backend.Diagnostics) AddDiagnostic(diagnostic, candidate.RelativePath);
+                foreach (EmailDiagnostic diagnostic in backend.Diagnostics) AddDiagnostic(diagnostic, candidate.RelativePath);
             } else {
                 _filesById.Add(id, file);
                 AddItem(new EmailStoreItemReference(id, folderId, false, false), cancellationToken);
@@ -59,9 +59,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     private void AddItem(EmailStoreItemReference item, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_items.Count >= _options.MaxItemCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                _items.Count + 1L, _options.MaxItemCount);
+        if (_items.Count >= _options.MaxItems) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                _items.Count + 1L, _options.MaxItems);
         }
         _items.Add(item);
     }
@@ -88,14 +88,14 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             entryCount, _options.MaxDirectoryEntryCount);
                     }
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) {
-                        if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
+                        if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_REPARSE_POINT_SKIPPED",
                             "A symbolic link or reparse point was skipped to keep traversal inside the mailbox root.",
                             OfficeDiagnosticSeverity.Information, ToRelativePath(entry.FullName)));
                         continue;
                     }
                     if (entry.Name.StartsWith("._", StringComparison.Ordinal)) {
-                        if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
+                        if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_APPLEDOUBLE_SKIPPED",
                             "An AppleDouble filesystem sidecar was skipped.", OfficeDiagnosticSeverity.Information,
                             ToRelativePath(entry.FullName)));
@@ -112,9 +112,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         if (!current.IsAttachmentStorage &&
                             (directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) || maildirFolder)) {
                             folders.Add(GetLogicalFolderPath(ToRelativePath(directory.FullName)));
-                            if (folders.Count > _options.MaxFolderCount) {
-                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                                    folders.Count, _options.MaxFolderCount);
+                            if (folders.Count > _options.MaxFolders) {
+                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                                    folders.Count, _options.MaxFolders);
                             }
                         }
                         bool attachmentStorage = current.IsAttachmentStorage ||
@@ -124,7 +124,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                     }
                     if (!(entry is FileInfo file) || !current.IsAttachmentStorage && !IsMailboxFile(file)) continue;
                     if (!IsRegularMailboxFile(file.FullName)) {
-                        if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
+                        if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_SPECIAL_FILE_SKIPPED",
                             "A non-regular mailbox candidate was skipped without opening it as a blocking stream.",
                             OfficeDiagnosticSeverity.Warning, ToRelativePath(file.FullName)));
@@ -142,7 +142,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             } catch (Exception exception) when (!(exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) &&
                 (exception is IOException || exception is UnauthorizedAccessException)) {
                 if (!recordDiagnostics) throw new InvalidDataException("The mailbox-directory catalog is no longer readable.", exception);
-                AddDiagnostic(EmailStoreDiagnostic.CatalogOmission(
+                AddDiagnostic(EmailDiagnostic.CatalogOmission(
                     "EMAIL_STORE_DIRECTORY_ENUMERATION_FAILED", exception.Message, ToRelativePath(current.Path)));
             }
         }
@@ -167,9 +167,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         string? parentPath = GetParentPath(path);
         if (parentPath == null && path != "." && _catalogFolderPaths.Contains(".")) parentPath = ".";
         if (parentPath != null) EnsureFolder(parentPath, counts);
-        if (_folders.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                _folders.Count + 1L, _options.MaxFolderCount);
+        if (_folders.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                _folders.Count + 1L, _options.MaxFolders);
         }
         string id = GetFolderId(path);
         string? parentId = parentPath == null ? null : GetFolderId(parentPath);

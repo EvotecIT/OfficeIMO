@@ -150,7 +150,7 @@ public sealed class NativeOutlookOlmTests {
         Assert.Equal(4, recurrence.OccurrenceCount);
         OutlookTimeZoneDefinition zone = Assert.IsType<OutlookTimeZoneDefinition>(appointment.RecurrenceTimeZone);
         Assert.Equal("Central European Standard Time", zone.KeyName);
-        OutlookRecurrenceExpansionResult expanded = OutlookRecurrenceExpander.Expand(recurrence);
+        OutlookRecurrenceExpansionResult expanded = recurrence.Expand();
         Assert.False(expanded.Truncated);
         Assert.Equal(new[] { 18, 25, 1, 8 }, expanded.Occurrences.Select(value => value.Start.Day));
         Assert.All(expanded.Occurrences, value => Assert.Equal(9, value.Start.Hour));
@@ -162,7 +162,7 @@ public sealed class NativeOutlookOlmTests {
 
     private static EmailStoreReadResult Read(byte[] bytes) {
         using var source = new MemoryStream(bytes, writable: false);
-        return new EmailStoreReader().Read(source, "native-outlook.olm");
+        return EmailStore.ReadAll(source, "native-outlook.olm");
     }
 
     private static byte[] MutateCalendar(Action<XElement> mutate) {

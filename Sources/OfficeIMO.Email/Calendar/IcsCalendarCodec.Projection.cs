@@ -104,7 +104,7 @@ internal static partial class IcsCalendarCodec {
 
     private static bool IsStoreProjectableTaskMethod(string method) => method is "" or "PUBLISH" or "REQUEST";
 
-    private static bool IsCancelled(ContentLineComponent component) =>
+    private static bool IsCanceled(ContentLineComponent component) =>
         string.Equals(component.GetFirstProperty("STATUS")?.Value.Trim(), "CANCELLED", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The event or task a message is about, with the changed occurrences of its series.</summary>

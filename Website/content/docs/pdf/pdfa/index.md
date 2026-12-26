@@ -1,12 +1,12 @@
 ---
 title: "Convert to PDF/A"
-description: "Convert existing PDFs to PDF/A-2, PDF/A-3 or PDF/A-4, check readiness, and create archival PDF/A documents with OfficeIMO.Pdf and the CLI."
+description: "Convert existing PDFs to PDF/A-1, PDF/A-2, PDF/A-3 or PDF/A-4, check readiness, and create archival PDF/A documents with OfficeIMO.Pdf and the CLI."
 layout: docs
 packages:
   - OfficeIMO.Pdf
 cmdlets:
   - Test-OfficeDocument
-limits: "OfficeIMO reports what it changed and what blocks conversion; it does not certify conformance on its own. Confirm the saved file with an independent PDF/A validator when compliance is a requirement. PDF/A-4e is not a conversion target."
+limits: "OfficeIMO reports what it changed and what blocks conversion; it does not certify conformance on its own. Confirm the saved file with an independent PDF/A validator when compliance is a requirement. PDF/A-1a, PDF/A-2a, PDF/A-3a and PDF/A-4e are not conversion targets."
 search_terms:
   - pdf/a
   - archive pdf
@@ -16,7 +16,7 @@ commands:
 verified: 2026-11-14
 ---
 
-PDF/A is the ISO profile for long-term archiving: fonts are embedded, colors are device-independent, and features that depend on external resources are removed. OfficeIMO.Pdf supports the `PdfA2B` (default), `PdfA2U`, `PdfA3B`, `PdfA3U`, `PdfA4`, and `PdfA4F` profiles.
+PDF/A is the ISO profile for long-term archiving: fonts are embedded, colors are device-independent, and features that depend on external resources are removed. OfficeIMO.Pdf supports the `PdfA2B` (default), `PdfA2U`, `PdfA3B`, `PdfA3U`, `PdfA4`, and `PdfA4F` profiles, and `PdfA1B` for archives that still ask for PDF/A-1. PDF/A-1 has no transparency, so conversion refuses files that need it; use PDF/A-2 or later for those.
 
 ## Convert an existing PDF
 

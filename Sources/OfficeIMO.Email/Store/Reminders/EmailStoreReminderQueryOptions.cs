@@ -4,10 +4,9 @@ namespace OfficeIMO.Email.Store;
 [PowerForge.Fluent.Fluent]
 public sealed class EmailStoreReminderQueryOptions {
 
-    /// <summary>Optional folder scope.</summary>
-    public EmailStoreFolderId? FolderId { get; set; }
-    /// <summary>Whether descendants of the selected folder are included.</summary>
-    public bool IncludeDescendants { get; set; }
+    /// <summary>Folders to read. Reminders are on normal items, so associated and orphaned items must stay off.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope();
+
     /// <summary>Whether disabled reminders with reminder-property evidence are returned.</summary>
     public bool IncludeInactive { get; set; }
     /// <summary>Whether folders excluded from the Outlook reminder domain are scanned.</summary>
@@ -19,15 +18,15 @@ public sealed class EmailStoreReminderQueryOptions {
     /// <summary>Maximum reminder rows returned.</summary>
     public int MaxResults { get; set; } = 100_000;
     /// <summary>Maximum decoded root-property bytes per examined item.</summary>
-    public long MaxDecodedPropertyBytesPerItem { get; set; } = 4 * 1024 * 1024;
+    public long MaxDecodedPropertyBytes { get; set; } = 4 * 1024 * 1024;
     /// <summary>Whether corrupt individual items are diagnosed and skipped.</summary>
     public bool ContinueOnError { get; set; } = true;
 
     internal EmailStoreReminderQueryOptions Validated() {
-        if (FolderId.HasValue && FolderId.Value.IsEmpty) throw new ArgumentException("The folder identifier cannot be empty.", nameof(FolderId));
+        EmailStoreScope.Require(Scope, "The reminder queue", associated: false, orphaned: false, withoutRegular: false);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItemsScanned);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxResults);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedPropertyBytesPerItem);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedPropertyBytes);
         return this;
     }
 

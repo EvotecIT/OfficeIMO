@@ -51,7 +51,7 @@ public sealed class EmailStorePstMutationPlan {
     internal EmailStorePstMutationPlan(string sourcePath,
         IReadOnlyList<EmailStorePstMutationPlanOperation> operations,
         int resultingFolderCount, int resultingItemCount, long estimatedRewriteBytes,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourcePath = sourcePath;
         Operations = operations;
         ResultingFolderCount = resultingFolderCount;
@@ -73,7 +73,7 @@ public sealed class EmailStorePstMutationPlan {
     /// </summary>
     public long EstimatedRewriteBytes { get; }
     /// <summary>Source and preflight diagnostics known without writing the staged artifact.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Whether at least one effective operation is staged.</summary>
     public bool HasChanges => Operations.Count > 0;
 }
@@ -91,14 +91,6 @@ public sealed class EmailStorePstMutationOperationResult {
     public string? DestinationEntityId { get; }
     /// <summary>True because failed commits throw and never replace the original artifact.</summary>
     public bool IsSuccessful => true;
-}
-
-/// <summary>Deterministic handling of an existing same-name folder during a copy.</summary>
-public enum EmailStorePstCopyConflictPolicy {
-    /// <summary>Reject the copy before staging any copy operation.</summary>
-    Fail = 0,
-    /// <summary>Create a distinct folder with the same display name.</summary>
-    AllowDuplicate = 1
 }
 
 /// <summary>Transaction-local mappings produced by a folder or subtree copy.</summary>

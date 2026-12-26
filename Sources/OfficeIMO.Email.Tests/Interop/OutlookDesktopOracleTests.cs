@@ -38,7 +38,7 @@ public sealed class OutlookDesktopOracleTests {
         JsonElement expected = Assert.Single(manifest.RootElement.GetProperty("Folders").EnumerateArray(),
             folder => Text(folder, "Name") == name).GetProperty("Items");
         Assert.True(expected.GetArrayLength() > 0);
-        using EmailStoreSession session = EmailStoreSession.Open(path);
+        using EmailStore session = EmailStore.Open(path);
         EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == name);
         EmailDocument[] items = session.EnumerateItems().Where(reference => reference.FolderId == folder.Id)
             .Select(reference => session.ReadItem(reference).Document).ToArray();
@@ -56,7 +56,7 @@ public sealed class OutlookDesktopOracleTests {
         using JsonDocument manifest = LoadManifest();
         JsonElement expected = Message(manifest, "html.msg").GetProperty("Item");
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(Path.Combine(Corpus, "html.msg"));
-        using EmailStoreSession session = EmailStoreSession.Open(Path.Combine(Corpus, "Workshop.pst"));
+        using EmailStore session = EmailStore.Open(Path.Combine(Corpus, "Workshop.pst"));
         EmailDocument source = fromPst
             ? Assert.Single(session.EnumerateItems().Select(reference => session.ReadItem(reference).Document),
                 item => item.Subject == Text(expected, "Subject"))
@@ -79,7 +79,7 @@ public sealed class OutlookDesktopOracleTests {
             record => Text(record, "Name") == folderName);
         JsonElement expected = Assert.Single(expectedFolder.GetProperty("Items").EnumerateArray(),
             record => Text(record, "Subject") == subject);
-        using EmailStoreSession session = EmailStoreSession.Open(Path.Combine(Corpus, "Workshop.pst"));
+        using EmailStore session = EmailStore.Open(Path.Combine(Corpus, "Workshop.pst"));
         EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == folderName);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(), item => item.FolderId == folder.Id);
         EmailDocument item = session.ReadItem(reference).Document;

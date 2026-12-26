@@ -73,7 +73,9 @@ namespace OfficeIMO.OpenXml.Internal {
         // early.
         private static IEnumerable<OfficeXmlNode> EnumeratePoints(OfficeXmlNode container, bool numeric) {
             for (OfficeXmlNode child = container.FirstChild; !child.IsNone; child = child.NextContentInSubtree(container)) {
-                if (child.Is(NsC, "pt") && IsPointOf(child.Parent, numeric)) yield return child;
+                // Nested categories store the names nearest to the axis in their first level.
+                if (child.Is(NsC, "pt") && IsPointOf(child.Parent, numeric) &&
+                    (!child.Parent.IsChart("lvl") || child.Parent == child.Parent.Parent.Child(NsC, "lvl"))) yield return child;
             }
         }
 

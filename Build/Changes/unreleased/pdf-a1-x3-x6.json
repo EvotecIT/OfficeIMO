@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Workflows", "OfficeIMO.Tool", "PSWriteOffice", "OfficeIMO Studio"],
+  "description": "PDFs can be created and checked as PDF/A-1b, PDF/A-1a, PDF/X-3:2003 and PDF/X-6, and existing PDFs can be converted to PDF/A-1b. PDF/A-1, PDF/X-1a and PDF/X-3 have no transparency: images with alpha, soft shadows and image watermarks are flattened, and content that still needs transparency stops the save with a list of what to change."
+}

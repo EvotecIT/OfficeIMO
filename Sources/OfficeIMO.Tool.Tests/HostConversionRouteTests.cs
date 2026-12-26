@@ -214,14 +214,14 @@ public sealed class HostConversionRouteTests {
             Assert.Equal("notes.bin", outputAttachment.FileName);
             Assert.Equal(attachment, outputAttachment.Content);
             if (sourceFormat == EmailFileFormat.OutlookMsg) {
-                Assert.Contains("Warning " + EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+                Assert.Contains("Warning " + EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     diagnostics, StringComparison.Ordinal);
                 byte[] originalOutput = File.ReadAllBytes(output);
                 using var error = new StringWriter();
                 int exit = await OfficeImoToolApp.RunAsync(
                     ["convert", source, output, "--require-no-loss", "--force"], Stream.Null, Stream.Null, error);
                 Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
-                Assert.Contains("Error " + EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+                Assert.Contains("Error " + EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     error.ToString(), StringComparison.Ordinal);
                 Assert.Equal(originalOutput, File.ReadAllBytes(output));
             }

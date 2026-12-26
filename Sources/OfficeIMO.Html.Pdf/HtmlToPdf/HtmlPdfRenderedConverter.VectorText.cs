@@ -37,7 +37,7 @@ internal static partial class HtmlPdfRenderedConverter {
         // selected glyph paint as contours, so a reopened PDF can retain that
         // replacement with the complete paint rather than lose path-only slices
         // inside a mixed glyph/text scope.
-        bool requiresOutlines = logicalTextOwned && visual.BidiVisualOrderResolved;
+        bool requiresOutlines = logicalTextOwned && visual.BidiVisualOrderResolved || visual.Outline != null;
         foreach (OfficeFontFallbackRun run in planned) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!webFonts.Faces.TryResolveFaceForText(
@@ -160,7 +160,11 @@ internal static partial class HtmlPdfRenderedConverter {
         var lineMetrics = new OutlinedLineMetrics(
             glyphMetrics.TextTop + baselineFontSize - glyphMetrics.Baseline,
             baselineFontSize, glyphMetrics.LineHeight);
-        if (TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
+        bool hasColorArtwork = runs.Any(run => run.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true });
+        // Text has no paint order of its own in a PDF, so a stroke behind the fill is drawn as paths, and so is one
+        // next to color artwork, which the text writer paints without strokes, or one on synthetic bold, which needs the
+        // stroke of the text for its weight.
+        if ((visual.Outline == null || !visual.Outline.BeforeFill && !hasColorArtwork && !runs.Any(run => run.SimulateBold)) && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
                 resolvedAdvance, asSpan, logicalTextOwned, suppressLink, preservePositionedFrame, logicalClip, cancellationToken)) return true;
         outlined = true;
         if (webFonts.OutlineBudget.IsPathLimitReached)
@@ -168,7 +172,7 @@ internal static partial class HtmlPdfRenderedConverter {
         var allContours = new List<List<OfficePoint>>();
         var paintGroups = new List<OutlinedPaintContours>();
         // Color artwork has opacities of its own, so the opacity of the text applies to the finished line, as in embedded text.
-        bool groupsOpacity = visual.Color.A < 255 && runs.Any(run => run.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true });
+        bool groupsOpacity = visual.Color.A < 255 && hasColorArtwork;
         OfficeColor textColor = groupsOpacity ? OfficeColor.FromRgb(visual.Color.R, visual.Color.G, visual.Color.B) : visual.Color;
         int retainedPointCount = 0;
         double cursor = textX;
@@ -332,6 +336,12 @@ internal static partial class HtmlPdfRenderedConverter {
             maximumX = textX + resolvedAdvance;
             maximumY = minimumY + Math.Max(0.01D, visual.Font.Size);
         }
+        if (visual.Outline is { } outline) {
+            minimumX -= outline.Width;
+            minimumY -= outline.Width;
+            maximumX += outline.Width;
+            maximumY += outline.Width;
+        }
         OutlinedTextFrame frame = ResolveOutlinedTextFrame(
             visual.X,
             visual.Y,
@@ -351,7 +361,9 @@ internal static partial class HtmlPdfRenderedConverter {
         if (paintGroups.Count == 0 && decoration == null && !retainedEmptyRun) return false;
 
         var drawing = new OfficeDrawing(drawingWidth, drawingHeight);
-        OfficeDrawing glyphs = groupsOpacity ? new OfficeDrawing(drawingWidth, drawingHeight) : drawing;
+        OfficeDrawing glyphs = groupsOpacity || visual.Outline != null ? new OfficeDrawing(drawingWidth, drawingHeight) : drawing;
+        // Strokes have an opacity of their own and stay outside the group of the fill.
+        OfficeDrawing? strokes = visual.Outline == null ? null : new OfficeDrawing(drawingWidth, drawingHeight);
         foreach (OutlinedPaintContours group in paintGroups) {
             if (group.Bitmap != null) {
                 OfficePoint origin = group.Contours[0][0], across = group.Contours[0][1], down = group.Contours[0][3];
@@ -370,12 +382,21 @@ internal static partial class HtmlPdfRenderedConverter {
             AppendContours(commands, group.Contours, outlineOffsetX, outlineOffsetY, webFonts.OutlineBudget, cancellationToken);
             if (commands.Count == 0) continue;
             var path = OfficeShape.Path(drawingWidth, drawingHeight, commands);
-            path.FillColor = group.Color;
+            path.FillColor = group.Color.A == 0 ? null : group.Color;
             path.FillRule = OfficeFillRule.NonZero;
             path.StrokeColor = null;
-            glyphs.AddShape(path, 0D, 0D);
+            if (strokes == null || path.FillColor.HasValue) glyphs.AddShape(path, 0D, 0D);
+            if (strokes == null) continue;
+            var stroke = OfficeShape.Path(drawingWidth, drawingHeight, commands);
+            stroke.FillColor = null;
+            stroke.StrokeColor = visual.Outline!.Color;
+            stroke.StrokeWidth = visual.Outline.Width;
+            strokes.AddShape(stroke, 0D, 0D);
         }
+        if (strokes != null && visual.Outline!.BeforeFill) drawing.AddDrawing(strokes, 0D, 0D);
         if (groupsOpacity && glyphs.Elements.Count > 0) drawing.AddEffectDrawing(glyphs, OfficeTransform.Identity, visual.Color.A / 255D);
+        else if (!ReferenceEquals(glyphs, drawing)) drawing.AddDrawing(glyphs, 0D, 0D);
+        if (strokes != null && !visual.Outline!.BeforeFill) drawing.AddDrawing(strokes, 0D, 0D);
         if (decoration != null) drawing.AddDrawing(decoration, 0D, 0D);
         string? link = suppressLink || string.IsNullOrWhiteSpace(visual.Text) || IsFragmentLink(visual.LinkUri) ? null : visual.LinkUri;
         string? linkDestination = !suppressLink && IsFragmentLink(visual.LinkUri)

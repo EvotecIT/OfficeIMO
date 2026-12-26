@@ -15,7 +15,15 @@ public static partial class HtmlComputedStyleEngine {
         "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
         // The provider rejects automatic sides in inset.
         "inset", "top", "right", "bottom", "left",
-        "shape-outside"
+        "shape-outside",
+        // Properties that the provider does not know, or whose values it reads by an older grammar.
+        "filter", "mix-blend-mode", "background-blend-mode", "isolation", "initial-letter", "paint-order", "color-scheme",
+        "mask", "mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip", "mask-composite", "mask-mode",
+        "text-emphasis", "text-emphasis-style", "text-emphasis-color", "text-emphasis-position",
+        "-webkit-text-stroke", "-webkit-text-stroke-width", "-webkit-text-stroke-color", "-webkit-text-fill-color",
+        "corner-shape", "corner-top-left-shape", "corner-top-right-shape", "corner-bottom-right-shape", "corner-bottom-left-shape",
+        "perspective", "perspective-origin", "transform-style", "backface-visibility", "transform", "transform-origin",
+        "translate", "rotate", "scale"
     };
     private static readonly string[] GapLonghands = { "row-gap", "column-gap" };
 
@@ -44,7 +52,7 @@ public static partial class HtmlComputedStyleEngine {
         "place-self" => PlaceSelfLonghands,
         "place-content" => PlaceContentLonghands,
         "text-decoration" => TextDecorationLonghands,
-        _ => null
+        _ => GetPaintShorthandLonghands(propertyName.ToLowerInvariant())
     };
 
     private static bool TryExpandGapShorthand(string value, out IReadOnlyList<KeyValuePair<string, string>> longhands) {

@@ -73,8 +73,8 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlIndividualScale_SurvivesUnsupportedTransformForBlockAndAtomicInline() {
         const string html = "<style>body{margin:0}</style>"
-            + "<div id='block' style='width:20px;height:20px;background:red;scale:.8;transform:rotateX(20deg)'></div>"
-            + "<p style='margin:0'><span id='inline' style='display:inline-block;scale:.5;transform:rotateX(20deg)'>Inline</span></p>";
+            + "<div id='block' style='width:20px;height:20px;background:red;scale:.8;transform:turn(20deg)'></div>"
+            + "<p style='margin:0'><span id='inline' style='display:inline-block;scale:.5;transform:turn(20deg)'>Inline</span></p>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 100D,
@@ -342,7 +342,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(HtmlComputedStyleEngine.IsApplicableSupports("(transform-origin:left top)"));
         Assert.True(HtmlComputedStyleEngine.IsApplicableSupports("(opacity:50%)"));
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(transform:warp(2))"));
-        Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(transform-origin:left top 2px)"));
+        Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(transform-origin:left top 2%)"));
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(opacity:opaque)"));
     }
 

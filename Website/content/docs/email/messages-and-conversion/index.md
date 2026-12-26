@@ -73,8 +73,8 @@ When you don't know whether a file is a message, a mailbox, a calendar or a cont
 ```csharp
 using OfficeIMO.Email.Data;
 
-using EmailDataOpenResult file = EmailDataArtifact.Open("unknown-file");
-Console.WriteLine($"{file.Kind}: {file.EmailDocument?.Subject}");
+using EmailDataArtifact file = EmailDataArtifact.Open("unknown-file");
+Console.WriteLine($"{file.Kind}: {file.Email?.Subject}");
 ```
 
 ## Save attachments
@@ -104,15 +104,15 @@ using OfficeIMO.Email;
 using EmailDocument message = EmailDocument.Load("message.eml");
 var me = new EmailAddress("ben@example.com", "Ben Example");
 
-EmailComposer.ReplyAll(message, me, "Thanks, I will read it today.").Document.Save("reply.eml");
+message.ReplyAll(me, "Thanks, I will read it today.").Document.Save("reply.eml");
 
-EmailDocument forward = EmailComposer.Forward(message, me, "For your records.",
+EmailDocument forward = message.Forward(me, "For your records.",
     new EmailCompositionOptions { IncludeAttachments = true }).Document;
 forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.com"));
 forward.Save("forward.eml");
 ```
 
-`EmailHtmlComposer` in `OfficeIMO.Email.Html` has the same methods and quotes the HTML of the original.
+`ReplyAsHtml`, `ReplyAllAsHtml` and `ForwardAsHtml` in `OfficeIMO.Email.Html` quote the HTML of the original.
 
 ## Convert MSG to EML and back
 

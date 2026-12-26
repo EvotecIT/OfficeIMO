@@ -365,8 +365,8 @@ public sealed class OfficeOperationCapabilityCatalogTests {
         Assert.NotEmpty(rows);
         Assert.All(rows, row => {
             Assert.Contains("EmailStorePstWriter", row.PublicApi, StringComparison.Ordinal);
-            Assert.Contains("EmailStoreConverter.ConvertToPst", row.PublicApi, StringComparison.Ordinal);
-            Assert.Contains("EmailStoreConverter.MergeToPst", row.PublicApi, StringComparison.Ordinal);
+            Assert.Contains("EmailStore.SaveAsPst", row.PublicApi, StringComparison.Ordinal);
+            Assert.Contains("EmailStore.MergeToPst", row.PublicApi, StringComparison.Ordinal);
             Assert.Contains("EmailStorePstMutationTransaction", row.PublicApi, StringComparison.Ordinal);
             Assert.DoesNotContain("EmailStorePstMerger", row.PublicApi, StringComparison.Ordinal);
             Assert.DoesNotContain("RewriteUnicodePst", row.PublicApi, StringComparison.Ordinal);

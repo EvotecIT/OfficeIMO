@@ -10,7 +10,7 @@ internal sealed class EmailStorePstMerger {
     private readonly EmailStorePstMergeOptions _options;
     private readonly EmailSemanticComparisonOptions _deduplicationOptions;
     private readonly CancellationToken _cancellationToken;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly List<EmailStoreMergeSourceReport> _sourceReports = new List<EmailStoreMergeSourceReport>();
     private readonly Dictionary<string, DestinationFolder> _mergedFolders =
         new Dictionary<string, DestinationFolder>(StringComparer.OrdinalIgnoreCase);
@@ -50,7 +50,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     internal EmailStorePstMergeReport Run() {
-        if (!_options.OverwriteExisting && File.Exists(_destination))
+        if (_options.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(_destination))
             throw new IOException("The destination PST already exists and FileConflict is Fail.");
 
         string stagingPath = OfficeFileCommit.CreateStagingPath(_destination);
@@ -65,12 +65,14 @@ internal sealed class EmailStorePstMerger {
         var writerOptions = new EmailStorePstWriterOptions {
             DisplayName = _options.DisplayName,
             FileConflict = OfficeFileConflictPolicy.Fail,
+            // The merge decides about loss itself, with the finished report, before it publishes the PST.
             LossPolicy = OfficeLossPolicy.Report,
-            MaxFolders = _options.MaxFolderCount,
+            MaxOutputBytes = _options.MaxOutputBytes,
+            MaxFolders = _options.MaxFolders,
             MaxItems = _options.MaxItems,
             MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
             MaxIndexRecordsInMemory = _options.MaxIndexRecordsInMemory,
-            RetainCheckpointOnDispose = false,
+            KeepCheckpoint = false,
             MaxDiagnostics = _options.MaxDiagnostics
         };
         using var writer = EmailStorePstWriter.Create(stagingPath, writerOptions);
@@ -79,7 +81,7 @@ internal sealed class EmailStorePstMerger {
             : null;
         using var mappings = new PstConversionMappingJournal(stagingPath, includeSourceFingerprint: true);
         EmailSemanticComparisonOptions verificationOptions =
-            EmailStoreSession.CreatePrivateVerificationOptions(_options.MaxNestedMessageDepth);
+            EmailStore.CreatePrivateVerificationOptions(_options.MaxNestedMessageDepth);
 
         for (int sourceIndex = 0; sourceIndex < _sources.Length; sourceIndex++) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -91,35 +93,38 @@ internal sealed class EmailStorePstMerger {
             ProcessSource(writer, deduplication, mappings, verificationOptions, sourceIndex);
         }
         if (_sourceReports.Any(source => source.WasTruncated)) {
-            AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_PST_MERGE_ITEM_LIMIT",
-                "The merge reached MaxItems before it could verify enumeration of every source.",
-                OfficeDiagnosticSeverity.Warning, location: null, operation: "PST merge",
-                byteOffset: null, limitName: nameof(_options.MaxItems), actualValue: null,
-                maximumValue: _options.MaxItems, disposition: EmailDiagnosticDisposition.Stopped,
-                dataLossRisk: EmailDataLossRisk.Possible,
+            AddDiagnostic(EmailDiagnostic.ForStore("EMAIL_STORE_PST_MERGE_ITEM_LIMIT",
+                "The merge reached MaxItems before it could verify enumeration of every source.", OfficeDiagnosticSeverity.Warning, null,
+                OfficeConversionLossKind.Failure, operation: "PST merge", limitName: nameof(_options.MaxItems), maximumValue: _options.MaxItems,
                 suggestedAction: "Increase the item budget to inspect the remaining sources."));
         }
 
         IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> expectedFolderRoles = ConfigureMergedFolderRoles(writer);
-        ReportProgress(EmailStoreMergeStage.Finalizing, Math.Max(0, _sources.Length - 1));
+        ReportProgress(OfficeProgressStage.Saving, Math.Max(0, _sources.Length - 1));
         EmailStorePstWriteReport writeReport = writer.Complete(_cancellationToken);
-        foreach (EmailStoreDiagnostic diagnostic in writeReport.NativeDiagnostics) AddDiagnostic(diagnostic);
-        var verificationDiagnostics = new List<EmailStoreDiagnostic>();
+        foreach (EmailDiagnostic diagnostic in writeReport.NativeDiagnostics) AddDiagnostic(diagnostic);
+        var verificationDiagnostics = new List<EmailDiagnostic>();
         using var sourceItems = new MergedSourceItems(this, verificationOptions);
-        EmailStorePstVerificationReport verification = EmailStoreSession.VerifyStagedPst(writeReport,
+        EmailStorePstVerificationReport verification = EmailStore.VerifyStagedPst(writeReport,
             mappings, verificationOptions, _options.MaxDiagnostics, verificationDiagnostics, _cancellationToken,
             expectedFolderRoles: expectedFolderRoles,
             readSourceItem: sourceItems.Read,
-            sourceReadBounds: _sources.Select(source => source.ReaderOptions ?? EmailStoreReaderOptions.Defaults));
-        foreach (EmailStoreDiagnostic diagnostic in verificationDiagnostics) AddDiagnostic(diagnostic);
+            sourceReadBounds: _sources.Select(source => source.LoadOptions ?? EmailStoreReaderOptions.Defaults));
+        foreach (EmailDiagnostic diagnostic in verificationDiagnostics) AddDiagnostic(diagnostic);
         // Readable semantic differences are reported as fidelity loss. Publication requires readable items and folder roles.
         if (verification.FailedItems != 0 || verification.FailedFolderRoles != 0)
             throw new InvalidDataException("The staged PST merge could not verify its written items or default-folder roles.");
-        EmailStoreSession.PublishStagedPst(stagingPath, _destination, _options.OverwriteExisting, _cancellationToken);
-        ReportProgress(EmailStoreMergeStage.Completed, Math.Max(0, _sources.Length - 1));
-        return new EmailStorePstMergeReport(writeReport.WithDestination(_destination), _sourceReports.AsReadOnly(),
+        var report = new EmailStorePstMergeReport(writeReport.WithDestination(_destination), _sourceReports.AsReadOnly(),
             _inspected, _written, _duplicates, _skipped, _retries,
             _diagnostics.AsReadOnly(), _diagnosticsTruncated || writeReport.DiagnosticsTruncated, verification);
+        // Leaving out a duplicate is what Deduplicate asks for, so it never stops a merge.
+        if (_options.LossPolicy == OfficeLossPolicy.Fail && report.Diagnostics.FirstOrDefault(static diagnostic =>
+                diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Code != EmailStorePstMergeReport.DuplicatesOmitted) is { } loss)
+            throw new OfficeConversionException(string.Concat("The merge reported a loss and LossPolicy is Fail, so no PST was written. ",
+                loss.Code, ": ", loss.Message, " Set LossPolicy to Report to keep the result and its loss report."), report);
+        EmailStore.PublishStagedPst(stagingPath, _destination, _options.FileConflict == OfficeFileConflictPolicy.Replace, _cancellationToken);
+        ReportProgress(OfficeProgressStage.Completed, Math.Max(0, _sources.Length - 1));
+        return report;
     }
 
     private void ProcessSource(EmailStorePstWriter writer, EmailSemanticDedupIndex? deduplication,
@@ -138,24 +143,20 @@ internal sealed class EmailStorePstMerger {
         bool truncated = false;
         bool destinationWriteInProgress = false;
         bool sourceCheckInProgress = false;
-        ReportProgress(EmailStoreMergeStage.OpeningSource, sourceIndex);
+        ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
         try {
-            using EmailStoreSession session = OpenWithRetry(source);
+            using EmailStore session = OpenWithRetry(source);
             format = session.Format;
             folderCount = session.Folders.Count;
-            ReportProgress(EmailStoreMergeStage.MappingFolders, sourceIndex);
+            ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
             // A writer limit while adding folders stops the merge; it is not a source that can be skipped.
             destinationWriteInProgress = true;
             Dictionary<string, string> folderMap = CreateFolderMap(writer, session, source, sourceIndex);
             destinationWriteInProgress = false;
             CollectFolderRoleCandidates(session, folderMap);
-            ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
+            ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
             int remaining = _options.MaxItems - _inspected;
-            var enumeration = new EmailStoreEnumerationOptions {
-                IncludeAssociatedItems = _options.IncludeAssociatedItems,
-                IncludeOrphanedItems = _options.IncludeOrphanedItems,
-                MaxItems = remaining == int.MaxValue ? int.MaxValue : remaining + 1
-            };
+            var enumeration = _options.Scope.ToEnumeration(remaining == int.MaxValue ? int.MaxValue : remaining + 1);
             var readOptions = new EmailStoreItemReadOptions {
                 Parts = EmailStoreItemReadParts.All,
                 PreferStreamingAttachmentContent = true
@@ -172,10 +173,11 @@ internal sealed class EmailStorePstMerger {
                     _inspected++;
                     if (!folderMap.TryGetValue(reference.FolderId.Value, out string? destinationFolder)) {
                         _skipped++;
-                        AddDiagnostic(new EmailStoreDiagnostic(
+                        AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_MERGE_FOLDER_UNMAPPED",
                             "An item was skipped because its source folder was excluded or could not be mapped.",
                             OfficeDiagnosticSeverity.Warning));
+                        ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
                         continue;
                     }
                     PreparedItem prepared;
@@ -184,12 +186,12 @@ internal sealed class EmailStorePstMerger {
                             verificationOptions);
                     } catch (Exception exception) when (CanSkipItem(exception)) {
                         _skipped++;
-                        AddDiagnostic(new EmailStoreDiagnostic(
+                        AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_MERGE_ITEM_SKIPPED",
                             string.Concat("A source item could not be merged: ", exception.Message),
                             OfficeDiagnosticSeverity.Error));
-                        if (!_options.ContinueOnItemError) throw;
-                        ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
+                        if (!_options.ContinueOnError) throw;
+                        ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
                         continue;
                     }
 
@@ -200,7 +202,7 @@ internal sealed class EmailStorePstMerger {
                     if (prepared.Digest != null && deduplication!.Contains(prepared.Digest)) {
                         destinationWriteInProgress = false;
                         _duplicates++;
-                        ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
+                        ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
                         continue;
                     }
                     EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), prepared.Item.Document,
@@ -212,12 +214,12 @@ internal sealed class EmailStorePstMerger {
                     destinationWriteInProgress = false;
                     _written++;
                     if (reference.IsOrphaned) {
-                        AddDiagnostic(new EmailStoreDiagnostic(
+                        AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_MERGE_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered and merged.",
                             OfficeDiagnosticSeverity.Information));
                     }
-                    ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
+                    ReportProgress(OfficeProgressStage.Rendering, sourceIndex);
                 }
             } finally {
                 // This compares the source again. By now its items and their deduplication digests are in the PST, so a source
@@ -226,10 +228,10 @@ internal sealed class EmailStorePstMerger {
                 itemStream.Dispose();
                 sourceCheckInProgress = false;
             }
-            foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) AddDiagnostic(diagnostic);
+            foreach (EmailDiagnostic diagnostic in session.Diagnostics) AddDiagnostic(diagnostic);
             completed = !truncated && !session.Diagnostics.Any(diagnostic => diagnostic.IndicatesIncompleteCatalog);
         } catch (Exception exception) when (!destinationWriteInProgress && !sourceCheckInProgress && CanSkipSource(exception)) {
-            AddDiagnostic(new EmailStoreDiagnostic(
+            AddDiagnostic(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_MERGE_SOURCE_SKIPPED",
                 string.Concat("A source could not be merged: ", exception.Message),
                 OfficeDiagnosticSeverity.Error));
@@ -242,12 +244,12 @@ internal sealed class EmailStorePstMerger {
         }
     }
 
-    private EmailStoreSession OpenWithRetry(EmailStoreMergeSource source) {
+    private EmailStore OpenWithRetry(EmailStoreMergeSource source) {
         int attempt = 0;
         while (true) {
             _cancellationToken.ThrowIfCancellationRequested();
             try {
-                return EmailStoreSession.Open(source.Path, source.ReaderOptions, _cancellationToken);
+                return EmailStore.Open(source.Path, source.LoadOptions, _cancellationToken);
             } catch (IOException exception) when (exception is not OfficeLimitExceededException && attempt < _options.MaxRetries) {
                 attempt++;
                 _retries++;
@@ -256,7 +258,7 @@ internal sealed class EmailStorePstMerger {
         }
     }
 
-    private PreparedItem PrepareWithRetry(EmailStoreSession session,
+    private PreparedItem PrepareWithRetry(EmailStore session,
         EmailStoreItemReference reference, EmailStoreItemReadOptions readOptions,
         bool createDigest, EmailSemanticComparisonOptions verificationOptions) {
         int attempt = 0;
@@ -279,7 +281,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     private Dictionary<string, string> CreateFolderMap(EmailStorePstWriter writer,
-        EmailStoreSession session, EmailStoreMergeSource source, int sourceIndex) {
+        EmailStore session, EmailStoreMergeSource source, int sourceIndex) {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         if (_options.FolderMode == EmailStoreMergeFolderMode.Flatten) {
             foreach (EmailStoreFolderInfo folder in session.Folders) {
@@ -317,7 +319,7 @@ internal sealed class EmailStorePstMerger {
                 else if (!map.TryGetValue(parentId.Value, out parent!)) continue;
                 map[folder.Id.Value] = MapFolder(writer, parent, folder);
                 if (folder.IsSearchFolder) {
-                    AddDiagnostic(new EmailStoreDiagnostic(
+                    AddDiagnostic(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_MERGE_SEARCH_FOLDER_STATIC",
                         "A source search folder was merged as a static folder.",
                         OfficeDiagnosticSeverity.Warning));
@@ -330,7 +332,7 @@ internal sealed class EmailStorePstMerger {
         foreach (EmailStoreFolderInfo folder in pending) {
             if (folder.IsSearchFolder && !_options.IncludeSearchFolders) continue;
             map[folder.Id.Value] = MapFolder(writer, baseFolder.Value, folder);
-            AddDiagnostic(new EmailStoreDiagnostic(
+            AddDiagnostic(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_MERGE_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to its source root.",
                 OfficeDiagnosticSeverity.Warning));
@@ -338,7 +340,7 @@ internal sealed class EmailStorePstMerger {
         return map;
     }
 
-    private void CollectFolderRoleCandidates(EmailStoreSession session, IReadOnlyDictionary<string, string> folderMap) {
+    private void CollectFolderRoleCandidates(EmailStore session, IReadOnlyDictionary<string, string> folderMap) {
         foreach (EmailStoreFolderInfo folder in session.Folders) {
             EmailStoreSpecialFolderKind role = folder.SpecialFolderKind;
             if (folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier ||
@@ -362,7 +364,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     // Outlook leaves the number of associated items out of a folder that has none.
-    private bool HasAssociatedItems(EmailStoreSession session, EmailStoreFolderInfo folder) => folder.AssociatedItemCount is { } count
+    private bool HasAssociatedItems(EmailStore session, EmailStoreFolderInfo folder) => folder.AssociatedItemCount is { } count
         ? count != 0
         : session.EnumerateItems(new EmailStoreEnumerationOptions {
             FolderId = folder.Id, IncludeRegularItems = false, IncludeAssociatedItems = true, MaxItems = 1
@@ -378,7 +380,7 @@ internal sealed class EmailStorePstMerger {
                 writer.TryConfigureFolderRole(candidate.Value, candidate.Key)) {
                 roles.Add(candidate.Key, candidate.Value);
             } else {
-                AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_PST_MERGE_FOLDER_ROLE_UNREPRESENTED",
+                AddDiagnostic(EmailDiagnostic.ForStore("EMAIL_STORE_PST_MERGE_FOLDER_ROLE_UNREPRESENTED",
                     "The merge did not preserve the source-native " + candidate.Key + " default-folder role.",
                     OfficeDiagnosticSeverity.Warning));
             }
@@ -394,7 +396,7 @@ internal sealed class EmailStorePstMerger {
         if (_mergedFolders.TryGetValue(key, out DestinationFolder? existing)) {
             if (!string.Equals(existing.ContainerClass, folder.ContainerClass,
                 StringComparison.OrdinalIgnoreCase)) {
-                AddDiagnostic(new EmailStoreDiagnostic(
+                AddDiagnostic(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_MERGE_FOLDER_CLASS_CONFLICT",
                     "Equivalent folder paths declared different container classes; the first declaration was retained.",
                     OfficeDiagnosticSeverity.Warning));
@@ -407,7 +409,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     private string CreateUniqueSourceRootName(EmailStoreMergeSource source,
-        EmailStoreSession session, int sourceIndex) {
+        EmailStore session, int sourceIndex) {
         string label = source.DisplayName ?? session.DisplayName ?? SourceFileName(source.Path);
         if (string.IsNullOrWhiteSpace(label)) {
             label = string.Concat("Source ", (sourceIndex + 1).ToString(CultureInfo.InvariantCulture));
@@ -437,17 +439,19 @@ internal sealed class EmailStorePstMerger {
         Task.Delay(_options.RetryDelay, _cancellationToken).GetAwaiter().GetResult();
     }
 
-    private void ReportProgress(EmailStoreMergeStage stage, int sourceIndex) =>
-        _options.Progress?.Report(new EmailStoreMergeProgress(stage, sourceIndex, _sources.Length,
-            _inspected, _written, _duplicates, _skipped));
+    // The number of items isn't known before every source is read, so the name says which source is being read.
+    private void ReportProgress(OfficeProgressStage stage, int sourceIndex) =>
+        _options.Progress?.Report(new OfficeProgress(stage, _inspected, stage == OfficeProgressStage.Completed ? _inspected : null,
+            string.Concat("Source ", (sourceIndex + 1).ToString(CultureInfo.InvariantCulture), " of ",
+                _sources.Length.ToString(CultureInfo.InvariantCulture)), _destination));
 
-    private void AddDiagnostic(EmailStoreDiagnostic diagnostic) {
+    private void AddDiagnostic(EmailDiagnostic diagnostic) {
         if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(diagnostic);
         else _diagnosticsTruncated = true;
     }
 
     private bool CanSkipItem(Exception exception) =>
-        _options.ContinueOnItemError && (exception is IOException || exception is InvalidDataException ||
+        _options.ContinueOnError && (exception is IOException || exception is InvalidDataException ||
             exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
     private bool CanSkipSource(Exception exception) =>
@@ -465,7 +469,7 @@ internal sealed class EmailStorePstMerger {
     private sealed class MergedSourceItems : IDisposable {
         private readonly EmailStorePstMerger _merger;
         private readonly EmailSemanticComparisonOptions _options;
-        private EmailStoreSession? _session;
+        private EmailStore? _session;
         private int _sourceIndex = -1;
 
         internal MergedSourceItems(EmailStorePstMerger merger, EmailSemanticComparisonOptions options) {

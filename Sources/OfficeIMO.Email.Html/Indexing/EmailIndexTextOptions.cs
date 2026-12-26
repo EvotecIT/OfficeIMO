@@ -8,11 +8,11 @@ public sealed class EmailIndexTextOptions {
     /// <summary>Controls concealed HTML in indexing text. Exclusion also enables inspection.</summary>
     public EmailConcealedTextPolicy ConcealedTextPolicy { get; set; }
     /// <summary>Maximum source characters accepted before parsing; oversized input is rejected.</summary>
-    public int MaxSourceChars { get; set; } = 2 * 1024 * 1024;
+    public int MaxSourceCharacters { get; set; } = 2 * 1024 * 1024;
     /// <summary>Separate maximum for generated HTML after text encoding or RTF conversion.</summary>
-    public int MaxProjectionChars { get; set; } = 16 * 1024 * 1024;
+    public int MaxProjectionCharacters { get; set; } = 16 * 1024 * 1024;
     /// <summary>Maximum projected UTF-16 characters; clipping preserves Unicode scalar boundaries.</summary>
-    public int MaxTextChars { get; set; } = 256 * 1024;
+    public int MaxTextCharacters { get; set; } = 256 * 1024;
     /// <summary>Prefer the supplied plain-text alternative when available.</summary>
     public bool PreferPlainText { get; set; } = true;
     /// <summary>Exclude recognized quoted regions from SelectedText; FullText remains available.</summary>

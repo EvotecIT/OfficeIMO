@@ -67,10 +67,10 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
     private async Task AddDocument(EmailDocument document, string prefix, int depth,
         bool useAsync, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (depth > _options.MaxEmbeddedMessageDepth) {
+        if (depth > _options.MaxNestedMessageDepth) {
             throw EmailLimit.Exceeded(
-                nameof(EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth),
-                depth, _options.MaxEmbeddedMessageDepth);
+                nameof(EmailSemanticComparisonOptions.MaxNestedMessageDepth),
+                depth, _options.MaxNestedMessageDepth);
         }
 
         AddValue(prefix + "/outlook-item-kind", document.OutlookItemKind);

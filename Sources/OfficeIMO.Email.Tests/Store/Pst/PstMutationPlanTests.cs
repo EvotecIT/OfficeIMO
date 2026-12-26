@@ -56,7 +56,7 @@ public sealed class PstMutationPlanTests {
                 Assert.False(report.HasLoss);
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             EmailStoreItem[] items = result.EnumerateItems()
                 .Select(reference => result.ReadItem(reference))
                 .OrderBy(item => item.Document.Subject, StringComparer.Ordinal)
@@ -162,7 +162,7 @@ public sealed class PstMutationPlanTests {
                 Assert.Equal(original, File.ReadAllBytes(backupPath));
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             EmailStoreItemReference reference = Assert.Single(result.EnumerateItems());
             Assert.Equal("After", result.ReadItem(reference).Document.Subject);
         } finally {
@@ -185,7 +185,7 @@ public sealed class PstMutationPlanTests {
             File.WriteAllBytes(backupPath, sentinel);
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true })) {
+                new EmailStorePstMutationOptions { BackupPath = backupPath, BackupFileConflict = OfficeFileConflictPolicy.Replace })) {
                 EmailStoreItemId itemId = Assert.Single(transaction.EnumerateItems()).Id;
                 transaction.PatchItemProperties(itemId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "After"));
@@ -223,13 +223,13 @@ public sealed class PstMutationPlanTests {
                     folder => folder.Name == "Project");
                 EmailStorePstFolderCopyResult copy = transaction.CopyFolder(
                     project.Id, transaction.RootFolderId, includeDescendants: true,
-                    conflictPolicy: EmailStorePstCopyConflictPolicy.AllowDuplicate);
+                    allowDuplicateName: true);
                 var patch = new EmailStoreItemPatch()
                     .ReadState(true)
                     .Importance(EmailMessageImportance.High)
                     .Categories(new[] { "Automation", "Premium" });
                 EmailStorePstMutationSelectionReport selection = transaction.PatchItems(
-                    new EmailStoreTableQuery(filter: EmailStoreFields.Subject.StartsWith("Batch"), pageSize: 1),
+                    new EmailStoreQuery { Filter = EmailStoreFields.Subject.StartsWith("Batch"), MaxResults = 1 },
                     patch);
 
                 Assert.Equal(2, copy.FolderIdMap.Count);
@@ -248,7 +248,7 @@ public sealed class PstMutationPlanTests {
                 Assert.Equal(2, report.PatchedItems);
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             EmailStoreItem[] items = result.EnumerateItems()
                 .Select(reference => result.ReadItem(reference)).ToArray();
             Assert.Equal(4, items.Length);

@@ -115,7 +115,7 @@ internal static partial class IcsCalendarCodec {
         Add("Subject", GetSummary(document));
         Add("When", FormatMeetingTime(appointment, method == "COUNTER" ? document.MeetingCommunication : null));
         Add("Repeats", FormatRepetition(appointment.Recurrence));
-        Add("Where", appointment.Location);
+        Add("Where", GetMeetingLocation(document));
         Add("Organizer", GetPersonName(GetOrganizer(document, method)));
         return string.Join("\r\n", lines) + "\r\n";
 

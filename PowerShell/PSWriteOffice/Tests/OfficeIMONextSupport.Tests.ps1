@@ -280,8 +280,8 @@ Describe 'Expanded OfficeIMO support' {
         $writerOptions = New-OfficeEmailSaveOptions -IncludeBccHeader -Base64LineLength 80
         $writerOptions.IncludeBccHeader | Should -BeTrue
         $mailboxReaderOptions = $readerOptions | New-OfficeEmailMailboxLoadOptions -MaxMessageCount 250
-        [object]::ReferenceEquals($mailboxReaderOptions.MessageOptions, $readerOptions) | Should -BeTrue
-        $mailboxReaderOptions.MaxMessageCount | Should -Be 250
+        [object]::ReferenceEquals($mailboxReaderOptions.LoadOptions, $readerOptions) | Should -BeTrue
+        $mailboxReaderOptions.MaxItems | Should -Be 250
         $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxSaveOptions
         [object]::ReferenceEquals($mailboxWriterOptions.MessageOptions, $writerOptions) | Should -BeTrue
         { New-OfficeEmailSaveOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'

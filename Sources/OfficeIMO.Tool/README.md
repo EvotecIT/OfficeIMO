@@ -97,9 +97,9 @@ it cannot be the destination. Decryption requires the owner password in the name
 environment variable. Other protected-document operations retain the PDF engine's
 permission and signature policy.
 
-`convert-to-pdfa` writes a PDF/A-2b copy by default; `--profile` selects `2b`,
-`2u`, `3b`, `3u`, `4` or `4f`. `--attachments remove|refuse` decides what happens
-to embedded files that PDF/A-2 and PDF/A-4 cannot carry. The default is `remove`;
+`convert-to-pdfa` writes a PDF/A-2b copy by default; `--profile` selects `1b`,
+`2b`, `2u`, `3b`, `3u`, `4` or `4f`. `--attachments remove|refuse` decides what happens
+to embedded files that PDF/A-1, PDF/A-2 and PDF/A-4 cannot carry. The default is `remove`;
 pass `--attachments refuse` when losing embedded files is not acceptable. Fonts the source does
 not embed are substituted from installed fonts; repeat
 `--font <family>=<file.ttf>` (with `:bold`, `:italic` or `:bold-italic` after the

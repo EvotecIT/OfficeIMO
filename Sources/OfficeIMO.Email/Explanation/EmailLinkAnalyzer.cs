@@ -38,7 +38,7 @@ internal static class EmailLinkAnalyzer {
             if (html.Links.Count > options.MaxLinks) findings.Gap(Area, "The HTML body has more links than the configured limit.");
         }
         string? text = document.Body.Text;
-        if (text != null && text.Length > options.MaxBodyChars) {
+        if (text != null && text.Length > options.MaxBodyCharacters) {
             findings.Gap(Area, "The plain-text body is longer than the configured limit and was not checked.");
         } else if (document.Body.UndecodedText != null) {
             findings.Gap(Area, "The plain-text body could not be decoded and was not checked.");

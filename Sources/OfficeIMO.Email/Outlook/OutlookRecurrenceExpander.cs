@@ -97,8 +97,15 @@ internal readonly struct OutlookRecurrenceNeighborBounds {
     internal DateTime? NextStart { get; }
 }
 
+public sealed partial class OutlookRecurrence {
+    /// <summary>Lists the occurrences in the clock time of the recurrence, with deleted and changed ones applied.</summary>
+    /// <param name="options">The window and limits, or null for the defaults. The result says when a limit cut it short.</param>
+    public OutlookRecurrenceExpansionResult Expand(OutlookRecurrenceExpansionOptions? options = null) =>
+        OutlookRecurrenceExpander.Expand(this, options);
+}
+
 /// <summary>Deterministic, bounded expansion for supported Gregorian Outlook recurrences.</summary>
-public static class OutlookRecurrenceExpander {
+internal static class OutlookRecurrenceExpander {
     /// <summary>Expands a recurrence in local-clock space without silently choosing a host time zone.</summary>
     public static OutlookRecurrenceExpansionResult Expand(OutlookRecurrence recurrence,
         OutlookRecurrenceExpansionOptions? options = null) {

@@ -228,6 +228,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.UsedTransform != "none"
             || style.OpacityWasSpecified && (style.Opacity < 1D || style.UnsupportedOpacity.Length > 0)
             || style.ClipPath != "none"
+            || style.HasGroupEffects
             || HasInlineBoxPaint(style)) {
             _inlineStackingElements.Add(element);
         }

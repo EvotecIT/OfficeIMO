@@ -90,7 +90,7 @@ internal sealed class MailMergeTreeBuilder {
                 continue;
             }
             if (open.Count == 0) {
-                _findings.Add(EmailMailMergeTemplateIssueKind.UnmatchedSectionEnd, _part, marker.Name,
+                _findings.Add(EmailDiagnosticCodes.MergeUnmatchedSectionEnd, _part, marker.Name,
                     "Section end marker '" + marker.Source + "' does not have a matching start marker.");
                 continue;
             }
@@ -98,7 +98,7 @@ internal sealed class MailMergeTreeBuilder {
             open.RemoveAt(open.Count - 1);
             MailMergeMarker start = block.Start.Marker!;
             if (start.IsEach != marker.IsEach || !string.Equals(start.Name, marker.Name, StringComparison.OrdinalIgnoreCase)) {
-                _findings.Add(EmailMailMergeTemplateIssueKind.MismatchedSectionEnd, _part, marker.Name,
+                _findings.Add(EmailDiagnosticCodes.MergeMismatchedSectionEnd, _part, marker.Name,
                     "Section end marker '" + marker.Source + "' does not match start marker '" + start.Source + "'.");
                 continue;
             }
@@ -117,7 +117,7 @@ internal sealed class MailMergeTreeBuilder {
         }
         foreach (Block block in open) {
             MailMergeMarker start = block.Start.Marker!;
-            _findings.Add(EmailMailMergeTemplateIssueKind.UnmatchedSectionStart, _part, start.Name,
+            _findings.Add(EmailDiagnosticCodes.MergeUnmatchedSectionStart, _part, start.Name,
                 "Section start marker '" + start.Source + "' does not have a matching end marker.");
         }
         return roots;
@@ -125,7 +125,7 @@ internal sealed class MailMergeTreeBuilder {
         static bool Contains(MailMergeBlockRange range, List<Block> children) => children.Count == 0 ||
             children[0].Range.OuterStart >= range.InnerStart && children[children.Count - 1].Range.OuterEnd <= range.InnerEnd;
 
-        void AddCrossing(MailMergeMarker start) => _findings.Add(EmailMailMergeTemplateIssueKind.SectionCrossesElements, _part, start.Name,
+        void AddCrossing(MailMergeMarker start) => _findings.Add(EmailDiagnosticCodes.MergeSectionCrossesElements, _part, start.Name,
             "Section '" + start.Source + "' starts and ends in different HTML elements that also hold other content. " +
             "Put its markers in the same element, or in paragraphs or table rows of their own.");
     }

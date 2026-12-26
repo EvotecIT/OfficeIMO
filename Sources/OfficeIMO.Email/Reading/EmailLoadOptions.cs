@@ -36,7 +36,7 @@ public sealed class EmailLoadOptions {
     /// <summary>Maximum number of TNEF attributes.</summary>
     public int MaxTnefAttributeCount { get; set; } = 100000;
     /// <summary>Maximum aggregate attachment count across the message and nested messages.</summary>
-    public int MaxAttachmentCount { get; set; } = 10000;
+    public int MaxAttachments { get; set; } = 10000;
 
     /// <summary>
     /// Logical file name of a stream or in-memory source, such as <c>template.oft</c>. Its extension tells formats that share a
@@ -72,7 +72,7 @@ public sealed class EmailLoadOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMapiPropertyCount);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedPropertyBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTnefAttributeCount);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachments);
         if (ContentStorage is not (EmailReadContentStorage.Memory or EmailReadContentStorage.TemporaryFiles))
             throw new ArgumentOutOfRangeException(nameof(ContentStorage));
         return this;

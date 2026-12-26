@@ -2,16 +2,16 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeTiffCodec {
     /// <summary>
-    /// Attempts to decode classic grayscale, RGB, RGBA, or device-CMYK TIFF with unsigned 8/12/16-bit or finite floating 16/24/32/64-bit samples, or packed 1/4-bit grayscale and 1/4/8-bit palette TIFF using
+    /// Attempts to decode grayscale, RGB, RGBA, or device-CMYK TIFF with unsigned 8/12/16-bit or finite floating 16/24/32/64-bit samples, or packed 1/4-bit grayscale and 1/4/8-bit palette TIFF using
     /// chunky or planar strips or tiles with uncompressed, LZW, PackBits, or Deflate payloads.
     /// Bilevel CCITT, baseline eight-bit, extended-sequential eight/twelve-bit and Huffman/arithmetic lossless two-through-sixteen-bit JPEG TIFF
     /// are supported, including bounded legacy compression-6 layouts.
-    /// Floating samples are normalized device components; BigTIFF payloads remain caller-codec responsibilities.
+    /// Floating samples are normalized device components. BigTIFF files hold the same image data behind 64-bit offsets.
     /// </summary>
     public static bool TryDecode(byte[]? encodedBytes, out OfficeRasterImage? image) =>
         TryDecodePage(encodedBytes, 0, options: null, out image);
 
-    /// <summary>Attempts to decode one zero-based page from a bounded classic TIFF container.</summary>
+    /// <summary>Attempts to decode one zero-based page from a bounded TIFF or BigTIFF container.</summary>
     public static bool TryDecodePage(byte[]? encodedBytes, int pageIndex, out OfficeRasterImage? image) =>
         TryDecodePage(encodedBytes, pageIndex, options: null, out image);
 
@@ -27,48 +27,24 @@ internal static partial class OfficeTiffCodec {
         OfficeRasterDecodeOptions effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
-        if (!IsTiff(encodedBytes) || encodedBytes == null ||
+        if (!IsTiffOrBigTiff(encodedBytes) || encodedBytes == null ||
             encodedBytes.Length > effective.MaxEncodedBytes ||
             !OfficeTiffStructureValidator.TryValidate(
-                encodedBytes, 0, encodedBytes.Length, effective.CancellationToken)) {
+                encodedBytes, 0, encodedBytes.Length, effective.CancellationToken, allowBigTiff: true)) {
             return false;
         }
         try {
-            bool littleEndian = encodedBytes[0] == (byte)'I';
-            if (ReadUInt16(encodedBytes, 2, littleEndian) != 42) return false;
-            int ifdOffset = ReadOffset(encodedBytes, 4, littleEndian);
+            var layout = new TiffLayout(encodedBytes);
+            bool littleEndian = layout.LittleEndian;
+            int ifdOffset = layout.FirstDirectory;
             var visitedIfds = new System.Collections.Generic.HashSet<int>();
             int currentPageIndex = 0;
             while (ifdOffset != 0) {
                 effective.CancellationToken.ThrowIfCancellationRequested();
                 if (visitedIfds.Count >= MaximumIfdCount || !visitedIfds.Add(ifdOffset) ||
-                    !HasBytes(encodedBytes, ifdOffset, 2)) {
+                    !layout.TryReadDirectory(ifdOffset, effective.CancellationToken, out Dictionary<int, TiffEntry> entries, out int nextIfdOffset)) {
                     return false;
                 }
-                int entryCount = ReadUInt16(encodedBytes, ifdOffset, littleEndian);
-                if (entryCount <= 0 || !HasBytes(encodedBytes, ifdOffset + 2, checked(entryCount * 12 + 4))) return false;
-
-                var entries = new System.Collections.Generic.Dictionary<int, TiffEntry>();
-                int entryOffset = ifdOffset + 2;
-                for (int index = 0; index < entryCount; index++, entryOffset += 12) {
-                    if ((index & 0xFF) == 0) effective.CancellationToken.ThrowIfCancellationRequested();
-                    int tag = ReadUInt16(encodedBytes, entryOffset, littleEndian);
-                    int type = ReadUInt16(encodedBytes, entryOffset + 2, littleEndian);
-                    uint count = ReadUInt32(encodedBytes, entryOffset + 4, littleEndian);
-                    if (count == 0 || count > int.MaxValue || entries.ContainsKey(tag) ||
-                        !HasValidEntryValueRange(
-                            encodedBytes,
-                            type,
-                            (int)count,
-                            entryOffset + 8,
-                            littleEndian)) {
-                        return false;
-                    }
-                    entries.Add(tag, new TiffEntry(type, (int)count, entryOffset + 8));
-                }
-
-                int nextIfdPointerOffset = checked(ifdOffset + 2 + entryCount * 12);
-                int nextIfdOffset = ReadOffset(encodedBytes, nextIfdPointerOffset, littleEndian);
                 if (currentPageIndex != pageIndex) {
                     ifdOffset = nextIfdOffset;
                     currentPageIndex++;

@@ -14,17 +14,17 @@ dotnet add package OfficeIMO.Email
 
 ## Read a store
 
-Open a session when the store may be large. Folder discovery and item enumeration do not materialize
+`EmailStore.Open` reads the folder catalog and leaves the items in the file. Folder discovery and item enumeration do not materialize
 every PST/OST item or attachment:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 
 EmailStoreFolderInfo inbox = session.Folders.Single(folder => folder.Name == "Inbox");
 foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 100 })) {
+    new EmailStoreScope { FolderId = inbox.Id }).Take(100)) {
     EmailStoreItem item = session.ReadItem(reference);
     Console.WriteLine(item.Document.Subject);
 }
@@ -42,14 +42,15 @@ Both scanning and returned results are bounded:
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("mailbox.ost");
+using EmailStore session = EmailStore.Open("mailbox.ost");
 
-EmailStoreSearchReport report = session.Search(new EmailStoreQuery(
-    folderId: session.Folders.Single(folder => folder.Name == "Inbox").Id,
-    subjectContains: "quarterly report",
-    since: DateTimeOffset.UtcNow.AddYears(-1),
-    maxItemsScanned: 250_000,
-    maxResults: 100));
+EmailStoreSearchReport report = session.Search(new EmailStoreQuery {
+    Scope = { FolderId = session.Folders.Single(folder => folder.Name == "Inbox").Id },
+    SubjectContains = "quarterly report",
+    Since = DateTimeOffset.UtcNow.AddYears(-1),
+    MaxItemsScanned = 250_000,
+    MaxResults = 100
+});
 foreach (EmailStoreSearchResult match in report.Results) {
     Console.WriteLine($"{match.Summary.ReceivedAt:u} {match.Summary.Subject}");
 
@@ -58,88 +59,84 @@ foreach (EmailStoreSearchResult match in report.Results) {
 }
 ```
 
-`Search` returns once the scan ends, so an item that cannot be read fails the whole search. Use
-`EnumerateMatches` to receive each match as it is found; in a damaged store, the exception follows the matches
-found before the unreadable item:
+`Search` leaves out an item that cannot be read, counts it in `ItemsSkipped` and lists it in `Diagnostics`. Set
+`ContinueOnError = false` to make it fail instead. Use `EnumerateMatches` to receive each match as it is found; it has no
+report, so it always throws at an unreadable item, after the matches found before it:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
-foreach (EmailStoreSearchResult match in session.EnumerateMatches(new EmailStoreQuery(subjectContains: "quarterly report"))) {
+using EmailStore session = EmailStore.Open("archive.pst");
+foreach (EmailStoreSearchResult match in session.EnumerateMatches(new EmailStoreQuery { SubjectContains = "quarterly report" })) {
     Console.WriteLine(match.Summary.Subject);
 }
 ```
 
 Opening and enumerating a PST/OST does not load the complete NBT, BBT, folder contents, message bodies, or
-attachments. The default source limit is 1 TiB and can be changed explicitly. The default cache retains at most
-512 B-tree pages. One selected item is still subject to per-item, property, and attachment limits; use
+attachments. The default source limit is 1 TiB and can be changed explicitly. One selected item is still subject to per-item, property, and attachment limits; use
 `RetainAttachmentContent = false` for metadata/text ingestion so projected items do not retain attachment payloads.
 
-Body, recipient, and attachment-name search is also bounded and resumable. It returns the matched fields, a
-plain-text snippet, progress counts, diagnostics for skipped items, and a checkpoint for the next batch:
+Add `Terms` to search in subjects, bodies, recipients and attachment names. The report then holds the matched fields and a
+plain-text snippet for each match. Every search that stops at a limit has a checkpoint for the next batch:
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
-EmailStoreContentSearchCheckpoint? checkpoint = null;
+using EmailStore session = EmailStore.Open("archive.pst");
+var query = new EmailStoreQuery {
+    Terms = { "invoice", "contoso" },
+    MatchMode = EmailSearchMatchMode.AllTerms,
+    TextFields = EmailStoreTextFields.Bodies | EmailStoreTextFields.AttachmentNames,
+    MaxItemsScanned = 5_000,
+    MaxResults = 100,
+    MaxDecodedPropertyBytes = 16L * 1024 * 1024,
+    MaxSearchableCharactersPerItem = 500_000
+};
 do {
-    EmailStoreContentSearchReport batch = session.SearchContent(
-        new EmailStoreContentQuery(
-            new[] { "invoice", "contoso" },
-            fields: EmailStoreContentSearchFields.Bodies |
-                    EmailStoreContentSearchFields.AttachmentNames,
-            matchMode: EmailStoreContentMatchMode.AllTerms,
-            maxItemsScanned: 5_000,
-            maxResults: 100,
-            maxDecodedPropertyBytesPerItem: 16L * 1024 * 1024,
-            maxSearchableCharactersPerItem: 500_000,
-            resumeFrom: checkpoint));
-
-    foreach (EmailStoreContentSearchResult match in batch.Results) {
+    EmailStoreSearchReport batch = session.Search(query);
+    foreach (EmailStoreSearchResult match in batch.Results) {
         Console.WriteLine($"{match.Summary.Subject}: {match.Snippet}");
     }
-    checkpoint = batch.NextCheckpoint;
-} while (checkpoint != null);
+    query.ContinueFrom = batch.NextCheckpoint;
+} while (query.ContinueFrom != null);
 ```
 
-Checkpoints are offsets in the chosen enumeration, so keep the same metadata filter and inclusion options between
-batches. Reusing the same open session also reuses its bounded PST/OST page cache.
+A checkpoint belongs to one source and one query. Resuming with a changed scope, filter, term or sort order throws, and so
+does a checkpoint saved by a version before 4.1. The limits may change between batches. `NextCheckpoint.Value` is the
+text to save; `EmailStoreSearchCheckpoint.Parse` reads it back in another process. Creating a checkpoint reads the whole
+source to identify it. Set `Resumable = false` when a single batch is enough.
 
-## Query typed store tables
+## Filter, sort and page
 
-Use the typed query API when an application needs composable filters, selected columns, deterministic sorting, and
-stable keyset paging instead of a runtime string filter:
+`Filter` combines typed conditions with `&`, `|` and `!`, and `Sort` orders the results. Without `Sort`, results come in
+store order:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
-var query = new EmailStoreTableQuery(
-    folderId: session.FolderCatalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox)!.Id,
-    filter: EmailStoreFields.Subject.Contains("invoice") &
-            EmailStoreFields.HasAttachments.EqualTo(true),
-    sorts: new[] {
-        EmailStoreFields.ReceivedAt.Descending(),
-        EmailStoreFields.Subject.Ascending()
+using EmailStore session = EmailStore.Open("archive.pst");
+var query = new EmailStoreQuery {
+    Scope = { FolderId = session.FolderCatalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox)!.Id },
+    Filter = EmailStoreFields.Subject.Contains("invoice") &
+             EmailStoreFields.HasAttachments.EqualTo(true),
+    Sort = {
+        new EmailStoreSort(EmailStoreFields.ReceivedAt, descending: true),
+        new EmailStoreSort(EmailStoreFields.Subject)
     },
-    projection: new EmailStoreProjection(
-        EmailStoreFields.ItemId,
-        EmailStoreFields.Subject,
-        EmailStoreFields.ReceivedAt),
-    maxItemsScanned: 250_000,
-    pageSize: 100);
+    MaxItemsScanned = 250_000,
+    MaxResults = 100
+};
 
-EmailStoreTablePage page = session.SearchPage(query);
-while (page.NextToken != null) {
-    page = session.SearchPage(query.ContinueFrom(page.NextToken));
+EmailStoreSearchReport page = session.Search(query);
+while (page.NextCheckpoint != null) {
+    query.ContinueFrom = page.NextCheckpoint;
+    page = session.Search(query);
 }
 ```
 
-Continuation tokens include the query signature and stable folder/item tie-breakers; a token cannot be reused with a
-different scope, filter, or sort. `Explain()` reports whether execution reads complete items. The current store
-backends evaluate lightweight summaries offline and materialize only matching rows for sorting. From the second page to
+Items with equal sort values keep a fixed order, so pages do not repeat or miss one. A sorted search has to read the
+summaries of the whole scope before it returns the first page and keeps only matching rows. From the second page to
 the last, the session keeps those rows, so more pages do not scan the store again. Every page still checks that the source
 is unchanged. For a directory or a stream of your own that means reading it completely, so use a file path or
 `OpenSnapshot` to go through many pages of a large store. For a file, the pages in between compare its length and last
@@ -159,10 +156,9 @@ using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 var storeOptions = new EmailStoreReaderOptions { RetainAttachmentContent = false };
-using EmailStoreSession session = EmailStoreSession.Open("mailbox.ost", storeOptions);
+using EmailStore session = EmailStore.Open("mailbox.ost", storeOptions);
 
-EmailStoreItemReference reference = session.EnumerateItems(
-    new EmailStoreEnumerationOptions { MaxItems = 1 }).Single();
+EmailStoreItemReference reference = session.EnumerateItems().First();
 EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
     Parts = EmailStoreItemReadParts.Metadata |
             EmailStoreItemReadParts.Bodies |
@@ -174,39 +170,37 @@ EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions 
 
 foreach (EmailAttachment attachment in item.Document.Attachments) {
     using Stream content = attachment.OpenContentStream();
-    // Copy or inspect the payload while the EmailStoreSession remains open.
+    // Copy or inspect the payload while the EmailStore remains open.
 }
 ```
 
 Opening a deferred attachment stream does not decode its payload. Bytes are pulled as the caller reads. The stream
 becomes invalid when its owning session is disposed.
 
-Use `EmailStoreSession.ReadAll` when the application explicitly wants the complete configured store scope in memory:
+To go through the complete store, read one item at a time. `Diagnostics` lists what opening the store could not use:
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
-EmailStoreReadResult result = session.ReadAll();
-
-foreach (EmailStoreFolder folder in result.Store.Folders) {
-    foreach (EmailStoreItem item in folder.Items) {
-        Console.WriteLine($"{folder.Name}: {item.Document.Subject}");
-    }
+using EmailStore session = EmailStore.Open("archive.pst");
+foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
+    EmailStoreItem item = session.ReadItem(reference);
+    Console.WriteLine($"{item.Document.Subject}");
 }
 
-foreach (EmailStoreDiagnostic diagnostic in result.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in session.Diagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
 }
 ```
 
-`EmailStoreReader` detects the format from a bounded header plus the source name, and a session opens it the same way:
+`EmailStore.DetectFormat` reads the header and uses the source name where the header is not enough. `Open` does the same:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStoreFormat format = EmailStoreReader.DetectFormat("export.olm");
-using EmailStoreSession session = EmailStoreSession.Open("export.olm");
+EmailStoreFormat format = EmailStore.DetectFormat("export.olm");
+using EmailStore session = EmailStore.Open("export.olm");
 ```
 
 ## Supported inputs
@@ -223,7 +217,7 @@ using EmailStoreSession session = EmailStoreSession.Open("export.olm");
 
 PST and OST MAPI properties use the same projections as MSG and OFT, so messages, appointments, contacts, tasks, journals, notes, recipients, attachments, and named properties do not acquire a second public model.
 
-Folder metadata includes `SpecialFolderKind`, the `ClassificationSource` used to establish it, the MAPI
+Folder metadata includes `SpecialFolderKind`, `IsRoleFromSource` (whether the store itself names that role), the MAPI
 `ContainerClass`, and `IsSearchFolder`. Provider identifiers take precedence; language-dependent display-name
 matching is an explicit fallback. Selected items expose `ContentAvailability`, separating requested parts that are
 available, unavailable, or indeterminate. This matters for OST headers and other content that was never cached locally, and
@@ -242,7 +236,7 @@ Inspection reads the already-built catalog. Validation depth is explicit, and or
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailStoreInspectionReport inspection = session.Inspect();
 
 EmailStoreValidationReport validation = session.Validate(
@@ -279,27 +273,27 @@ selected sequence completes:
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailStoreExportReport files = session.SaveAsMessages(
     "exported-mail",
-    new EmailStoreExportOptions { Format = EmailFileFormat.OutlookMsg, Selection = { MaxItems = 50_000 } });
+    new EmailStoreExportOptions { Format = EmailFileFormat.OutlookMsg, MaxItems = 50_000 });
 
-EmailStoreMboxExportReport mailbox = session.SaveAsMbox(
+EmailStoreExportReport mailbox = session.SaveAsMbox(
     "exported-mail/archive.mbox",
-    new EmailStoreMboxExportOptions { Selection = { MaxItems = 50_000 } });
+    new EmailStoreMboxExportOptions { MaxItems = 50_000 });
 
 EmailStoreExportReport maildir = session.SaveAsMailDirectory(
     "exported-mail/maildir",
-    new EmailStoreNativeDirectoryExportOptions {
-        Format = EmailStoreNativeDirectoryFormat.Maildir,
-        Selection = { MaxItems = 50_000 }
+    new EmailStoreMailDirectoryExportOptions {
+        Format = EmailStoreMailDirectoryFormat.Maildir,
+        MaxItems = 50_000
     });
 
 EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
     "exported-mail/apple-mail",
-    new EmailStoreNativeDirectoryExportOptions {
-        Format = EmailStoreNativeDirectoryFormat.Emlx,
-        Selection = { MaxItems = 50_000 }
+    new EmailStoreMailDirectoryExportOptions {
+        Format = EmailStoreMailDirectoryFormat.Emlx,
+        MaxItems = 50_000
     });
 
 Console.WriteLine($"MSG: {files.SucceededCount} written, {files.FailedCount} failed");
@@ -312,8 +306,8 @@ Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. 
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws
 `OfficeConversionException`, whose `Report` lists the losses: a directory export still writes the messages that lose
 nothing, and an mbox export writes no file. Existing files are
-replaced unless `FileConflict` is `Fail`. `Selection` picks the folder and items, `Output` the directory layout and
-failure handling, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
+replaced unless `FileConflict` is `Fail`. `Scope` picks the folder and items, `MaxItems` limits their number, `ContinueOnError`
+decides whether a failed item stops the export, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
 creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
 in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
 one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement
@@ -366,7 +360,7 @@ const string checkpoint = "project-archive.pst.checkpoint";
 
 using (EmailStorePstWriter writer = EmailStorePstWriter.Create(
     "project-archive.pst",
-    new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1_000 })) {
+    new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = 1_000 })) {
     // Add folders and items. Disposing an incomplete writer preserves its latest checkpoint.
 }
 
@@ -479,20 +473,19 @@ Conversion opens the source read-only and always writes a different destination:
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
-    "mailbox.ost",
+using EmailStore mailbox = EmailStore.Open("mailbox.ost");
+EmailStorePstExportReport report = mailbox.SaveAsPst(
     "mailbox-converted.pst",
-    conversionOptions: new EmailStorePstConversionOptions {
-        IncludeAssociatedItems = true,
-        IncludeOrphanedItems = true,
+    new EmailStorePstExportOptions {
+        Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
         CheckpointPath = "mailbox-converted.pst.checkpoint",
-        CheckpointIntervalItems = 1_000,
-        PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState
+        CheckpointInterval = 1_000,
+        KeepCheckpoint = true
     });
 Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped, loss reported: {report.HasLoss}");
 ```
 
-The same API accepts every format supported by `EmailStoreSession`. Search-folder results can be copied as static
+The same API accepts every format supported by `EmailStore`. Search-folder results can be copied as static
 folders, but their dynamic query definitions are not regenerated. Content that was never cached in an OST cannot
 be recovered from the offline file. The report includes inspected, converted, and skipped item counts, together
 with reader, conversion, and writer diagnostics. `WasTruncated` means the item limit left more source references
@@ -515,9 +508,9 @@ options fingerprint, folder mapping, item counts, provenance journal, and verifi
 complete source before continuing, rejects same-length byte changes and option/destination changes, truncates only its
 own working files to committed lengths, and skips the already committed deterministic source prefix without duplicating
 items. The same contract is exercised for PST, OST, OLM, EMLX, Mbox, and mailbox-directory inputs. Choose
-`DiscardIncompleteState` instead when cancellation or failure must delete the checkpoint and writer-owned staging files.
+`KeepCheckpoint = false` when cancellation or failure must delete the checkpoint and writer-owned staging files.
 If an older checkpoint mapped an ordinary folder into a built-in PST folder, resume reports that conflict.
-Use `EmailStoreConverter.DeletePstConversionCheckpoint` to discard the incompatible checkpoint before restarting.
+Use `EmailStorePstWriter.DeleteCheckpoint` to discard the incompatible checkpoint before restarting.
 
 Conversion verification is enabled by default. The writer produces a same-directory staging PST, reopens it, and
 compares every written item under the semantic migration profile before committing the destination. Check both the
@@ -535,17 +528,17 @@ subjects, addresses, filenames, content, arbitrary named-property names, raw dif
 
 Use the verified migration API when the destination is Thunderbird Local Folders. It creates a new bundle with
 one mbox file per ordinary Outlook folder and a sibling `.sbd` directory when the folder has children. Empty
-folders get empty mailbox files. The portable mbox and Maildir tree formats remain available through
-`ConvertMailbox`.
+folders get empty mailbox files. `SaveAsMboxTree` and `SaveAsMaildirTree` write
+the portable trees for other mail programs.
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
-var options = new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report };
-EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration("Outlook.pst", "ImportedMail", options);
+var options = new EmailStoreThunderbirdMigrationOptions { LossPolicy = OfficeLossPolicy.Report };
+EmailStoreThunderbirdMigrationPlan plan = EmailStore.PlanThunderbirdMigration("Outlook.pst", "ImportedMail", options);
 if (plan.CanMigrate) {
-    EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", options);
+    EmailStoreThunderbirdMigrationReport migration = EmailStore.MigrateToThunderbird("Outlook.pst", "ImportedMail", options);
     Console.WriteLine($"Published: {migration.IsCommitted}, written: {migration.WrittenItems}, skipped: {migration.SkippedItems}");
 }
 ```
@@ -568,9 +561,9 @@ checkpoint or reconcile an existing bundle, reuse the same source, destination, 
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
-var resume = new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = true };
-EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", resume);
-EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration("ImportedMail");
+var resume = new EmailStoreThunderbirdMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = true };
+EmailStoreThunderbirdMigrationReport migration = EmailStore.MigrateToThunderbird("Outlook.pst", "ImportedMail", resume);
+EmailStoreThunderbirdMigrationVerification verification = EmailStore.VerifyThunderbirdMigration("ImportedMail");
 Console.WriteLine($"Published: {migration.IsCommitted}, verified: {verification.IsSuccessful}");
 ```
 
@@ -595,7 +588,7 @@ and [native Outlook qualification](../../../Build/Email/README.md).
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
+EmailStorePstMergeReport report = EmailStore.MergeToPst(
     new[] {
         new EmailStoreMergeSource("current.ost", "Current mailbox"),
         new EmailStoreMergeSource("archive.pst", "Archive"),
@@ -630,7 +623,7 @@ fingerprints, search-folder definitions and folder flags, and folder user-proper
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailStoreAssociatedDataCatalog data = session.ReadAssociatedData(
     new EmailStoreAssociatedDataOptions { MaxItems = 10_000 });
 
@@ -662,11 +655,11 @@ Compaction and split are plan-first operations:
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailStorePstCompactionPlan compact = session.PlanPstCompaction("archive.compact.pst");
 if (compact.IsExecutable) {
-    EmailStorePstCompactionReport report = session.CompactToPst("archive.compact.pst");
-    Console.WriteLine($"Verified: {report.IsVerified}, {report.ReductionBytes} bytes smaller");
+    EmailStorePstExportReport report = session.CompactToPst("archive.compact.pst");
+    Console.WriteLine($"Verified: {report.Verification?.IsSuccessful}, {report.SourceBytes - report.WriteReport.BytesWritten} bytes smaller");
 }
 
 EmailStorePstSplitPlan split = session.PlanPstSplit(
@@ -679,7 +672,7 @@ if (split.IsExecutable) {
 ```
 
 Compaction always writes a distinct PST, reopens it, and semantically verifies every selected item. Split selection can
-reuse the typed query AST; each part is staged and verified before the complete output set is committed, with rollback
+use a query; each part is staged and verified before the complete output set is committed, with rollback
 protection for replaced destinations. Part sizes are estimates until serialization completes.
 
 ## Limits and attachment retention
@@ -691,19 +684,16 @@ using OfficeIMO.Email.Store;
 
 var options = new EmailStoreReaderOptions {
     MaxInputBytes = 2L * 1024 * 1024 * 1024,
-    MaxItemCount = 100_000,
-    MaxCachedBTreePages = 256,
+    MaxItems = 100_000,
     RetainAttachmentContent = false,
     IncludeAssociatedItems = false
 };
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.ost", options);
-EmailStoreReadResult result = session.ReadAll();
+using EmailStore session = EmailStore.Open("archive.ost", options);
 ```
 
-For `ReadAll`, `RetainAttachmentContent = false` omits attachment payloads so the returned
-model never contains a deferred source whose session has already closed. Use `EmailStoreSession.ReadItem` with
-`EmailStoreItemReadOptions.PreferStreamingAttachmentContent = true` when the caller wants on-demand payload streams.
+`RetainAttachmentContent = false` leaves attachment content out of the items. Use `ReadItem` with
+`EmailStoreItemReadOptions.PreferStreamingAttachmentContent = true` to open it as a stream when it is needed.
 
 Set `PstPassword` only when a protected PST requires checksum validation. Passwords are not logged or copied into results. Protected PSTs remain readable after validation, but mutation rejects them because the managed writer cannot preserve the protection. Caller-owned streams must be readable and seekable; reads restore the original stream position and leave the stream open.
 

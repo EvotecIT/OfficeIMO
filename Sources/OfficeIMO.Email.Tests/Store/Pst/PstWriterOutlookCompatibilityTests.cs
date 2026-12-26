@@ -130,7 +130,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string checkpoint = Path.Combine(directory, "resumed.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = 1 })) {
                 EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 var document = EmailDocument.Create().Subject("Before resume");
                 document.AddAttachment(new EmailAttachment {
@@ -157,7 +157,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 resumed.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreValidationReport validation = session.Validate(
                 new EmailStoreValidationOptions {
                     Mode = EmailStoreValidationMode.FullItems,
@@ -185,7 +185,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string checkpoint = Path.Combine(directory, "resumed.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = 1 })) {
                 EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 var document = EmailDocument.Create().Subject("Before interrupted migration");
                 document.AddAttachment(new EmailAttachment {
@@ -216,7 +216,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 resumed.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Equal(20_000, Assert.Single(session.ReadItem(
                 Assert.Single(session.EnumerateItems())).Document.Attachments).Length);
         } finally {

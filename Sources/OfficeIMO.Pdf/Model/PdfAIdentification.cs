@@ -20,10 +20,10 @@ public sealed class PdfAIdentification {
         Conformance = normalizedConformance;
     }
 
-    /// <summary>PDF/A standard part, currently 2, 3, or 4.</summary>
+    /// <summary>PDF/A standard part, 1, 2, 3, or 4.</summary>
     public int Part { get; }
 
-    /// <summary>PDF/A conformance level: A/B/U for PDF/A-2 and PDF/A-3, empty/E/F for PDF/A-4.</summary>
+    /// <summary>PDF/A conformance level: A/B for PDF/A-1, A/B/U for PDF/A-2 and PDF/A-3, empty/E/F for PDF/A-4.</summary>
     public string Conformance { get; }
 
     /// <summary>Creates base PDF/A-4 identification metadata.</summary>
@@ -38,8 +38,8 @@ public sealed class PdfAIdentification {
     internal PdfAIdentification Clone() => new PdfAIdentification(Part, Conformance);
 
     private static void ValidatePart(int part, string paramName) {
-        if (part != 2 && part != 3 && part != 4) {
-            throw new ArgumentOutOfRangeException(paramName, "PDF/A identification supports part 2, 3, or 4.");
+        if (part < 1 || part > 4) {
+            throw new ArgumentOutOfRangeException(paramName, "PDF/A identification supports part 1, 2, 3, or 4.");
         }
     }
 
@@ -50,6 +50,11 @@ public sealed class PdfAIdentification {
             }
 
             throw new ArgumentException("PDF/A-4 conformance must be empty, E, or F.", paramName);
+        }
+
+        if (part == 1) {
+            if (conformance == "A" || conformance == "B") return;
+            throw new ArgumentException("PDF/A-1 conformance must be A or B.", paramName);
         }
 
         if (conformance != "A" && conformance != "B" && conformance != "U") {

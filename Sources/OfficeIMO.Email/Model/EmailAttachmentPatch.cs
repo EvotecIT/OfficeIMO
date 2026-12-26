@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Kind of ordered attachment-list patch operation.</summary>
-public enum EmailAttachmentPatchOperation {
+internal enum EmailAttachmentPatchOperation {
     /// <summary>Append an attachment.</summary>
     Add = 0,
     /// <summary>Remove the attachment currently at an index.</summary>
@@ -11,7 +11,7 @@ public enum EmailAttachmentPatchOperation {
 }
 
 /// <summary>One immutable attachment-list patch operation.</summary>
-public sealed class EmailAttachmentPatchChange {
+internal sealed class EmailAttachmentPatchChange {
     internal EmailAttachmentPatchChange(EmailAttachmentPatchOperation operation, int? index,
         EmailAttachment? attachment) {
         Operation = operation;
@@ -29,8 +29,7 @@ public sealed class EmailAttachmentPatchChange {
 /// <summary>Ordered, bounds-checked changes to an email attachment collection.</summary>
 public sealed class EmailAttachmentPatch {
     private readonly List<EmailAttachmentPatchChange> _changes = new List<EmailAttachmentPatchChange>();
-    /// <summary>Ordered immutable view of staged operations.</summary>
-    public IReadOnlyList<EmailAttachmentPatchChange> Changes => _changes;
+    internal IReadOnlyList<EmailAttachmentPatchChange> Changes => _changes;
     /// <summary>Whether no attachment operation is staged.</summary>
     public bool IsEmpty => _changes.Count == 0;
 

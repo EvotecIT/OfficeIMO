@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreRecoveryReport {
     internal EmailStoreRecoveryReport(int itemsScanned, bool stoppedAtLimit,
         IReadOnlyList<EmailStoreItemReference> recoveredItems,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         ItemsScanned = itemsScanned;
         StoppedAtLimit = stoppedAtLimit;
         RecoveredItems = Array.AsReadOnly((recoveredItems ?? throw new ArgumentNullException(nameof(recoveredItems))).ToArray());
@@ -21,5 +21,5 @@ public sealed class EmailStoreRecoveryReport {
     public IReadOnlyList<EmailStoreItemReference> RecoveredItems { get; }
 
     /// <summary>Diagnostics observed during index traversal.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

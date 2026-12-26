@@ -1,7 +1,27 @@
 namespace OfficeIMO.Email;
 
+public sealed partial class OutlookRecurrence {
+    /// <summary>
+    /// Converts this recurrence to iCalendar data: the rule, the deleted dates and the changed occurrences. The report in the
+    /// result names what iCalendar cannot hold.
+    /// </summary>
+    /// <param name="options">Time zone, date form and loss policy, or null for the defaults.</param>
+    public OutlookRecurrenceIcsExportResult ToIcs(OutlookRecurrenceIcsExportOptions? options = null) =>
+        OutlookRecurrenceIcsConverter.Export(this, options);
+}
+
+public sealed partial class IcsRecurrenceRule {
+    /// <summary>
+    /// Converts this rule to an Outlook recurrence. <see cref="OutlookRecurrenceIcsImportResult.Recurrence"/> is null when
+    /// Outlook has no such pattern; the report says why.
+    /// </summary>
+    /// <param name="options">Start and duration of the series, and its deleted dates and changed occurrences.</param>
+    public OutlookRecurrenceIcsImportResult ToOutlookRecurrence(OutlookRecurrenceIcsImportOptions options) =>
+        OutlookRecurrenceIcsConverter.Import(this, options);
+}
+
 /// <summary>Explicit, report-producing conversion between Outlook recurrence data and RFC 5545 RRULE data.</summary>
-public static class OutlookRecurrenceIcsConverter {
+internal static class OutlookRecurrenceIcsConverter {
     private static readonly string[] DayTokens = { "SU", "MO", "TU", "WE", "TH", "FR", "SA" };
 
     /// <summary>Exports one Outlook recurrence without silently discarding exceptions or time-zone constraints.</summary>
@@ -21,7 +41,7 @@ public static class OutlookRecurrenceIcsConverter {
         string? timeZoneId = effective.TimeZoneId ?? recurrence.TimeZoneId ?? effective.TimeZone?.KeyName;
         if (!TryWritePattern(recurrence, rule, report))
             return new OutlookRecurrenceIcsExportResult(null, Array.Empty<IcsTemporalValue>(),
-                Array.Empty<OutlookRecurrenceIcsException>(), report);
+                Array.Empty<IcsRecurrenceOverride>(), report);
         if (recurrence.Interval > 1) rule.Interval = recurrence.Interval;
         if (recurrence.RangeKind == OutlookRecurrenceRangeKind.OccurrenceCount) {
             if (!recurrence.OccurrenceCount.HasValue) Error(report, "ICAL_COUNT_REQUIRED",
@@ -40,7 +60,7 @@ public static class OutlookRecurrenceIcsConverter {
             .OrderBy(value => value)
             .Select(value => ToTemporal(value.Add(recurrence.Start.TimeOfDay), timeZoneId, effective.DateOnly))
             .ToArray();
-        OutlookRecurrenceIcsException[] exceptions = recurrence.Exceptions.OrderBy(value => value.OriginalStart)
+        IcsRecurrenceOverride[] exceptions = recurrence.Exceptions.OrderBy(value => value.OriginalStart)
             .Select(value => ExportException(value, timeZoneId, effective, report)).ToArray();
         return new OutlookRecurrenceIcsExportResult(report.Succeeded ? rule : null, excluded, exceptions, report);
     }
@@ -61,7 +81,7 @@ public static class OutlookRecurrenceIcsConverter {
         if (!report.Succeeded) return new OutlookRecurrenceIcsImportResult(null, report);
         foreach (IcsTemporalValue value in options.ExcludedDates)
             recurrence.DeletedOccurrenceDates.Add(ToLocal(value, options.TimeZone, report, "EXDATE", isUtcSeries).Date);
-        foreach (OutlookRecurrenceIcsException value in options.Exceptions) {
+        foreach (IcsRecurrenceOverride value in options.Exceptions) {
             recurrence.Exceptions.Add(new OutlookRecurrenceException {
                 OriginalStart = ToLocal(value.OriginalStart, options.TimeZone, report, "RECURRENCE-ID", isUtcSeries),
                 Start = ToLocal(value.Start, options.TimeZone, report, "exception DTSTART", isUtcSeries),
@@ -158,7 +178,7 @@ public static class OutlookRecurrenceIcsConverter {
             "TZID-local DTSTART requires a UTC UNTIL, but no Outlook time-zone rules were supplied.");
     }
 
-    private static OutlookRecurrenceIcsException ExportException(OutlookRecurrenceException value,
+    private static IcsRecurrenceOverride ExportException(OutlookRecurrenceException value,
         string? timeZoneId, OutlookRecurrenceIcsExportOptions options, OutlookRecurrenceIcsConversionReport report) {
         bool dateOnly = options.DateOnly;
         if (options.WritesExtension?.Invoke(value) != true) {
@@ -167,7 +187,7 @@ public static class OutlookRecurrenceIcsConverter {
             if (value.Description != null) Warning(report, "ICAL_EXCEPTION_DESCRIPTION_OMITTED",
                 "A changed occurrence has a text of its own, which this export does not show. A calendar exported from the whole item has it.");
         }
-        return new OutlookRecurrenceIcsException {
+        return new IcsRecurrenceOverride {
             OriginalStart = ToTemporal(value.OriginalStart, timeZoneId, dateOnly),
             Start = ToTemporal(value.Start, timeZoneId, value.IsAllDay ?? dateOnly),
             End = ToTemporal(value.End, timeZoneId, value.IsAllDay ?? dateOnly),

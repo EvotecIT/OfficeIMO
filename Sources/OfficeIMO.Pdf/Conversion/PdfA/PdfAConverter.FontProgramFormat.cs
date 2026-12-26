@@ -34,9 +34,15 @@ internal sealed partial class PdfAConverter {
             } else if (format == PdfFontProgramFormat.TrueType) {
                 if (!trueType) defect = "has TrueType outlines, which a " + fontType + " font cannot use";
                 else if (!HasHorizontalMetrics(data)) defect = "has no horizontal metrics, which PDF requires";
-                else if (key != "FontFile3" || GetName(program.Dictionary, "Subtype") != "OpenType") targetKey = "FontFile2";
+                else if (_part == 1 || key != "FontFile3" || GetName(program.Dictionary, "Subtype") != "OpenType") targetKey = "FontFile2";
             } else if (format == PdfFontProgramFormat.OpenTypeCff) {
-                if (!trueType) (targetKey, targetSubtype) = ("FontFile3", "OpenType");
+                if (_part == 1) {
+                    if (!trueType && PdfCffFontProgram.TryExtractOpenTypeCff(data) is byte[] cff) {
+                        UnwrapOpenTypeProgram(descriptor, program, cff, composite, location);
+                        return true;
+                    }
+                    defect = "is an OpenType program with CFF outlines, which PDF/A-1 does not allow for this font type";
+                } else if (!trueType) (targetKey, targetSubtype) = ("FontFile3", "OpenType");
                 else if (!composite) defect = "has CFF outlines, which a " + fontType + " font cannot use";
             } else if (format == PdfFontProgramFormat.Cff) {
                 if (trueType) defect = "has CFF outlines, which a " + fontType + " font cannot use";

@@ -3,11 +3,16 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    private static bool TryConvertImageStreamToCmyk(
+    /// <summary>
+    /// Decodes an image and writes it again as CMYK through <paramref name="transform"/>, or as sRGB without one. Flattened
+    /// alpha is composited over the background, and a stencil mask keeps the fully transparent pixels unpainted.
+    /// </summary>
+    private static bool TryRepaintImageStream(
         byte[] sourceBytes,
         PdfImageStream image,
-        PdfPrintColorTransform transform,
+        PdfPrintColorTransform? transform,
         bool flattenTransparency,
+        double flattenedOpacity,
         global::OfficeIMO.OfficeColor transparencyBackground,
         System.Threading.CancellationToken cancellationToken,
         out string? unsupportedReason) {
@@ -15,7 +20,7 @@ internal static partial class PdfWriter {
         unsupportedReason = null;
         long declaredPixelCount = (long)image.PixelWidth * image.PixelHeight;
         if (declaredPixelCount <= 0 || declaredPixelCount > MaxPngPixelCount) {
-            unsupportedReason = "Raster image dimensions exceed the bounded PDF/X CMYK conversion limit.";
+            unsupportedReason = "Raster image dimensions exceed the bounded color conversion limit.";
             return false;
         }
 
@@ -24,13 +29,13 @@ internal static partial class PdfWriter {
                 options: new OfficeRasterDecodeOptions { ApplyExifOrientation = false, CancellationToken = cancellationToken },
                 out OfficeRasterImage? raster,
                 out OfficeRasterDecodeInfo decodeInfo) || raster == null) {
-            unsupportedReason = "The raster image decoder could not produce RGBA pixels for CMYK conversion.";
+            unsupportedReason = "The raster image decoder could not produce RGBA pixels for color conversion.";
             return false;
         }
 
         long pixelCount = (long)raster.Width * raster.Height;
         if (pixelCount <= 0 || pixelCount > MaxPngPixelCount) {
-            unsupportedReason = "Raster image dimensions exceed the bounded PDF/X CMYK conversion limit.";
+            unsupportedReason = "Raster image dimensions exceed the bounded color conversion limit.";
             return false;
         }
 
@@ -41,13 +46,14 @@ internal static partial class PdfWriter {
             sourceBytes,
             decodeInfo.Format,
             retainedBeforeMetadata);
-        long baseRowLengthValue = checked(1L + raster.Width * 4L);
+        int channels = transform == null ? 3 : 4;
+        long baseRowLengthValue = checked(1L + raster.Width * (long)channels);
         long cmykLengthValue = checked(baseRowLengthValue * raster.Height);
         long alphaLengthValue = flattenTransparency ? 0L : checked((1L + raster.Width) * raster.Height);
         if (baseRowLengthValue > int.MaxValue ||
             cmykLengthValue > int.MaxValue ||
             alphaLengthValue > int.MaxValue) {
-            unsupportedReason = "Raster image conversion exceeds the bounded PDF/X managed-memory limit.";
+            unsupportedReason = "Raster image conversion exceeds the bounded managed-memory limit.";
             return false;
         }
         OfficeIccColorProfile? sourceProfile = null;
@@ -61,13 +67,13 @@ internal static partial class PdfWriter {
                     profileParseUpperBound,
                     cmykLengthValue,
                     alphaLengthValue)) {
-                unsupportedReason = "The raster image ICC profile exceeds the bounded PDF/X managed-memory limit before parsing.";
+                unsupportedReason = "The raster image ICC profile exceeds the bounded managed-memory limit before parsing.";
                 return false;
             }
             if (!OfficeIccColorProfile.TryCreate(metadata.Icc, out sourceProfile) ||
                 sourceProfile == null ||
-                sourceProfile.ComponentCount != 3) {
-                unsupportedReason = "The raster image carries an embedded ICC profile that cannot be normalized to sRGB before PDF/X CMYK conversion.";
+                sourceProfile.ComponentCount is not (1 or 3)) {
+                unsupportedReason = "The raster image carries an embedded ICC profile that cannot be normalized to sRGB.";
                 return false;
             }
         }
@@ -79,17 +85,20 @@ internal static partial class PdfWriter {
                 sourceProfile?.RetainedByteCount ?? 0L,
                 cmykLengthValue,
                 alphaLengthValue)) {
-            unsupportedReason = "Raster image conversion exceeds the bounded PDF/X managed-memory limit.";
+            unsupportedReason = "Raster image conversion exceeds the bounded managed-memory limit.";
             return false;
         }
 
         byte[] pixels = raster.PixelBuffer;
         int baseRowLength = checked((int)baseRowLengthValue);
-        byte[] cmykRows = new byte[checked((int)cmykLengthValue)];
+        byte[] colorRows = new byte[checked((int)cmykLengthValue)];
         byte[]? alphaRows = flattenTransparency ? null : new byte[checked((int)alphaLengthValue)];
         global::OfficeIMO.OfficeColor background = transparencyBackground;
         var components = new double[4];
-        var sourceComponents = sourceProfile == null ? null : new double[3];
+        int stencilRowLength = (raster.Width + 7) / 8;
+        byte[]? stencil = null;
+        OfficeIccRenderingIntent intent = transform?.RenderingIntent ?? OfficeIccRenderingIntent.RelativeColorimetric;
+        var sourceComponents = sourceProfile == null ? null : new double[sourceProfile.ComponentCount];
         bool hasTransparency = false;
 
         for (int row = 0; row < raster.Height; row++) {
@@ -97,50 +106,59 @@ internal static partial class PdfWriter {
             int sourceRow = row * raster.Width * 4;
             int targetRow = row * baseRowLength;
             int alphaRow = row * (1 + raster.Width);
-            cmykRows[targetRow] = 0;
+            colorRows[targetRow] = 0;
             if (alphaRows != null) alphaRows[alphaRow] = 0;
             for (int column = 0; column < raster.Width; column++) {
                 if ((column & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int source = sourceRow + column * 4;
-                byte alpha = pixels[source + 3];
+                byte alpha = flattenedOpacity >= 1D ? pixels[source + 3] : (byte)Math.Round(pixels[source + 3] * flattenedOpacity);
                 hasTransparency |= alpha != 255;
                 OfficeColor color;
                 if (sourceProfile != null) {
                     sourceComponents![0] = pixels[source] / 255D;
-                    sourceComponents[1] = pixels[source + 1] / 255D;
-                    sourceComponents[2] = pixels[source + 2] / 255D;
-                    if (!sourceProfile.TryConvert(sourceComponents, transform.RenderingIntent, out color)) {
-                        unsupportedReason = "The raster image ICC profile could not normalize a source pixel to sRGB before PDF/X CMYK conversion.";
+                    // A decoded gray image has equal components, so a gray profile reads the first one.
+                    if (sourceComponents.Length == 3) {
+                        sourceComponents[1] = pixels[source + 1] / 255D;
+                        sourceComponents[2] = pixels[source + 2] / 255D;
+                    }
+                    if (!sourceProfile.TryConvert(sourceComponents, intent, out color)) {
+                        unsupportedReason = "The raster image ICC profile could not normalize a source pixel to sRGB.";
                         return false;
                     }
                 } else {
                     color = OfficeColor.FromRgb(pixels[source], pixels[source + 1], pixels[source + 2]);
                 }
+                if (flattenTransparency && alpha == 0) {
+                    stencil ??= new byte[checked(stencilRowLength * raster.Height)];
+                    stencil[row * stencilRowLength + (column >> 3)] |= (byte)(0x80 >> (column & 7));
+                }
                 if (flattenTransparency && alpha != 255) {
-                    double opacity = alpha / 255D;
-                    color = OfficeColor.FromRgb(
-                        Composite(color.R, PdfThemeColors.Rgb(background).R, opacity),
-                        Composite(color.G, PdfThemeColors.Rgb(background).G, opacity),
-                        Composite(color.B, PdfThemeColors.Rgb(background).B, opacity));
+                    color = CompositeOverBackground(color, alpha / 255D, background);
                 }
 
-                transform.Convert(color, components);
-                int target = targetRow + 1 + column * 4;
-                cmykRows[target] = ToComponentByte(components[0]);
-                cmykRows[target + 1] = ToComponentByte(components[1]);
-                cmykRows[target + 2] = ToComponentByte(components[2]);
-                cmykRows[target + 3] = ToComponentByte(components[3]);
+                int target = targetRow + 1 + column * channels;
                 if (alphaRows != null) alphaRows[alphaRow + 1 + column] = alpha;
+                if (transform == null) {
+                    colorRows[target] = color.R;
+                    colorRows[target + 1] = color.G;
+                    colorRows[target + 2] = color.B;
+                    continue;
+                }
+                transform.Convert(color, components);
+                colorRows[target] = ToComponentByte(components[0]);
+                colorRows[target + 1] = ToComponentByte(components[1]);
+                colorRows[target + 2] = ToComponentByte(components[2]);
+                colorRows[target + 3] = ToComponentByte(components[3]);
             }
         }
 
-        image.Data = DeflateZlib(FilterPngScanlines(cmykRows, raster.Width * 4, raster.Height, 4, cancellationToken));
+        image.Data = DeflateZlib(FilterPngScanlines(colorRows, raster.Width * channels, raster.Height, channels, cancellationToken));
         image.PixelWidth = raster.Width;
         image.PixelHeight = raster.Height;
         image.BitsPerComponent = 8;
         image.IccProfile = null;
         image.IndexedPalette = null;
-        image.DictionarySuffix = BuildPngPredictorDictionarySuffix("/DeviceCMYK", 4, raster.Width);
+        image.DictionarySuffix = BuildPngPredictorDictionarySuffix(transform == null ? "/DeviceRGB" : "/DeviceCMYK", channels, raster.Width);
         image.SoftMask = hasTransparency && alphaRows != null
             ? new PdfImageStream {
                 Data = DeflateZlib(FilterPngScanlines(alphaRows, raster.Width, raster.Height, 1, cancellationToken)),
@@ -148,9 +166,24 @@ internal static partial class PdfWriter {
                 PixelHeight = raster.Height,
                 DictionarySuffix = BuildPngPredictorDictionarySuffix("/DeviceGray", 1, raster.Width)
             }
-            : null;
+            : stencil == null ? null : new PdfImageStream {
+                Data = DeflateZlib(stencil),
+                PixelWidth = raster.Width,
+                PixelHeight = raster.Height,
+                BitsPerComponent = 1,
+                IsStencilMask = true,
+                DictionarySuffix = " /ImageMask true /BitsPerComponent 1 /Filter /FlateDecode"
+            };
         return true;
     }
+
+    /// <summary>True for no profile and for a version 2 profile, the newest that PDF 1.4 knows.</summary>
+    private static bool IsVersion2IccProfile(byte[]? profile) => profile == null || profile.Length > 8 && profile[8] <= 2;
+
+    private static OfficeColor CompositeOverBackground(OfficeColor color, double opacity, OfficeColor background) => OfficeColor.FromRgb(
+        Composite(color.R, PdfThemeColors.Rgb(background).R, opacity),
+        Composite(color.G, PdfThemeColors.Rgb(background).G, opacity),
+        Composite(color.B, PdfThemeColors.Rgb(background).B, opacity));
 
     private static byte Composite(byte foreground, double background, double opacity) =>
         (byte)Math.Round((foreground * opacity) + (background * 255D * (1D - opacity)));

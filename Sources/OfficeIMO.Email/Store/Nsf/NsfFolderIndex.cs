@@ -87,8 +87,8 @@ internal sealed class NsfFolderIndex {
             if (kind != EmailStoreSpecialFolderKind.Unknown) _systemKinds.Add(kind);
         }
         if (!isFolder) return;
-        if (_folders.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount), _folders.Count + 1L, _options.MaxFolderCount);
+        if (_folders.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders), _folders.Count + 1L, _options.MaxFolders);
         }
         string[] path = SplitPath(names[0]);
         if (path.Length == 0) path = new[] { "Folder " + FormatIdentifier(note.Identifier) };
@@ -161,17 +161,17 @@ internal sealed class NsfFolderIndex {
     internal string[] FolderPaths(uint identifier) => _memberships.TryGetValue(identifier, out List<Folder>? folders)
         ? folders.Select(folder => folder.Name).Distinct(StringComparer.Ordinal).ToArray() : Array.Empty<string>();
 
-    internal void Report(Action<EmailStoreDiagnostic> report) {
+    internal void Report(Action<EmailDiagnostic> report) {
         if (_unreadableCount > 0) {
             string names = string.Join(", ", _unreadable) + (_unreadableCount > _unreadable.Count ? " and others" : string.Empty);
-            report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_FOLDER_UNREADABLE",
+            report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_FOLDER_UNREADABLE",
                 "The contents of " + _unreadableCount.ToString(CultureInfo.InvariantCulture) + " Notes folders cannot be read: " + names +
-                ". Their messages are listed in other folders.", OfficeDiagnosticSeverity.Warning, "nsf:folders", "open-store",
-                null, null, null, null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Possible, null));
+                ". Their messages are listed in other folders.", OfficeDiagnosticSeverity.Warning, "nsf:folders",
+                OfficeConversionLossKind.Omission, operation: "open-store"));
         }
         int several = _memberships.Values.Count(folders => folders.Count > 1);
         if (several > 0) {
-            report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_SEVERAL_FOLDERS", several.ToString(CultureInfo.InvariantCulture) +
+            report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_SEVERAL_FOLDERS", several.ToString(CultureInfo.InvariantCulture) +
                 " messages are in more than one Notes folder. Each is listed once; the property Nsf:Folders of the message has all its folders.",
                 OfficeDiagnosticSeverity.Information, "nsf:folders"));
         }
@@ -262,8 +262,8 @@ internal sealed class NsfFolderIndex {
         : AddNode(FormatIdentifier(folder.Identifier), null, folder.Name, EmailStoreSpecialFolderKind.Unknown);
 
     private Node AddNode(string id, Node? parent, string name, EmailStoreSpecialFolderKind kind) {
-        if (_nodes.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount), _nodes.Count + 1L, _options.MaxFolderCount);
+        if (_nodes.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders), _nodes.Count + 1L, _options.MaxFolders);
         }
         var node = new Node(FolderIdPrefix + id, parent, name, kind);
         _nodes.Add(node);

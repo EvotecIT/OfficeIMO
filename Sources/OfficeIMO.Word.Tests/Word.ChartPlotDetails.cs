@@ -6,9 +6,9 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Reads the plot details of the charts described in Documents/Charts/PlotDetails/PROVENANCE.md.</summary>
+/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails and CategoryAxes.</summary>
 public sealed class WordChartPlotDetailsTests {
-    private static string FixtureFolder => Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "PlotDetails");
+    private static string FixtureFolder => Path.Combine(AppContext.BaseDirectory, "Documents", "Charts");
 
     [Theory]
     [InlineData(1)]
@@ -24,6 +24,7 @@ public sealed class WordChartPlotDetailsTests {
     [InlineData(27, "fill=\"#FFFFFF\" stroke=\"#000000\"")]
     [InlineData(28, "#C00000")]
     [InlineData(29)]
+    [InlineData(30, "#898989")]
     public void StoredPlotDetailsAreDrawnInStrictMode(int number, params string[] expected) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
@@ -31,18 +32,26 @@ public sealed class WordChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation && !diagnostic.Message.Contains("stock"));
     }
 
-    [Fact]
-    public void LeftOutDataTableIsReported() {
-        Render(30, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+    // Dates between two points, outer category names, table borders and the bar colours of a chart style only appear when they are drawn.
+    [Theory]
+    [InlineData(2, "3/13/2024")]
+    [InlineData(18, ">2023<")]
+    [InlineData(19, ">Asia<")]
+    [InlineData(31, "#898989")]
+    [InlineData(36, "3/13/2024", "#898989")]
+    [InlineData(39, "#FAE6E2", "#7D3916")]
+    public void CategoryAxesAndTablesAreDrawnInStrictMode(int number, params string[] expected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "CategoryAxes", "category-axes");
 
-        Assert.Single(diagnostics, diagnostic => diagnostic.Message.Contains("data table"));
+        Assert.All(expected, text => Assert.Contains(text, svg, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
     [Theory]
     [InlineData(1, true, false)]
     [InlineData(16, false, true)]
     public void PdfReaderKeepsPlotDetails(int number, bool smooth, bool upDownBars) {
-        using WordDocument document = WordDocument.Load(Path.Combine(FixtureFolder, "plot-details.docx"));
+        using WordDocument document = WordDocument.Load(Path.Combine(FixtureFolder, "PlotDetails", "plot-details.docx"));
 
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(document.Charts[number - 1], out OfficeChartSnapshot? snapshot, out string? warning), warning);
 
@@ -50,8 +59,9 @@ public sealed class WordChartPlotDetailsTests {
         Assert.Equal(upDownBars, snapshot.Layout.PlotDetails?.UpDownBars != null);
     }
 
-    private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics) {
-        using WordDocument document = WordDocument.Load(Path.Combine(FixtureFolder, "plot-details.docx"));
+    private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,
+        string folder = "PlotDetails", string file = "plot-details") {
+        using WordDocument document = WordDocument.Load(Path.Combine(FixtureFolder, folder, file + ".docx"));
         WordChart chart = document.Charts[number - 1];
         OfficeImageExportResult image = chart.ToImage(new OfficeChartImageExportOptions {
             Format = OfficeImageExportFormat.Svg,

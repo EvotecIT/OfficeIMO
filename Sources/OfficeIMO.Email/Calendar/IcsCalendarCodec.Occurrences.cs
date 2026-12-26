@@ -99,7 +99,7 @@ internal static partial class IcsCalendarCodec {
     private static bool KeepsOccurrenceDescriptions(CalendarItem? item, EmailDocument draft) {
         if (item == null || draft.Appointment?.Recurrence is not { } recurrence) return false;
         int described = FindEffectiveOverrides(item, new IcsCalendarZones(item.Calendar))
-            .Count(component => !IsCancelled(component) && GetOwnDescription(ToProperties(component), item) != null);
+            .Count(component => !IsCanceled(component) && GetOwnDescription(ToProperties(component), item) != null);
         return recurrence.Exceptions.Count(exception => exception.Description != null) >= described;
     }
 }

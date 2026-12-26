@@ -111,7 +111,7 @@ public sealed class OutlookLifecycleCommunicationTests {
         Assert.Equal(5, payload.MapiAttachMethod);
         Assert.True(payload.IsHidden);
         Assert.Equal(-1, payload.RenderingPosition);
-        Assert.True(communication.Validate().IsValid);
+        Assert.DoesNotContain(communication.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal("ordinary.txt", result.Attachments[1].FileName);
     }
 
@@ -195,8 +195,8 @@ public sealed class OutlookLifecycleCommunicationTests {
         EmailDocument result = RoundTrip(source, EmailFileFormat.OutlookMsg);
 
         Assert.Equal(expected, result.TaskCommunication!.Kind);
-        Assert.False(result.TaskCommunication.Validate().IsValid);
-        Assert.Contains(result.TaskCommunication.Validate().Issues,
+        Assert.Contains(result.TaskCommunication.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Contains(result.TaskCommunication.Validate(),
             issue => issue.Code == "TASK_COMMUNICATION_PAYLOAD_MISSING");
     }
 

@@ -28,7 +28,7 @@ public sealed class OutlookMeetingItemTests {
         AssertInvitesOnlyBob(EmailMapiProjection.Project(stored).Document, isOrganizerMarked: flags == 3);
 
         if (flags != 3) return;
-        EmailDocument update = EmailComposer.MeetingUpdate(meeting).Document;
+        EmailDocument update = meeting.CreateMeetingUpdate().Document;
         Assert.Equal("bob@example.com", Assert.Single(update.Recipients).Address.Address);
         foreach (EmailFileFormat format in new[] { EmailFileFormat.Eml, EmailFileFormat.OutlookMsg }) AssertInvitesOnlyBob(Save(update, format), isOrganizerMarked: true);
     }
@@ -118,7 +118,7 @@ public sealed class OutlookMeetingItemTests {
 
         Assert.Equal(!isValid, Codes(meeting).Contains("EMAIL_ICALENDAR_ATTENDEE_ADDRESS_REQUIRED"));
         if (!isValid) return;
-        EmailDocument received = Save(EmailComposer.MeetingUpdate(meeting).Document, EmailFileFormat.Eml);
+        EmailDocument received = Save(meeting.CreateMeetingUpdate().Document, EmailFileFormat.Eml);
         Assert.Contains(received.Recipients, recipient => recipient.Address.Address == address);
         Assert.Contains("mailto:" + address, Calendar(received).GetProperties("ATTENDEE").Select(property => property.Value));
         Assert.True(new EmailAddress(address).TryGetSmtpComparisonKey(out string? key));
@@ -138,15 +138,15 @@ public sealed class OutlookMeetingItemTests {
     public void MeetingWithoutItsIdentifierIsReported() {
         const string code = "EMAIL_COMPOSITION_MEETING_IDENTIFIER_MISSING";
         EmailDocument source = OwnMeeting(OrganizerName, 3, "ann@example.com");
-        Assert.Empty(EmailComposer.MeetingUpdate(Load(source)).Diagnostics);
+        Assert.Empty(Load(source).CreateMeetingUpdate().Diagnostics);
         source.MapiWritePatch.Remove(MapiKnownProperties.PidLid.GlobalObjectId).Remove(MapiKnownProperties.PidLid.CleanGlobalObjectId);
         EmailDocument meeting = Load(source);
 
-        Assert.Equal(code, Assert.Single(EmailComposer.MeetingUpdate(meeting).Diagnostics).Code);
-        Assert.Equal(code, Assert.Single(EmailComposer.MeetingCancellation(meeting).Diagnostics).Code);
-        Assert.Equal(code, Assert.Single(EmailComposer.MeetingResponse(meeting, new EmailAddress("bob@example.com"), OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics).Code);
+        Assert.Equal(code, Assert.Single(meeting.CreateMeetingUpdate().Diagnostics).Code);
+        Assert.Equal(code, Assert.Single(meeting.CreateMeetingCancellation().Diagnostics).Code);
+        Assert.Equal(code, Assert.Single(meeting.CreateMeetingResponse(new EmailAddress("bob@example.com"), OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics).Code);
         meeting.Appointment!.Uid = "planning@example.com";
-        Assert.Empty(EmailComposer.MeetingUpdate(meeting).Diagnostics);
+        Assert.Empty(meeting.CreateMeetingUpdate().Diagnostics);
     }
 
     [Fact]
@@ -154,15 +154,15 @@ public sealed class OutlookMeetingItemTests {
         EmailDocument series = Load(Series(changedTextIsStored: true));
         Assert.Equal(new[] { "Agenda", "Only today" }, Descriptions(series));
 
-        EmailDocument update = EmailComposer.MeetingUpdate(series).Document;
+        EmailDocument update = series.CreateMeetingUpdate().Document;
         Assert.Equal(new[] { "Agenda", "Only today" }, Descriptions(update));
         // Outlook's format has the text of an occurrence only in an embedded item, which a message to attendees does not have.
         Assert.Contains("2027-01-14", Assert.Single(Losses(update), message => message.Contains("text of a changed occurrence")));
         byte[] message = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(update, EmailFileFormat.OutlookMsg);
         Assert.Equal(new[] { "Agenda", "Agenda" }, Descriptions(new EmailDocumentReader().ReadDocument(message).Document));
         AssertNewTextIsForEveryOccurrence(series);
-        Assert.Empty(Codes(EmailComposer.MeetingCancellation(series).Document));
-        Assert.Empty(Codes(EmailComposer.MeetingResponse(series, new EmailAddress("bob@example.com"), OutlookMeetingCommunicationKind.ResponseAccepted).Document));
+        Assert.Empty(Codes(series.CreateMeetingCancellation().Document));
+        Assert.Empty(Codes(series.CreateMeetingResponse(new EmailAddress("bob@example.com"), OutlookMeetingCommunicationKind.ResponseAccepted).Document));
     }
 
     [Theory]
@@ -171,7 +171,7 @@ public sealed class OutlookMeetingItemTests {
     public void ChangedOccurrenceKeepsItsOwnTextInEveryLaterUpdate(string format) {
         EmailDocument meeting = Load(Series(changedTextIsStored: true));
         for (int version = 1; version < 4; version++) {
-            EmailCompositionResult update = EmailComposer.MeetingUpdate(meeting);
+            EmailCompositionResult update = meeting.CreateMeetingUpdate();
             Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Code == OmittedData);
             meeting = format == "eml" ? Save(update.Document, EmailFileFormat.Eml)
                 : Assert.Single(EmailPortableContentImport.FromCalendar(IcsDocument.Parse(EmailPortableContentExport.ToCalendar(update.Document).Document.ToIcs())).Value);
@@ -179,7 +179,7 @@ public sealed class OutlookMeetingItemTests {
         }
         AssertNewTextIsForEveryOccurrence(meeting);
         Assert.Single(Losses(meeting), message => message.Contains("changed occurrence"));
-        Assert.Single(Losses(EmailComposer.MeetingUpdate(meeting).Document), message => message.Contains("changed occurrence"));
+        Assert.Single(Losses(meeting.CreateMeetingUpdate().Document), message => message.Contains("changed occurrence"));
     }
 
     [Theory]
@@ -190,7 +190,7 @@ public sealed class OutlookMeetingItemTests {
     public void OccurrenceOfACalendarSaysWhatIsDifferent(string lines, string expected) {
         EmailDocument series = Import("DESCRIPTION:Agenda\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nDTSTAMP:20270101T080000Z\n" + lines);
 
-        EmailCompositionResult update = EmailComposer.MeetingUpdate(series);
+        EmailCompositionResult update = series.CreateMeetingUpdate();
 
         Assert.Equal(new[] { "Agenda", expected }, Descriptions(update.Document));
         Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Message.Contains("DESCRIPTION of"));
@@ -205,7 +205,7 @@ public sealed class OutlookMeetingItemTests {
         EmailDocument series = Import("DESCRIPTION:Agenda\nRRULE:FREQ=WEEKLY;COUNT=3\n" + next +
             "RECURRENCE-ID:20270114T090000Z\nDTSTART:20270114T090000Z\nDTEND:20270114T100000Z\nDESCRIPTION:Once\n" + next + lines);
 
-        EmailCompositionResult update = EmailComposer.MeetingUpdate(series);
+        EmailCompositionResult update = series.CreateMeetingUpdate();
 
         Assert.Equal(expected == null ? new[] { "Agenda" } : new[] { "Agenda", expected }, Descriptions(update.Document));
         Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Message.Contains("DESCRIPTION of"));
@@ -213,7 +213,7 @@ public sealed class OutlookMeetingItemTests {
 
     [Fact]
     public void ChangedOccurrenceKeepsItsOwnTextWhenTheSeriesBecomesAllDay() {
-        EmailDocument update = EmailComposer.MeetingUpdate(Load(Series(changedTextIsStored: true))).Document;
+        EmailDocument update = Load(Series(changedTextIsStored: true)).CreateMeetingUpdate().Document;
         update.Appointment!.IsAllDay = true;
         Assert.Equal(new[] { "Agenda", "Only today" }, Descriptions(update));
     }
@@ -222,7 +222,7 @@ public sealed class OutlookMeetingItemTests {
     public void ChangedOccurrenceThatRepeatsTheTextOfItsSeriesHasNoneOfItsOwn() {
         EmailDocument series = Series(changedTextIsStored: true);
         series.Attachments[0].EmbeddedDocument!.Body.Html = "<p>Agenda</p>";
-        EmailDocument update = EmailComposer.MeetingUpdate(Load(series)).Document;
+        EmailDocument update = Load(series).CreateMeetingUpdate().Document;
         Assert.DoesNotContain(Losses(update), message => message.Contains("changed occurrence"));
         update.Body.Text = "New";
         Assert.Equal(new[] { "New", "New" }, Descriptions(update));
@@ -232,7 +232,7 @@ public sealed class OutlookMeetingItemTests {
     public void ChangedOccurrenceThatACalendarCannotDescribeIsReported() {
         EmailDocument incomplete = Load(Series(changedTextIsStored: false));
         Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(incomplete));
-        Assert.Contains(EmailComposer.MeetingUpdate(incomplete).Diagnostics, diagnostic => diagnostic.Code == OmittedData);
+        Assert.Contains(incomplete.CreateMeetingUpdate().Diagnostics, diagnostic => diagnostic.Code == OmittedData);
         EmailDocument cancelled = Series(changedTextIsStored: true);
         cancelled.Appointment!.Recurrence!.Exceptions[0].MeetingType = 7;
         Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(Load(cancelled)));
@@ -318,7 +318,7 @@ public sealed class OutlookMeetingItemTests {
         .Select(item => item.GetFirstProperty("DESCRIPTION")!.Value.Replace("\\n", string.Empty).Trim()).ToArray();
 
     private static void AssertNewTextIsForEveryOccurrence(EmailDocument series) {
-        EmailCompositionResult update = EmailComposer.MeetingUpdate(series, "New");
+        EmailCompositionResult update = series.CreateMeetingUpdate("New");
         Assert.Equal(new[] { "New", "New" }, Descriptions(update.Document));
         Assert.Contains("DESCRIPTION of a changed occurrence", Assert.Single(update.Diagnostics, diagnostic => diagnostic.Code == OmittedData).Message);
     }

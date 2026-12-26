@@ -13,7 +13,7 @@ internal static partial class MsgWriter {
             properties.Set(MapiKnownProperties.PidLid.AppointmentEndWhole, item.End);
             properties.Set(MapiKnownProperties.PidLid.CommonStart, item.Start);
             properties.Set(MapiKnownProperties.PidLid.CommonEnd, item.End);
-            properties.Set(MapiKnownProperties.PidLid.Location, item.Location);
+            properties.Set(MapiKnownProperties.PidLid.Location, IcsCalendarCodec.GetMeetingLocation(document));
             properties.Set(MapiKnownProperties.PidLid.AppointmentSubType, item.IsAllDay);
             properties.Set(MapiKnownProperties.PidLid.BusyStatus, item.BusyStatus);
             properties.Set(MapiKnownProperties.PidLid.AppointmentStateFlags, item.MeetingStatus);

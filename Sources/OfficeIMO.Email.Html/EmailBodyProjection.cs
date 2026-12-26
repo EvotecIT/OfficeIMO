@@ -139,7 +139,7 @@ public sealed class EmailBodyProjectionResult {
 }
 
 /// <summary>Builds the canonical dependency-isolated safe email body projection.</summary>
-public static class EmailBodyProjection {
+internal static class EmailBodyProjection {
     /// <summary>Projects HTML, RTF, or text and indexes embedded resources under one policy.</summary>
     public static EmailBodyProjectionResult Create(EmailDocument source,
         EmailBodyProjectionOptions? options = null) {

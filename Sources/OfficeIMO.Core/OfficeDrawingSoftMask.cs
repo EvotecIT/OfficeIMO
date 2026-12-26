@@ -79,6 +79,25 @@ public sealed class OfficeDrawingSoftMask {
 
     internal OfficeDrawing InnerDrawing => _drawing;
 
+    /// <summary>
+    /// Whether a PDF luminosity mask gives the same coverage. PDF weighs red, green and blue differently than SVG and CSS,
+    /// which makes no difference for gray paint.
+    /// </summary>
+    internal bool MatchesPdfLuminosity() {
+        if (Mode != OfficeSoftMaskMode.Luminosity || BackdropColor.A != 0) return false;
+        if (LuminosityStandard == OfficeSoftMaskLuminosityStandard.PdfDeviceRgb) return true;
+        if (TransferTable != null) return false;
+        bool gray = true;
+        _drawing.MapColors(color => {
+            gray &= color.A == 0 || color.R == color.G && color.G == color.B;
+            return color;
+        }, _ => {
+            gray = false;
+            return null;
+        });
+        return gray;
+    }
+
     /// <summary>PDF soft-mask transfer function (/TR) sampled at 256 mask values; null is the identity.</summary>
     internal byte[]? TransferTable { get; }
 
