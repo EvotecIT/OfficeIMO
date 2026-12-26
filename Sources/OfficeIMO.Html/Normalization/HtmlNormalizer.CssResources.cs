@@ -248,7 +248,7 @@ internal static partial class HtmlNormalizer {
         }
 
         private string Resolve(string source) {
-            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source.Trim()), _baseUri, _policy);
+            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source), _baseUri, _policy);
             _cancellationToken.ThrowIfCancellationRequested();
             return resolved;
         }

@@ -57,7 +57,8 @@ internal static class HtmlWebAddress {
 
     // Most addresses need no reading, and this finds that out without an allocation.
     private static bool IsUsual(string value) {
-        if (value.Length == 0 || IsOuterSpace(value[0]) || IsOuterSpace(value[value.Length - 1]) || value.IndexOfAny(Unusual) >= 0) return false;
+        if (value.Length == 0 || value[0] <= ' ' || char.IsWhiteSpace(value[0])
+            || value[value.Length - 1] <= ' ' || char.IsWhiteSpace(value[value.Length - 1]) || value.IndexOfAny(Unusual) >= 0) return false;
         int host = 0;
         if (value[0] is 'h' or 'H' or 'f' or 'F' or 'w' or 'W') {
             int colon = value.IndexOf(':');
@@ -82,6 +83,10 @@ internal static class HtmlWebAddress {
         int end = value.Length;
         while (start < end && IsOuterSpace(value[start])) start++;
         while (end > start && IsOuterSpace(value[end - 1])) end--;
+        if (start < end && (char.IsWhiteSpace(value[start]) || char.IsWhiteSpace(value[end - 1]))) {
+            return RemoveSkipped(EscapeOuterSpaces(value.Substring(start, end - start)));
+        }
+
         if (value.IndexOfAny(Skipped, start, end - start) < 0) return value.Substring(start, end - start);
         var kept = new System.Text.StringBuilder(end - start);
         for (int index = start; index < end; index++) {
@@ -91,5 +96,21 @@ internal static class HtmlWebAddress {
         return kept.ToString();
     }
 
-    private static bool IsOuterSpace(char value) => value <= ' ' || char.IsWhiteSpace(value);
+    // To a browser, a no-break space and the like are part of the address. Written as escapes, they stay part of it
+    // for a caller that trims the result.
+    private static string EscapeOuterSpaces(string value) {
+        int start = 0;
+        int end = value.Length;
+        while (start < end && char.IsWhiteSpace(value[start])) start++;
+        while (end > start && char.IsWhiteSpace(value[end - 1])) end--;
+        var escaped = new System.Text.StringBuilder(value.Length + 12);
+        for (int index = 0; index < value.Length; index++) {
+            if (index < start || index >= end) escaped.Append(Uri.EscapeDataString(value[index].ToString()));
+            else escaped.Append(value[index]);
+        }
+
+        return escaped.ToString();
+    }
+
+    private static bool IsOuterSpace(char value) => value <= ' ';
 }

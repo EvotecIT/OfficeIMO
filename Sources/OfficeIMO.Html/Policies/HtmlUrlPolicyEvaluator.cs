@@ -103,7 +103,7 @@ public static class HtmlUrlPolicyEvaluator {
         if (HtmlWebAddress.IsUncPath(candidate)) {
             // Beside a file this is a network path. Without a base it can still end up on a web page, where the same
             // text is a protocol-relative address.
-            return effectivePolicy.DisallowFileUrls || !effectivePolicy.AllowProtocolRelativeUrls && !IsFileAddress(baseUri)
+            return !IsAllowedScheme(Uri.UriSchemeFile, effectivePolicy) || !effectivePolicy.AllowProtocolRelativeUrls && !IsFileAddress(baseUri)
                 ? HtmlUrlEvaluation.Rejected
                 : HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: false);
         }

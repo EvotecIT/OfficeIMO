@@ -45,6 +45,32 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     }
 
     [Theory]
+    [InlineData("https://tracker.example\\é@docs.example/a.png", null)]
+    [InlineData("https://tracker.example\\x@[::1]/a.png", null)]
+    [InlineData("/\\tracker.example/x://é/a.png", null)]
+    [InlineData("https://é@docs.example/a.png", "https://é@docs.example/a.png")]
+    [InlineData("https://x@[::1]/a.png", "https://x@[::1]/a.png")]
+    [InlineData("https://bücher.example/a.png", "https://xn--bcher-kva.example/a.png")]
+    public void HtmlRenderingJudgesTheHostThatItWrites(string address, string? written) {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().Link("link", address).Image("image", address)));
+        foreach (bool normalizeHosts in new[] { true, false }) {
+            var options = new MarkdownHtmlExportOptions { NormalizeUrlHostsToIdn = normalizeHosts };
+            foreach (string host in new[] { "docs.example", "[::1]", "bücher.example" }) {
+                options.AllowedHttpLinkHosts.Add(host);
+                options.AllowedHttpImageHosts.Add(host);
+            }
+
+            string html = System.Net.WebUtility.HtmlDecode(document.ToHtml(options));
+
+            // Without the ASCII form of the host, a backslash is written as an escape or the host is not valid.
+            if (written == null) Assert.DoesNotMatch("(href|src)=\"(https:)?[/\\\\]{2}tracker\\.example[/\\\\]", html);
+            else if (normalizeHosts) Assert.Contains("href=\"" + written + "\"", html, StringComparison.Ordinal);
+            else Assert.Contains("href=", html, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
     [InlineData("a.png")]
     [InlineData("/a//b.png")]
     [InlineData("../a.png?u=//tracker.example")]
@@ -76,13 +102,15 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     }
 
     [Theory]
-    [InlineData("file:///C:/docs/", false, true)]
-    [InlineData("file:///C:/docs/", true, false)]
-    [InlineData("https://docs.example/", false, false)]
-    [InlineData(null, false, false)]
-    public void ReaderKeepsNetworkPathsBesideAFile(string? baseUri, bool disallowFiles, bool kept) {
+    [InlineData("file:///C:/docs/", false, "file", true)]
+    [InlineData("file:///C:/docs/", false, "https", false)]
+    [InlineData("file:///C:/docs/", true, "file", false)]
+    [InlineData("https://docs.example/", false, "file", false)]
+    [InlineData(null, false, "file", false)]
+    public void ReaderKeepsNetworkPathsBesideAFile(string? baseUri, bool disallowFiles, string allowedScheme, bool kept) {
         var document = MarkdownDocument.Parse(@"[label](\\\\server.example\share\a.txt)",
-            new MarkdownLoadOptions { AllowProtocolRelativeUrls = false, DisallowFileUrls = disallowFiles, BaseUri = baseUri });
+            new MarkdownLoadOptions { AllowProtocolRelativeUrls = false, DisallowFileUrls = disallowFiles, BaseUri = baseUri,
+                RestrictUrlSchemes = true, AllowedUrlSchemes = new[] { allowedScheme } });
 
         Assert.Equal(kept, document.ToHtml().Contains("href", StringComparison.Ordinal));
     }

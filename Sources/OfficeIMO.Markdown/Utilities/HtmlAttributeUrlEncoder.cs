@@ -12,11 +12,7 @@ internal static class HtmlAttributeUrlEncoder {
             return string.Empty;
         }
 
-        var value = url!;
-        return System.Net.WebUtility.HtmlEncode(NormalizeUrl(
-            value,
-            options?.NormalizeUrlHostsToIdn != false,
-            options?.PercentEncodeTildeInUrlAttributes == true));
+        return System.Net.WebUtility.HtmlEncode(Normalize(url!, options));
     }
 
     internal static string EncodeSrcSet(string? srcSet) {
@@ -39,22 +35,51 @@ internal static class HtmlAttributeUrlEncoder {
     }
 
     /// <summary>
-    /// Returns the address a browser uses for a URL written by <see cref="Encode(string?)"/>. Backslashes and control
-    /// characters are written as percent escapes, so they no longer separate or hide a host.
+    /// Returns the address a browser reads from the output of <see cref="Encode(string?, MarkdownHtmlExportOptions?)"/>.
+    /// The output decides, because its escapes can remove a separator that the source has, or keep one.
     /// </summary>
-    internal static string ReadAsBrowser(string url) {
-        string value = url.Trim();
-        if (!value.Any(IsEscapedSeparator)) return HtmlWebAddress.Read(value, null);
-        var builder = new System.Text.StringBuilder(value.Length + 8);
-        foreach (char current in value) {
-            if (IsEscapedSeparator(current)) AppendPercentEncodedByte(builder, (byte)current);
-            else builder.Append(current);
+    internal static string ReadAsBrowser(string url, MarkdownHtmlExportOptions? options) =>
+        DecodeHost(HtmlWebAddress.Read(Normalize(url, options), null));
+
+    // Browsers also read a host with percent escapes. The escapes of ASCII characters stay, and .NET refuses those hosts.
+    private static string DecodeHost(string address) {
+        if (address.IndexOf('%') < 0) return address;
+        int start = address.StartsWith("//", System.StringComparison.Ordinal) ? 2
+            : address.StartsWith("http://", System.StringComparison.OrdinalIgnoreCase) ? 7
+            : address.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase) ? 8 : -1;
+        if (start < 0) return address;
+        int end = start;
+        while (end < address.Length && address[end] is not ('/' or '?' or '#')) {
+            if (address[end++] == '@') start = end;
         }
 
-        return HtmlWebAddress.Read(builder.ToString(), null);
+        var host = new System.Text.StringBuilder(address.Length).Append(address, 0, start);
+        var bytes = new System.Collections.Generic.List<byte>();
+        for (int index = start; index <= end; index++) {
+            if (index + 2 < end && address[index] == '%' && IsHex(address[index + 1]) && IsHex(address[index + 2])) {
+                byte value = System.Convert.ToByte(address.Substring(index + 1, 2), 16);
+                if (value > 0x7F) {
+                    bytes.Add(value);
+                    index += 2;
+                    continue;
+                }
+            }
+
+            if (bytes.Count > 0) {
+                host.Append(System.Text.Encoding.UTF8.GetString(bytes.ToArray()));
+                bytes.Clear();
+            }
+
+            if (index < end) host.Append(address[index]);
+        }
+
+        return host.Append(address, end, address.Length - end).ToString();
     }
 
-    private static bool IsEscapedSeparator(char value) => value <= ' ' || value == '\\';
+    private static string Normalize(string url, MarkdownHtmlExportOptions? options) => NormalizeUrl(
+        url,
+        options?.NormalizeUrlHostsToIdn != false,
+        options?.PercentEncodeTildeInUrlAttributes == true);
 
     private static string NormalizeUrl(string value, bool normalizeHostsToIdn, bool percentEncodeTilde) {
         if (string.IsNullOrEmpty(value)) {

@@ -29,7 +29,7 @@ internal static class LinkHtmlAttributes {
             && string.IsNullOrWhiteSpace(o.ExternalLinksReferrerPolicy)) return string.Empty;
 
         // Only apply to absolute HTTP(S) and protocol-relative links. (Not fragments, not relative paths, not mailto/data.)
-        string u = HtmlAttributeUrlEncoder.ReadAsBrowser(url!);
+        string u = HtmlAttributeUrlEncoder.ReadAsBrowser(url!, o);
         bool externalHttp =
             u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||

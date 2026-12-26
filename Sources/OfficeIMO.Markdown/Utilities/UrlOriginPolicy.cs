@@ -15,13 +15,13 @@ internal static class UrlOriginPolicy {
         if (o.BlockExternalHttpImages) {
             // Treat "external" relative to BaseUri when available; otherwise, any absolute HTTP(S) image is external.
             // Relative images (including "/path") are not blocked by this option.
-            if (NamesHttpHost(HtmlAttributeUrlEncoder.ReadAsBrowser(u), o.BaseUri, out Uri? abs)) {
+            if (NamesHttpHost(HtmlAttributeUrlEncoder.ReadAsBrowser(url!, o), o.BaseUri, out Uri? abs)) {
                 var baseUri = o.BaseUri;
                 if (abs == null || baseUri == null || !baseUri.IsAbsoluteUri || !IsHttpScheme(baseUri.Scheme) || !IsSameOrigin(baseUri, abs)) return false;
             }
         }
 
-        return IsAllowedHttpUrl(o, u, forImages: true);
+        return IsAllowedHttpUrl(o, url, forImages: true);
     }
 
     internal static string FilterAllowedImageSrcSet(MarkdownHtmlExportOptions? options, string? srcSet) {
@@ -53,7 +53,7 @@ internal static class UrlOriginPolicy {
         bool checkHosts = allowHosts != null && allowHosts.Count > 0;
         if (!restrict && !checkHosts) return true;
 
-        u = HtmlAttributeUrlEncoder.ReadAsBrowser(u);
+        u = HtmlAttributeUrlEncoder.ReadAsBrowser(url!, o);
         if (TryGetScheme(u, out string? explicitScheme)
             && (explicitScheme == "http" || explicitScheme == "https")
             && !IsWellFormedAbsoluteHttpUrl(u, explicitScheme)) {
@@ -268,7 +268,8 @@ internal static class UrlOriginPolicy {
         uri = null;
         if (!address.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             && !address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return false;
-        if (Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed) && IsHttpScheme(parsed.Scheme) && parsed.Host.Length > 0) uri = parsed;
+        if (Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed) && IsHttpScheme(parsed.Scheme) && parsed.Host.Length > 0
+            && !parsed.Host.Any(char.IsWhiteSpace)) uri = parsed;
         return true;
     }
 
@@ -278,7 +279,8 @@ internal static class UrlOriginPolicy {
 
     private static bool IsSameOrigin(Uri a, Uri b) {
         if (!string.Equals(a.Scheme, b.Scheme, StringComparison.OrdinalIgnoreCase)) return false;
-        if (!string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase)) return false;
+        // The base can hold an international host as text, while the export writes its ASCII form.
+        if (!string.Equals(HostAllowList.NormalizeHost(a.Host), HostAllowList.NormalizeHost(b.Host), StringComparison.Ordinal)) return false;
         return GetEffectivePort(a) == GetEffectivePort(b);
     }
 

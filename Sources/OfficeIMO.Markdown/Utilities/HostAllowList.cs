@@ -3,7 +3,7 @@ namespace OfficeIMO.Markdown;
 internal static class HostAllowList {
     private static readonly System.Globalization.IdnMapping Idn = new System.Globalization.IdnMapping();
 
-    private static string NormalizeHost(string? host) {
+    internal static string NormalizeHost(string? host) {
         host ??= string.Empty;
         var h = host.Trim().TrimEnd('.');
         if (h.Length == 0) return string.Empty;
