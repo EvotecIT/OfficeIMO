@@ -74,20 +74,43 @@ public sealed class OlmRecordReaderTests {
     [InlineData(1)]
     [InlineData(7)]
     [InlineData(8192)]
-    public void AttributesOverTheLimitAreLeftOutAndTheOtherRecordsAreKept(int readSize) {
+    public void ARecordWithTooManyAttributesIsReplacedAndTheOthersAreKept(int readSize) {
         string attributes = string.Concat(Enumerable.Range(0, 5_000).Select(index => " a" + index + (index % 2 == 0 ? "='/>\"'" : "=\"/>'\"")));
-        string xml = "<notes><note>First</note><note" + attributes + "/><note" + attributes + " >Text</note><note a='1'>Last</note></notes>";
+        string xml = "<notes><note>First</note><note" + attributes + "/><note" + attributes + " >Text<note><b/></note ><!-- </note> --><![CDATA[</note>]]></note><note a='1'>Last</note></notes>";
         using var records = new OlmRecordReader(() => new ShortReads(Encoding.UTF8.GetBytes(xml), readSize),
             new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 });
 
         Assert.Equal(4, records.ReadToEnd());
 
         Assert.Equal("First", records.Read(0)!.Value);
-        // One more than the limit, so the item is refused when its fields are counted.
-        Assert.Equal(101, records.Read(1)!.Attributes().Count());
-        Assert.Equal(101, records.Read(2)!.Attributes().Count());
-        Assert.Equal("Text", records.Read(2)!.Value);
+        // One attribute more than the limit, so the item is refused when its fields are counted.
+        foreach (int index in new[] { 1, 2 }) {
+            Assert.Equal(101, records.Read(index)!.Attributes().Count());
+            Assert.True(records.Read(index)!.IsEmpty);
+        }
         Assert.Equal("<note a=\"1\">Last</note>", records.Read(3)!.ToString());
+    }
+
+    [Theory]
+    [InlineData("<?xm encoding='iso-8859-1'?>")]
+    [InlineData("<?xml-stylesheet encoding='iso-8859-1'?>")]
+    [InlineData("<?x?>")]
+    public void OnlyAnXmlDeclarationNamesTheEncoding(string instruction) {
+        byte[] bytes = Encoding.UTF8.GetBytes(instruction + "<notes><note>Zażółć</note></notes>");
+        foreach (int readSize in new[] { 1, 5, 8192 }) {
+            using var records = new OlmRecordReader(() => new ShortReads(bytes, readSize), new EmailStoreReaderOptions());
+
+            Assert.Equal("Zażółć", records.Read(0)!.Value);
+        }
+    }
+
+    [Fact]
+    public void ATagLongerThanTheXmlLimitIsRefusedWhileItIsRead() {
+        var source = new CountingStream(Encoding.UTF8.GetBytes("<notes><note" + new string(' ', 2_000_000) + "/></notes>"));
+        using var records = new OlmRecordReader(() => source, new EmailStoreReaderOptions { MaxXmlCharactersPerItem = 50_000 });
+
+        Assert.Throws<System.Xml.XmlException>(() => records.ReadToEnd());
+        Assert.InRange(source.BytesRead, 1, 100_000);
     }
 
     [Fact]

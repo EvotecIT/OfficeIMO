@@ -682,6 +682,13 @@ internal sealed class OlmSalvage {
                     writer.WriteStartElement(reader.Prefix, reader.LocalName, reader.NamespaceURI);
                     started = true;
                     if (reader.HasAttributes) writer.WriteAttributes(reader, defattr: false);
+                    // Gives a record the prefixes of the root while it is written.
+                    var root = new XElement(XName.Get(reader.LocalName, reader.NamespaceURI));
+                    while (reader.MoveToNextAttribute()) {
+                        if (reader.Prefix == "xmlns" || reader.Name == "xmlns")
+                            root.Add(new XAttribute(reader.Prefix.Length == 0 ? "xmlns" : XNamespace.Xmlns + reader.LocalName, reader.Value));
+                    }
+                    reader.MoveToElement();
                     if (!reader.IsEmptyElement) {
                         reader.Read();
                         while (!reader.EOF && reader.NodeType != XmlNodeType.EndElement) {
@@ -693,19 +700,24 @@ internal sealed class OlmSalvage {
                                 }
                                 // The record is read through a subtree reader, so it is kept as soon as its end tag
                                 // is read; damage right after it no longer discards it.
-                                XNode? node = null;
+                                XElement? node = null;
                                 using (XmlReader record = reader.ReadSubtree()) {
                                     reader.BeginRecord(OlmRecordReader.MaximumNodes(_limits));
                                     try {
                                         record.MoveToContent();
-                                        node = XNode.ReadFrom(record);
+                                        node = (XElement)XNode.ReadFrom(record);
                                     } catch (OfficeLimitExceededException) when (reader.IsRecordTooLarge) {
                                         oversized.Add(ordinal);
                                     }
                                     reader.BeginRecord(long.MaxValue);
                                 }
                                 ordinal++;
-                                node?.WriteTo(writer);
+                                if (node != null) {
+                                    root.Add(node);
+                                    RemoveInheritedDeclarations(node);
+                                    node.WriteTo(writer);
+                                    node.Remove();
+                                }
                                 if (node != null && ++items >= maxItems) {
                                     try {
                                         reader.Read();
@@ -743,6 +755,20 @@ internal sealed class OlmSalvage {
             if (counting.ReachedLimit) _stoppedAtLimit = true;
         }
         return items > 0;
+    }
+
+    /// <summary>
+    /// Removes declarations that repeat the one of a parent. The subtree reader adds them where a prefix of the root is used,
+    /// and each one would count as a field of the record.
+    /// </summary>
+    private static void RemoveInheritedDeclarations(XElement record) {
+        foreach (XElement element in record.DescendantsAndSelf()) {
+            foreach (XAttribute declaration in element.Attributes().Where(attribute => attribute.IsNamespaceDeclaration).ToList()) {
+                XNamespace? inherited = declaration.Name.Namespace == XNamespace.None ? element.Parent!.GetDefaultNamespace()
+                    : element.Parent!.GetNamespaceOfPrefix(declaration.Name.LocalName);
+                if (inherited?.NamespaceName == declaration.Value) declaration.Remove();
+            }
+        }
     }
 
     private void ExportItems(Stream rebuilt) {

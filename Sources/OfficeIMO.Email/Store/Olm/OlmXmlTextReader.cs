@@ -1,17 +1,17 @@
+using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email.Store;
 
 /// <summary>
-/// Decodes the XML of one OLM entry and limits the attributes of a tag to one more than an item may have. The .NET XML reader
-/// keeps every attribute of a tag before it returns the element, which takes far more memory than the text of the attributes,
-/// so the others are left out before it sees them. The item is refused for the ones it has.
+/// Decodes the XML of one OLM entry and replaces an element that has more attributes than an item may have. The .NET XML reader
+/// keeps every attribute of a tag before it returns the element, which takes far more memory than the text of the attributes.
+/// The small element that it sees instead has too many attributes too, so the item is refused and keeps its position.
 /// </summary>
 internal sealed class OlmXmlTextReader : TextReader {
     private enum Markup {
-        Text, TagStart, Tag, SingleQuoted, DoubleQuoted, Omitted, OmittedSingleQuoted, OmittedDoubleQuoted,
-        Declaration, Comment, CData, Instruction
+        Text, TagStart, Tag, SingleQuoted, DoubleQuoted, Declaration, Comment, CData, Instruction
     }
 
     // Not a character of XML, so the XML reader stops exactly where the bytes are damaged and keeps what comes before.
@@ -19,23 +19,33 @@ internal sealed class OlmXmlTextReader : TextReader {
 
     private readonly Stream _stream;
     private readonly int _maximumAttributes;
+    private readonly long _maximumCharacters;
     private readonly Func<CancellationToken> _cancellation;
     private readonly byte[] _bytes = new byte[8192];
     private char[] _characters = Array.Empty<char>();
+    // What the XML reader gets, up to _count. A tag that is not complete yet follows it.
+    private char[] _output = Array.Empty<char>();
+    private int _outputCount;
+    private int _tagStart = -1;
     private Decoder? _decoder;
     private int _position;
     private int _count;
     private bool _ended;
     private Markup _markup;
     private int _attributes;
-    // Tags seen so far, up to two. The first one is the root.
-    private int _tags;
+    private bool _rootSeen;
+    private bool _isEndTag;
+    // Whether the last character of the tag outside quotes is a slash, which makes an element empty.
+    private bool _slash;
+    private bool _omitting;
+    private int _omittedDepth;
     // Dashes, closing brackets or question marks in a row, which can be the start of the end of a construct.
     private int _run;
 
-    private OlmXmlTextReader(Stream stream, int maximumAttributes, Func<CancellationToken> cancellation) {
+    private OlmXmlTextReader(Stream stream, EmailStoreReaderOptions options, Func<CancellationToken> cancellation) {
         _stream = stream;
-        _maximumAttributes = maximumAttributes;
+        _maximumAttributes = options.MaxPropertiesPerItem;
+        _maximumCharacters = options.MaxXmlCharactersPerItem;
         _cancellation = cancellation;
     }
 
@@ -45,7 +55,7 @@ internal sealed class OlmXmlTextReader : TextReader {
     /// <summary>Opens the XML of an entry with the limits of a normal read. Disposing the reader closes the stream.</summary>
     internal static OfficeXmlLimitingReader Open(Stream stream, string formatName, EmailStoreReaderOptions options,
         Func<CancellationToken> cancellation, out OlmXmlTextReader text) {
-        text = new OlmXmlTextReader(stream, options.MaxPropertiesPerItem, cancellation);
+        text = new OlmXmlTextReader(stream, options, cancellation);
         long nodes = (long)options.MaxPropertiesPerItem * options.MaxItems;
         return new OfficeXmlLimitingReader(XmlReader.Create(text, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -58,12 +68,12 @@ internal sealed class OlmXmlTextReader : TextReader {
             CancellationToken.None);
     }
 
-    public override int Peek() => Fill() ? _characters[_position] : -1;
+    public override int Peek() => Fill() ? _output[_position] : -1;
 
     public override int Read() {
         if (!Fill()) return -1;
         CharactersRead++;
-        return _characters[_position++];
+        return _output[_position++];
     }
 
     public override int Read(char[] buffer, int index, int count) {
@@ -72,7 +82,7 @@ internal sealed class OlmXmlTextReader : TextReader {
         // One block at a time, so a failure of the source does not take the characters before it with it.
         if (count == 0 || !Fill()) return 0;
         int copied = Math.Min(count, _count - _position);
-        Array.Copy(_characters, _position, buffer, index, copied);
+        Array.Copy(_output, _position, buffer, index, copied);
         _position += copied;
         CharactersRead += copied;
         return copied;
@@ -94,18 +104,27 @@ internal sealed class OlmXmlTextReader : TextReader {
                 start = SelectEncoding(read);
             } else read = _stream.Read(_bytes, 0, _bytes.Length);
             _ended = read == 0;
-            _position = 0;
-            _count = _decoder!.GetChars(_bytes, start, read - start, _characters, 0, flush: _ended);
-            LimitAttributes();
+            int characters = _decoder!.GetChars(_bytes, start, read - start, _characters, 0, flush: _ended);
+            if (_count > 0) {
+                _outputCount -= _count;
+                Array.Copy(_output, _count, _output, 0, _outputCount);
+                if (_tagStart >= 0) _tagStart -= _count;
+                _position = _count = 0;
+            }
+            LimitAttributes(characters);
+            _count = _tagStart < 0 || _ended ? _outputCount : _tagStart;
+            // The XML reader counts characters when it gets them, and it does not get this tag before its end.
+            if (_outputCount - _count > _maximumCharacters)
+                throw new XmlException("The XML has a tag that is longer than " + nameof(EmailStoreReaderOptions.MaxXmlCharactersPerItem) + " allows.");
         }
         return true;
     }
 
-    // A byte order mark or the first two characters tell the width of a character. They need four bytes. An XML declaration can
-    // name the encoding anywhere before its end.
+    // A byte order mark or the first two characters tell the width of a character, and six bytes whether there is an XML
+    // declaration. It can name the encoding anywhere before its end.
     private int ReadStart() {
         int count = 0;
-        while (count < 4 || IsDeclaration(count) && DeclarationEnd(count) < 0) {
+        while (count < 6 || IsDeclaration(count) && DeclarationEnd(count) < 0) {
             if (count == _bytes.Length) throw new XmlException("The XML declaration is too long.");
             int read = _stream.Read(_bytes, count, _bytes.Length - count);
             if (read == 0) break;
@@ -114,7 +133,8 @@ internal sealed class OlmXmlTextReader : TextReader {
         return count;
     }
 
-    private bool IsDeclaration(int count) => count >= 4 && _bytes[0] == '<' && _bytes[1] == '?' && _bytes[2] == 'x' && _bytes[3] == 'm';
+    private bool IsDeclaration(int count) => count >= 6 && _bytes[0] == '<' && _bytes[1] == '?' && _bytes[2] == 'x' &&
+        _bytes[3] == 'm' && _bytes[4] == 'l' && _bytes[5] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n';
 
     private int DeclarationEnd(int count) {
         int end = Array.IndexOf(_bytes, (byte)'>', 0, count);
@@ -165,60 +185,66 @@ internal sealed class OlmXmlTextReader : TextReader {
     }
 
     /// <summary>
-    /// Follows the markup of the block and takes attributes over the limit out of it. The tag keeps one more than the limit, so
-    /// the item it belongs to is refused later, on its own.
+    /// Follows the markup of a block and copies it to the output. A tag stays back until its end, because with too many
+    /// attributes it is replaced, together with everything up to its end tag.
     /// </summary>
-    private void LimitAttributes() {
-        int written = 0;
-        // First character that is kept and not yet moved into place.
-        int kept = 0;
-        for (int index = 0; index < _count; index++) {
+    private void LimitAttributes(int count) {
+        // First character that is not copied yet.
+        int start = 0;
+        for (int index = 0; index < count; index++) {
             char value = _characters[index];
             switch (_markup) {
                 case Markup.Text:
                     index = Find('<', index);
-                    if (index < _count) _markup = Markup.TagStart;
+                    if (index == count) break;
+                    _markup = Markup.TagStart;
+                    if (_omitting) break;
+                    Copy(index);
+                    _tagStart = _outputCount;
                     break;
                 case Markup.TagStart:
-                    _attributes = 0;
                     _run = 0;
+                    _slash = false;
                     _markup = value switch {
                         '!' => Markup.Declaration, '?' => Markup.Instruction, '>' => Markup.Text, _ => Markup.Tag
                     };
-                    if (_markup == Markup.Tag) _tags = Math.Min(_tags + 1, 2);
+                    if (_markup != Markup.Tag) {
+                        _tagStart = -1;
+                        break;
+                    }
+                    _attributes = 0;
+                    _isEndTag = value == '/';
                     break;
                 case Markup.Tag:
-                    if (value == '>') _markup = Markup.Text;
-                    else if (value == '"') _markup = Markup.DoubleQuoted;
+                    if (value == '"') _markup = Markup.DoubleQuoted;
                     else if (value == '\'') _markup = Markup.SingleQuoted;
-                    // The root belongs to every item of the entry, and its attributes can declare their namespaces.
-                    else if (value == '=' && ++_attributes > _maximumAttributes && _tags == 1)
-                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), _attributes, _maximumAttributes);
+                    else if (value == '>') {
+                        _markup = Markup.Text;
+                        _rootSeen = true;
+                        _tagStart = -1;
+                        if (_omitting) {
+                            if (_isEndTag) _omittedDepth--;
+                            else if (!_slash) _omittedDepth++;
+                            if (_omittedDepth > 0) break;
+                            _omitting = false;
+                            start = index + 1;
+                        }
+                    } else if (value == '=' && !_omitting && ++_attributes > _maximumAttributes) {
+                        // The root belongs to every item of the entry, and its attributes can declare their namespaces.
+                        if (!_rootSeen) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), _attributes, _maximumAttributes);
+                        Copy(index);
+                        ReplaceTag();
+                    }
+                    _slash = value == '/';
                     break;
                 case Markup.DoubleQuoted:
                 case Markup.SingleQuoted:
                     index = Find(_markup == Markup.DoubleQuoted ? '"' : '\'', index);
-                    if (index == _count) break;
-                    _markup = _attributes > _maximumAttributes ? Markup.Omitted : Markup.Tag;
-                    if (_markup == Markup.Omitted) Move(index + 1);
-                    break;
-                case Markup.Omitted:
-                    if (value == '"') _markup = Markup.OmittedDoubleQuoted;
-                    else if (value == '\'') _markup = Markup.OmittedSingleQuoted;
-                    // The slash of an empty element stays.
-                    else if (value == '/') _characters[written++] = value;
-                    else if (value == '>') {
-                        kept = index;
-                        _markup = Markup.Text;
-                    }
-                    break;
-                case Markup.OmittedDoubleQuoted:
-                case Markup.OmittedSingleQuoted:
-                    index = Find(_markup == Markup.OmittedDoubleQuoted ? '"' : '\'', index);
-                    if (index < _count) _markup = Markup.Omitted;
+                    if (index < count) _markup = Markup.Tag;
                     break;
                 case Markup.Declaration:
-                    _markup = value == '-' ? Markup.Comment : value == '[' ? Markup.CData : Markup.Tag;
+                    // The XML reader refuses a document type, so nothing in one is counted.
+                    _markup = value == '-' ? Markup.Comment : value == '[' ? Markup.CData : Markup.Text;
                     // The second dash of "<!--" does not belong to the end of the comment.
                     if (value == '-') _run = -1;
                     break;
@@ -236,17 +262,48 @@ internal sealed class OlmXmlTextReader : TextReader {
                     break;
             }
         }
-        if (_markup is not (Markup.Omitted or Markup.OmittedDoubleQuoted or Markup.OmittedSingleQuoted)) Move(_count);
-        _count = written;
+        if (!_omitting) Copy(count);
 
-        int Find(char value, int start) {
-            int found = Array.IndexOf(_characters, value, start, _count - start);
-            return found < 0 ? _count : found;
+        int Find(char value, int from) {
+            int found = Array.IndexOf(_characters, value, from, count - from);
+            return found < 0 ? count : found;
         }
 
-        void Move(int end) {
-            if (kept != written) Array.Copy(_characters, kept, _characters, written, end - kept);
-            written += end - kept;
+        void Copy(int end) {
+            Reserve(end - start);
+            Array.Copy(_characters, start, _output, _outputCount, end - start);
+            _outputCount += end - start;
+            start = end;
         }
+    }
+
+    /// <summary>
+    /// Writes an empty element of the same local name with one attribute more than an item may have, so the field count refuses
+    /// the item it belongs to and only that one. It has no prefix, because the tag it replaces can declare it behind the limit.
+    /// </summary>
+    private void ReplaceTag() {
+        int nameEnd = _tagStart + 1;
+        int nameStart = nameEnd;
+        while (nameEnd < _outputCount && _output[nameEnd] is not (' ' or '\t' or '\r' or '\n')) {
+            if (_output[nameEnd++] == ':') nameStart = nameEnd;
+        }
+        string name = new string(_output, nameStart, nameEnd - nameStart);
+        _outputCount = _tagStart;
+        Write("<" + name);
+        for (int index = 0; index <= _maximumAttributes; index++) Write(" a" + index.ToString(CultureInfo.InvariantCulture) + "=\"\"");
+        Write("/>");
+        _tagStart = -1;
+        _omitting = true;
+        _omittedDepth = 0;
+    }
+
+    private void Write(string text) {
+        Reserve(text.Length);
+        text.CopyTo(0, _output, _outputCount, text.Length);
+        _outputCount += text.Length;
+    }
+
+    private void Reserve(int count) {
+        if (_output.Length - _outputCount < count) Array.Resize(ref _output, (int)Math.Max((long)_outputCount + count, Math.Min(2L * _output.Length, 0x7FFFFFC7)));
     }
 }
