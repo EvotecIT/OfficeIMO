@@ -63,9 +63,9 @@ internal sealed class C2paMediaBinding {
             findings.Failure("assertion.bmffHash.mismatch", Mismatch);
             return;
         }
-        if (trees != null && !CompareTrees(trees, algorithm, root, findings)) return;
-        if (!CoversContent(root, holes, hasTrees: trees != null)) {
-            findings.Unverified("assertion.bmffHash.unsupported", "The signer left the picture, sound or video data itself out of the binding, so the content cannot be confirmed.");
+        if (!CompareTrees(trees ?? new List<object?>(), algorithm, root, findings)) return;
+        if (!CoversContent(root, holes, hasTrees: trees != null) || _unprotected.Count > 0 && HasUnprotectedData(root, holes)) {
+            findings.Unverified("assertion.bmffHash.unsupported", "The binding does not cover all picture, sound or video data that the file can show, so the content cannot be confirmed.");
             return;
         }
         if (_unprotected.Count > 0) {
@@ -134,7 +134,7 @@ internal sealed class C2paMediaBinding {
         }
         if (proofs.Count > 0) return Fail("malformed", Malformed);
         // Every media data box needs a tree, because the main hash leaves its content out.
-        if (media.Where((box, index) => box.EndOffset - box.Offset > MediaDataPrefix && !seen.Contains(index)).Any()) return Fail("malformed", Malformed);
+        if (trees.Count > 0 && media.Where((box, index) => box.EndOffset - box.Offset > MediaDataPrefix && !seen.Contains(index)).Any()) return Fail("malformed", Malformed);
         return true;
     }
 
@@ -189,7 +189,8 @@ internal sealed class C2paMediaBinding {
             _budget.Hash(length);
             byte[] data = OfficeProvenanceIsoMedia.Read(_stream, credential.ContentOffset, (int)length);
             // Padding is allowed behind the value. No hash covers it, so it must be empty.
-            if (!C2paCbor.TryDecode(data, 0, data.Length, out object? proof, allowZeroPadding: true) || C2paCbor.Get(proof, "uniqueId") is not long uniqueId ||
+            if (!C2paCbor.TryDecode(data, 0, data.Length, out object? proof, allowZeroPadding: true) ||
+                proof is not Dictionary<object, object?> { Count: <= 4 } || C2paCbor.Get(proof, "uniqueId") is not long uniqueId ||
                 C2paCbor.Get(proof, "localId") is not long localId || C2paCbor.Get(proof, "location") is not long location) return null;
             object? hashes = C2paCbor.Get(proof, "hashes");
             if (hashes is not (null or List<object?>)) return null;
@@ -223,6 +224,29 @@ internal sealed class C2paMediaBinding {
             }
         }
         return complete;
+    }
+
+    /// <summary>
+    /// Whether a box that no hash covers holds data. When the tables that say where the content is are not covered either, they can
+    /// be changed to point there.
+    /// </summary>
+    private bool HasUnprotectedData(List<OfficeIsoMediaBox> root, List<List<Hole>> holes) {
+        for (int index = 0; index < root.Count; index++) {
+            OfficeIsoMediaBox box = root[index];
+            if (box.Type is not ("free" or "skip" or "uuid" or "ftyp" or "mfra") ||
+                !holes[index].Any(hole => hole.IsWholeBox && hole.Start == box.Offset && !hole.IsCredential)) continue;
+            // Only the file type is expected to have content, a short list of names.
+            if (box.Type == "ftyp" && box.EndOffset - box.Offset <= 1024) continue;
+            _stream.Position = box.DataOffset;
+            for (long rest = box.EndOffset - box.DataOffset; rest > 0;) {
+                int count = (int)Math.Min(rest, _buffer.Length);
+                _budget.Hash(count);
+                OfficeProvenanceBinary.ReadExactly(_stream, _buffer, 0, count);
+                for (int position = 0; position < count; position++) if (_buffer[position] != 0) return true;
+                rest -= count;
+            }
+        }
+        return false;
     }
 
     /// <summary>Hashes the first boxes of the file, each after its position, without the excluded ranges.</summary>

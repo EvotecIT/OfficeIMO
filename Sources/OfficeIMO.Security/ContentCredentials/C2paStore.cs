@@ -94,9 +94,11 @@ internal sealed class C2paStore {
             if (parts.Length < 2 || parts[0] != "c2pa") return null;
             parts = parts.Skip(1).ToArray();
         } else {
-            parts = new[] { manifestLabel }.Concat(path.Split('/')).ToArray();
+            parts = path.Split('/');
+            // Early producers left out the first slash of a full path. No box inside a manifest is called "c2pa".
+            parts = parts[0] == "c2pa" ? parts.Skip(1).ToArray() : new[] { manifestLabel }.Concat(parts).ToArray();
         }
-        return parts.Any(part => part.Length == 0 || part == "." || part == "..") ? null : parts;
+        return parts.Length == 0 || parts.Any(part => part.Length == 0 || part == "." || part == "..") ? null : parts;
     }
 
     internal C2paBox? Resolve(string[]? path) {
