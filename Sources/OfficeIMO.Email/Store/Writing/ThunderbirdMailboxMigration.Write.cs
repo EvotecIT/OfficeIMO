@@ -28,6 +28,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         using var journal = new ThunderbirdMigrationJournal(manifest, true, state.JournalHash);
         // A resumed migration counts what the earlier run wrote.
         _writtenBytes = folders.Sum(folder => new FileInfo(ThunderbirdMigrationPaths.ResolveMailbox(StagedBundle, folder.RelativePath)).Length);
+        ThrowIfOverOutputLimit();
         for (int index = state.FolderIndex; index < folders.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ThunderbirdMailboxFolder folder = folders[index];
@@ -158,8 +159,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 "The message writer could not create a complete EML frame.", lossCodes);
         }
         _writtenBytes += output.Position - start;
-        if (_writtenBytes > _options.MaxOutputBytes)
-            throw EmailStoreLimit.Exceeded(nameof(_options.MaxOutputBytes), _writtenBytes, _options.MaxOutputBytes);
+        ThrowIfOverOutputLimit();
         state.HasLoss |= lossCodes.Length > 0;
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id.Value), ThunderbirdMigrationJournal.Number(write.BytesWritten),
@@ -168,6 +168,11 @@ internal sealed partial class ThunderbirdMailboxMigration {
             string.Join(",", lossCodes), ThunderbirdMigrationJournal.Number(evidence.BodyFields.GetValueOrDefault()),
             document.ReceivedDate?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) ?? string.Empty);
         return true;
+    }
+
+    private void ThrowIfOverOutputLimit() {
+        if (_writtenBytes > _options.MaxOutputBytes)
+            throw EmailStoreLimit.Exceeded(nameof(_options.MaxOutputBytes), _writtenBytes, _options.MaxOutputBytes);
     }
 
     private static bool IsWriteLoss(EmailDiagnostic diagnostic) => diagnostic.HasEstablishedLoss ||

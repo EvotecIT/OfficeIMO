@@ -430,6 +430,29 @@ public sealed class EmailStoreThunderbirdMigrationTests {
             File.ReadAllText(Path.Combine(report.CheckpointDirectory, "bundle", ManifestName)), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ResumeAppliesASmallerOutputLimitToTheMailboxesItKeeps() {
+        using var fixture = new MailboxFixture();
+        string checkpoint = EmailStore.PlanThunderbirdMigration(fixture.Source, fixture.Destination).CheckpointDirectory;
+        using var cancellation = new CancellationTokenSource();
+        // The report after the second message leaves nothing for the resumed run to write.
+        var progress = new InlineProgress(status => {
+            if (status.CompletedCount == 2) cancellation.Cancel();
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStore.MigrateToThunderbird(fixture.Source,
+            fixture.Destination, Options(progress: progress), cancellation.Token));
+        long written = new FileInfo(FindMailbox(Path.Combine(checkpoint, "bundle"))).Length;
+        EmailStoreThunderbirdMigrationOptions smaller = Options(resume: true);
+        smaller.MaxOutputBytes = written - 1;
+
+        var failure = Assert.Throws<OfficeLimitExceededException>(() =>
+            EmailStore.MigrateToThunderbird(fixture.Source, fixture.Destination, smaller));
+
+        Assert.Equal(nameof(EmailStoreThunderbirdMigrationOptions.MaxOutputBytes), failure.LimitName);
+        Assert.False(Directory.Exists(fixture.Destination));
+        AssertCommittedAndVerified(Resume(fixture));
+    }
+
     private static EmailStoreThunderbirdMigrationOptions Options(bool resume = false, IProgress<OfficeProgress>? progress = null) =>
         new EmailStoreThunderbirdMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = resume, CheckpointInterval = 1, Progress = progress };
 
