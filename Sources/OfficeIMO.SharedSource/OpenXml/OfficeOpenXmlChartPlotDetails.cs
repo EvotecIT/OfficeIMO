@@ -108,9 +108,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
         if (OfficeOpenXmlChartAutomaticColors.ReadStyle(chartSpace) != OfficeOpenXmlChartAutomaticColors.OwnOutlineStyle) return styles;
         OfficeColor[]? colors = OfficeOpenXmlChartAutomaticColors.ResolvePoints(chartSpace, count, scheme, useSpreadsheetDefaultTheme);
         if (colors == null) return styles;
+        OfficeColor? seriesFill = OfficeOpenXmlThemeColorResolver.ResolveColor(series.Child(NsC, "spPr").Child(NsA, "solidFill"), scheme);
         OfficeChartPointStyle?[] result = styles?.ToArray() ?? new OfficeChartPointStyle?[count];
         for (int index = 0; index < result.Length && index < colors.Length; index++)
-            result[index] = OfficeChartPointStyle.Inherit(result[index], ReadAutomaticOutline(series, scheme, result[index]?.FillColor ?? colors[index]));
+            result[index] = OfficeChartPointStyle.Inherit(result[index], ReadAutomaticOutline(series, scheme, result[index]?.FillColor ?? seriesFill ?? colors[index]));
         return result;
     }
 

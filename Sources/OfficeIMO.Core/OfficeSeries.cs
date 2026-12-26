@@ -296,7 +296,7 @@ public sealed partial record OfficeSeries {
     internal OfficeSeries WithStackedSteps(IReadOnlyList<double> steps, IReadOnlyList<double> bases, IReadOnlyList<double> sourceValues, OfficeChartType kind) {
         OfficeSeries copy = WithPlottedValues(steps, XValues, null, SourceXValue, sourceValues, SourcePointXValues, PlotXValue, PlotValue, ValueFromPlot);
         copy.StackBases = bases;
-        return ChartType.HasValue ? copy with { ChartType = kind } : copy;
+        return copy with { ChartType = kind };
     }
 
     /// <summary>Where each step of a stack on a logarithmic axis starts; null when the renderer adds up the values itself.</summary>

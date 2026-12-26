@@ -25,6 +25,24 @@ public sealed class WordChartCacheBoundsTests {
         Assert.DoesNotContain(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    [Fact]
+    public void SlicesOfOneStoredFillShareItsAutomaticOutline() {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Plan", new[] { 1d, 2d }) }));
+        WordChartXml.Edit(document, chart, space => {
+            foreach (var style in space.Descendants<C.Style>().ToArray()) style.Remove();
+            space.InsertBefore(new C.Style { Val = 34 }, space.GetFirstChild<C.Chart>());
+            var series = space.Descendants<C.PieChartSeries>().Single();
+            foreach (var own in series.ChildElements.Where(item => item is C.DataPoint or C.ChartShapeProperties).ToArray()) own.Remove();
+            series.InsertAfter(new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.SolidFill(
+                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF0000" })), series.GetFirstChild<C.SeriesText>());
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        OfficeColor outline = Assert.Single(snapshot.Data.Series.Single().PointStyles!.Select(point => point!.OutlineColor!.Value).Distinct());
+        Assert.True(outline.R is > 0 and < 255 && outline.G == 0 && outline.B == 0);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
