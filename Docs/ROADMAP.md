@@ -126,7 +126,7 @@ Printing lives in `Sources/OfficeIMO.Printing`, outside the PDF engine; the [pri
 
 - [ ] Export high-resolution nearest-neighbour raster pictures to SVG without exceeding the shared rectangle-vectorization budget. Preserve pixel sampling, clipping, image metadata and bounded output; choose and report any raster-image fallback explicitly instead of silently changing interpolation.
 
-- [ ] Add bounded EMF/WMF rasterization when older Office-document fixtures demonstrate a material fidelity gain. Keep ICO, PCX, BMP/GIF encoding, and uncommon or expensive codecs behind the caller-codec boundary until a first-party consumer justifies ownership.
+- [ ] Add bounded EMF/WMF rasterization when older Office-document fixtures demonstrate a material fidelity gain. Keep PCX and uncommon or expensive codecs behind the caller-codec boundary until a first-party consumer justifies ownership.
 - [ ] Size intermediate effect layers to their content bounds instead of the page, so pages with many blend or soft-mask layers render within the default intermediate-pixel budget. Prove unchanged pixels and lower peak memory on multi-layer producer pages.
 
 ## PDF engine and conversion fidelity
