@@ -88,7 +88,7 @@ public sealed partial class BrowserHistory {
         HistorySummary? summary = null;
         if (settings.Format == BrowserHistoryFormat.Html && typeof(T) == typeof(BrowserVisit)) {
             summary = new HistorySummary(settings.TimeZone ?? TimeZoneInfo.Local);
-            foreach (BrowserVisit visit in GetVisits(cancellationToken)) summary.Add(visit);
+            Count(summary, cancellationToken);
         }
         using var limited = new OfficeLimitedWriteStream(output, settings.MaxOutputBytes, leaveOpen: true, cancellationToken: cancellationToken);
         long items = HistoryWriter.Write(table, read(findings, cancellationToken), limited, settings.Format!.Value, Browser, summary, findings);

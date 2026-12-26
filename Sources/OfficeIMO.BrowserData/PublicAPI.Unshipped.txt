@@ -125,8 +125,10 @@ OfficeIMO.BrowserData.BrowserDailyVisits.VisitCount.get -> long
 OfficeIMO.BrowserData.BrowserDownload
 OfficeIMO.BrowserData.BrowserDownload.Ended.get -> System.DateTimeOffset?
 OfficeIMO.BrowserData.BrowserDownload.FileName.get -> string!
+OfficeIMO.BrowserData.BrowserDownload.MimeType.get -> string?
 OfficeIMO.BrowserData.BrowserDownload.Path.get -> string!
 OfficeIMO.BrowserData.BrowserDownload.ReceivedBytes.get -> long?
+OfficeIMO.BrowserData.BrowserDownload.SourceUrl.get -> string?
 OfficeIMO.BrowserData.BrowserDownload.Started.get -> System.DateTimeOffset?
 OfficeIMO.BrowserData.BrowserDownload.State.get -> OfficeIMO.BrowserData.BrowserDownloadState
 OfficeIMO.BrowserData.BrowserDownload.TotalBytes.get -> long?
@@ -224,6 +226,8 @@ OfficeIMO.BrowserData.BrowserVisit
 OfficeIMO.BrowserData.BrowserVisit.Duration.get -> System.TimeSpan?
 OfficeIMO.BrowserData.BrowserVisit.IsHidden.get -> bool
 OfficeIMO.BrowserData.BrowserVisit.IsSynced.get -> bool?
+OfficeIMO.BrowserData.BrowserVisit.IsTyped.get -> bool?
+OfficeIMO.BrowserData.BrowserVisit.SourceUrl.get -> string?
 OfficeIMO.BrowserData.BrowserVisit.Time.get -> System.DateTimeOffset?
 OfficeIMO.BrowserData.BrowserVisit.Title.get -> string!
 OfficeIMO.BrowserData.BrowserVisit.Type.get -> OfficeIMO.BrowserData.BrowserVisitType
