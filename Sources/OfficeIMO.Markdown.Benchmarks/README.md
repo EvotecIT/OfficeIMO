@@ -67,10 +67,10 @@ Medians of three rounds, with the two OfficeIMO builds alternating (six runs eac
 
 | Document | Before | Now | Markdig 1.8.0 |
 | --- | ---: | ---: | ---: |
-| `README.md` | 107 µs | 79 µs | 81 µs |
-| `Docs/officeimo.pdf-guide.md` | 1.00 ms | 0.75 ms | 0.78 ms |
+| `README.md` | 107 µs | 78 µs | 81 µs |
+| `Docs/officeimo.pdf-guide.md` | 1.00 ms | 0.77 ms | 0.85 ms |
 
-The differences between OfficeIMO and Markdig for the guide are within the spread of the runs. The numbers describe these two documents on one machine; run the class to compare others:
+Markdig's time for the guide varied between 0.74 and 0.89 ms over all runs, so read the two as level. The numbers describe these two documents on one machine; run the class to compare others:
 
 ```powershell
 dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net10.0 -- --filter *RepositoryDocument*ToHtml --inProcess
