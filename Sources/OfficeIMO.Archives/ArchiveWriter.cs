@@ -77,8 +77,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     /// <summary>Starts writing an archive to a new file. The archive is written to a private temporary file beside it and
     /// moved into place when it is finished, so the path never holds a partial archive. Disposing the
-    /// writer finishes an archive that was not completed. If an entry could not be read or the archive could not be
-    /// written, it leaves no file and keeps an existing one instead. An existing file is replaced unless
+    /// writer finishes an archive that was not completed. After an entry or <see cref="Complete"/> failed or was cancelled, it
+    /// leaves no file and keeps an existing one instead. An existing file is replaced unless
     /// <see cref="OfficeOutputOptions.FileConflict"/> is <see cref="OfficeFileConflictPolicy.Fail"/>. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
     /// finished archive is published as volumes instead, which never replace existing files.</summary>
     /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>
@@ -222,15 +222,15 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         }
     }
 
-    /// <summary>Completes the archive and publishes a file destination. Dispose also completes it unless an entry failed.</summary>
+    /// <summary>Completes the archive and publishes a file destination. Dispose also completes it unless an earlier call failed or was cancelled.</summary>
     /// <param name="cancellationToken">Cancels before the remaining bytes are written.</param>
     /// <returns>The format written, the number of entries and, for a file destination, the published files: the archive
     /// or its volumes in order. Calling it again returns the same report.</returns>
     public OfficeConversionReport Complete(CancellationToken cancellationToken = default) {
         if (_finished) return _report!;
         ThrowIfClosed();
-        cancellationToken.ThrowIfCancellationRequested();
         try {
+            cancellationToken.ThrowIfCancellationRequested();
             FinishCore();
             _output?.Flush();
         } catch {
@@ -246,8 +246,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     public async Task<OfficeConversionReport> CompleteAsync(CancellationToken cancellationToken = default) {
         if (_finished) return _report!;
         ThrowIfClosed();
-        cancellationToken.ThrowIfCancellationRequested();
         try {
+            cancellationToken.ThrowIfCancellationRequested();
             ArchiveOutputStream? output = _output;
             output?.BeginBuffering();
             try {
@@ -279,7 +279,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         return _report;
     }
 
-    /// <summary>Finishes the archive unless an entry failed, then releases the destination unless it was left open.</summary>
+    /// <summary>Finishes the archive unless an earlier call failed or was cancelled, then releases the destination unless it was left open.</summary>
     public void Dispose() {
         if (_disposed) return;
         try {
@@ -292,7 +292,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         }
     }
 
-    /// <summary>Finishes the archive asynchronously unless an entry failed, then releases the destination unless it was left open.</summary>
+    /// <summary>Finishes the archive asynchronously unless an earlier call failed or was cancelled, then releases the destination unless it was left open.</summary>
     public async ValueTask DisposeAsync() {
         if (_disposed) return;
         if (!_finished && !Faulted && !CoreFaulted) {
@@ -328,7 +328,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     private void ThrowIfClosed() {
         if (_disposed) throw new ObjectDisposedException(GetType().Name);
         if (_finished) throw new InvalidOperationException("The archive is already finished.");
-        if (Faulted || CoreFaulted) throw new InvalidOperationException("An earlier entry failed, so the archive cannot be extended or finished.");
+        if (Faulted || CoreFaulted) throw new InvalidOperationException("An earlier write failed or was cancelled, so the archive cannot be extended or finished.");
     }
 
     internal static T Specific<T>(ArchiveWriterOptions options, ArchiveFormat format, Action<T>? adjust = null)
