@@ -20,7 +20,21 @@ internal static class EmailLinkWrappers {
     internal static EmailLinkTarget Unwrap(string value, EmailLinkTarget link, out string? wrapper) => Unwrap(value, link, out wrapper, out _);
 
     /// <summary>Also says whether the link still wraps a destination that was not read.</summary>
-    internal static EmailLinkTarget Unwrap(string value, EmailLinkTarget link, out string? wrapper, out bool unread) {
+    internal static EmailLinkTarget Unwrap(string value, EmailLinkTarget link, out string? wrapper, out bool unread) =>
+        Unwrap(ref value, link, out wrapper, out unread);
+
+    /// <summary>Gets the whole destination of a wrapped link, or null when it is not wrapped or cannot be read. Anything can be in it.</summary>
+    internal static string? FindDestination(string value) {
+        if (EmailLinkTarget.Parse(value) is not { } link) return null;
+        Unwrap(ref value, link, out string? wrapper, out bool unread);
+        return wrapper == null || unread ? null : value;
+    }
+
+    /// <summary>Tells quickly whether a text can have a link that <see cref="FindDestination"/> reads.</summary>
+    internal static bool MayBeIn(string text) => text.IndexOf("safelinks.", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        text.IndexOf("urldefense.", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    private static EmailLinkTarget Unwrap(ref string value, EmailLinkTarget link, out string? wrapper, out bool unread) {
         wrapper = null;
         unread = false;
         for (int layer = 0; ; layer++) {

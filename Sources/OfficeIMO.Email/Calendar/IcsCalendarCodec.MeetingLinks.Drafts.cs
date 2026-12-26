@@ -23,7 +23,7 @@ internal static partial class IcsCalendarCodec {
     internal static void RememberMeeting(EmailDocument document) {
         if (!(document.Appointment?.Location is { } location) || location.IndexOf("://", StringComparison.Ordinal) <= 0) return;
         try {
-            if (GetEarlierLink(document, location) is { } link && CalendarComparison.IsLinkIn(location, link))
+            if (GetEarlierLink(document, location) is { } link && CalendarComparison.IsLinkIn(UnwrapMeetingLinks(location), link))
                 document.ComposedMeeting = new ComposedMeeting(document.Body.Text, document.Body.Html, location);
         } catch (RegexMatchTimeoutException) {
             // An item can be read without it.
@@ -63,7 +63,7 @@ internal static partial class IcsCalendarCodec {
         string? location = document.Appointment?.Location;
         if (document.ComposedMeeting is not { } composed || location == null || document.Body.Text == composed.Text && document.Body.Html == composed.Html) return new EditedMeeting(location);
         string? old = GetEarlierLink(document, composed.Location);
-        if (old == null || !CalendarComparison.IsLinkIn(location, old)) return new EditedMeeting(location);
+        if (old == null || !CalendarComparison.IsLinkIn(UnwrapMeetingLinks(location), old)) return new EditedMeeting(location);
         string text = GetBodyText(document.Body);
         if (CalendarComparison.IsLinkIn(text, old)) return new EditedMeeting(location);
 
@@ -73,7 +73,7 @@ internal static partial class IcsCalendarCodec {
         string? replacement = candidates.FirstOrDefault(link => !known.Contains(link));
         if (replacement == null) {
             // The text already had this one next to the old link, so only its author knows what taking the old one out means.
-            bool isRemoved = CalendarComparison.IsLinkIn(string.Concat(composed.Text, "\n", composed.Html == null ? null : System.Net.WebUtility.HtmlDecode(composed.Html)), old);
+            bool isRemoved = CalendarComparison.IsLinkIn(UnwrapMeetingLinks(string.Concat(composed.Text, "\n", composed.Html == null ? null : System.Net.WebUtility.HtmlDecode(composed.Html))), old);
             return new EditedMeeting(location, unclearLink: isRemoved ? old : null);
         }
         // A place that was changed by hand and still has the old link stays as it is.

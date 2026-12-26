@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "The organizer of an Outlook meeting is no longer listed as an attendee, or sent updates, when Outlook did not mark the organizer in its list of people."
+}
