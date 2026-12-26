@@ -56,9 +56,10 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeEastAsianSpacing(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
             NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
+            runs = WidenNativeBalancedSpaces(runs, nativeDefaults);
             if (!runs.Any(run => run.InlineElement == null && ContainsNativeIdeograph(run.Text)) ||
                 !UsesNativeEastAsianLayout(paragraph._document)) return runs;
-            if (ReadNativeOnOff(paragraph._document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true)
+            if (BalancesNativeCharacterWidths(paragraph._document))
                 runs = DoubleNativeEastAsianCharacterSpacing(runs);
             NativeParagraphSpacing spacing = ResolveNativeParagraphSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table);
             bool letters = spacing.AutoSpaceLetters ?? true;
@@ -135,6 +136,59 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
             return result;
+        }
+
+        private static bool BalancesNativeCharacterWidths(WordDocument document) =>
+            ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;
+
+        /// <summary>
+        /// Balancing single and double byte characters makes a space half as wide as an East Asian character where it stands
+        /// next to one, next to another space or a tab, or at the start of the paragraph. It takes twice the run's character
+        /// spacing there. A space between two Latin words keeps the width of its font.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> WidenNativeBalancedSpaces(List<PdfCore.PdfTextRun> runs, NativeDocumentDefaults nativeDefaults) {
+            if (nativeDefaults.LineBreaks == null || !runs.Any(run => IsBalanced(run) && run.Text.IndexOf(' ') >= 0)) return runs;
+            var result = new List<PdfCore.PdfTextRun>(runs.Count);
+            bool afterWide = true;
+            for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
+                PdfCore.PdfTextRun run = runs[runIndex];
+                if (run.InlineElement != null) afterWide = false;
+                if (run.InlineElement != null || run.Text.Length == 0) {
+                    result.Add(run);
+                    continue;
+                }
+                string text = run.Text;
+                int start = 0;
+                for (int index = 0, next; index < text.Length; index = next) {
+                    next = index + NativeCharacterLength(text, index);
+                    if (text[index] == ' ' && IsBalanced(run) && (afterWide || StartsWide(runIndex, next))) {
+                        if (index > start) result.Add(run.WithText(text.Substring(start, index - start)));
+                        PdfCore.PdfTextRun space = run.WithText(" ").WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() * 2D));
+                        space.LineBreakRules = nativeDefaults.LineBreaks.WithWideSpaces(run.LineBreakRules!);
+                        result.Add(space);
+                        start = next;
+                    }
+                    afterWide = IsWide(run, index);
+                }
+                if (start < text.Length) result.Add(start == 0 ? run : run.WithText(text.Substring(start)));
+            }
+            return result;
+
+            static bool IsBalanced(PdfCore.PdfTextRun run) => run.InlineElement == null &&
+                run.LineBreakRules?.Punctuation.HasFlag(PdfCore.PdfPunctuationFit.BalancedSpaces) == true;
+
+            // Whether the character makes a space next to it wide.
+            static bool IsWide(PdfCore.PdfTextRun run, int index) => run.Text[index] is ' ' or '\t' or '\n' || IsBalanced(run) &&
+                ClassifyNativeCharacter(NativeCodePoint(run.Text, index), run.LineBreakRules!.Punctuation.HasFlag(PdfCore.PdfPunctuationFit.EastAsianSymbols)
+                    ? NativeEastAsiaHint.SymbolsAndAlphabets : NativeEastAsiaHint.None) == NativeFontSlot.EastAsia;
+
+            bool StartsWide(int runIndex, int index) {
+                for (; runIndex < runs.Count; runIndex++, index = 0) {
+                    if (runs[runIndex].InlineElement != null) return false;
+                    if (index < runs[runIndex].Text.Length) return IsWide(runs[runIndex], index);
+                }
+                return false;
+            }
         }
 
         private static bool ContainsNativeIdeograph(string? text) {

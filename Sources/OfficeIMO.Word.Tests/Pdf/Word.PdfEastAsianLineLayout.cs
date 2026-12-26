@@ -195,6 +195,42 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         }
     }
 
+    // A balanced space beside East Asian text is half as wide as a character, whatever the font's space is.
+    [Theory]
+    [InlineData(true, 30D)]
+    [InlineData(false, 40D)]
+    public void BalancedSpaceBesideIdeographsIsHalfACharacterWide(bool balanced, double advance) {
+        double[] starts = Letters("\u6F22 \u6F22", true, null, balanced: balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+    }
+
+    // The space between the last ideograph and the Latin word that moves to the next line takes no room.
+    [Fact]
+    public void LineEndsWithoutTheSpaceBesideLatinText() {
+        var line = FirstLine(Letters("\u6F22\u6F22\u6F22\u6F22\u6F22AAAA", true, null, justified: (100, false, true), modern: true));
+        Assert.Equal(new[] { 0D, 20D, 40D, 60D, 80D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // The same characters end the same line whether they are in one run or in two.
+    [Theory]
+    [InlineData("\u6F22\u6F22\u3001", "\u6F22\u6F22\u6F22\u6F22\u6F22", 118, true)]
+    [InlineData("\u6F22\u6F22\u6F22", "\u6F22\u6F22\u3002\u6F22\u6F22", 100, false)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22", "\u3002\u6F22\u6F22", 100, false)]
+    public void MarksFitALineAcrossRuns(string first, string second, int width, bool compress) {
+        var joined = FirstLine(Letters(first + second, true, null, justified: (width, compress, true), modern: true));
+        var split = FirstLine(Letters(first, true, null, justified: (width, compress, true), modern: true, afterEmptyRun: second));
+        Assert.Equal(6, joined.Count);
+        Assert.Equal(joined.Select(x => Math.Round(x, 1)), split.Select(x => Math.Round(x, 1)));
+    }
+
+    // A full stop hangs past the edge together with the ideographic space after it.
+    [Fact]
+    public void MarkBeforeAnIdeographicSpaceHangs() {
+        var line = FirstLine(Letters("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u3000\u6F22\u6F22", true, null, justified: (100, false, true), modern: true)
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)));
+        Assert.Equal(new[] { 0D, 20D, 40D, 60D, 80D, 100D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
     // Word does not know this default font, so its character set in the font table tells whether it is an East Asian one.
     [Theory]
     [InlineData("86", 5D)]
@@ -220,6 +256,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         double[] starts = pdf.GetPage(1).Letters.Where(letter => letter.Value == "\u6F22").Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(18D, starts[1] - starts[0], 1);
+    }
+
+    // Languages without rules for these marks let them start a line, and so does a paragraph that turns the rules off, from Word 2013 on.
+    [Theory]
+    [InlineData("zh-CN", null, "15", 4)]
+    [InlineData("en-US", null, "15", 5)]
+    [InlineData("en-US", null, "14", 5)]
+    [InlineData("zh-CN", false, "15", 5)]
+    [InlineData("zh-CN", false, "14", 4)]
+    public void MarksStartALineWhenTheLanguageHasNoRulesForThem(string language, bool? kinsoku, string mode, int characters) {
+        var line = FirstLine(Letters("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u6F22\u6F22", true, null, justified: (100, false, false),
+            left: true, mode: mode, language: language, kinsoku: kinsoku));
+        Assert.Equal(characters, line.Count);
     }
 
     private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {

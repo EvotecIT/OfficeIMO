@@ -50,7 +50,8 @@ internal static partial class PdfWriter {
         OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
         bool hangsWideSpaces = FollowsWordLines(style?.TextWhitespaceMode ?? options.TextWhitespaceMode, options);
         if (alignment != OfficeAlignment.Justify)
-            return TryApplyWordCompressionPlan(segments, availableWidth, options, expands: false, hangsWideSpaces, out RichLineJustification narrowed) ? narrowed
+            // Only the older East Asian layouts let the mark of a line that is not justified stand out, and they fill the line up to it.
+            return TryApplyWordCompressionPlan(segments, availableWidth, options, expands: alignment == OfficeAlignment.Left && !isFinalParagraphLine, hangsWideSpaces, out RichLineJustification narrowed) ? narrowed
                 : new RichLineJustification(segments, 0D, MeasureRichLineWidth(segments));
         bool hardBreak = segments.Any(segment => segment.EndsWithHardBreak);
         RichLineJustificationPolicy? segmentPolicy = null;
@@ -126,11 +127,17 @@ internal static partial class PdfWriter {
     }
 
     private static bool IsWordExpansionSpace(RichSeg segment) => segment.LeadingSpace &&
-        segment.LeadingIsOrdinarySpace && !segment.LeadingIsTab && segment.LeadingSpaceIsExpandable && segment.LeadingSpaceCount > 0;
+        segment.LeadingIsOrdinarySpace && !segment.LeadingIsTab && segment.LeadingSpaceIsExpandable && segment.LeadingSpaceCount > 0 &&
+        !Permits(segment, PdfPunctuationFit.WideSpaces);
+
+    /// <summary>A space as wide as half of an East Asian character stretches like the characters.</summary>
+    private static bool IsWideCharacterSpace(RichSeg segment) => segment.LeadingSpace && !segment.LeadingIsTab && Permits(segment, PdfPunctuationFit.WideSpaces);
 
     /// <summary>The source-space preferred tier shared by positive paint and whole-word break selection.</summary>
     private static double WordPreferredExpansionCapacity(RichSeg segment) =>
-        IsWordExpansionSpace(segment) ? Math.Max(0D, segment.LeadingAdvance / 2D) : 0D;
+        IsWordExpansionSpace(segment) ? Math.Max(0D, segment.LeadingAdvance / 2D)
+            // What a character of the average width takes on, as in GetWordPreferredCharacterCapacity.
+            : IsWideCharacterSpace(segment) ? segment.LeadingAdvance / 32D : 0D;
 
     private static RichLineJustification PlanRichAnchoredWordDistribution(List<RichSeg> segments,
         int lastTab, double naturalWidth, double availableWidth, bool alignRight = false) {

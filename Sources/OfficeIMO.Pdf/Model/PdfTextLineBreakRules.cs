@@ -28,8 +28,14 @@ internal sealed class PdfTextLineBreakRules {
     /// <summary>What a line does with its East Asian punctuation marks to end one character later.</summary>
     internal PdfPunctuationFit Punctuation { get; private set; }
 
+    /// <summary>Whether East Asian text can end a line at any of its characters, so punctuation marks start and end lines too.</summary>
+    internal bool BreaksAroundMarks { get; private set; }
+
     internal PdfTextLineBreakRules WithPunctuation(PdfPunctuationFit punctuation) =>
-        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation };
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation, BreaksAroundMarks = BreaksAroundMarks };
+
+    internal PdfTextLineBreakRules WithBreaksAroundMarks() =>
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = Punctuation, BreaksAroundMarks = true };
 
     /// <summary>Whether a line can end before a character of the text because of the one that precedes it.</summary>
     internal bool BreaksBetween(char before, string text, int index) => BreaksBetween(before, text, index, this);
