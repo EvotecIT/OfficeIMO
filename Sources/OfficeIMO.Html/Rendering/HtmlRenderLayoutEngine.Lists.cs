@@ -5,14 +5,14 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     private static HtmlRenderFlowBlock ApplyListSemantics(HtmlRenderFlowBlock block, IElement element, string? structureElementKey = null, int? logicalOrder = null, string? listStyleType = null) {
         string tag = element.TagName.ToLowerInvariant();
+        if (tag is not ("ul" or "ol" or "li")) return block;
         string source = HtmlRenderStyleResolver.DescribeSource(element);
-        if (tag == "ul" || tag == "ol") {
+        if (tag != "li") {
             return WrapSemanticBlock(block, HtmlRenderSemanticGroupRole.List, source,
                 structureElementKey == null ? null : structureElementKey + ":list", logicalOrder,
                 string.IsNullOrWhiteSpace(listStyleType) ? tag == "ol" ? "decimal" : "disc" : listStyleType);
         }
 
-        if (tag != "li") return block;
         return WrapSemanticFragments(block, (visuals, height) =>
             CreateListItemSemanticVisuals(visuals, block.Width, height, source, structureElementKey, logicalOrder));
     }

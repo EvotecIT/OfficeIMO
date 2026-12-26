@@ -155,6 +155,8 @@ internal sealed class PdfPageContentStore : IDisposable {
     // array ITSELF (no allocation), so callers MUST treat the result as read-only: it is aliased by the
     // store and may be read again (e.g. font-usage scanning and the content stream both use it). Never
     // mutate the returned array. Spilled entries are read into a fresh array.
+    internal int GetLength(PdfPageContentHandle handle) => _entries[handle.Index].Length;
+
     internal byte[] ReadBytes(PdfPageContentHandle handle) {
         ThrowIfDisposed();
         if (handle.Index < 0 || handle.Index >= _entries.Count) throw new ArgumentOutOfRangeException(nameof(handle));

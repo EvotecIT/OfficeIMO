@@ -38,7 +38,7 @@ internal sealed class PdfCanvasGlyphRunsItem : PdfCanvasItem {
 
 internal sealed class PdfCanvasGlyphRun {
     internal PdfCanvasGlyphRun(PdfNamedFontFace face, double x, string text, bool rightToLeft, IReadOnlyList<OfficePlacedGlyph> glyphs,
-        double glyphUnitsPerEm, bool syntheticBold = false, double skew = 0D) {
+        double glyphUnitsPerEm, bool syntheticBold = false, double skew = 0D, double shift = 0D, string? palette = null) {
         Face = face;
         X = x;
         Text = text;
@@ -47,6 +47,8 @@ internal sealed class PdfCanvasGlyphRun {
         GlyphUnitsPerEm = glyphUnitsPerEm;
         SyntheticBold = syntheticBold;
         Skew = skew;
+        Shift = shift;
+        Palette = palette;
     }
 
     internal PdfNamedFontFace Face { get; }
@@ -60,6 +62,10 @@ internal sealed class PdfCanvasGlyphRun {
     internal bool SyntheticBold { get; }
     /// <summary>Horizontal displacement for each point above the baseline.</summary>
     internal double Skew { get; }
+    /// <summary>The part of <see cref="X"/> that a synthetic style adds.</summary>
+    internal double Shift { get; }
+    /// <summary>The palette of color glyphs, or null for the font's own.</summary>
+    internal string? Palette { get; }
 
     /// <summary>
     /// Readers that reorder right-to-left text themselves recover the source from the glyphs alone only when the

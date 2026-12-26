@@ -379,7 +379,7 @@ internal static partial class HtmlPdfRenderedConverter {
             // Selecting an installed run fallback reads the whole font. When every run's own
             // faces hold a glyph for each of its characters, the writer never consults a run
             // fallback, so only document-font selection remains.
-            string requiredText = CollectRenderedTextForFontFallbackSelection(rendered, webFonts, out bool runFallbackReachable);
+            string requiredText = CollectRenderedTextForFontFallbackSelection(rendered, webFonts, cancellationToken, out bool runFallbackReachable);
             if (!runFallbackReachable) {
                 activeTextFallbacks &= ~(PdfCore.PdfTextFallbackFeatures.MultilingualFonts
                     | PdfCore.PdfTextFallbackFeatures.SymbolAndEmojiFonts);

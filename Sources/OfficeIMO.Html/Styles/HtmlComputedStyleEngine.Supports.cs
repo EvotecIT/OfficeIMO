@@ -705,7 +705,7 @@ public static partial class HtmlComputedStyleEngine {
         out HashSet<string> specifiedProperties,
         out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
         out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
-        out string? relativeFontWeight,
+        out HtmlRelativeFontKeywords relativeFont,
         bool includeCascadeTraces,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations = null,
         bool enforceResolutionLimits = true) {
@@ -786,7 +786,8 @@ public static partial class HtmlComputedStyleEngine {
         ExpandResolvedCascadeShorthands(resolved, priorities, inherited, reset, specified);
         MaterializeBackgroundResets(resolved, reset);
         NormalizeOwnedComputedValues(resolved);
-        relativeFontWeight = ResolveRelativeComputedFontWeight(resolved, parentProperties);
+        relativeFont = new HtmlRelativeFontKeywords(ResolveRelativeComputedFontWeight(resolved, parentProperties),
+            ResolveRelativeComputedFontStretch(resolved, parentProperties));
 
         inherited.IntersectWith(resolved.Keys);
         inheritedProperties = inherited;

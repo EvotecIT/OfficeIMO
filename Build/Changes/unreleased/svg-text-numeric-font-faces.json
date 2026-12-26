@@ -1,0 +1,6 @@
+{
+  "pr": 4871,
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "SVG text inside HTML uses the same font face as HTML text of the same style in PDF and image output. Numeric `font-weight`, `font-stretch` and `font-style` angles are kept instead of being reduced to regular, bold or italic."
+}

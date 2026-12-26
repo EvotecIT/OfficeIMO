@@ -1245,7 +1245,7 @@ public partial class DrawingTests {
         byte[] vp8Chunk = lossy.Skip(12).ToArray();
         byte[] opaque = CreateAnimatedWebpFrame(vp8Chunk, hasAlpha: false);
         byte[] alpha = CreateAnimatedWebpFrame(
-            CreateWebpChunk("ALPH", new byte[] { 0, 0xFF }).Concat(vp8Chunk).ToArray(),
+            CreateWebpChunk("ALPH", new byte[] { 0, 0xFF, 0xFF, 0xFF, 0xFF }).Concat(vp8Chunk).ToArray(),
             hasAlpha: true);
 
         Assert.True(OfficeRasterContainerInspector.TryInspect(opaque, out OfficeRasterContainerInfo? opaqueContainer));

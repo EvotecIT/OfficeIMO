@@ -131,7 +131,7 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
             "Roboto Flex", ReadAsset("RobotoFlex.ttf"),
             new OfficeFontFaceDescriptor(600, 100, OfficeFontSlant.Normal),
             OfficeFontUnicodeRangeSet.All, 16 * 1024 * 1024, out _, out _,
-            applyDescriptorWeight: true));
+            applyDescriptorAxes: true));
         Assert.Equal(600F, provider.LastRequest!.VariationCoordinates["wght"]);
     }
 

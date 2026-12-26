@@ -106,7 +106,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         OfficeFontStyle requestedStyle = (visual.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
             | (visual.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        string logicalPdfText = OmitUnavailablePrivateUseGlyphs(visual, webFonts, conversionReport, requestedStyle, cancellationToken);
+        string logicalPdfText = OmitUnavailablePrivateUseGlyphs(visual, webFonts, conversionReport, cancellationToken);
         if (logicalPdfText.Length == 0) return;
         // A font size below the smallest length draws nothing.
         if (global::OfficeIMO.OfficeLength.Points(visual.Font.Size * PointsPerCssPixel) <= global::OfficeIMO.OfficeLength.Zero) return;
@@ -191,7 +191,7 @@ internal static partial class HtmlPdfRenderedConverter {
             webFonts.AllowInstalledFontFaces);
         if (webFonts.RunPlans.TryGetValue(key, out RunPlanPart[]? known)) return known;
         var parts = new List<RunPlanPart>();
-        foreach (OfficeFontFallbackRun fallbackRun in webFonts.Faces.PlanFallbackRuns(runText, visual.Font.FamilyName, requestedStyle)) {
+        foreach (OfficeFontFallbackRun fallbackRun in webFonts.Faces.PlanFallbackRuns(runText, visual.Font.FamilyName, visual.FontDescriptor)) {
             bool allowInstalledFace = webFonts.AllowInstalledFontFaces
                 && !webFonts.Slots.ContainsKey(fallbackRun.FamilyName);
             string family = ResolvePdfFontFamilyForText(
@@ -205,7 +205,7 @@ internal static partial class HtmlPdfRenderedConverter {
             foreach (NamedFaceStyleRun faceRun in PlanNamedFaceStyleRuns(
                          fallbackRun.Text, family, visual.Font.IsBold, visual.Font.IsItalic, webFonts.Options)) {
                 parts.Add(new RunPlanPart(faceRun.Text, faceRun.Bold, faceRun.Italic, family,
-                    MapFont(family, faceRun.Text, requestedStyle, webFonts)));
+                    MapFont(family, faceRun.Text, visual.FontDescriptor, webFonts)));
             }
         }
         RunPlanPart[] plan = parts.ToArray();

@@ -29,7 +29,7 @@ internal static partial class HtmlPdfRenderedConverter {
         IReadOnlyList<OfficeFontFallbackRun> planned = webFonts.Faces.PlanFallbackRuns(
             visual.Text,
             visual.Font.FamilyName,
-            requestedStyle);
+            visual.FontDescriptor);
         if (planned.Count == 0) return false;
 
         var resolvedRuns = new List<OutlinedFontRun>(planned.Count);
@@ -43,9 +43,9 @@ internal static partial class HtmlPdfRenderedConverter {
             if (!webFonts.Faces.TryResolveFaceForText(
                     run.Text,
                     run.FamilyRequest,
-                    requestedStyle,
-                    visual.Font.Size,
-                    out OfficeFontFace? face)
+                    out OfficeFontFace? face,
+                    visual.FontDescriptor,
+                    visual.Font.Size)
                 || face == null) {
                 return false;
             }
@@ -61,13 +61,13 @@ internal static partial class HtmlPdfRenderedConverter {
                 !face.CanEmbedAsStaticPdfFont ||
                 (!visual.FeatureSettings.IsDefault &&
                     (simulateBold || simulateItalic || webFonts.TextShapingProvider != null ||
-                        (face.Program is OfficeTrueTypeFont colorFont && colorFont.HasColorGlyphs) ||
+                        face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true } ||
                         !webFonts.Slots.ContainsKey(run.FamilyName))) ||
-                ContainsColorGlyph(face.Program, run.Text) ||
+                ContainsColorGlyph(face.Program, run.Text, cancellationToken) ||
                 // Substitution selects the color glyph of a sequence whose components may be plain.
-                face.Program is OfficeTrueTypeFont { HasColorGlyphs: true } or OfficeTrueTypeFont { HasBitmapGlyphs: true }
+                face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true }
                     && OfficeTextElements.ContainsJoinerOrEmojiSequence(run.Text);
-            ReportApproximatedColorGlyphs(webFonts, visual, face.Program, run.Text);
+            ReportApproximatedColorGlyphs(webFonts, visual, face.Program, run.Text, cancellationToken);
         }
         if (!requiresOutlines) {
             foreach (OutlinedFontRun run in resolvedRuns) {
@@ -160,14 +160,19 @@ internal static partial class HtmlPdfRenderedConverter {
         var lineMetrics = new OutlinedLineMetrics(
             glyphMetrics.TextTop + baselineFontSize - glyphMetrics.Baseline,
             baselineFontSize, glyphMetrics.LineHeight);
-        // Text has no paint order of its own in a PDF, so a stroke behind the fill is drawn as paths.
-        if (visual.Outline is not { BeforeFill: true } && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
+        bool hasColorArtwork = runs.Any(run => run.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true });
+        // Text has no paint order of its own in a PDF, so a stroke behind the fill is drawn as paths, and so is one
+        // next to color artwork, which the text writer paints without strokes.
+        if ((visual.Outline == null || !visual.Outline.BeforeFill && !hasColorArtwork) && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
                 resolvedAdvance, asSpan, logicalTextOwned, suppressLink, preservePositionedFrame, logicalClip, cancellationToken)) return true;
         outlined = true;
         if (webFonts.OutlineBudget.IsPathLimitReached)
             throw OutlinedTextBudget.PathLimitExceeded();
         var allContours = new List<List<OfficePoint>>();
         var paintGroups = new List<OutlinedPaintContours>();
+        // Color artwork has opacities of its own, so the opacity of the text applies to the finished line, as in embedded text.
+        bool groupsOpacity = visual.Color.A < 255 && hasColorArtwork;
+        OfficeColor textColor = groupsOpacity ? OfficeColor.FromRgb(visual.Color.R, visual.Color.G, visual.Color.B) : visual.Color;
         int retainedPointCount = 0;
         double cursor = textX;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
@@ -183,7 +188,7 @@ internal static partial class HtmlPdfRenderedConverter {
             double italicBottomFor(double top) => top + (preservePositionedFrame ? visual.Font.Size : runLineHeight);
             var sourcePaintGroups = new List<OutlinedPaintContours>();
             if (run.PreparedShaping is OfficePreparedTextShaping prepared) {
-                sourcePaintGroups.Add(new OutlinedPaintContours(visual.Color,
+                sourcePaintGroups.Add(new OutlinedPaintContours(textColor,
                     prepared.GetContours(cursor, runTop, visual.Font.Size, availablePoints,
                         cancellationToken, webFonts.OutlineBudget.CffOperationBudget)));
             } else if (run.Program is OfficeTrueTypeFont trueType &&
@@ -194,7 +199,7 @@ internal static partial class HtmlPdfRenderedConverter {
                         runTop,
                         visual.Font.Size,
                         visual.FontPalette,
-                        visual.Color,
+                        textColor,
                         availablePoints,
                         cancellationToken,
                         out List<OfficeColorGlyphContours> colorLayers)
@@ -205,22 +210,23 @@ internal static partial class HtmlPdfRenderedConverter {
                         runTop,
                         visual.Font.Size,
                         visual.FontPalette,
-                        visual.Color,
+                        textColor,
                         availablePoints,
                         cancellationToken,
                         out colorLayers))) {
                 foreach (OfficeColorGlyphContours layer in colorLayers) {
                     if (layer.Bitmap is { } bitmap) {
-                        // Synthetic italic shears outlines; an upright PNG keeps its box at the sheared baseline position.
-                        OfficePoint topLeft = TransformOutlinedPoint(new OfficePoint(layer.BitmapLeft, layer.BitmapTop),
-                            textX, scaleX, italicBottomFor(runTop), false, 0D, preservePositionedFrame);
-                        OfficePoint bottomRight = TransformOutlinedPoint(
-                            new OfficePoint(layer.BitmapLeft + layer.BitmapWidth, layer.BitmapTop + layer.BitmapHeight),
-                            textX, scaleX, italicBottomFor(runTop), false, 0D, preservePositionedFrame);
+                        // Synthetic italic shears outlines and vector artwork; a PNG keeps its upright box.
+                        bool slants = run.SimulateItalic && bitmap.Drawing != null;
+                        OfficePoint Place(double x, double y) => TransformOutlinedPoint(new OfficePoint(x, y),
+                            textX, scaleX, italicBottomFor(runTop), slants, 0D, preservePositionedFrame);
+                        double right = layer.BitmapLeft + layer.BitmapWidth, bottom = layer.BitmapTop + layer.BitmapHeight;
+                        var box = new List<OfficePoint> {
+                            Place(layer.BitmapLeft, layer.BitmapTop), Place(right, layer.BitmapTop), Place(right, bottom), Place(layer.BitmapLeft, bottom)
+                        };
                         // In paint order with the vector layers, so a later mark is not covered by an earlier image.
-                        sourcePaintGroups.Add(new OutlinedPaintContours(bitmap, topLeft, bottomRight));
-                        allContours.Add(new List<OfficePoint> { topLeft, new OfficePoint(bottomRight.X, topLeft.Y), bottomRight,
-                            new OfficePoint(topLeft.X, bottomRight.Y) });
+                        sourcePaintGroups.Add(new OutlinedPaintContours(bitmap, box));
+                        allContours.Add(box);
                         continue;
                     }
                     sourcePaintGroups.Add(new OutlinedPaintContours(layer.Color, layer.Contours));
@@ -264,7 +270,7 @@ internal static partial class HtmlPdfRenderedConverter {
                             availablePoints,
                             cancellationToken));
                 }
-                sourcePaintGroups.Add(new OutlinedPaintContours(visual.Color, contours));
+                sourcePaintGroups.Add(new OutlinedPaintContours(textColor, contours));
             }
             cancellationToken.ThrowIfCancellationRequested();
             int runPointCount = 0;
@@ -354,12 +360,20 @@ internal static partial class HtmlPdfRenderedConverter {
         if (paintGroups.Count == 0 && decoration == null && !retainedEmptyRun) return false;
 
         var drawing = new OfficeDrawing(drawingWidth, drawingHeight);
+        OfficeDrawing glyphs = groupsOpacity || visual.Outline != null ? new OfficeDrawing(drawingWidth, drawingHeight) : drawing;
+        // Strokes have an opacity of their own and stay outside the group of the fill.
+        OfficeDrawing? strokes = visual.Outline == null ? null : new OfficeDrawing(drawingWidth, drawingHeight);
         foreach (OutlinedPaintContours group in paintGroups) {
             if (group.Bitmap != null) {
-                double width = group.BottomRight.X - group.TopLeft.X, height = group.BottomRight.Y - group.TopLeft.Y;
-                if (width > 0D && height > 0D) {
-                    drawing.AddImage(group.Bitmap.Png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(
-                        group.TopLeft.X + outlineOffsetX, group.TopLeft.Y + outlineOffsetY, width, height)));
+                OfficePoint origin = group.Contours[0][0], across = group.Contours[0][1], down = group.Contours[0][3];
+                double width = across.X - origin.X, height = down.Y - origin.Y;
+                if (width > 0D && height > 0D && group.Bitmap.Drawing is OfficeDrawing picture) {
+                    webFonts.OutlineBudget.ConsumePathCommands(OfficeBitmapGlyphImage.CountPathCommands(picture));
+                    glyphs.AddEffectDrawing(picture, new OfficeTransform(width / picture.Width, 0D,
+                        (down.X - origin.X) / picture.Height, height / picture.Height, origin.X + outlineOffsetX, origin.Y + outlineOffsetY));
+                } else if (width > 0D && height > 0D) {
+                    glyphs.AddImage(group.Bitmap.Png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(
+                        origin.X + outlineOffsetX, origin.Y + outlineOffsetY, width, height)));
                 }
                 continue;
             }
@@ -370,18 +384,18 @@ internal static partial class HtmlPdfRenderedConverter {
             path.FillColor = group.Color.A == 0 ? null : group.Color;
             path.FillRule = OfficeFillRule.NonZero;
             path.StrokeColor = null;
-            if (visual.Outline == null) {
-                drawing.AddShape(path, 0D, 0D);
-                continue;
-            }
+            if (strokes == null || path.FillColor.HasValue) glyphs.AddShape(path, 0D, 0D);
+            if (strokes == null) continue;
             var stroke = OfficeShape.Path(drawingWidth, drawingHeight, commands);
             stroke.FillColor = null;
-            stroke.StrokeColor = visual.Outline.Color;
+            stroke.StrokeColor = visual.Outline!.Color;
             stroke.StrokeWidth = visual.Outline.Width;
-            if (visual.Outline.BeforeFill) drawing.AddShape(stroke, 0D, 0D);
-            if (path.FillColor.HasValue) drawing.AddShape(path, 0D, 0D);
-            if (!visual.Outline.BeforeFill) drawing.AddShape(stroke, 0D, 0D);
+            strokes.AddShape(stroke, 0D, 0D);
         }
+        if (strokes != null && visual.Outline!.BeforeFill) drawing.AddDrawing(strokes, 0D, 0D);
+        if (groupsOpacity && glyphs.Elements.Count > 0) drawing.AddEffectDrawing(glyphs, OfficeTransform.Identity, visual.Color.A / 255D);
+        else if (!ReferenceEquals(glyphs, drawing)) drawing.AddDrawing(glyphs, 0D, 0D);
+        if (strokes != null && !visual.Outline!.BeforeFill) drawing.AddDrawing(strokes, 0D, 0D);
         if (decoration != null) drawing.AddDrawing(decoration, 0D, 0D);
         string? link = suppressLink || string.IsNullOrWhiteSpace(visual.Text) || IsFragmentLink(visual.LinkUri) ? null : visual.LinkUri;
         string? linkDestination = !suppressLink && IsFragmentLink(visual.LinkUri)
@@ -448,7 +462,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
     }
 
-    private static bool ContainsColorGlyph(IOfficeFontProgram program, string text) {
+    private static bool ContainsColorGlyph(IOfficeFontProgram program, string text, CancellationToken cancellationToken) {
         if (program is not IOfficeColorFontProgram colorProgram
             || program is OfficeTrueTypeFont { HasPaintedColorGlyphs: false }) return false;
         for (int index = 0; index < text.Length;) {
@@ -459,8 +473,8 @@ internal static partial class HtmlPdfRenderedConverter {
             } else {
                 scalar = first;
             }
-            if (program.TryGetGlyphMetrics(scalar, out int glyphId, out _) && (colorProgram.HasColorGlyph(glyphId)
-                || program is OfficeTrueTypeFont trueType && trueType.IsBitmapColorGlyph(glyphId))) return true;
+            if (program.TryGetGlyphMetrics(scalar, out int glyphId, out _) && (program is OfficeTrueTypeFont trueType
+                ? trueType.IsPaintedColorGlyph(glyphId, cancellationToken) : colorProgram.HasColorGlyph(glyphId))) return true;
         }
         return false;
     }
@@ -469,17 +483,18 @@ internal static partial class HtmlPdfRenderedConverter {
         RegisteredWebFonts webFonts,
         HtmlRenderText visual,
         IOfficeFontProgram program,
-        string text) {
+        string text,
+        CancellationToken cancellationToken) {
         if (program is not IOfficeColorFontProgram colorProgram) return;
         for (int index = 0; index < text.Length; index += ScalarLength(text, index)) {
             if (!program.TryGetGlyphMetrics(char.ConvertToUtf32(text, index), out int glyphId, out _)
-                || !colorProgram.IsColorGlyphApproximated(glyphId)) continue;
+                || !colorProgram.IsColorGlyphApproximated(glyphId, cancellationToken)) continue;
             string family = visual.Font.FamilyName ?? string.Empty;
             if (webFonts.ReportedUnpaintableText.Add("color\0" + family)) {
                 webFonts.Diagnostics.Add(
                     "OfficeIMO.Html.Pdf",
                     HtmlPdfDiagnosticCodes.ColorGlyphApproximated,
-                    "A COLR v1 glyph used gradients or blend modes; its layers were painted in flat colors.",
+                    "A COLR v1 glyph blends layers or repeats a gradient in a way that drawings do not support; it was painted approximately.",
                     OfficeDiagnosticSeverity.Warning,
                     visual.Source ?? "html-text",
                     family,
@@ -758,18 +773,15 @@ internal static partial class HtmlPdfRenderedConverter {
             Contours = contours;
         }
 
-        internal OutlinedPaintContours(OfficeBitmapGlyphImage bitmap, OfficePoint topLeft, OfficePoint bottomRight) {
-            Contours = new List<List<OfficePoint>>();
+        /// <summary>A glyph picture; the only contour is its placed box from the top left corner clockwise.</summary>
+        internal OutlinedPaintContours(OfficeBitmapGlyphImage bitmap, List<OfficePoint> box) {
+            Contours = new List<List<OfficePoint>> { box };
             Bitmap = bitmap;
-            TopLeft = topLeft;
-            BottomRight = bottomRight;
         }
 
         internal OfficeColor Color { get; }
         internal List<List<OfficePoint>> Contours { get; }
         internal OfficeBitmapGlyphImage? Bitmap { get; }
-        internal OfficePoint TopLeft { get; }
-        internal OfficePoint BottomRight { get; }
     }
 
     internal readonly struct OutlinedTextFrame {

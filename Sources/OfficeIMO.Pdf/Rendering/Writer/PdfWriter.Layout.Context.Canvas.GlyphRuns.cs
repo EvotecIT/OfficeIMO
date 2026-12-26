@@ -11,8 +11,10 @@ internal static partial class PdfWriter {
         private void RenderCanvasGlyphRuns(PdfCanvasGlyphRunsItem item) {
             EnsurePage();
             OfficeColor color = PdfThemeColors.Literal(item.Color);
-            // A stroked and filled glyph paints twice, so its opacity must apply to the finished line.
-            bool group = color.A < 255 && !item.StrokeColor.HasValue && item.Runs.Any(static run => run.SyntheticBold);
+            // A stroked and filled glyph paints twice, and color artwork has opacities of its own, so the opacity of the
+            // text must apply to the finished line.
+            bool group = color.A < 255 && !item.StrokeColor.HasValue && item.Runs.Any(run => run.SyntheticBold
+                || currentOpts.TryGetNamedFontProgram(run.Face, out PdfTrueTypeFontProgram? program) && program?.HasPaintedColorArt == true);
             string? structureType = _suppressCanvasAccessibilityWrappers ? null : MapCanvasTextStructureType(item.StructureRole);
             int? markedContentId = structureType == null ? null
                 : RegisterTextStructureElement(structureType, _canvasStructureParentElement, logicalOrder: item.LogicalOrder);
@@ -26,9 +28,10 @@ internal static partial class PdfWriter {
 
         private void WriteCanvasGlyphRuns(PdfCanvasGlyphRunsItem item, OfficeColor color, string? opacityState) {
             double baseline = currentOpts.PageHeight.ToPoints() - item.Baseline;
-            var content = new ContentStreamBuilder(sb).SaveState();
+            var content = new ContentStreamBuilder(sb) { SyntheticBoldScale = HorizontalBoldInkRatio }.SaveState();
             if (opacityState != null) content.GraphicsState(opacityState);
-            content.FillColor(ToPdfColor(color) ?? OfficeColor.Black);
+            // The graphics state or the group applies the alpha, so color artwork must not find it in the fill too.
+            content.FillColor(color.A == 0 ? OfficeColor.Black : OfficeColor.FromRgb(color.R, color.G, color.B));
             OfficeColor? stroke = item.StrokeColor.HasValue ? PdfThemeColors.Literal(item.StrokeColor.Value) : null;
             if (stroke.HasValue) content.StrokeColor(ToPdfColor(stroke.Value) ?? OfficeColor.Black).LineWidth(item.StrokeWidth);
             content.BeginText();
@@ -39,9 +42,9 @@ internal static partial class PdfWriter {
             foreach (PdfCanvasGlyphRun run in item.Runs) {
                 cancellationToken.ThrowIfCancellationRequested();
                 content.Font(run.Face.ResourceName, item.FontSize, syntheticBold: run.SyntheticBold && !stroke.HasValue);
-                double bold = run.SyntheticBold ? ContentStreamBuilder.SyntheticBoldStrokeWidth(item.FontSize) * HorizontalBoldInkRatio : 0D;
-                if (stroke.HasValue) content.LineWidth(item.StrokeWidth + bold);
-                else if (run.SyntheticBold) content.LineWidth(bold);
+                if (stroke.HasValue)
+                    content.LineWidth(item.StrokeWidth + (run.SyntheticBold ? ContentStreamBuilder.SyntheticBoldStrokeWidth(item.FontSize) * HorizontalBoldInkRatio : 0D));
+                content.SyntheticSlant = (run.Skew, run.Shift);
                 content.TextMatrix(1D, 0D, run.Skew, 1D, run.X, baseline)
                     .ShowText(CreateGlyphRunCommand(run), item.FontSize, suppressActualText: _suppressCanvasActualTextChildren);
                 currentPage!.UsedNamedFonts.Add(run.Face);
@@ -52,7 +55,7 @@ internal static partial class PdfWriter {
         private PdfTextShowCommand CreateGlyphRunCommand(PdfCanvasGlyphRun run) {
             if (currentOpts.TryGetNamedFontProgram(run.Face, out PdfTrueTypeFontProgram? trueType) && trueType != null)
                 return trueType.ToPlacedTextShowCommand(BuildPlacedGlyphRun(run, trueType.GlyphCount, trueType.GetGlyphWidth1000,
-                    trueType.RecordGlyphUsage, trueType.RecordClusterGlyphText));
+                    trueType.RecordGlyphUsage, trueType.RecordClusterGlyphText), run.Palette);
             if (currentOpts.TryGetNamedOpenTypeCffFontProgram(run.Face, out PdfOpenTypeCffFontProgram? cff) && cff != null)
                 return cff.ToTextShowCommand(BuildPlacedGlyphRun(run, cff.GlyphCount, cff.GetGlyphWidth1000,
                     cff.RecordGlyphUsage, cff.RecordClusterGlyphText));
