@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4937,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF pages with blended layers, color-managed photos or fonts that map every character turn into pictures much faster, and text in such fonts is read faster. Across 250 documents from the web, page pictures took 28% less processor time in total and text 39% less; a typical document gains a few percent on pictures. An image inside the page content may now be followed by any number of spaces."
+}

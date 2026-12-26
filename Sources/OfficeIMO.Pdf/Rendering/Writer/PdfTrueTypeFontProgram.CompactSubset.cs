@@ -128,8 +128,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
     // Keep extracted subsets usable through the same bounded Unicode cmap writer as drawing fonts.
     private byte[] BuildCompactCmap(Dictionary<int, int> newGlyphIds) {
-        var mappings = new SortedDictionary<int, int>();
-        foreach (KeyValuePair<int, int> entry in _cmap) {
+        var mappings = new SortedList<int, int>();
+        // Ascending keys append to the list.
+        foreach (KeyValuePair<int, int> entry in _cmap.OrderBy(static entry => entry.Key)) {
             if (entry.Key >= 0 && entry.Key <= 0x10FFFF && (entry.Key < 0xD800 || entry.Key > 0xDFFF) &&
                 newGlyphIds.TryGetValue(entry.Value, out int glyphId) && glyphId > 0)
                 mappings[entry.Key] = glyphId;

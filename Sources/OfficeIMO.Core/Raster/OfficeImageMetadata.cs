@@ -58,6 +58,8 @@ public sealed partial class OfficeImageMetadata {
     }
     /// <summary>XMP XML packet, excluding container framing. Profile arrays are copied.</summary>
     public byte[]? XmpProfile { get => Copy(_xmp); set => _xmp = BoundedCopy(value); }
+    // The Exif bytes as read, with every directory they link; null for a TIFF, whose directories are its pages.
+    internal byte[]? OriginalExifData => _exif?.Bytes;
     // Borrowed by container writers for validation and copying; never modified by them.
     internal byte[]? XmpProfileData => _xmp;
     /// <summary>ICC profile bytes. Profile arrays are copied.</summary>

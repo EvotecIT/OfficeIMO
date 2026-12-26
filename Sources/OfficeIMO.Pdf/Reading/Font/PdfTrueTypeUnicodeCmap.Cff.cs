@@ -23,7 +23,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         byte[]? cidToGlyphMap, double[] advances, int unitsPerEm, long originalProgramByteCount) {
         int glyphCount = cff.GlyphCount;
         Func<int, bool> isEmptyGlyph = cff.IsEmptyGlyph;
-        SortedDictionary<int, int>? mappings;
+        SortedList<int, int>? mappings;
         Func<int, int> codeToGlyph;
         if (cidToGlyphMap != null) {
             mappings = CreateCidMappings(font, cidToGlyphMap, glyphCount, isEmptyGlyph);
@@ -46,17 +46,17 @@ internal static partial class PdfTrueTypeUnicodeCmap {
 
     // Without ToUnicode no scalar names a glyph; one private-use entry registers the face and the
     // painted-glyph mapper aliases each painted CID to its glyph.
-    private static SortedDictionary<int, int>? SeedMapping(int glyphCount, Func<int, bool> isEmptyGlyph) {
+    private static SortedList<int, int>? SeedMapping(int glyphCount, Func<int, bool> isEmptyGlyph) {
         for (int glyph = 1; glyph < glyphCount; glyph++) {
-            if (!isEmptyGlyph(glyph)) return new SortedDictionary<int, int> { [0xE000] = glyph };
+            if (!isEmptyGlyph(glyph)) return new SortedList<int, int> { [0xE000] = glyph };
         }
-        return glyphCount > 0 ? new SortedDictionary<int, int> { [0xE000] = 0 } : null;
+        return glyphCount > 0 ? new SortedList<int, int> { [0xE000] = 0 } : null;
     }
 
-    private static SortedDictionary<int, int> CreateCodeMappings(PdfFontResource font, Func<int, int> glyphForCode, int glyphCount,
+    private static SortedList<int, int> CreateCodeMappings(PdfFontResource font, Func<int, int> glyphForCode, int glyphCount,
         Func<int, bool> isEmptyGlyph) {
         Func<byte[], int, string> decodeText = ResourceResolver.CreateBudgetedDecoder(font);
-        var mappings = new SortedDictionary<int, int>();
+        var mappings = new SortedList<int, int>();
         int fallbackGlyph = -1;
         for (int code = 0; code < 256; code++) {
             int glyph = glyphForCode(code);
@@ -76,7 +76,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return mappings;
     }
 
-    private static byte[] BuildOpenTypeCff(PdfCffFontProgram cff, SortedDictionary<int, int> mappings, double[] advances, int unitsPerEm) {
+    private static byte[] BuildOpenTypeCff(PdfCffFontProgram cff, SortedList<int, int> mappings, double[] advances, int unitsPerEm) {
         int glyphCount = cff.GlyphCount;
         double scale = unitsPerEm * Math.Abs(cff.FontMatrix[0]);
         if (scale <= 0D || double.IsNaN(scale) || double.IsInfinity(scale)) scale = 1D;

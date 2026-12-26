@@ -8,6 +8,7 @@ internal sealed class ToUnicodeCMap {
     private const int MaxReverseMappingTextCharacters = 64;
     private const int MaxReservedMappings = 512;
     private const int MaxReverseMapNodes = 65536;
+    private const int MinTabledRangeMappings = 64;
     private const int MaxDestinationHexCharactersWithWhitespace = MaxDestinationTextCharacters * 8;
 
     // Text is decoded one glyph at a time, so lookups dominate. One- and two-byte codes, the common
@@ -15,6 +16,8 @@ internal sealed class ToUnicodeCMap {
     // whose 65,536 possible keys cannot be made to share a hash bucket chain beyond its prime modulus.
     private string?[]? _oneByteMap;
     private Dictionary<int, string>? _twoByteMap;
+    // Fonts often map all 65,536 codes in ranges of 256. Ranges keep one character per code instead of a string.
+    private TwoByteUnits? _twoByteUnits;
     // Longer codes are keyed by source-code byte count and value. A balanced tree bounds lookup cost
     // for untrusted codes, including colliding integer hashes.
     private SortedDictionary<ulong, string>? _longMap;
@@ -26,22 +29,27 @@ internal sealed class ToUnicodeCMap {
 
     // Only editing needs codes for text, so reading a document just notes the mappings that can answer it, in file
     // order. The first code declared for a text wins and stays usable when its code is mapped again later.
-    private readonly List<KeyValuePair<ulong, string>> _reversibleMappings = new();
+    private readonly List<ReversibleMapping> _reversibleMappings = new();
     private long _retainedReverseTextCharacters;
     private long _retainedReverseCodeCharacters;
     private ReverseMapNode? _reverseMapRoot;
+    private TwoByteUnits? _reverseUnits;
     private int _reverseMapNodeCount = 1;
     private bool _reverseMapBudgetExhausted;
 
-    internal int MappingCount => _oneByteCount + (_twoByteMap?.Count ?? 0) + (_longMap?.Count ?? 0);
+    internal int MappingCount => _oneByteCount + TextMappingCount + (_twoByteUnits?.Count ?? 0);
+
+    private int TextMappingCount => (_twoByteMap?.Count ?? 0) + (_longMap?.Count ?? 0);
 
     /// <summary>Conservative retained-size estimate used when admitting a font to the document cache.</summary>
     /// <remarks>Allowances cover mapping entries and strings, plus the reverse nodes, sparse child dictionaries
     /// and their capacity that looking up codes for text would add. Noted mappings can outlive replacement of a
     /// forward mapping.</remarks>
     internal long EstimatedRetainedBytes =>
-        MappingCount * 128L + _retainedMappingTextCharacters * sizeof(char) +
-        Math.Min(_retainedReverseTextCharacters + 1L, MaxReverseMapNodes) * 256L + _reversibleMappings.Count * 24L +
+        (_oneByteCount + TextMappingCount) * 128L + _retainedMappingTextCharacters * sizeof(char) +
+        // The table and the one that looking up codes for text adds.
+        2L * (_twoByteUnits?.RetainedBytes ?? 0L) +
+        Math.Min(_retainedReverseTextCharacters + 1L, MaxReverseMapNodes) * 256L + _reversibleMappings.Count * 32L +
         (_retainedReverseTextCharacters + _retainedReverseCodeCharacters) * sizeof(char);
 
     /// <summary>Source code hex strings and their mapped text.</summary>
@@ -50,14 +58,29 @@ internal sealed class ToUnicodeCMap {
             for (int code = 0; code < (_oneByteMap?.Length ?? 0); code++) {
                 if (_oneByteMap![code] is string text) yield return new KeyValuePair<string, string>(FormatKey(CreateKey(1, (uint)code)), text);
             }
-            if (_twoByteMap != null) {
-                foreach (KeyValuePair<int, string> mapping in _twoByteMap.OrderBy(static mapping => mapping.Key)) {
-                    yield return new KeyValuePair<string, string>(FormatKey(CreateKey(2, (uint)mapping.Key)), mapping.Value);
-                }
+            foreach (KeyValuePair<int, string> mapping in TwoByteMappings) {
+                yield return new KeyValuePair<string, string>(FormatKey(CreateKey(2, (uint)mapping.Key)), mapping.Value);
             }
             if (_longMap == null) yield break;
             foreach (KeyValuePair<ulong, string> mapping in _longMap) {
                 yield return new KeyValuePair<string, string>(FormatKey(mapping.Key), mapping.Value);
+            }
+        }
+    }
+
+    /// <summary>Two-byte source codes in ascending order with their mapped text.</summary>
+    internal IEnumerable<KeyValuePair<int, string>> TwoByteMappings {
+        get {
+            if (_twoByteUnits == null) {
+                return _twoByteMap == null ? Enumerable.Empty<KeyValuePair<int, string>>() : _twoByteMap.OrderBy(static mapping => mapping.Key);
+            }
+            return EnumerateTabled(_twoByteUnits, _twoByteMap);
+
+            static IEnumerable<KeyValuePair<int, string>> EnumerateTabled(TwoByteUnits units, Dictionary<int, string>? texts) {
+                for (int code = 0; code <= 0xFFFF; code++) {
+                    if (units.TryGet(code, out char unit)) yield return new KeyValuePair<int, string>(code, CreateText(unit));
+                    else if (texts != null && texts.TryGetValue(code, out string? text)) yield return new KeyValuePair<int, string>(code, text);
+                }
             }
         }
     }
@@ -149,6 +172,12 @@ internal sealed class ToUnicodeCMap {
             } else {
                 destination = ReadHexUnits(text, groups.Start2, groups.End2, destinationDigits);
                 first = destination[destination.Length - 1];
+            }
+
+            if (destination == null && rangeLength >= MinTabledRangeMappings && fromDigits / 2 == 2 && to <= 0xFFFFU &&
+                first + rangeLength - 1 <= 0xFFFFU) {
+                SetUnitRange((int)from, (char)first, (int)rangeLength);
+                continue;
             }
 
             // Bound iterations by the validated count, including a range ending at FFFFFFFF.
@@ -417,7 +446,7 @@ internal sealed class ToUnicodeCMap {
             _oneByteMap[code] = text;
         } else if (keyBytes == 2) {
             _twoByteMap ??= new Dictionary<int, string>(_twoByteCapacity);
-            _twoByteMap.TryGetValue((int)code, out previous);
+            if (!_twoByteMap.TryGetValue((int)code, out previous)) _twoByteUnits?.Remove((int)code);
             _twoByteMap[(int)code] = text;
         } else {
             _longMap ??= new SortedDictionary<ulong, string>();
@@ -427,10 +456,23 @@ internal sealed class ToUnicodeCMap {
 
         _retainedMappingTextCharacters += text.Length - (previous?.Length ?? -keyBytes * 2);
         if (text.Length > 0 && text.Length <= MaxReverseMappingTextCharacters) {
-            _reversibleMappings.Add(new KeyValuePair<ulong, string>(CreateKey(keyBytes, code), text));
+            _reversibleMappings.Add(new ReversibleMapping(CreateKey(keyBytes, code), text, '\0', 1));
             _retainedReverseTextCharacters += text.Length;
             _retainedReverseCodeCharacters += keyBytes * 2;
         }
+    }
+
+    private void SetUnitRange(int from, char first, int count) {
+        _maxKeyBytes = Math.Max(_maxKeyBytes, 2);
+        _twoByteUnits ??= new TwoByteUnits();
+        for (int index = 0; index < count; index++) {
+            if (_twoByteMap != null && _twoByteMap.TryGetValue(from + index, out string? previous)) {
+                _twoByteMap.Remove(from + index);
+                _retainedMappingTextCharacters -= previous.Length + 4;
+            }
+            _twoByteUnits.Set(from + index, (char)(first + index));
+        }
+        _reversibleMappings.Add(new ReversibleMapping(CreateKey(2, (uint)from), null, first, count));
     }
 
     private ReverseMapNode GetReverseMap() {
@@ -439,9 +481,19 @@ internal sealed class ToUnicodeCMap {
         lock (_reversibleMappings) {
             if (_reverseMapRoot != null) return _reverseMapRoot;
             root = new ReverseMapNode();
-            foreach (KeyValuePair<ulong, string> mapping in _reversibleMappings) {
+            foreach (ReversibleMapping mapping in _reversibleMappings) {
+                if (mapping.Text == null) {
+                    _reverseUnits ??= new TwoByteUnits();
+                    for (int index = 0; index < mapping.Count; index++) {
+                        char unit = (char)(mapping.FirstUnit + index);
+                        if (_reverseUnits.TryGet(unit, out _) || root.TryGet(unit, out ReverseMapNode known) && known.CodeHex != null) continue;
+                        _reverseUnits.Set(unit, (char)(mapping.Key + (uint)index));
+                    }
+                    continue;
+                }
+                if (mapping.Text.Length == 1 && _reverseUnits != null && _reverseUnits.TryGet(mapping.Text[0], out _)) continue;
                 ReverseMapNode node = root;
-                foreach (char character in mapping.Value) {
+                foreach (char character in mapping.Text) {
                     if (node.TryGetOrAdd(character, ref _reverseMapNodeCount, MaxReverseMapNodes, out node)) continue;
                     _reverseMapBudgetExhausted = true;
                     break;
@@ -621,6 +673,10 @@ internal sealed class ToUnicodeCMap {
         for (int index = 0; index < text.Length;) {
             string? codeHex = null;
             int matchedLength = 0;
+            if (_reverseUnits != null && _reverseUnits.TryGet(text[index], out char code)) {
+                codeHex = FormatKey(CreateKey(2, code));
+                matchedLength = 1;
+            }
             ReverseMapNode node = reverseMap;
             int maxLength = Math.Min(MaxReverseMappingTextCharacters, text.Length - index);
             for (int length = 1; length <= maxLength; length++) {
@@ -645,6 +701,62 @@ internal sealed class ToUnicodeCMap {
 
         codeHexValues = codes;
         return true;
+    }
+
+    /// <summary>A mapping in file order: a code with its text, or a range of codes whose characters ascend with them.</summary>
+    private readonly struct ReversibleMapping {
+        internal ReversibleMapping(ulong key, string? text, char firstUnit, int count) {
+            Key = key; Text = text; FirstUnit = firstUnit; Count = count;
+        }
+
+        internal ulong Key { get; }
+        internal string? Text { get; }
+        internal char FirstUnit { get; }
+        internal int Count { get; }
+    }
+
+    /// <summary>One optional character for each of the 65,536 two-byte values, in pages of 256.</summary>
+    private sealed class TwoByteUnits {
+        private readonly Page?[] _pages = new Page?[256];
+        private int _pageCount;
+
+        internal int Count { get; private set; }
+
+        internal long RetainedBytes => 2100L + _pageCount * 640L;
+
+        internal bool TryGet(int code, out char unit) {
+            unit = '\0';
+            Page? page = _pages[code >> 8];
+            if (page == null || !page.Has(code & 0xFF)) return false;
+            unit = page.Units[code & 0xFF];
+            return true;
+        }
+
+        internal void Set(int code, char unit) {
+            Page? page = _pages[code >> 8];
+            if (page == null) {
+                _pages[code >> 8] = page = new Page();
+                _pageCount++;
+            }
+            int index = code & 0xFF;
+            if (!page.Has(index)) Count++;
+            page.Present[index >> 5] |= 1U << (index & 31);
+            page.Units[index] = unit;
+        }
+
+        internal void Remove(int code) {
+            if (!TryGet(code, out _)) return;
+            Count--;
+            int index = code & 0xFF;
+            _pages[code >> 8]!.Present[index >> 5] &= ~(1U << (index & 31));
+        }
+
+        private sealed class Page {
+            internal readonly char[] Units = new char[256];
+            internal readonly uint[] Present = new uint[256 / 32];
+
+            internal bool Has(int index) => (Present[index >> 5] & 1U << (index & 31)) != 0;
+        }
     }
 
     private sealed class ReverseMapNode {
@@ -687,8 +799,13 @@ internal sealed class ToUnicodeCMap {
             return mapped != null;
         }
         if (byteCount == 2) {
+            int code = (bytes[start] << 8) | bytes[start + 1];
+            if (_twoByteUnits != null && _twoByteUnits.TryGet(code, out char unit)) {
+                mapped = CreateText(unit);
+                return true;
+            }
             mapped = null;
-            return _twoByteMap != null && _twoByteMap.TryGetValue((bytes[start] << 8) | bytes[start + 1], out mapped);
+            return _twoByteMap != null && _twoByteMap.TryGetValue(code, out mapped);
         }
         mapped = null;
         return _longMap != null && _longMap.TryGetValue(CreateKey(bytes, start, byteCount), out mapped);

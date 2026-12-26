@@ -49,7 +49,7 @@ public sealed partial class OfficeIccColorProfile {
         }
 
         ToneCurve[]? aCurves = null;
-        MabClut? clut = null;
+        Clut? clut = null;
         if (clutOffset != 0) {
             if (!TryReadMabClut(bytes, range, clutOffset, inputChannels, outputChannels, out clut, out ElementRange clutRegion)) {
                 return false;
@@ -116,7 +116,7 @@ public sealed partial class OfficeIccColorProfile {
         }
 
         ToneCurve[]? aCurves = null;
-        MabClut? clut = null;
+        Clut? clut = null;
         if (clutOffset != 0) {
             if (!TryReadMabClut(bytes, range, clutOffset, inputChannels, outputChannels, out clut, out ElementRange clutRegion)) {
                 return false;
@@ -227,7 +227,7 @@ public sealed partial class OfficeIccColorProfile {
         int relativeOffset,
         int inputChannels,
         int outputChannels,
-        out MabClut clut,
+        out Clut clut,
         out ElementRange region) {
         clut = null!;
         region = default;
@@ -259,7 +259,7 @@ public sealed partial class OfficeIccColorProfile {
 
         var payload = new byte[(int)dataLength];
         Buffer.BlockCopy(bytes, start + 20, payload, 0, payload.Length);
-        clut = new MabClut(payload, grid, outputChannels, precision);
+        clut = new Clut(payload, grid, outputChannels, precision);
         region = new ElementRange(start, start + paddedLength);
         return true;
     }
@@ -346,7 +346,7 @@ public sealed partial class OfficeIccColorProfile {
         private const double PcsXyzScale = 65535D / 32768D;
         private readonly int _inputChannels;
         private readonly ToneCurve[]? _aCurves;
-        private readonly MabClut? _clut;
+        private readonly Clut? _clut;
         private readonly ToneCurve[]? _mCurves;
         private readonly double[]? _matrix;
         private readonly ToneCurve[] _bCurves;
@@ -355,7 +355,7 @@ public sealed partial class OfficeIccColorProfile {
         internal MabTransform(
             int inputChannels,
             ToneCurve[]? aCurves,
-            MabClut? clut,
+            Clut? clut,
             ToneCurve[]? mCurves,
             double[]? matrix,
             ToneCurve[] bCurves,
@@ -446,7 +446,7 @@ public sealed partial class OfficeIccColorProfile {
         private readonly ToneCurve[] _bCurves;
         private readonly double[]? _matrix;
         private readonly ToneCurve[]? _mCurves;
-        private readonly MabClut? _clut;
+        private readonly Clut? _clut;
         private readonly ToneCurve[]? _aCurves;
         private readonly bool _pcsIsLab;
 
@@ -455,7 +455,7 @@ public sealed partial class OfficeIccColorProfile {
             ToneCurve[] bCurves,
             double[]? matrix,
             ToneCurve[]? mCurves,
-            MabClut? clut,
+            Clut? clut,
             ToneCurve[]? aCurves,
             bool pcsIsLab) {
             _outputChannels = outputChannels;
