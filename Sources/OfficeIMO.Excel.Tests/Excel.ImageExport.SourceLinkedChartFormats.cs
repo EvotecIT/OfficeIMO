@@ -283,9 +283,11 @@ public class ExcelSourceLinkedChartFormatTests {
                 new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(new DocumentFormat.OpenXml.Drawing.Charts.ShowValue { Val = false }), true);
         });
 
-        var image = labelled["Bubbles"].Range("A1:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        var image = labelled["Bubbles"].Range("A1:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
         Assert.Equal(drawn, System.Text.Encoding.UTF8.GetString(image.Bytes).Contains("; 31.5<", StringComparison.Ordinal));
         Assert.Equal(reported, image.Diagnostics.Any(item => item.Code == OfficeDiagnosticCodes.ChartApproximation));
+        // Strict refuses what only an approximation can draw, as for pies.
+        Assert.Equal(!reported, labelled["Bubbles"].Charts.Single().TryGetSnapshot(out _));
     }
 
     [Fact]

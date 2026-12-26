@@ -155,7 +155,8 @@ namespace OfficeIMO.Excel {
                     inheritedLabels = chartLevelLabels;
                     string drawn = DescribeBubbleLabels(dataLabels, inheritedLabels);
                     if (nativeSeries.Where((_, index) => labeled[index]).Any(series => DescribeBubbleLabels(series.Child(C, "dLbls"), chartLevelLabels) != drawn))
-                        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Record(
+                        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Approximate(
+                            "Different bubble data-label layouts cannot be projected by one shared layout.",
                             "Data labels with different settings per series are drawn with the first labelled series' settings.");
                 }
             }

@@ -9,5 +9,5 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.PowerPoint.Pdf"
   ],
-  "description": "Bubble charts with data labels are now drawn in images and PDFs of Word and PowerPoint files, and their labels look closer to Office in Excel files. A label shows the series name, X, Y and bubble size in the number formats of their cells, stands beside the bubble and wraps when it is long."
+  "description": "Bubble charts with data labels are now drawn in images and PDFs of Word and PowerPoint files, and their labels look closer to Office in Excel files. A label shows the series name, X, Y and bubble size in the number formats of their cells, stands beside the bubble and wraps when it is long. Excel bubble charts whose series have different label settings are drawn alike with a warning in best-effort mode and refused in strict mode, as pies are."
 }
