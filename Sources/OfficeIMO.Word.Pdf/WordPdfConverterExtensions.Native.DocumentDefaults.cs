@@ -216,7 +216,8 @@ namespace OfficeIMO.Word.Pdf {
         private static double? ConvertNativeLineHundredthsToPoints(string? value, double fontSize, double lineHeight) {
             if (value == null ||
                 !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int lineHundredths) ||
-                lineHundredths < 0 ||
+                // Zero line units leave the point value in charge.
+                lineHundredths <= 0 ||
                 fontSize <= 0D ||
                 lineHeight <= 0D ||
                 double.IsNaN(fontSize) ||
