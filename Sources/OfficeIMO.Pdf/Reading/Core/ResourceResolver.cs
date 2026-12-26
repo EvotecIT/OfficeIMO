@@ -177,8 +177,8 @@ internal static partial class ResourceResolver {
             : name.StartsWith("TimesNewRoman", StringComparison.OrdinalIgnoreCase) ? "Times"
             : name.StartsWith("CourierNew", StringComparison.OrdinalIgnoreCase) ? "Courier" : null;
         if (family == null) return false;
-        bool bold = name.IndexOf("Bold", StringComparison.OrdinalIgnoreCase) >= 0;
-        bool italic = name.IndexOf("Italic", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Oblique", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool bold = name.Contains("Bold", StringComparison.OrdinalIgnoreCase);
+        bool italic = name.Contains("Italic", StringComparison.OrdinalIgnoreCase) || name.Contains("Oblique", StringComparison.OrdinalIgnoreCase);
         string slant = family == "Times" ? "Italic" : "Oblique";
         string style = (bold ? "Bold" : string.Empty) + (italic ? slant : string.Empty);
         if (style.Length == 0 && family == "Times") style = "Roman";

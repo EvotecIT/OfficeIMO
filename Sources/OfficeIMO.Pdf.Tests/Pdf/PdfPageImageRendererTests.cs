@@ -422,17 +422,19 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(24, 94));
     }
 
-    [Fact]
-    public void RenderPage_Type3GlyphPaintingIgnoresTextRenderingMode() {
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, false)]
+    public void RenderPage_Type3GlyphPaintingFollowsOnlyTheInvisibleTextRenderingMode(int mode, bool painted) {
         string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [500] /Resources << >> >>\nendobj";
         string charProc = BuildStreamObject(6, "<<", "500 0 d0 0 0 500 700 re f");
-        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 3 Tr 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, charProc);
+        byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf " + mode + " Tr 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, charProc);
 
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
 
         Assert.Empty(drawing.Elements.OfType<OfficeDrawingText>());
-        Assert.Equal(OfficeColor.Black, raster.GetPixel(24, 94));
+        Assert.Equal(painted ? OfficeColor.Black : OfficeColor.Transparent, raster.GetPixel(24, 94));
     }
 
     [Fact]

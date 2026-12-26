@@ -27,7 +27,7 @@ public sealed partial class PdfReadPage {
                  fittedClip.Width <= 0D || fittedClip.Height <= 0D)) return;
         }
 
-        IReadOnlyList<double>? substituteAdvances = measuredPaint == null ? GetSubstituteAdvances(drawing, span, pageContentBudget) : null;
+        double[]? substituteAdvances = measuredPaint == null ? GetSubstituteAdvances(drawing, span, pageContentBudget) : null;
         if ((!span.CanScaleAggregateAdvance || substituteAdvances != null) &&
             TryAddSpacedText(drawing, pageHeight, span, pageContentBudget, substituteAdvances, cancellationToken)) {
             return;
@@ -196,7 +196,7 @@ public sealed partial class PdfReadPage {
     // declared ones, stretching the whole run would move every glyph, so each is placed on its own: at its natural
     // width when it is narrower than declared, condensed when it is wider. An embedded font can disagree as well, when
     // several codes with different widths select one glyph; its glyphs keep their own shape. Returns null when the run can stay whole.
-    private static IReadOnlyList<double>? GetSubstituteAdvances(OfficeDrawing drawing, PdfTextSpan span, PageContentBudget pageContentBudget) {
+    private static double[]? GetSubstituteAdvances(OfficeDrawing drawing, PdfTextSpan span, PageContentBudget pageContentBudget) {
         if (span.IsType3Font || span.HasActualText || span.GlyphPaintedAdvances is not { Count: > 0 } declared ||
             span.GlyphCharacterLengths?.Count != span.Text.Length || declared.Count != span.Text.Length) return null;
         OfficeFontInfo font = ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic);
