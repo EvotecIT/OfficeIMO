@@ -1,8 +1,10 @@
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Email;
 
 namespace OfficeIMO;
 
@@ -73,6 +75,10 @@ public static partial class OfficeDocument {
             case ReaderInputKind.Visio:
                 PopulateSummary(result, OfficeIMO.Reader.Visio.VisioReaderAdapter.LoadForInspection(input, result.Source, readOptions, cancellationToken), settings, cancellationToken);
                 break;
+            case ReaderInputKind.Email when !settings.IncludeContent && !settings.Detailed:
+                ApplyReadSummary(result, CreateEmailSummaryReader(settings.Formats.Email)
+                    .ReadDocument(input, result.Source, readOptions, cancellationToken), settings);
+                break;
             default:
                 ApplyReadSummary(result, reader.ReadDocument(input, result.Source, readOptions, cancellationToken), settings);
                 break;
@@ -81,6 +87,22 @@ public static partial class OfficeDocument {
             result.Detection.ContentConfidence >= ReaderDetectionConfidence.Medium &&
             !result.Detection.Evidence.Any(value => value.StartsWith("container:ole", StringComparison.Ordinal)))
             result.IsEncrypted = false;
+    }
+
+    // A summary shows nothing of the attachments, so they are neither decoded nor read as documents of their own.
+    private static OfficeDocumentReader CreateEmailSummaryReader(ReaderEmailHandlersOptions? options) {
+        ReaderEmailOptions artifacts = EmailArtifactReaderAdapter.Clone(options?.Artifacts);
+        artifacts.IncludeAttachmentContent = false;
+        ReaderEmailStoreOptions stores = ReaderEmailStoreOptionsCloner.CloneOrDefault(options?.Stores);
+        EmailStoreItemReadOptions items = stores.ItemReadOptions ?? new EmailStoreItemReadOptions();
+        stores.ItemReadOptions = new EmailStoreItemReadOptions {
+            Parts = items.Parts & ~EmailStoreItemReadParts.AttachmentContent,
+            MaxDecodedPropertyBytes = items.MaxDecodedPropertyBytes,
+            PreferStreamingAttachmentContent = items.PreferStreamingAttachmentContent
+        };
+        return new OfficeDocumentReaderBuilder().AddEmailHandlers(new ReaderEmailHandlersOptions {
+            Artifacts = artifacts, Stores = stores, AddressBooks = options?.AddressBooks, Mhtml = options?.Mhtml
+        }).Build();
     }
 
     // The reader's load options are used only when the caller set them; inspection otherwise keeps each check's own

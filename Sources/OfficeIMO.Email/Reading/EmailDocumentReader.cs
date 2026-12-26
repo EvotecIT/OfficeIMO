@@ -249,7 +249,10 @@ internal sealed partial class EmailDocumentReader {
                 document = MimeParser.Parse(data, _options, diagnostics, cancellationToken, budget);
                 break;
             case EmailFileFormat.Tnef:
-                document = TnefReader.Read(data, _options, diagnostics, cancellationToken, budget);
+                // The document refers to the bytes, unless the caller gets them too and could change them.
+                bool sharesData = ownsData && !_options.PreserveRawSource;
+                document = TnefReader.Read(data, _options, diagnostics, cancellationToken, budget, sharesData);
+                if (sharesData) ownsData = false;
                 break;
             case EmailFileFormat.Unknown:
                 diagnostics.Add(new EmailDiagnostic("EMAIL_FORMAT_UNKNOWN",

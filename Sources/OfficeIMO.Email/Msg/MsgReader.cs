@@ -109,7 +109,8 @@ internal static class MsgReader {
         MsgParserState state, EmailDocument document, int nestedDepth, MapiStringEncodingContext inheritedEncoding,
         IReadOnlyDictionary<string, IEmailContentSource>? externalContent) {
         List<MapiProperty> properties = MsgPropertyReader.Read(
-            compound, path, MsgPropertyStreamKind.ChildObject, names, state, inheritedEncoding, out _);
+            compound, path, MsgPropertyStreamKind.ChildObject, names, state, inheritedEncoding, out _,
+            discardsAttachmentData: !state.Options.IncludeAttachmentContent);
         var mapi = new MapiPropertyBag(properties);
         int method = mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachMethod) ?? 1;
         byte[]? content = mapi.Find(MapiKnownProperties.PidTag.AttachData)?.Value as byte[];
