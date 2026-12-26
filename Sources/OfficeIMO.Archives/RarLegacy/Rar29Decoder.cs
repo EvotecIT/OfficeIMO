@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.RarLegacy;
 
-/// <summary>Decodes bounded general LZ blocks for one standalone legacy RAR version-29 member.</summary>
+/// <summary>Decodes the LZ and PPMd blocks of legacy RAR version-29 members.</summary>
 internal sealed partial class Rar29Decoder {
     private const int Terminal = 256;
     private const int Filter = 257;
@@ -14,52 +14,83 @@ internal sealed partial class Rar29Decoder {
         PrefixBits = prefixBits;
     }
 
-    /// <summary>The bits before the body, or zero when the table was not kept and is read again with the content.</summary>
+    /// <summary>The bits before the body, or zero when the header was not kept and is read again with the content.</summary>
     internal int PrefixBits { get; }
 
-    /// <summary>Checks the first table and returns the bytes it takes. The table itself is kept when <paramref name="keepTable"/> is set.</summary>
+    /// <summary>Checks the first block header and returns the bytes it takes. A table is kept when <paramref name="keepTable"/> is set.</summary>
     internal static Rar29Decoder ReadPrefix(Stream source, bool keepTable, out int prefixBytes, CancellationToken token) {
         var bits = new PackedBits(source, token);
-        Tables tables = ReadTables(bits, previous: null, token);
+        bool text = bits.Read(1) != 0;
+        Tables? tables = null;
+        if (text) TextHeader.Read(bits).RequireModel(null);
+        else tables = ReadTables(bits, previous: null, first: true, token);
         int prefixBits = checked((int)bits.Position);
         prefixBytes = (prefixBits + 7) / 8;
-        return keepTable ? new Rar29Decoder(tables, prefixBits) : new Rar29Decoder(null, 0);
+        return keepTable && !text ? new Rar29Decoder(tables, prefixBits) : new Rar29Decoder(null, 0);
     }
 
     /// <summary>Copies and verifies one member. The input starts at the byte containing its first body bit.</summary>
     internal void CopyVerified(Stream source, int dictionary, long length, uint expectedCrc, Stream privateOutput, ArchiveBlockBudget budget,
         CancellationToken token) {
         var bits = new PackedBits(source, token);
-        bits.Read(PrefixBits % 8);
-        Tables tables = _first ?? ReadLeadingTables(bits, previous: null, budget, token);
+        var blocks = new BlockState();
+        ReadStart(bits, blocks, budget, token);
         var output = new DecodedOutput(privateOutput, length, new History(dictionary, length, budget.MaximumWindow), token);
-        Decode(bits, source.Length, tables, new MatchState(), output, expectedCrc, padding: 0, budget, token);
+        Decode(bits, source.Length, blocks, output, expectedCrc, padding: 0, budget, token);
         output.RequireSupported();
     }
 
-    /// <summary>Copies and verifies one standalone member whose table was not read before. A decrypted stream can end in
+    /// <summary>Copies and verifies one standalone member whose first header was not read before. A decrypted stream can end in
     /// cipher padding with any content, up to <paramref name="padding"/> bytes.</summary>
     internal static void CopyVerified(Stream source, int padding, int dictionary, long length, uint expectedCrc, Stream privateOutput,
         ArchiveBlockBudget budget, CancellationToken token) {
         var bits = new PackedBits(source, token);
-        Tables tables = ReadLeadingTables(bits, previous: null, budget, token);
+        var blocks = new BlockState();
+        ReadLeadingHeader(bits, blocks, budget, token);
         var output = new DecodedOutput(privateOutput, length, new History(dictionary, length, budget.MaximumWindow), token);
-        Decode(bits, source.Length, tables, new MatchState(), output, expectedCrc, padding, budget, token);
+        Decode(bits, source.Length, blocks, output, expectedCrc, padding, budget, token);
         output.RequireSupported();
     }
 
-    private static Tables ReadLeadingTables(PackedBits bits, Tables? previous, ArchiveBlockBudget budget, CancellationToken token) {
-        budget.Charge(0, TableWork);
+    /// <summary>Uses the table read with the inventory, or reads the first header here.</summary>
+    private void ReadStart(PackedBits bits, BlockState blocks, ArchiveBlockBudget budget, CancellationToken token) {
+        bits.Read(PrefixBits % 8);
+        if (_first != null) blocks.Use(_first);
+        else ReadLeadingHeader(bits, blocks, budget, token);
+    }
+
+    private static void ReadLeadingHeader(PackedBits bits, BlockState blocks, ArchiveBlockBudget budget, CancellationToken token) {
         try {
-            return ReadTables(bits, previous, token);
+            ReadHeader(bits, blocks, budget, token);
         } catch (UnsupportedProfileException error) {
             throw new UnsupportedProfileException(error.Message) { AtStart = true };
         }
     }
 
-    private static (Tables Tables, bool NextHasTable) Decode(PackedBits bits, long packedBytes, Tables tables, MatchState matches,
-        DecodedOutput output, uint expectedCrc, int padding, ArchiveBlockBudget budget, CancellationToken token) {
-        bool nextHasTable;
+    private static void ReadHeader(PackedBits bits, BlockState blocks, ArchiveBlockBudget budget, CancellationToken token) {
+        budget.Charge(0, TableWork);
+        if (bits.Read(1) != 0) blocks.StartText(TextHeader.Read(bits), bits, budget, token);
+        else blocks.Use(ReadTables(bits, blocks.Tables, first: blocks.IsNew, token));
+    }
+
+    private static void Decode(PackedBits bits, long packedBytes, BlockState blocks, DecodedOutput output, uint expectedCrc, int padding,
+        ArchiveBlockBudget budget, CancellationToken token) {
+        while (blocks.InText ? DecodeText(blocks, output, budget, token) : DecodeMatches(bits, blocks, output, budget, token)) {
+            bits.Read(bits.AlignmentBits);
+            ReadHeader(bits, blocks, budget, token);
+        }
+
+        // RAR writes eight bytes after the end code of a PPMd block that no reader needs. The checksum covers the content.
+        bool zeroBits = bits.Read(bits.AlignmentBits) == 0;
+        if (!blocks.InText && (packedBytes - bits.Position / 8 > padding || padding == 0 && !zeroBits))
+            throw Invalid("The legacy RAR block has nonzero padding or extra packed bytes.");
+        output.Finish(expectedCrc);
+    }
+
+    /// <summary>Decodes an LZ block. Returns whether another block of the member follows.</summary>
+    private static bool DecodeMatches(PackedBits bits, BlockState blocks, DecodedOutput output, ArchiveBlockBudget budget, CancellationToken token) {
+        Tables tables = blocks.Tables!;
+        MatchState matches = blocks.Matches;
         var main = new HuffmanLookup(tables.Main);
         while (true) {
             token.ThrowIfCancellationRequested();
@@ -68,26 +99,52 @@ internal sealed partial class Rar29Decoder {
                 output.Literal((byte)symbol);
             } else if (symbol > Filter) {
                 output.Copy(matches.Read(symbol, tables, bits));
-            } else if (symbol == Terminal) {
-                if (bits.Read(1) == 0) {
-                    nextHasTable = bits.Read(1) != 0;
-                    break;
-                }
-                bits.Read(bits.AlignmentBits);
-                budget.Charge(0, TableWork);
-                tables = ReadTables(bits, tables, token);
-                main = new HuffmanLookup(tables.Main);
-                matches.ResetLowDistance();
+            } else if (symbol == Filter) {
+                output.ReadFilter(bits.NextByte, matches, budget);
             } else {
-                output.ReadFilter(bits, matches, budget);
+                if (bits.Read(1) != 0) return true;
+                blocks.NextHasHeader = bits.Read(1) != 0;
+                return false;
             }
         }
+    }
 
-        bool zeroBits = bits.Read(bits.AlignmentBits) == 0;
-        if (packedBytes - bits.Position / 8 > padding || padding == 0 && !zeroBits)
-            throw Invalid("The legacy RAR block has nonzero padding or extra packed bytes.");
-        output.Finish(expectedCrc);
-        return (tables, nextHasTable);
+    /// <summary>Decodes a PPMd block. An escape byte introduces everything that is not a plain byte. Returns whether another
+    /// block of the member follows.</summary>
+    private static bool DecodeText(BlockState blocks, DecodedOutput output, ArchiveBlockBudget budget, CancellationToken token) {
+        Compression.PpmdDecoder model = blocks.Model!;
+        int escape = blocks.Escape;
+        while (true) {
+            token.ThrowIfCancellationRequested();
+            int symbol = model.ReadRarSymbol();
+            if (symbol != escape) {
+                output.Literal((byte)symbol);
+                continue;
+            }
+            switch (model.ReadRarSymbol()) {
+                case 0:
+                    return true;
+                case 2:
+                    // The range coder ends with the member, so the next one of a solid group needs a header.
+                    blocks.NextHasHeader = true;
+                    return false;
+                case 3:
+                    output.ReadFilter(model.ReadRarSymbol, blocks.Matches, budget);
+                    break;
+                case 4:
+                    int distance = model.ReadRarSymbol() << 16;
+                    distance |= model.ReadRarSymbol() << 8;
+                    distance |= model.ReadRarSymbol();
+                    output.Copy(new Match(distance + 2, model.ReadRarSymbol() + 32));
+                    break;
+                case 5:
+                    output.Copy(new Match(1, model.ReadRarSymbol() + 4));
+                    break;
+                default:
+                    output.Literal((byte)escape);
+                    break;
+            }
+        }
     }
 
     private static OfficeInvalidFileException Invalid(string message) => ArchiveCorruption.Create(message);
@@ -104,35 +161,67 @@ internal sealed partial class Rar29Decoder {
     /// <summary>Holds the verified compressed prefix state of one requested solid group.</summary>
     internal sealed class SolidState {
         private readonly History _history;
-        private readonly MatchState _matches = new();
-        private Tables? _tables;
-        private bool _nextHasTable;
+        private readonly BlockState _blocks = new();
 
         /// <summary>The group's first member sets the dictionary. The total covers every member that will be decoded.</summary>
         internal SolidState(int dictionary, long totalLength, long windowLimit) => _history = new History(dictionary, totalLength, windowLimit);
 
-        /// <summary>A group starter has a cached fresh table, or reads it here when it was encrypted. Each continuation begins at
+        /// <summary>A group starter has a cached fresh table, or its first header is read here. Each continuation begins at
         /// packed bit zero.</summary>
         internal void CopyVerified(Rar29Decoder? starter, bool startsGroup, Stream source, int padding, long length, uint expectedCrc, Stream privateOutput,
             ArchiveBlockBudget budget, CancellationToken token) {
             var bits = new PackedBits(source, token);
-            Tables current;
-            if (starter != null) {
-                bits.Read(starter.PrefixBits % 8);
-                current = starter._first ?? ReadLeadingTables(bits, previous: null, budget, token);
-            } else if (startsGroup) {
-                current = ReadLeadingTables(bits, previous: null, budget, token);
-            } else {
-                current = _tables ?? throw Invalid("A legacy RAR continuation has no verified preceding LZ table.");
-                if (_nextHasTable) {
-                    current = ReadLeadingTables(bits, current, budget, token);
-                    _matches.ResetLowDistance();
-                }
-            }
+            if (starter != null) starter.ReadStart(bits, _blocks, budget, token);
+            else if (!startsGroup && _blocks.IsNew) throw Invalid("A legacy RAR continuation has no verified preceding block.");
+            else if (startsGroup || _blocks.NextHasHeader) ReadLeadingHeader(bits, _blocks, budget, token);
             var output = new DecodedOutput(privateOutput, length, _history, token);
-            // A thrown decode discards this group. Only a verified member supplies the next table and hint.
-            (_tables, _nextHasTable) = Decode(bits, source.Length, current, _matches, output, expectedCrc, padding, budget, token);
+            // A thrown decode discards this group. Only a verified member supplies the next table, model and hint.
+            Decode(bits, source.Length, _blocks, output, expectedCrc, padding, budget, token);
             output.RequireSupported();
+        }
+    }
+
+    /// <summary>What a block takes over from the blocks before it, in one member or in a solid group.</summary>
+    private sealed class BlockState {
+        internal MatchState Matches { get; } = new();
+        /// <summary>The last LZ table. PPMd blocks leave it alone.</summary>
+        internal Tables? Tables { get; private set; }
+        internal Compression.PpmdDecoder? Model { get; private set; }
+        internal int Escape { get; private set; } = 2;
+        internal bool InText { get; private set; }
+        internal bool IsNew => Tables == null && Model == null;
+        /// <summary>Whether the next member of a solid group starts with a block header.</summary>
+        internal bool NextHasHeader { get; set; }
+
+        internal void Use(Tables tables) {
+            Tables = tables;
+            InText = false;
+            Matches.ResetLowDistance();
+        }
+
+        internal void StartText(TextHeader header, PackedBits bits, ArchiveBlockBudget budget, CancellationToken token) {
+            header.RequireModel(Model);
+            if (header.Restarts && (Model == null || !Model.HasParameters(header.Order, header.ModelBytes)))
+                Model = Compression.PpmdDecoder.CreateForRar(header.Order, header.ModelBytes, budget, token);
+            if (header.Escape is int escape) Escape = escape;
+            Model!.StartRarBlock(bits.NextByte, header.Restarts);
+            InText = true;
+        }
+    }
+
+    /// <summary>The bytes that open a PPMd block. A block either starts a new model or goes on with the last one.</summary>
+    private readonly record struct TextHeader(bool Restarts, int Order, uint ModelBytes, int? Escape) {
+        internal static TextHeader Read(PackedBits bits) {
+            int flags = bits.Read(7), order = (flags & 31) + 1;
+            bool restarts = (flags & 32) != 0;
+            uint modelBytes = restarts ? (uint)(bits.Read(8) + 1) << 20 : 0;
+            int? escape = (flags & 64) != 0 ? bits.Read(8) : null;
+            return new TextHeader(restarts, order > 16 ? 16 + 3 * (order - 16) : order, modelBytes, escape);
+        }
+
+        internal void RequireModel(Compression.PpmdDecoder? current) {
+            if (!Restarts && current == null) throw Invalid("A legacy RAR PPMd block continues a model that no earlier block started.");
+            if (Restarts && Order < 2) throw Invalid("A legacy RAR PPMd block has an invalid model order.");
         }
     }
 
@@ -224,11 +313,11 @@ internal sealed partial class Rar29Decoder {
 
         // Kept out of the decoding loop, which rarely needs it.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal void ReadFilter(PackedBits bits, MatchState matches, ArchiveBlockBudget budget) {
+        internal void ReadFilter(Func<int> nextByte, MatchState matches, ArchiveBlockBudget budget) {
             // Ranges count from the bytes decoded so far, so the stage has to have seen all of them.
             if (_next != _history.Next) Flush();
             _filters ??= new FilterStage(_length - _remaining, _length, _history.Capacity, budget, Write, _token);
-            _filters.ReadCommand(bits, matches.Programs ??= new FilterPrograms());
+            _filters.ReadCommand(nextByte, matches.Programs ??= new FilterPrograms());
         }
 
         /// <summary>Reports a filter that can't be applied, once the member is decoded and its solid group can go on without it.</summary>

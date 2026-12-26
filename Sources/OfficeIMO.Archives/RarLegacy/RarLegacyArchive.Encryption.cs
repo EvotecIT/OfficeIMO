@@ -91,6 +91,11 @@ internal sealed partial class RarLegacyArchive : IDisposable {
             throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
                 $"The encrypted legacy RAR member could not be decoded. {DamagedOrWrong} With the right password, its compression is unsupported: {error.Message}",
                 error, member.Name);
+        } catch (OfficeLimitExceededException error) when (error.LimitName == nameof(ArchiveDecompressionOptions.MaxWindowBytes) && !_hasEncryptedHeaders) {
+            // They can also look like a PPMd block that asks for a large model.
+            throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
+                $"The encrypted legacy RAR member could not be decoded. {DamagedOrWrong} With the right password, it needs a larger MaxWindowBytes: {error.Message}",
+                error, member.Name);
         }
     }
 
