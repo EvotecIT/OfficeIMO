@@ -61,6 +61,26 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
     }
 
+    [Fact]
+    public void PaintedBlankRowsBetweenDataKeepTheirFormatFarDownTheSheet() {
+        OdsDocument source = PaintedPaddingAfterUnstyledCells(4);
+        XElement[] rows = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").ToArray();
+        rows[0].SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 31_998);
+        rows[0].Elements().Skip(1).Remove();
+        foreach (XElement blank in new[] { rows[1], rows[3] }) {
+            blank.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 2);
+            blank.Elements().First().ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell"));
+        }
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        // Rows 31,999 and 32,000 are followed by text in row 32,001. The two rows below that text are padding.
+        Assert.Equal(new[] { 31_999, 32_000, 32_001 }, output.Sheets.Single().GetRowDefinitions().Where(row => row.CustomFormat).Select(row => row.Index));
+        Assert.Equal(2, Assert.Single(result.Report.Mappings, mapping => mapping.Feature == "blank-row-tail-styles").Count);
+    }
+
     // A1 has text, B1 is blank without a style, and a red fill runs from C1 to the sheet edge.
     private static OdsDocument PaintedPaddingAfterUnstyledCells(int rows) {
         OdsDocument source = OdsDocument.Create();

@@ -470,9 +470,9 @@ public static partial class ExcelOdsConverterExtensions {
             ExcelSheet sheet = pair.Target;
             chartTargets.Add((odsSheet, sheet));
             List<long>? pivotCells = null;
-            if (pivotSourceSheets.Contains(odsSheet.Name)) {
+            if (pivotSourceSheets.Contains(odsSheet.Name) && !pivotConvertedCells.ContainsKey(odsSheet.Name)) {
                 pivotCells = new List<long>();
-                pivotConvertedCells[odsSheet.Name] = pivotCells;
+                pivotConvertedCells.Add(odsSheet.Name, pivotCells);
             }
             var validationTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             var sheetComments = new List<(int Row, int Column, string Text, string Author)>();
@@ -565,6 +565,7 @@ public static partial class ExcelOdsConverterExtensions {
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
             if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value));
+            long lastUsedRow = rowRuns.LastOrDefault(run => !run.CellRuns.All(IsBlankCellRun))?.StartRow ?? -1L;
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -580,7 +581,7 @@ public static partial class ExcelOdsConverterExtensions {
                         paintedTail.StartColumn >= effective.MaxColumns || HasConditionalStyle(source, paintedTail.StyleName)))
                     paintedTail = null;
                 // The same padding below the data covers every remaining row, and nothing prints there.
-                if (paintedTail != null && !hiddenRowRun && cellRuns.All(IsBlankCellRun) &&
+                if (paintedTail != null && !hiddenRowRun && rowRun.StartRow > lastUsedRow &&
                     rowRun.RepeatCount > 1 && SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) >= MinimumProducerSheetRows) {
                     long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows) - rowRun.StartRow;
                     if (count > 0) paintedBlankTailRows = (int)Math.Min(int.MaxValue, paintedBlankTailRows + count);
