@@ -1468,7 +1468,7 @@ namespace OfficeIMO.Word.Pdf {
 
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraphStyleFallback, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             style = style with { FontSize = style.FontSize ?? nativeFontMap.DefaultFontSize ?? nativeDefaults.FontSize };
-            MapNativeSymbolFontText(ref text, ref style, run);
+            MapNativeSymbolFontText(ref text, ref style, run, nativeFontMap);
             int firstRun = builder.Runs.Count;
             if (CreateNativeLegacyCheckBoxRun(text, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap, style) is { } checkBox)
                 builder.AddRuns(new[] { checkBox });

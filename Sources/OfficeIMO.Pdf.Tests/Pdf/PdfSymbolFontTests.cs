@@ -151,25 +151,7 @@ public sealed class PdfSymbolFontTests {
     private static string[] ReadLines(byte[] pdf) => PdfReadDocument.Open(pdf).ExtractText()
         .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToArray();
 
-    // Carlito with the only character map Symbol and Wingdings have for Windows: (3,0), glyphs at U+F000 plus the code.
-    private static byte[] CreateSymbolFont() {
-        byte[] data = ReadCarlito();
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
-        var glyphs = new SortedDictionary<int, int>();
-        for (char code = ' '; code <= '~'; code++) {
-            Assert.True(font.TryGetGlyphMetrics(code, out int glyph, out _));
-            glyphs[0xF000 + code] = glyph;
-        }
-        byte[] cmap = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(glyphs);
-        cmap[7] = 0; // The encoding of the single Windows record: symbol instead of Unicode.
-        var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
-        for (int record = 12; record < 12 + (data[4] << 8 | data[5]) * 16; record += 16) {
-            int Read(int offset) => data[offset] << 24 | data[offset + 1] << 16 | data[offset + 2] << 8 | data[offset + 3];
-            string tag = Encoding.ASCII.GetString(data, record, 4);
-            tables[tag] = tag == "cmap" ? cmap : data.AsSpan(Read(record + 8), Read(record + 12)).ToArray();
-        }
-        return OfficeTrueTypeFont.WriteFontFile(tables);
-    }
+    private static byte[] CreateSymbolFont() => OfficeIMO.TestAssets.SymbolFontTestAsset.Create(ReadCarlito(), string.Concat(Enumerable.Range(32, 95).Select(code => (char)code)));
 
     private static byte[] ReadCarlito() => File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
 

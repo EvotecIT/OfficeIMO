@@ -797,7 +797,7 @@ namespace OfficeIMO.Word.Pdf {
                 target.Add(checkBox);
                 return;
             }
-            MapNativeSymbolFontText(ref text, ref style, paragraph);
+            MapNativeSymbolFontText(ref text, ref style, paragraph, nativeFontMap);
             // The text can join the run before it.
             int firstRun = Math.Max(0, target.Count - 1);
             foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(text, style)) {

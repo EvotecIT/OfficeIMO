@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using OfficeIMO.Pdf;
@@ -588,6 +589,10 @@ namespace OfficeIMO.Word.Pdf {
                 paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
             if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(GetNativeSymbolFontFamilies(paragraph, families).HighAnsi, paragraph.Text, out string? symbols))
                 nativeFontMap.SymbolText.UnionWith(OfficeTextElements.Enumerate(symbols!));
+            foreach (OfficeXmlNode content in paragraph.EffectiveRunContentNodes())
+                if (content.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolFontAttribute) is string symbolFont &&
+                    PdfCore.PdfSymbolicFontEncoding.ForFamily(symbolFont) != null)
+                    RegisterNativeAvailableFont(symbolFont, pdfOptions, registeredFamilies, allowSystemFontEmbedding, nativeFontMap);
             if (HasNativeNonAsciiText(paragraph.Text))
                 RegisterNativeScriptFonts(paragraph, families,
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);

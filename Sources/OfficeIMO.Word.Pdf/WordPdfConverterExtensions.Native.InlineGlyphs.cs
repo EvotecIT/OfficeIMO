@@ -162,8 +162,8 @@ public static partial class WordPdfConverterExtensions {
         return element;
     }
 
-    // Marks the text written for a w:sym, which is Unicode whatever the run's font.
-    private const string NativeProjectedSymbolAttribute = "projectedSymbol";
+    // Marks the text written for a w:sym, which is Unicode whatever the run's font. The code and font draw it when that font is available.
+    private const string NativeProjectedSymbolAttribute = "projectedSymbol", NativeProjectedSymbolFontAttribute = "projectedSymbolFont";
 
     /// <summary>
     /// Replaces each <c>w:sym</c> of the run with the Unicode character it stands for. A symbol
@@ -176,10 +176,11 @@ public static partial class WordPdfConverterExtensions {
         if (!content.Any(child => child.IsW("sym"))) return new[] { source };
         var runs = new List<WordParagraph>();
         var pending = new List<OfficeXmlNode>(content.Count);
-        bool pendingSymbols = false;
-        void Add(OfficeXmlNode element, bool symbol) {
-            if (symbol != pendingSymbols) Flush();
-            pendingSymbols = symbol;
+        // Null for other text, and otherwise the font of the symbols.
+        string? pendingFont = null;
+        void Add(OfficeXmlNode element, string? font) {
+            if (font != pendingFont) Flush();
+            pendingFont = font;
             pending.Add(element);
         }
         void Flush() {
@@ -188,11 +189,13 @@ public static partial class WordPdfConverterExtensions {
         }
         foreach (OfficeXmlNode child in content) {
             if (!child.IsW("sym")) {
-                Add(child, symbol: false);
+                Add(child, null);
             } else if (TryMapNativeSymbol(child, out string text)) {
                 OfficeXmlNode element = CreateNativeTextElement(source.Node(), text);
-                element.SetAttribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute, "1");
-                Add(element, symbol: true);
+                element.SetAttribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute, child.WAttr("char") ?? string.Empty);
+                string font = (child.WAttr("font") ?? string.Empty).Trim();
+                element.SetAttribute(OfficeXmlNamespaces.None, NativeProjectedSymbolFontAttribute, font);
+                Add(element, font);
             }
         }
         Flush();
@@ -264,7 +267,8 @@ public static partial class WordPdfConverterExtensions {
     /// text font. The run's own font slots count too: Word keeps a symbol typed into a text run as
     /// its private-use code and records the symbol font in one of the run's font slots.
     /// </summary>
-    private static void MapNativeSymbolFontText(ref string text, ref NativeResolvedTextStyle style, WordParagraph? run) {
+    private static void MapNativeSymbolFontText(ref string text, ref NativeResolvedTextStyle style, WordParagraph? run, NativeFontMap? fontMap = null) {
+        if (run != null && fontMap != null && TryUseNativeSymbolFont(run, fontMap, ref text, ref style)) return;
         string? font = style.FontFamily;
         bool projected = run != null && run.EffectiveRunContentNodes().Any(element => element.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute) != null);
         // The PDF text draws the codes of these fonts itself, with the font or as the characters they stand for.
@@ -283,6 +287,18 @@ public static partial class WordPdfConverterExtensions {
         NativeScriptFonts? scripts = style.ScriptFonts;
         if (IsNativeSymbolFont(NormalizeNativeFontName(scripts?.HighAnsi))) scripts = scripts! with { HighAnsi = null };
         style = style with { FontFamily = null, ScriptFonts = scripts };
+    }
+
+    /// <summary>Writes the symbols of a run as the codes of their own font, when that font is available.</summary>
+    private static bool TryUseNativeSymbolFont(WordParagraph run, NativeFontMap fontMap, ref string text, ref NativeResolvedTextStyle style) {
+        var symbols = run.EffectiveRunContentNodes().Where(element => element.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute) != null).ToList();
+        if (symbols.Count == 0 || string.Concat(symbols.Select(symbol => symbol.InnerText)) != text) return false;
+        string? font = symbols[0].Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolFontAttribute);
+        if (PdfCore.PdfSymbolicFontEncoding.ForFamily(font ?? string.Empty) == null || !fontMap.TryGetNamedFontFamily(font, out string? registered)) return false;
+        text = string.Concat(symbols.Select(symbol => (char)(0xF000 | int.Parse(symbol.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute)!,
+            NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture))));
+        style = style with { FontFamily = registered, ScriptFonts = null };
+        return true;
     }
 
     /// <summary>

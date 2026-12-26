@@ -144,6 +144,7 @@ internal static partial class PdfWriter {
         RichSeg last = line[line.Count - 1];
         double gap = AutomaticGap(last);
         line[line.Count - 1] = last.WithoutEndingGap(gap);
+        line[line.Count - 1].LineBreakRules = last.LineBreakRules!.WithPunctuation(last.LineBreakRules.Punctuation & ~PdfPunctuationFit.EndsWithGap);
         return gap;
     }
 }

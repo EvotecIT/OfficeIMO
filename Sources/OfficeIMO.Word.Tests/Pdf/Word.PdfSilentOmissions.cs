@@ -96,6 +96,25 @@ public partial class Word {
         Assert.Equal("\u00B7", ConvertSilentOmissionDocument(body, out _).Trim());
     }
 
+    // Code 4A of Wingdings is a smiling face.
+    [Theory]
+    [InlineData("Wingdings", 1)]
+    [InlineData("Webdings", 0)]
+    public void SaveAsPdf_DrawsAnInsertedSymbolWithItsOwnFontWhenAvailable(string font, int drawn) {
+        byte[] symbolFont = OfficeIMO.TestAssets.SymbolFontTestAsset.Create(OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'J'), " J");
+        using WordDocument document = LoadSilentOmissionDocument(
+            "<w:p><w:r><w:t xml:space=\"preserve\">Face </w:t><w:sym w:font=\"" + font + "\" w:char=\"F04A\"/></w:r></w:p>", "", null, null);
+        var options = new WordPdfExportOptions { PdfOptions = new PdfCreateOptions() };
+        options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Wingdings", symbolFont));
+        options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = false;
+
+        using var output = document.ToPdf(options, out _);
+        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var symbols = pdf.GetPage(1).Letters.Where(letter => letter.FontName!.Contains("Wingdings", StringComparison.Ordinal)).ToList();
+        Assert.Equal(drawn, symbols.Count);
+        Assert.All(symbols, letter => Assert.Equal("\u263A", letter.Value));
+    }
+
     [Fact]
     public void SaveAsPdf_KeepsCodesTypedBesideASymbolInTheSymbolFont() {
         // Codes D2 and D3 of Symbol are the registered and copyright signs, which every text font has.
