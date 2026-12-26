@@ -428,7 +428,9 @@ public static partial class ExcelOdsConverterExtensions {
             .GroupBy(validation => validation.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var sheetTargets = source.Sheets.Select(ods => (Source: ods, Target: target.AddSheet(ods.Name))).ToList();
-        var sheetNameMap = sheetTargets.ToDictionary(pair => pair.Source.Name, pair => pair.Target.Name, StringComparer.Ordinal);
+        // Excel writes one table for each scenario, under names other scenarios may use. References mean the first.
+        var sheetNameMap = sheetTargets.GroupBy(pair => pair.Source.Name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().Target.Name, StringComparer.Ordinal);
         OdsNamedRangeConversionPlan namedRangePlan = BuildOdsNamedRangeConversionPlan(source.NamedRanges, sheetNameMap);
         CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
 
@@ -437,7 +439,7 @@ public static partial class ExcelOdsConverterExtensions {
         int invalidValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
-        int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0;
+        int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0, paintedBlankTailRows = 0;
         int printRanges = 0, unsupportedPrintRanges = 0;
         int unsupportedRowGroups = 0, unsupportedColumnGroups = 0;
         int filteredRows = 0, filteredColumns = 0;
@@ -470,7 +472,7 @@ public static partial class ExcelOdsConverterExtensions {
             List<long>? pivotCells = null;
             if (pivotSourceSheets.Contains(odsSheet.Name)) {
                 pivotCells = new List<long>();
-                pivotConvertedCells.Add(odsSheet.Name, pivotCells);
+                pivotConvertedCells[odsSheet.Name] = pivotCells;
             }
             var validationTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             var sheetComments = new List<(int Row, int Column, string Text, string Author)>();
@@ -497,14 +499,13 @@ public static partial class ExcelOdsConverterExtensions {
             var paintedBlankStyleCache = new Dictionary<string, bool>(StringComparer.Ordinal);
             // Office suites pad each used row to the sheet edge with one styled blank run.
             // Expanding that padding creates thousands of empty cells and printed pages.
-            bool IsInertBlankTail(IReadOnlyList<OdsCellRun> runs, int index) {
+            bool IsStyledBlankTail(IReadOnlyList<OdsCellRun> runs, int index) {
                 OdsCellRun run = runs[index];
-                return index == runs.Count - 1 && !run.IsCovered && run.StyleName != null &&
-                    run.Value.Kind == OdsCellValueKind.Empty && run.Formula == null && run.ValidationName == null &&
-                    run.HyperlinkHref == null && run.Annotations.Count == 0 && run.RowSpan <= 1 && run.ColumnSpan <= 1 &&
-                    SaturatingAdd(run.StartColumn, run.RepeatCount) >= MinimumProducerSheetColumns &&
-                    !PaintsBlankCell(source, run.StyleName, paintedBlankStyleCache);
+                return index == runs.Count - 1 && run.StyleName != null && IsBlankCellRun(run) &&
+                    SaturatingAdd(run.StartColumn, run.RepeatCount) >= MinimumProducerSheetColumns;
             }
+            bool IsInertBlankTail(IReadOnlyList<OdsCellRun> runs, int index) =>
+                IsStyledBlankTail(runs, index) && !PaintsBlankCell(source, runs[index].StyleName, paintedBlankStyleCache);
             // Pivot conversion needs the cells of every DataPilot source and output range on this sheet.
             long retainedTailColumns = GetDataPilotColumnExtent(source, odsSheet.Name);
             var visibleBlankColumnStyles = new List<(long Start, long End)>();
@@ -572,6 +573,20 @@ public static partial class ExcelOdsConverterExtensions {
                 // No worksheet output depends on expanding that run.
                 bool inertTail = cellRuns.Count > 0 && IsInertBlankTail(cellRuns, cellRuns.Count - 1);
                 bool ignorableTail = inertTail && cellRuns[cellRuns.Count - 1].StartColumn >= retainedTailColumns;
+                // A fill or border that runs to the sheet edge becomes the format of the row. Conditional styles need cells.
+                OdsCellRun? paintedTail = effective.IncludeBasicStyles && cellRuns.Count > 0 && !inertTail &&
+                    IsStyledBlankTail(cellRuns, cellRuns.Count - 1) ? cellRuns[cellRuns.Count - 1] : null;
+                if (paintedTail != null && (paintedTail.StartColumn < retainedTailColumns ||
+                        paintedTail.StartColumn >= effective.MaxColumns || HasConditionalStyle(source, paintedTail.StyleName)))
+                    paintedTail = null;
+                // The same padding below the data covers every remaining row, and nothing prints there.
+                if (paintedTail != null && !hiddenRowRun && cellRuns.All(IsBlankCellRun) &&
+                    rowRun.RepeatCount > 1 && SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) >= MinimumProducerSheetRows) {
+                    long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows) - rowRun.StartRow;
+                    if (count > 0) paintedBlankTailRows = (int)Math.Min(int.MaxValue, paintedBlankTailRows + count);
+                    if (SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) > effective.MaxRows) truncated = true;
+                    continue;
+                }
                 bool emptyRun = !hiddenRowRun
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
                         .All(cellRun => cellRun.IsCovered || !IsSignificant(cellRun));
@@ -656,6 +671,8 @@ public static partial class ExcelOdsConverterExtensions {
                             lastColumnExclusive = retainedEnd;
                         }
                         if (cellRun.StartColumn >= lastColumnExclusive) continue;
+                        bool formatsRow = paintedTail != null && cellIndex == cellRuns.Count - 1;
+                        if (formatsRow) lastColumnExclusive = cellRun.StartColumn + 1;
                         if (!IsSignificant(cellRun)) {
                             if (unsupportedInheritedBlankStyles < int.MaxValue &&
                                 (inheritedBlankStyles?[cellIndex] ?? HasInheritedStyleOnBlankRun(rowRun, cellRun,
@@ -781,6 +798,7 @@ public static partial class ExcelOdsConverterExtensions {
                                     merges++;
                                 } else truncated = true;
                             }
+                            if (formatsRow) sheet.MoveCellFormatToRow(excelRow, excelColumn);
                         }
                         if (expandedCells >= effective.MaxCells) break;
                     }
@@ -935,6 +953,8 @@ public static partial class ExcelOdsConverterExtensions {
             "ODF print ranges that reference another sheet, are not cell ranges, or fall outside the configured row and column limits were not applied to the Excel print area.");
         AddUnsupported(report, "blank-cell-tail-styles", unmaterializedBlankTailRows,
             "Blank cells that pad a row to the sheet edge with a style that paints no fill, border, diagonal or shadow were not materialized in Excel; their text formatting would apply only to text typed later.");
+        AddUnsupported(report, "blank-row-tail-styles", paintedBlankTailRows,
+            "Fills and borders of the blank rows that run from the last used row to the end of the sheet were not written to Excel.");
         AddUnsupported(report, "cell-format-details", unsupportedDataStyleFormats,
             $"ODF data styles with locale-sensitive or unsupported components, or that exceed Excel's {OdsDataStyle.MaxExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
@@ -992,6 +1012,8 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private const int MinimumProducerSheetColumns = 1_024;
+    // The shortest sheet the first ODF spreadsheet applications wrote.
+    private const int MinimumProducerSheetRows = 32_000;
 
     private static long GetDataPilotColumnExtent(OdsDocument source, string sheetName) {
         long extent = 0;
@@ -1056,6 +1078,14 @@ public static partial class ExcelOdsConverterExtensions {
         }
         if (current.Length > 0) yield return current.ToString();
     }
+
+    private static bool IsBlankCellRun(OdsCellRun run) => !run.IsCovered &&
+        run.Value.Kind == OdsCellValueKind.Empty && run.Formula == null && run.ValidationName == null &&
+        run.HyperlinkHref == null && run.Annotations.Count == 0 && run.RowSpan <= 1 && run.ColumnSpan <= 1;
+
+    private static bool HasConditionalStyle(OdsDocument source, string? styleName) =>
+        source.Styles.FindInPart(OdfStyleFamily.TableCell, styleName!, "content.xml") is { } style &&
+        source.Styles.Resolve(style).Any(candidate => candidate.Element.Elements(OdfNamespaces.Style + "map").Any());
 
     private static bool PaintsBlankCell(OdsDocument source, string? styleName, IDictionary<string, bool> cache) {
         if (string.IsNullOrWhiteSpace(styleName)) return false;

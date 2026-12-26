@@ -355,6 +355,21 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
+        /// Turns the format of a blank cell into the format of its whole row and removes the cell. The columns before it that
+        /// have no cell keep the look they had, as empty cells that do not take the row's format.
+        /// </summary>
+        internal void MoveCellFormatToRow(int rowIndex, int column) => WriteLock(() => {
+            for (int before = 1; before < column; before++) GetCell(rowIndex, before);
+            ExcelGridCell cell = GetCell(rowIndex, column);
+            uint? style = cell.StyleIndex;
+            cell.Remove();
+            _lastAccessedCell = null;
+            ExcelGridRow row = GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex);
+            row.StyleIndex = style;
+            row.CustomFormat = true;
+        });
+
+        /// <summary>
         /// Auto-fits the height of the specified row based on its contents.
         /// </summary>
         /// <param name="rowIndex">1-based row index.</param>

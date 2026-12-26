@@ -8,7 +8,7 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class SpreadsheetCellLayoutConversionTests {
     [Fact]
-    public void RowPaddingStaysMaterializedWhenItsStyleInheritsAFamilyDefaultFill() {
+    public void PaintedRowPaddingBecomesTheFormatOfTheRow() {
         OdsDocument source = OdsDocument.Create();
         XElement styles = source.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!;
         styles.Add(new XElement(OdfNamespaces.Style + "default-style",
@@ -21,7 +21,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             new XAttribute(OdfNamespaces.Fo + "color", "#FF0000")));
         OdsSheet sheet = source.AddSheet("Data");
         sheet.Cell(0, 0).Text("Value");
-        sheet.Cell(0, 1).StyleName = fontOnly.Name;
+        sheet.Cell(0, 2).StyleName = fontOnly.Name;
         XElement padding = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").Last();
         padding.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 1023);
         source.Package.MarkXmlDirty("content.xml");
@@ -29,8 +29,25 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument output = result.Value;
 
-        Assert.Equal(1024, output.Inspect().Worksheets.Single().Cells.Count(cell => cell.Row == 1));
+        ExcelRowInfo row = Assert.Single(output.Sheets.Single().GetRowDefinitions(), item => item.Index == 1);
+        Assert.True(row.CustomFormat);
+        // The unstyled cell between the value and the padding has a cell of its own, so it does not take the format of the row.
+        Assert.Equal(new[] { 1, 2 }, output.Inspect().Worksheets.Single().Cells.Where(cell => cell.Row == 1).Select(cell => cell.Column));
+        Assert.Empty(output.ValidateDocument());
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "blank-cell-tail-styles");
+    }
+
+    [Fact]
+    public void TablesThatShareANameBecomeSeparateSheets() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Scenario1").Cell(0, 0).Text("First");
+        source.AddSheet("Other").Cell(0, 0).Text("Second");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Last().SetAttributeValue(OdfNamespaces.Table + "name", "Scenario1");
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.Equal(new object?[] { "First", "Second" }, output.Inspect().Worksheets.Select(sheet => sheet.Cells.Single().Value));
     }
 
     [Theory]

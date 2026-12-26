@@ -87,7 +87,6 @@ internal sealed partial class OdfPackage {
             throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxInputBytes), effective.MaxInputBytes);
         }
         using var packageStream = new MemoryStream(compressedSnapshot, writable: false);
-        OdfZipHeaderInspector.ValidateMimetypeEntry(packageStream);
 
         var loaded = new List<OdfPackageEntry>();
         var exactNames = new HashSet<string>(StringComparer.Ordinal);
@@ -190,6 +189,10 @@ internal sealed partial class OdfPackage {
         var package = new OdfPackage(kind, version, effective);
         package._sourceIsEncrypted = sourceIsEncrypted;
         foreach (OdfPackageEntry entry in loaded) package.AddLoadedEntry(entry);
+        if (!OdfZipHeaderInspector.StartsWithPlainMimetype(compressedSnapshot)) {
+            package._diagnostics.Add(new OdfDiagnostic("ODF004", OfficeDiagnosticSeverity.Warning,
+                "The 'mimetype' entry is not the first ZIP entry, stored without compression or an extra field. Saving writes it that way.", "mimetype"));
+        }
         package.ApplyManifestMediaTypes(manifestRoot);
         if (!package.ContainsEntry("content.xml")) {
             throw new InvalidDataException("OpenDocument package is missing 'content.xml'.");
@@ -478,7 +481,7 @@ internal sealed partial class OdfPackage {
         if (IsPngContent(content, content.Length)) return false;
         try {
             var settings = new System.Xml.XmlReaderSettings {
-                DtdProcessing = System.Xml.DtdProcessing.Prohibit,
+                DtdProcessing = System.Xml.DtdProcessing.Ignore,
                 XmlResolver = null,
                 MaxCharactersInDocument = 1024 * 1024
             };
