@@ -1,4 +1,3 @@
-#if NET8_0_OR_GREATER
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using OfficeIMO.Email;
@@ -26,9 +25,13 @@ public sealed class EmailSmimeTests {
         Assert.Equal(EmailProtectionKind.SmimeClearSigned, result.ProtectionKind);
         Assert.Equal(OfficeSecurityProvider.Default.Name, result.ProviderName);
         Assert.True(result.IsValid);
-        Assert.Equal(
-            SecurityValidationStatus.Valid,
-            Assert.Single(result.Cryptography!.Signers).CertificateValidation.ChainStatus);
+        // .NET Framework cannot build a chain without allowing downloads, so the default policy leaves the chain undecided there.
+#if NETFRAMEWORK
+        const SecurityValidationStatus chainStatus = SecurityValidationStatus.Indeterminate;
+#else
+        const SecurityValidationStatus chainStatus = SecurityValidationStatus.Valid;
+#endif
+        Assert.Equal(chainStatus, Assert.Single(result.Cryptography!.Signers).CertificateValidation.ChainStatus);
         Assert.Equal(signedEntity, result.SignedMimeEntity);
         Assert.Equal("Hello from clear-signed S/MIME", result.SignedContent?.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic =>
@@ -364,7 +367,7 @@ public sealed class EmailSmimeTests {
         }
     }
 
-    private static byte[] CreateClearSignedMessage(byte[] signedEntity, byte[] signature) {
+    internal static byte[] CreateClearSignedMessage(byte[] signedEntity, byte[] signature) {
         byte[] prefix = Encoding.ASCII.GetBytes(
             "From: sender@example.test\r\n" +
             "To: recipient@example.test\r\n" +
@@ -420,13 +423,13 @@ public sealed class EmailSmimeTests {
         return result;
     }
 
-    private static CmsVerificationOptions TrustSelfSigned() {
+    internal static CmsVerificationOptions TrustSelfSigned() {
         var options = new CmsVerificationOptions();
         options.CertificateValidation.ChainEvaluator = static (_, _) => true;
         return options;
     }
 
-    private static X509Certificate2 CreateCertificate(
+    internal static X509Certificate2 CreateCertificate(
         string commonName,
         string enhancedKeyUsageOid = "1.3.6.1.5.5.7.3.4") {
         using RSA rsa = RSA.Create(2048);
@@ -447,4 +450,3 @@ public sealed class EmailSmimeTests {
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
     }
 }
-#endif

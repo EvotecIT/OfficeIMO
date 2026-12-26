@@ -77,7 +77,7 @@ public sealed class EmailStoreSnapshotTests {
     }
 
     private static EmailStoreQuery Query(EmailStoreSearchCheckpoint? checkpoint = null) =>
-        new EmailStoreQuery { Terms = { "First", "Second" }, TextFields = EmailStoreTextFields.Subject, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 2, ContinueFrom = checkpoint };
+        new EmailStoreQuery { Terms = { "First", "Second" }, TextFields = EmailStoreTextFields.Subject, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 2, Resumable = true, ContinueFrom = checkpoint };
 
     private static byte[] Corpus() => Encoding.ASCII.GetBytes(
         "From a@example.test Wed Sep 30 12:00:00 2026\nSubject: First\nContent-Type: text/plain\n\nBody\n\n" +

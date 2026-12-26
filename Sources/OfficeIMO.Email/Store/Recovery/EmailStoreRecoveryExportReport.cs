@@ -12,9 +12,8 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
         Discovery = discovery;
         ManifestPath = manifestPath;
         Entries = entries;
-        NativeDiagnostics = diagnostics;
         int failedCount = entries.Count(static entry => !entry.Succeeded);
-        _fidelityDiagnostics = EmailStoreFidelityProjection.ProjectExport(
+        NativeDiagnostics = EmailStoreFidelityProjection.CollectExport(
             diagnostics,
             entries.Select(static entry => entry.Diagnostics),
             discovery.StoppedAtLimit,
@@ -24,6 +23,7 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
             "EMAIL_STORE_RECOVERY_ITEMS_OMITTED",
             failedCount + " discovered recoverable item(s) did not produce a destination artifact.",
             destinationDirectory);
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Absolute recovery-export root.</summary>
@@ -34,7 +34,7 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
     public string? ManifestPath { get; }
     /// <summary>Per-recovered-item export outcomes.</summary>
     public IReadOnlyList<EmailStoreExportEntry> Entries { get; }
-    /// <summary>Discovery, source, export, and manifest diagnostics.</summary>
+    /// <summary>Every finding: of discovery, the source, the manifest and each item, and the summary of what was left out.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Successfully preserved recovered items.</summary>
     public int SucceededCount => Entries.Count(entry => entry.Succeeded);

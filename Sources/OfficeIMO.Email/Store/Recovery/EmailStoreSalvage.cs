@@ -23,9 +23,9 @@ internal static class EmailStoreSalvage {
         if (sourcePath != null && EmailStorePathIdentity.IsSameOrDescendant(root, sourcePath))
             throw new InvalidOperationException("Salvage cannot use its source file as the destination directory.");
         long length = source.Length;
-        if (length > effective.LoadOptions.MaxInputBytes)
+        if (length > effective.ReaderOptions.MaxInputBytes)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxInputBytes),
-                length, effective.LoadOptions.MaxInputBytes);
+                length, effective.ReaderOptions.MaxInputBytes);
         Directory.CreateDirectory(root);
 
         long originalPosition = source.Position;

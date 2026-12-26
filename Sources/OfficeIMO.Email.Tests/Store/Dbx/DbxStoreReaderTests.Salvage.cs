@@ -174,7 +174,7 @@ public sealed partial class DbxStoreReaderTests {
                     using EmailReadResult message = new EmailDocumentReader().ReadDocument(second.DestinationPath!);
                     Assert.Equal("Other message", message.Document.Subject);
                 });
-            Assert.Equal(SecondFragment, Assert.Single(report.NativeDiagnostics).ByteOffset);
+            Assert.Equal(SecondFragment, Assert.Single(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_DBX_SALVAGE_UNATTACHED_FRAGMENTS").ByteOffset);
         });
     }
 
@@ -208,14 +208,14 @@ public sealed partial class DbxStoreReaderTests {
 
         WithDestination(destination => {
             using var input = new MemoryStream(CreateDatabase(), writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxItems = 1 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxItems = 1 } });
             Assert.Equal("dbx:item:00003100", Assert.Single(report.Entries).ItemId.Value);
             Assert.True(report.StoppedAtLimit);
         });
 
         WithDestination(destination => {
             using var input = new MemoryStream(CreateDatabase(), writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxNodeCount = 2 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 2 } });
             Assert.Equal(2, report.Entries.Count);
             Assert.False(report.DiscoveryCompleted);
             Assert.False(report.IsComplete);
@@ -339,7 +339,7 @@ public sealed partial class DbxStoreReaderTests {
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
             // Two records and three fragments fit; the fragment after them stops the scan.
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxNodeCount = 5 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 5 } });
 
             Assert.Equal("dbx:chain:00003720", report.Entries[2].ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, report.Entries[2].Status);

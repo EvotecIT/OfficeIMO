@@ -24,7 +24,8 @@
     "email/diagnostics",
     "email/option-names",
     "email/progress",
-    "email/internal-types"
+    "email/internal-types",
+    "email/data-artifact"
   ],
   "pr": 4887
 }
