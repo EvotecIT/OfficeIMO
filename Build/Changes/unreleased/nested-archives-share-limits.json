@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4954,
   "packages": [
     "OfficeIMO.Reader.Archives",
     "OfficeIMO.Reader.Core"
