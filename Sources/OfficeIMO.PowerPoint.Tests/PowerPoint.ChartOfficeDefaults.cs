@@ -582,42 +582,53 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void HiddenBubbleSeriesDoNotDecideTheLabels() {
+    [Theory]
+    [InlineData(OfficeChartType.Bubble, "1", "3")]
+    [InlineData(OfficeChartType.ColumnClustered, "2", "2")]
+    [InlineData(OfficeChartType.Line, "2", "2")]
+    [InlineData(OfficeChartType.Scatter, "2", "2")]
+    public void HiddenSeriesDoNotDecideTheLabels(OfficeChartType type, string firstHiddenColumn, string lastHiddenColumn) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2" }, new[] {
-            OfficeSeries.CreateBubble("Hidden", new[] { 1D, 2D }, new[] { 3D, 4D }, new[] { 5D, 6D }),
-            OfficeSeries.CreateBubble("Drawn", new[] { 1D, 2D }, new[] { 4D, 3D }, new[] { 6D, 5D })
+        PowerPointChart chart = presentation.AddSlide().AddChart(type, new OfficeChartData(new[] { "1", "2" }, new[] {
+            CreateSeries(type, "Hidden", 3D, 4D), CreateSeries(type, "Drawn", 4D, 3D)
         }));
         C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
-        C.BubbleChartSeries[] series = space.Descendants<C.BubbleChartSeries>().ToArray();
-        foreach (C.BubbleChartSeries item in series) item.RemoveAllChildren<C.DataLabels>();
-        series[0].AddChild(new C.DataLabels(new C.ShowBubbleSize { Val = true }), true);
+        DocumentFormat.OpenXml.OpenXmlCompositeElement[] series = NativeSeries(space);
+        foreach (var item in series) item.RemoveAllChildren<C.DataLabels>();
+        series[0].AddChild(new C.DataLabels(type == OfficeChartType.Bubble ? new C.ShowBubbleSize { Val = true } : new C.ShowSeriesName { Val = true }), true);
         series[1].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
         PowerPointPackageFixture.WriteChartSpace(chart, space);
         Assert.False(chart.TryGetOfficeSnapshot(out _));
 
-        // Each series has three columns of its own.
         EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.AddBeforeSelf(new XElement(x + "cols",
-            new XElement(x + "col", new XAttribute("min", "1"), new XAttribute("max", "3"), new XAttribute("width", "9"), new XAttribute("hidden", "1")))));
+            new XElement(x + "col", new XAttribute("min", firstHiddenColumn), new XAttribute("max", lastHiddenColumn),
+                new XAttribute("width", "9"), new XAttribute("hidden", "1")))));
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Drawn", Assert.Single(snapshot.Data.Series).Name);
         Assert.True(snapshot.Layout.ShowDataLabelValues);
         Assert.False(snapshot.Layout.ShowDataLabelBubbleSizes);
+        Assert.False(snapshot.Layout.ShowDataLabelSeriesNames);
         Assert.Null(snapshot.Layout.DataLabelSeriesIndexes);
     }
 
-    [Fact]
-    public void BubblesKeepTheirLabelsAndColoursWhenAnEarlierRowIsHidden() {
+    [Theory]
+    [InlineData(OfficeChartType.Bubble)]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.Scatter)]
+    [InlineData(OfficeChartType.Pie)]
+    public void PointsKeepTheirLabelsAndColoursWhenAnEarlierRowIsHidden(OfficeChartType type) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2", "3" }, new[] {
-            OfficeSeries.CreateBubble("Bubbles", new[] { 1D, 2D, 3D }, new[] { 3D, 4D, 5D }, new[] { 5D, 6D, 7D })
+        PowerPointChart chart = presentation.AddSlide().AddChart(type, new OfficeChartData(new[] { "1", "2", "3" }, new[] {
+            CreateSeries(type, "Series", 3D, 4D, 5D)
         }));
         C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
-        C.BubbleChartSeries series = space.Descendants<C.BubbleChartSeries>().Single();
+        var series = NativeSeries(space).Single();
         series.RemoveAllChildren<C.DataLabels>();
-        series.AddChild(new C.DataPoint(new C.Index { Val = 1U }, new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))), true);
+        var point = new C.DataPoint(new C.Index { Val = 1U }, new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })));
+        if (type == OfficeChartType.Pie) point.AddChild(new C.Explosion { Val = 20U }, true);
+        series.AddChild(point, true);
         series.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 1U }, new C.Delete { Val = true }), new C.ShowValue { Val = true }), true);
         PowerPointPackageFixture.WriteChartSpace(chart, space);
         EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.Elements(x + "row").ElementAt(1).SetAttributeValue("hidden", "1"));
@@ -625,9 +636,18 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         OfficeSeries drawn = Assert.Single(snapshot.Data.Series);
         Assert.Equal(new[] { 4D, 5D }, drawn.Values);
-        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(255, 0, 0), null }, drawn.PointColors);
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), drawn.PointColors![0]);
+        Assert.NotEqual(OfficeColor.FromRgb(255, 0, 0), drawn.PointColors[1]);
         Assert.Equal(new[] { 0 }, snapshot.Layout.HiddenDataLabelPointIndexes![0]);
+        if (type == OfficeChartType.Pie) Assert.Equal(new[] { 20, 0 }, drawn.PointExplosions);
     }
+
+    private static OfficeSeries CreateSeries(OfficeChartType type, string name, params double[] values) => type == OfficeChartType.Bubble
+        ? OfficeSeries.CreateBubble(name, values.Select((_, index) => index + 1D).ToArray(), values, values)
+        : new OfficeSeries(name, values);
+
+    private static DocumentFormat.OpenXml.OpenXmlCompositeElement[] NativeSeries(C.ChartSpace space) =>
+        space.Descendants<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Where(item => item.LocalName == "ser").ToArray();
 
     private static void EditWorksheet(PowerPointChart chart, Action<XElement, XNamespace> edit) {
         IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;

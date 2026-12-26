@@ -445,10 +445,10 @@ namespace OfficeIMO.PowerPoint {
                     PowerPointChartSnapshotKind.Doughnut)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
                     SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme,
-                    style, data.Categories.Count, presentation: true);
+                    style, data.Categories.Count, presentation: true, visibility: visibility);
             // Scatter charts are drawn without the formatting that cannot be expressed, and report it, in every projection.
             OfficeChartStyle ReadStyle() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
-                SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true);
+                SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true, visibility: visibility);
             // Single-group category charts project their native surfaces and axis styling too, so a chart area
             // written without fill on a dark slide is not drawn as a white panel. Formatting the shared contract
             // cannot express skips the chart in strict projections; best-effort projections keep the text-only style

@@ -222,17 +222,29 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeColor?[]? pointColors = null;
             IReadOnlyList<OfficeXmlNode> pointOverrides = OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides);
             if (forDataUpdate) pointOverrides = Array.Empty<OfficeXmlNode>();
+            // Points are formatted by their position in the cache; hidden ones are left out and the others move up.
+            int[]? shown = SourceVisibility.VisibleOffsets(visibility, element.Child(NsC, xValues == null ? "val" : "yVal"));
+            int cachedPoints = shown == null ? values.Count : shown.Length == 0 ? 0 : shown[shown.Length - 1] + 1;
+            if (shown != null) pointOverrides = pointOverrides.Where(point =>
+                point.Child(NsC, "idx").UIntVal() is not uint index || index <= int.MaxValue && Array.BinarySearch(shown, (int)index) >= 0).ToArray();
+            T[]? Drawn<T>(IReadOnlyList<T>? formats) {
+                if (formats == null || shown == null) return formats as T[] ?? formats?.ToArray();
+                var drawn = new T[values.Count];
+                for (int index = 0; index < drawn.Length && index < shown.Length; index++) drawn[index] = formats[shown[index]];
+                return drawn;
+            }
             foreach (OfficeXmlNode point in pointOverrides) {
                 uint? index = point.Child(NsC, "idx").UIntVal();
-                if (!index.HasValue || index.Value >= values.Count) continue;
+                if (!index.HasValue || index.Value >= cachedPoints) continue;
                 OfficeXmlNode pointFill = point.Child(NsC, "spPr").Child(NsA, "solidFill");
                 OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(pointFill, scheme);
                 if (!pointFill.IsNone && !color.HasValue)
                     throw new NotSupportedException("The chart point fill cannot be resolved for a managed snapshot.");
                 if (!color.HasValue) continue;
-                pointColors ??= new OfficeColor?[values.Count];
+                pointColors ??= new OfficeColor?[cachedPoints];
                 pointColors[(int)index.Value] = color;
             }
+            pointColors = Drawn(pointColors);
             string? unsupported = null;
             void Reject(bool condition, string reason) {
                 if (condition && unsupported == null) unsupported = reason;
@@ -300,13 +312,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 seriesPaint = projection.Paint;
                 automaticColor = projection.Automatic;
             }
-            bool unsupportedPoints = pointOverrides.Any(point => point.Child(NsC, "idx").UIntVal() is uint index && index < values.Count &&
+            bool unsupportedPoints = pointOverrides.Any(point => point.Child(NsC, "idx").UIntVal() is uint index && index < cachedPoints &&
                 (OfficeOpenXmlChartPointStyles.HasUnsupportedPointContent(point) || !point.Child(NsC, "spPr").IsNone &&
                     !OfficeOpenXmlChartPointStyles.IsSupported(point.Child(NsC, "spPr"), scheme, flatThreeDimensional)));
             Reject(unsupportedPoints, "data point formatting");
             // Unsupported appearance blocks static export, but update-only readers still need
             // the cached series. Native formatting remains in the source XML for the writer.
-            var styles = unsupportedPoints ? null : OfficeOpenXmlChartPointStyles.Read(pointOverrides, values.Count, scheme, flatThreeDimensional);
+            IReadOnlyList<OfficeChartPointStyle?>? styles = unsupportedPoints ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(pointOverrides, cachedPoints, scheme, flatThreeDimensional));
             if (!forDataUpdate) styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name);
             var data = new OfficeSeries(name, values) {
                 XValues = xValues,
@@ -332,9 +344,9 @@ namespace OfficeIMO.OpenXml.Internal {
                     .WithLineDetails(lineDetails);
             }
             if (kind is OfficeChartType.Pie or OfficeChartType.Doughnut) {
-                if (OfficeOpenXmlChartExplosions.TryRead(element, pointOverrides, values.Count,
+                if (OfficeOpenXmlChartExplosions.TryRead(element, pointOverrides, cachedPoints,
                     out int[]? explosions))
-                    data = data with { PointExplosions = explosions };
+                    data = data with { PointExplosions = Drawn(explosions) };
                 else Reject(true, "slice explosions");
             }
             return new Series(element.Child(NsC, "idx").UIntVal() ?? (uint)fallbackIndex, data,
