@@ -146,7 +146,7 @@ internal static partial class ResourceResolver {
                     var tbl = new double[widths.Items.Count];
                     for (int i = 0; i < widths.Items.Count; i++) tbl[i] = ResolveObject(widths.Items[i], objects) is PdfNumber num ? num.Value : 500.0;
                     PdfDictionary? descriptor = fontVal.Items.TryGetValue("FontDescriptor", out PdfObject? descriptorValue) ? ResolveDict(descriptorValue, objects) : null;
-                    double missingWidth = descriptor == null ? 500.0 : descriptor.Get<PdfNumber>("MissingWidth")?.Value ?? 0.0;
+                    double missingWidth = descriptor == null ? 500.0 : (ResolveObject(descriptor.Items.TryGetValue("MissingWidth", out PdfObject? missing) ? missing : null, objects) as PdfNumber)?.Value ?? 0.0;
                     // A font with a standard name keeps the standard widths of codes its own list leaves out.
                     System.Func<byte, double> outside = (missingWidth == 0D && StripSubsetPrefix(fontResource.BaseFont) == fontResource.BaseFont ? CreateStandardWidthProvider(fontResource) : null) ?? (_ => missingWidth);
                     map[kv.Key] = bytes => SumWidthsSimple(bytes, firstChar, tbl, outside);
@@ -748,7 +748,8 @@ internal static partial class ResourceResolver {
         var glyphStreams = new Dictionary<string, PdfStream>(System.StringComparer.Ordinal);
         foreach (KeyValuePair<string, PdfObject> entry in charProcs.Items) {
             if (ResolveObject(entry.Value, objects) is not PdfStream stream) continue;
-            stream.IsType3Glyph = true;
+            // A stream that is a form as well keeps its colours for the places that paint the form.
+            stream.IsType3Glyph = ResolveObject(stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null, objects) is not PdfName { Name: "Form" };
             glyphStreams[entry.Key] = stream;
         }
         if (glyphStreams.Count == 0) return null;

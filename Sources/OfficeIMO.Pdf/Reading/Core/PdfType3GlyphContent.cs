@@ -8,19 +8,25 @@ internal static class PdfType3GlyphContent {
     /// </summary>
     internal static byte[] IgnoreShapeColors(byte[] content, PdfReadLimits limits, CancellationToken cancellationToken) {
         byte[]? result = null;
-        bool isShape = false;
+        bool isShape = false, afterInlineImage = false;
+        int previousEnd = 0;
         PdfContentStreamInterpreter.InterpretUntil(
             PdfContentSource.FromBytes(content),
             limits.MaxContentOperations,
             operation => {
                 cancellationToken.ThrowIfCancellationRequested();
+                int start = previousEnd;
+                if (afterInlineImage) start = FindInlineImageEnd(content, start, operation.OperatorOffset);
+                previousEnd = operation.OperatorOffset + operation.Name.Length;
+                afterInlineImage = operation.InlineImage != null;
                 switch (operation.Name) {
                     case "d1":
                         isShape = true;
                         return true;
                     case "g" or "G" or "rg" or "RG" or "k" or "K" or "cs" or "CS" or "sc" or "SC" or "scn" or "SCN" when isShape:
                         result ??= (byte[])content.Clone();
-                        Clear(result, operation);
+                        // Only operands and comments stand between two operators.
+                        for (int index = start; index < previousEnd; index++) result[index] = (byte)' ';
                         return true;
                     default:
                         // The metrics operator comes first; a coloured glyph needs no further reading.
@@ -33,18 +39,11 @@ internal static class PdfType3GlyphContent {
         return result ?? content;
     }
 
-    private static void Clear(byte[] content, PdfContentOperation operation) {
-        int start = operation.OperatorOffset;
-        for (int operand = operation.Operands.Count - 1; operand >= 0; operand--) {
-            while (start > 0 && IsWhiteSpace(content[start - 1])) start--;
-            if (operation.Operands[operand] is string) {
-                while (start > 0 && content[start - 1] != (byte)'/') start--;
-                if (start > 0) start--;
-            } else {
-                while (start > 0 && content[start - 1] is (>= (byte)'0' and <= (byte)'9') or (byte)'.' or (byte)'-' or (byte)'+') start--;
-            }
+    private static int FindInlineImageEnd(byte[] content, int start, int end) {
+        for (int index = end - 2; index > start; index--) {
+            if (content[index] == (byte)'E' && content[index + 1] == (byte)'I' && IsWhiteSpace(content[index - 1])) return index + 2;
         }
-        for (int index = start; index < operation.OperatorOffset + operation.Name.Length; index++) content[index] = (byte)' ';
+        return end;
     }
 
     private static bool IsWhiteSpace(byte value) => value is 0 or 9 or 10 or 12 or 13 or 32;

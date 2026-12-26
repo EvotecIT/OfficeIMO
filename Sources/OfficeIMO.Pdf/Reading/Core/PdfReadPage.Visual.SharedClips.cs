@@ -13,7 +13,8 @@ public sealed partial class PdfReadPage {
     /// </summary>
     private static int PaintSharedClip(OfficeDrawing drawing, List<PdfPageDrawingElement> elements, int start,
         Action<OfficeDrawing, PdfPageDrawingElement> paint, CancellationToken cancellationToken) {
-        if (!TryGetComplexClip(elements[start], out PdfPageClipPath clip)) return 0;
+        // A knockout group composites every element on its own.
+        if (drawing.KnocksOutEarlierElements || !TryGetComplexClip(elements[start], out PdfPageClipPath clip)) return 0;
         int end = start + 1;
         while (end < elements.Count && TryGetComplexClip(elements[end], out PdfPageClipPath next) && next.Equals(clip)) end++;
         if (end - start < 2) return 0;
@@ -36,7 +37,8 @@ public sealed partial class PdfReadPage {
     private static bool TryGetComplexClip(PdfPageDrawingElement element, out PdfPageClipPath clip) {
         clip = default;
         if (element.Kind != PdfPageDrawingElementKind.Primitive || !element.Effect.IsDefault ||
-            element.Primitive.CompoundStroke != null || element.Primitive.ClipPath is not { } own ||
+            element.TextClip != null || element.Primitive.CompoundStroke != null ||
+            element.Primitive.FillTilingPattern != null || element.Primitive.StrokeTilingPattern != null || element.Primitive.ClipPath is not { } own ||
             own.Commands.Count < MinimumSharedClipCommands) return false;
         clip = own;
         return true;

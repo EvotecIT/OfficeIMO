@@ -61,7 +61,7 @@ public sealed partial class PdfReadPage {
             ResolveEffectObject(isolatedObject) is PdfBoolean { Value: true };
         if (transparency.Items.TryGetValue("I", out isolatedObject) &&
             ResolveEffectObject(isolatedObject) is not PdfBoolean and not PdfNull) return null;
-        // A knockout group is composited as an ordinary one, which differs only where its own elements overlap.
+        bool isKnockout = transparency.Items.TryGetValue("K", out PdfObject? knockoutObject) && ResolveEffectObject(knockoutObject) is PdfBoolean { Value: true };
         PdfPageColorSpace colorSpace = PdfPageColorSpaceKind.DeviceRgb;
         bool hasExplicitGroupColorSpace = false;
         if (transparency.Items.TryGetValue("CS", out PdfObject? colorSpaceObject) && ResolveEffectObject(colorSpaceObject) is not (null or PdfNull)) {
@@ -87,7 +87,7 @@ public sealed partial class PdfReadPage {
                 if (!colorSpace.TryConvertColor(values, out backdrop)) return null;
             }
         }
-        return new PdfPageSoftMaskResource(group, mode, backdrop, hasByteExactBackdrop, isIsolated, hasExplicitGroupColorSpace, parentResources, transferTable);
+        return new PdfPageSoftMaskResource(group, mode, backdrop, hasByteExactBackdrop, isIsolated, hasExplicitGroupColorSpace, parentResources, transferTable, isKnockout);
     }
 
     private bool HasOrdinaryTransparencyGroupDeclaration(PdfDictionary group) {
@@ -1065,7 +1065,13 @@ public sealed partial class PdfReadPage {
         try {
             if (active.Count > _limits.MaxContentNestingDepth)
                 throw PdfReadLimit.Exceeded(nameof(_limits.MaxContentNestingDepth), _limits.MaxContentNestingDepth, active.Count);
-            OfficeDrawing drawing = CreateFormDrawing(resource.Group, resource.ParentResources, width, height, pageTransform, renderingIntent, cache, active, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, cancellationToken: cancellationToken);
+            OfficeDrawing drawing = CreateFormDrawing(resource.Group, resource.ParentResources, width, height, pageTransform, renderingIntent, cache, active, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, knocksOut: resource.IsKnockout, cancellationToken: cancellationToken);
+            if (resource.IsKnockout) {
+                // The group rules apply to a group inside a drawing.
+                var surface = new OfficeDrawing(width, height);
+                surface.AddEffectDrawing(drawing, OfficeTransform.Identity);
+                drawing = surface;
+            }
             var mask = OfficeDrawingSoftMask.CreateWithLuminosityStandard(
                 drawing,
                 OfficeSoftMaskLuminosityStandard.PdfDeviceRgb,
@@ -1094,9 +1100,11 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget invocationTextClippingBudget,
         PdfTextClippingBudget patternTextClippingBudget,
         string? decodedContent = null,
+        bool knocksOut = false,
         CancellationToken cancellationToken = default) {
         using IDisposable projectionScope = pageContentBudget.BeginTransparencyGroupProjectionScope();
-        var drawing = new OfficeDrawing(width, height);
+        using IDisposable memberScope = pageContentBudget.BeginGroupMemberScope(knocksOut);
+        var drawing = new OfficeDrawing(width, height) { KnocksOutEarlierElements = knocksOut };
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         PdfDictionary? resources = ResolveDictionary(form.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourceObject) ? resourceObject : null) ??
             fallbackResources ??

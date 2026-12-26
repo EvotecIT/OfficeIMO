@@ -46,7 +46,7 @@ internal static class PdfJpegPayload {
         byte[] partial = Copy(data.Length);
         return OfficeJpegCodec.TryDecode(partial, cancellationToken, out _)
             ? partial
-            : OfficeJpegCodec.TryDecode(partial, cancellationToken, out OfficeRasterImage? image, new OfficeJpegDecodeOptions(allowTruncated: true)) && image != null
+            : OfficeJpegCodec.TryDecode(partial, cancellationToken, out OfficeRasterImage? image, new OfficeJpegDecodeOptions(highQualityChroma: false, allowTruncated: true, ignoreExifOrientation: true)) && image != null
                 ? OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Jpeg, null, long.MaxValue, cancellationToken)
                 : data;
 

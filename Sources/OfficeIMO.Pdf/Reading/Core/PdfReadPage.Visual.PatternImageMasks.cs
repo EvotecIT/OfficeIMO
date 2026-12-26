@@ -18,14 +18,16 @@ public sealed partial class PdfReadPage {
             if (!ResolvesImageMaskPatterns || selection is not { TilingPattern: null, ShadingPattern: null } fill || resources == null ||
                 _page.ResolveObject(image.Items.TryGetValue("ImageMask", out PdfObject? mask) ? mask : null) is not PdfBoolean { Value: true }) return selection;
             var names = new HashSet<string>(StringComparer.Ordinal) { fill.Name };
+            var intents = new HashSet<(string Name, OfficeIccRenderingIntent Intent)> { (fill.Name, fill.RenderingIntent) };
+            string key = PdfRenderingIntentResolver.BuildResourceKey(fill.Name, fill.RenderingIntent);
             PdfPageShadingPatternResource? shading =
-                _page.GetShadingPatternResources(resources, names, pageContentBudget: this).TryGetValue(fill.Name, out var shadingPattern) &&
+                _page.GetShadingPatternResources(resources, names, intents, pageContentBudget: this).TryGetValue(key, out var shadingPattern) &&
                 (shadingPattern.IsSupported || shadingPattern.Shading.FunctionShading != null) ? shadingPattern : null;
             PdfPageTilingPatternResource? tiling = null;
             if (!shading.HasValue) {
                 _page.GetTilingPatternResources(resources, names, ImageMaskPatterns, pageContentBudget: this,
                     contentNestingDepth: contentNestingDepth, allowNestedPatternContent: true,
-                    paintTransform: fill.PaintTransform).TryGetValue(fill.Name, out tiling);
+                    invokedPatternIntents: intents, paintTransform: fill.PaintTransform).TryGetValue(key, out tiling);
             }
             return new PdfPagePatternSelection(fill.Name, fill.Tint, fill.BaseColorSpace, tiling, shading, fill.PaintTransform,
                 fill.ComponentCount, fill.RenderingIntent);

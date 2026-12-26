@@ -438,7 +438,8 @@ public sealed partial class PdfReadPage {
         OfficeIccRenderingIntent renderingIntent,
         out bool consumesInheritedLineState,
         out bool hasMalformedStrictInvocation,
-        double contentScale = 1D) {
+        double contentScale = 1D,
+        PdfPageType3GlyphInvocation? inheritedPaint = null) {
         using IDisposable projectionScope = pageContentBudget.BeginTransparencyGroupProjectionScope();
         invocationTextClippingBudget ??= new PdfTextClippingBudget(_limits);
         patternTextClippingBudget ??= new PdfTextClippingBudget(_limits);
@@ -549,6 +550,8 @@ public sealed partial class PdfReadPage {
             patternTextClippingBudget: patternTextClippingBudget,
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
+            initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
+            initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
             initialRenderingIntent: renderingIntent,
             scaleStrokeWidthWithTransform: true,
             outlineStrokes: true);
@@ -577,6 +580,8 @@ public sealed partial class PdfReadPage {
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
             contentOrderOffset: -transformedOffset,
+            initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
+            initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
             initialRenderingIntent: renderingIntent,
             cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
             onCompletedDrawingScope: drawingScopes.Add);
@@ -597,6 +602,7 @@ public sealed partial class PdfReadPage {
             height,
             placements,
             activeForms,
+            initialFillColor: inheritedPaint?.FillColor, initialFillOpacity: inheritedPaint?.FillOpacity,
             contentNestingDepth: contentNestingDepth,
             textClippingBudget: invocationTextClippingBudget,
             pageContentBudget: pageContentBudget,
@@ -625,6 +631,8 @@ public sealed partial class PdfReadPage {
             enclosingEffects,
             new HashSet<PdfStream>(),
             PdfPageDrawingEffect.Default,
+            initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
+            initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
             initialRenderingIntent: renderingIntent,
             contentNestingDepth: contentNestingDepth,
             pageContentBudget: pageContentBudget,

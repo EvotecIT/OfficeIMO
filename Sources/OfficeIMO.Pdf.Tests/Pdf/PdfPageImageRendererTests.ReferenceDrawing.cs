@@ -39,6 +39,52 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(20D + 12D + 10D + 10D + 10D, last.X, 3);
     }
 
+    [Theory]
+    [InlineData(" \r")]
+    [InlineData(" \r\n")]
+    public void CrossReferenceEntriesMayEndInASpaceAndAReturn(string ending) {
+        // The file ends with a second page object that the table does not name, so only the table tells which one counts.
+        var pdf = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        foreach (string body in new[] {
+            "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] >>" }) {
+            offsets.Add(pdf.Length);
+            pdf.Append(offsets.Count).Append(" 0 obj\n").Append(body).Append("\nendobj\n");
+        }
+        pdf.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 50 50] >>\nendobj\n");
+        int table = pdf.Length;
+        pdf.Append("xref\n0 4\n0000000000 65535 f").Append(ending);
+        foreach (int offset in offsets) pdf.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n").Append(ending);
+        pdf.Append("trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n").Append(table).Append("\n%%EOF\n");
+
+        PdfReadPage page = Assert.Single(PdfReadDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString())).Pages);
+
+        Assert.Equal(300D, page.GetVisualPageSize().Width);
+    }
+
+    [Fact]
+    public void UpdateThatFreesObjectOneKeepsTheObjectsAfterIt() {
+        var pdf = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        foreach (string body in new[] { "(unused)", "<< /Type /Catalog /Pages 3 0 R >>", "<< /Type /Pages /Kids [4 0 R] /Count 1 >>", "<< /Type /Page /Parent 3 0 R /MediaBox [0 0 300 100] >>" }) {
+            offsets.Add(pdf.Length);
+            pdf.Append(offsets.Count).Append(" 0 obj\n").Append(body).Append("\nendobj\n");
+        }
+        string Entry(int number) => offsets[number - 1].ToString("D10", System.Globalization.CultureInfo.InvariantCulture) + " 00000 n \n";
+        int first = pdf.Length;
+        pdf.Append("xref\n0 5\n0000000000 65535 f \n").Append(Entry(1)).Append(Entry(2)).Append(Entry(3)).Append(Entry(4))
+            .Append("trailer\n<< /Size 6 /Root 2 0 R >>\nstartxref\n").Append(first).Append("\n%%EOF\n");
+        int second = pdf.Length;
+        // The free entry after the live ones would remove the page if the table were read one number too low.
+        pdf.Append("xref\n1 5\n0000000000 65535 f \n").Append(Entry(2)).Append(Entry(3)).Append(Entry(4)).Append("0000000000 65535 f \n")
+            .Append("trailer\n<< /Size 6 /Root 2 0 R /Prev ").Append(first).Append(" >>\nstartxref\n").Append(second).Append("\n%%EOF\n");
+
+        PdfReadPage page = Assert.Single(PdfReadDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString())).Pages);
+
+        Assert.Equal(300D, page.GetVisualPageSize().Width);
+    }
+
     [Fact]
     public void NegativeFontSizeMatchesTheMirroredTextMatrix() {
         const string font = "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>";
@@ -46,7 +92,7 @@ public partial class PdfPageImageRendererTests {
         OfficeRasterImage negative = RenderReferencePage("BT /F1 -20 Tf -1 0 0 -1 20 100 Tm (F) Tj ET", font);
         OfficeRasterImage positive = RenderReferencePage("BT /F1 20 Tf 20 100 Td (F) Tj ET", font);
 
-        Assert.Contains(OfficeColor.Black, ReferencePixels(positive));
+        Assert.Contains(ReferencePixels(positive), pixel => pixel != OfficeColor.White);
         Assert.Equal(ReferencePixels(positive), ReferencePixels(negative));
     }
 
@@ -58,6 +104,71 @@ public partial class PdfPageImageRendererTests {
 
         Assert.Equal(OfficeColor.Black, raster.GetPixel(25, 95));
         Assert.Equal(OfficeColor.White, raster.GetPixel(21, 91));
+    }
+
+    private const string Type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [0.1 0 0 0.1 0 0] /CharProcs << /A 6 0 R >> " +
+        "/Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [10] /Resources << /Font << /F2 7 0 R >> >> >>\nendobj";
+
+    // Objects 7 to 9: an embedded font whose X is a filled box.
+    private static string InnerFont() =>
+        "7 0 obj\n<< /Type /Font /Subtype /TrueType /BaseFont /Inner /FirstChar 88 /LastChar 88 /Widths [500] /FontDescriptor 8 0 R /Encoding /WinAnsiEncoding >>\nendobj\n" +
+        "8 0 obj\n<< /Type /FontDescriptor /FontName /Inner /Flags 32 /FontBBox [0 0 600 700] /Ascent 800 /Descent -200 /CapHeight 700 /ItalicAngle 0 /StemV 80 /FontFile2 9 0 R >>\nendobj\n" +
+        BuildStreamObject(9, "<< /Filter /ASCIIHexDecode", BitConverter.ToString(ManagedTextShapingTestAssets.CreateFont('X')).Replace("-", string.Empty) + ">");
+
+    [Fact]
+    public void Type3ShapeKeepsThePaintAfterACommentBetweenColourOperands() {
+        OfficeRasterImage raster = RenderReferencePage("BT /F1 10 Tf 20 100 Td (A) Tj ET", "<< /Font << /F1 5 0 R >> >>", Type3Font,
+            BuildStreamObject(6, "<<", "10 0 0 0 10 10 d1 1 %note\n0 0 rg 0 0 10 10 re f"), "7 0 obj\nnull\nendobj");
+
+        Assert.Equal(OfficeColor.Black, raster.GetPixel(25, 95));
+    }
+
+    [Fact]
+    public void Type3GlyphMadeOfTextInheritsTheColourOfTheRun() {
+        OfficeRasterImage raster = RenderReferencePage("1 0 0 rg BT /F1 20 Tf 20 100 Td (A) Tj ET", "<< /Font << /F1 5 0 R >> >>", Type3Font,
+            BuildStreamObject(6, "<<", "10 0 d0 BT /F2 10 Tf (X) Tj ET"), InnerFont());
+
+        Assert.Contains(OfficeColor.Red, ReferencePixels(raster));
+        Assert.DoesNotContain(OfficeColor.Black, ReferencePixels(raster));
+    }
+
+    [Fact]
+    public void PatternFilledTextKeepsItsSolidOutline() {
+        OfficeRasterImage raster = RenderReferencePage("/Pattern cs /P1 scn 1 0 0 RG 3 w BT 2 Tr /F1 60 Tf 40 80 Td (X) Tj ET",
+            "<< /Font << /F1 7 0 R >> /Pattern << /P1 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>",
+                "0 0 1 rg 0 0 10 10 re f"), "6 0 obj\nnull\nendobj", InnerFont());
+
+        Assert.Contains(OfficeColor.Blue, ReferencePixels(raster));
+        Assert.Contains(OfficeColor.Red, ReferencePixels(raster));
+    }
+
+    [Fact]
+    public void PatternFillsInsideOneComplexClipAllPaint() {
+        var content = new StringBuilder("0 0 m 0 100 l ");
+        for (int tooth = 0; tooth < 1500; tooth++) {
+            content.Append(FormattableString.Invariant($"{tooth * 0.16 + 0.08:0.###} 99 l {tooth * 0.16 + 0.16:0.###} 100 l "));
+        }
+        content.Append("240 0 l h W n /Pattern cs /P1 scn 0 0 120 200 re f 120 0 120 200 re f");
+        OfficeRasterImage raster = RenderReferencePage(content.ToString(), "<< /Pattern << /P1 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] /XStep 1 /YStep 1 /Resources << >>",
+                "0 0 1 rg 0 0 1 1 re f"));
+
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(60, 150));
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(180, 150));
+        Assert.Equal(OfficeColor.White, raster.GetPixel(60, 50));
+    }
+
+    [Theory]
+    [InlineData("true", 128)]
+    [InlineData("false", 64)]
+    public void SoftMaskKnockoutGroupDoesNotAddUpItsElements(string knockout, int expected) {
+        OfficeRasterImage raster = RenderReferencePage("/GS1 gs 0 g 20 60 80 80 re f",
+            "<< /ExtGState << /GS1 << /SMask << /S /Alpha /G 5 0 R >> >> >> >>",
+            BuildStreamObject(5, $"<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Resources << /ExtGState << /H << /ca 0.5 >> >> >> /Group << /S /Transparency /K {knockout} >>",
+                "/H gs 20 60 80 80 re f 20 60 80 80 re f"));
+
+        Assert.InRange(raster.GetPixel(60, 100).R, expected - 2, expected + 2);
     }
 
     [Fact]

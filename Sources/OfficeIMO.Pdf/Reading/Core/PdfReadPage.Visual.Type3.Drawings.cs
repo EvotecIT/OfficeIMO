@@ -26,7 +26,7 @@ public sealed partial class PdfReadPage {
         }
 
         var groups = new List<(OfficeDrawing Drawing, OfficeTransform Transform)>();
-        var glyphs = new Dictionary<(PdfStream Stream, OfficeColor Color, double Scale), (OfficeDrawing Drawing, (double X1, double Y1, double X2, double Y2) Box)?>();
+        var glyphs = new Dictionary<(PdfStream Stream, OfficeColor Fill, OfficeColor Stroke, double? FillOpacity, double? StrokeOpacity, double Scale), (OfficeDrawing Drawing, (double X1, double Y1, double X2, double Y2) Box)?>();
         int failureVersion = type3GlyphBudget.FailureVersion;
         pageContentBudget.DrawsType3Glyph = true;
         try {
@@ -37,7 +37,7 @@ public sealed partial class PdfReadPage {
                 // The drawing has the size it takes on the page, so its text and curves keep their detail.
                 double scale = Math.Sqrt(Math.Abs(transform.A * transform.D - transform.B * transform.C));
                 if (!(scale > 0D) || double.IsInfinity(scale)) continue;
-                var key = (stream, glyph.FillColor, scale);
+                var key = (stream, glyph.FillColor, glyph.StrokeColor, glyph.FillOpacity, glyph.StrokeOpacity, scale);
                 if (!glyphs.TryGetValue(key, out var drawn)) {
                     drawn = CreateType3GlyphDrawing(stream, type3, glyph, scale, type3GlyphBudget, tilingPatternResourceCache,
                         textOutputBudget, pageContentBudget, contentNestingDepth, out bool supported);
@@ -68,13 +68,6 @@ public sealed partial class PdfReadPage {
 
         double step = Math.Abs(paintOrderScale) * 0.5D / (groups.Count + 1);
         for (int index = 0; index < groups.Count; index++) {
-            double opacity = invocation.Glyphs[0].FillOpacity ?? 1D;
-            OfficeDrawing drawing = groups[index].Drawing;
-            if (opacity < 1D) {
-                var faded = new OfficeDrawing(pageWidth, pageHeight);
-                faded.AddEffectDrawing(drawing, groups[index].Transform, opacity);
-                groups[index] = (faded, OfficeTransform.Identity);
-            }
             groupVisitor(groups[index].Drawing, groups[index].Transform, invocation.PaintOrder + step * index,
                 (contentOrderPrefix ?? PdfContentOrderKey.Root).Append(index), PdfPageDrawingEffect.Default);
         }
@@ -137,7 +130,8 @@ public sealed partial class PdfReadPage {
             glyph.RenderingIntent,
             out _,
             out _,
-            contentScale: scale);
+            contentScale: scale,
+            inheritedPaint: glyph);
         if (isShape) drawing.ApplyColorTint(glyph.FillColor);
         supported = true;
         return (drawing, box);

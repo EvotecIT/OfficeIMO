@@ -160,8 +160,8 @@ internal static partial class PdfTrueTypeUnicodeCmap {
             return glyphs;
         }
         if (version != 0x00020000 || length < 34) return glyphs;
-        int count = Math.Min(ReadUInt16(program, post + 32), glyphCount);
-        int names = post + 34 + count * 2, end = post + length;
+        int declared = ReadUInt16(program, post + 32), count = Math.Min(declared, glyphCount);
+        int names = post + 34 + declared * 2, end = post + length;
         if (names > end) return glyphs;
         var custom = new List<int>();
         for (int cursor = names; cursor < end;) {

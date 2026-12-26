@@ -487,7 +487,7 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void AddPrimitive(PdfPageVisualPrimitive primitive) {
-            if (_paintsTextPattern) primitive = primitive with { IsTextPattern = true };
+            if (_paintsTextPattern) primitive = primitive with { IsTextPattern = true, HasStrokePattern = _state.StrokeColorSpace == PdfPageColorSpaceKind.Pattern };
             primitive = primitive.WithSourceOperatorIndex(_currentOperatorIndex)
                 .WithStrokeStyle(_state.MiterLimit, double.IsPositiveInfinity(_state.StrokeWidth));
             if (_capturedPrimitives != null) {

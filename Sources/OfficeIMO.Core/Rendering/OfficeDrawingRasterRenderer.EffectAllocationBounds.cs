@@ -86,7 +86,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         var inspection = new SamplingInspectionContext(cancellationToken);
         foreach (OfficeDrawingElement element in drawing.Elements) {
             if (!inspection.TryConsume() || element is not OfficeDrawingShape { Shape: { } shape } positioned ||
-                shape.Shadow != null || shape.Glow != null || HasNonIdentityTransform(shape.Transform)) return false;
+                shape.Shadow != null || shape.Glow != null || HasNonIdentityTransform(shape.Transform) ||
+                shape.StrokeStartMarker != null || shape.StrokeEndMarker != null || !StaysInsideItsCanvas(shape)) return false;
             // Miter joins reach furthest beyond the outline.
             double padding = shape.StrokeWidth * Math.Max(1D, shape.StrokeMiterLimit);
             double x1 = (positioned.X - padding) * layer.ScaleX, y1 = (positioned.Y - padding) * layer.ScaleY;
@@ -103,6 +104,19 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (right <= left || bottom <= top || (right - left) * (bottom - top) > fullWidth * fullHeight / 2D) return false;
         width = (int)(right - left); height = (int)(bottom - top);
         CropLayer(ref layer, ref pixelTransform, left, top, width, height);
+        return true;
+    }
+
+    // A path may declare a canvas smaller than its commands.
+    private static bool StaysInsideItsCanvas(OfficeShape shape) {
+        const double Tolerance = 0.001D;
+        bool Inside(OfficePoint point) => point.X >= -Tolerance && point.Y >= -Tolerance &&
+            point.X <= shape.Width + Tolerance && point.Y <= shape.Height + Tolerance;
+        foreach (OfficePathCommand command in shape.PathCommands) {
+            if (command.Kind == OfficePathCommandKind.Close) continue;
+            if (!Inside(command.Point) || command.Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo && !Inside(command.ControlPoint1) ||
+                command.Kind == OfficePathCommandKind.CubicBezierTo && !Inside(command.ControlPoint2)) return false;
+        }
         return true;
     }
 

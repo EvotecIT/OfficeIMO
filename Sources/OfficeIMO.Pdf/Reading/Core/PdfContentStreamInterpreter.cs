@@ -1026,7 +1026,7 @@ internal static class PdfContentStreamInterpreter {
 
             if (_index < _content.Length && _content[_index] == '\r') {
                 _index += _index + 1 < _content.Length && _content[_index + 1] == '\n' ? 2 : 1;
-            } else if (_index < _content.Length && char.IsWhiteSpace(_content[_index])) {
+            } else if (_index < _content.Length && IsWhiteSpace(_content[_index])) {
                 _index++;
             }
 

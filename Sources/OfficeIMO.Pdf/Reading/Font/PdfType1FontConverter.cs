@@ -60,6 +60,10 @@ internal static partial class PdfType1FontConverter {
         if ((fontMatrix[0] <= 0D || fontMatrix[0] != fontMatrix[3] || fontMatrix[1] != 0D || fontMatrix[2] != 0D ||
             fontMatrix[4] != 0D || fontMatrix[5] != 0D) && Math.Abs(determinant) > 1e-12D) {
             shape = fontMatrix.Select(static value => value * 1000D).ToArray();
+            var corners = new[] { (X: fontBBox[0], Y: fontBBox[1]), (X: fontBBox[2], Y: fontBBox[1]), (X: fontBBox[0], Y: fontBBox[3]), (X: fontBBox[2], Y: fontBBox[3]) };
+            double[] xs = corners.Select(corner => shape[0] * corner.X + shape[2] * corner.Y + shape[4]).ToArray();
+            double[] ys = corners.Select(corner => shape[1] * corner.X + shape[3] * corner.Y + shape[5]).ToArray();
+            fontBBox = new[] { xs.Min(), ys.Min(), xs.Max(), ys.Max() };
             fontMatrix = new[] { 0.001D, 0D, 0D, 0.001D, 0D, 0D };
         }
         string fontName = ReadName(clearText, "/FontName") ?? "Type1";
