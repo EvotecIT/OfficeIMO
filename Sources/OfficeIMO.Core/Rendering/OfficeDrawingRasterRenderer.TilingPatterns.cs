@@ -112,7 +112,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (!TryDecodeImage(source.EncodedBytes, source.ContentType, targetWidth, targetHeight, imageCodec,
             canvas.TextShapingProvider, canvas.TextShapingLanguage, canvas.DiagnosticSink, canvas.DiagnosticSource,
             canvas.TransformedTextBudget, canvas.ImageCache, maximumRasterPixels, cancellationToken,
-            out OfficeRasterImage? image) || image == null) return true;
+            out OfficeRasterImage? image, out _) || image == null) return true;
         if (source.Opacity < 1D) {
             canvas.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
             image = ApplyImageOpacity(image, source.Opacity);

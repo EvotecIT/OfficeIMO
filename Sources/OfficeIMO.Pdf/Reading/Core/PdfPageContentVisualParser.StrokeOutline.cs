@@ -12,6 +12,7 @@ internal static partial class PdfPageContentVisualParser {
         private const double FineDashCycle = 0.25D;
         private const double DotLength = 0.004D;
         private const int MaximumCompoundPaints = 4096;
+        private const int MaximumCapPoints = 2_000_000;
         private int _compoundPaints;
         private List<PdfPageVisualPrimitive>? _capturedPrimitives;
 
@@ -126,8 +127,15 @@ internal static partial class PdfPageContentVisualParser {
                     dash?.Array, dash?.Phase ?? 0D, density, left, top, right, bottom);
             }
             if (cap == OfficeStrokeLineCap.Round) {
-                var style = new OfficeStrokeOutlineOptions();
+                int capPoints = 0;
+                var style = new OfficeStrokeOutlineOptions {
+                    ChargePoints = count => {
+                        capPoints += count;
+                        if (capPoints > MaximumCapPoints) throw new NotSupportedException("The dots of one stroke exceed the outline limit.");
+                    }
+                };
                 foreach (OfficePoint dot in dots) {
+                    _operationCheck?.Invoke();
                     OfficePoint center = pageToUser.TransformPoint(dot);
                     OfficeRasterStroker.AddCap(outline, center, new OfficePoint(-1D, 0D), width / 2D, OfficeStrokeOutlineCap.Round, density, style);
                     OfficeRasterStroker.AddCap(outline, center, new OfficePoint(1D, 0D), width / 2D, OfficeStrokeOutlineCap.Round, density, style);
@@ -227,8 +235,8 @@ internal static partial class PdfPageContentVisualParser {
                         break;
                     case OfficePathCommandKind.Close:
                         drawn |= open;
+                        // Closing again adds nothing; a segment that follows continues from the same start.
                         Finish();
-                        open = true;
                         break;
                     default:
                         drawn = true;

@@ -39,7 +39,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.ImageCache,
                 maximumRasterPixels,
                 cancellationToken,
-                out OfficeRasterImage? image) ||
+                out OfficeRasterImage? image, out _) ||
             image == null) {
             return;
         }

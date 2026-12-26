@@ -39,27 +39,38 @@ internal static partial class ResourceResolver {
         }
         PdfExtractedImagePayload unmasked = buildUnmasked(new PdfStream(dictionary, stream.Data));
         if (!unmasked.Facts.IsImageFile || !OfficeRasterImageDecoder.TryDecode(unmasked.Bytes,
-                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out OfficeRasterImage? image, out _) ||
+                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, ApplyExifOrientation = false }, out OfficeRasterImage? image, out _) ||
             image == null || image.Width != width || image.Height != height) return false;
 
         byte[] pixels = image.PixelBuffer;
+        int[] imageColumns = MapPixelCenters(outputWidth, width), maskColumns = MapPixelCenters(outputWidth, maskWidth);
+        int[] imageRows = MapPixelCenters(outputHeight, height), maskRows = MapPixelCenters(outputHeight, maskHeight);
         byte[] png = OfficePngWriter.EncodeStoredScanlines(outputWidth, outputHeight, 8, 6, null, (scanlines, start) => {
             for (int row = 0; row < outputHeight; row++) {
                 if ((row & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int target = start + row * (outputWidth * 4 + 1) + 1;
-                int imageRow = (int)((long)row * height / outputHeight) * width;
-                int maskRow = (int)((long)row * maskHeight / outputHeight) * maskWidth;
+                int imageRow = imageRows[row] * width;
+                int maskRow = maskRows[row] * maskWidth;
                 for (int column = 0; column < outputWidth; column++, target += 4) {
-                    int source = (imageRow + (int)((long)column * width / outputWidth)) * 4;
+                    int source = (imageRow + imageColumns[column]) * 4;
                     scanlines[target] = pixels[source];
                     scanlines[target + 1] = pixels[source + 1];
                     scanlines[target + 2] = pixels[source + 2];
-                    int alpha = opacity[maskRow + (int)((long)column * maskWidth / outputWidth)];
+                    int alpha = opacity[maskRow + maskColumns[column]];
                     scanlines[target + 3] = (byte)((pixels[source + 3] * alpha + 127) / 255);
                 }
             }
         });
         composite = new PdfExtractedImagePayload(png, true, "png", OfficeImageInfo.GetContentType(OfficeImageFormat.Png), true, maskKind, true);
         return true;
+    }
+
+    /// <summary>Finds the source sample under the center of each output pixel along one axis.</summary>
+    private static int[] MapPixelCenters(int outputLength, int sourceLength) {
+        var samples = new int[outputLength];
+        for (int index = 0; index < outputLength; index++) {
+            samples[index] = (int)((2L * index + 1L) * sourceLength / (2L * outputLength));
+        }
+        return samples;
     }
 }

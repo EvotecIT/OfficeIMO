@@ -78,6 +78,47 @@ public sealed class PdfPageDrawingStateTests {
     }
 
     [Fact]
+    public void TranslucentFillAndStroke_KeepALongMiterJoin() {
+        // The join is about 20 line widths long, which a miter limit of 50 allows (8.4.3.5).
+        OfficeRasterImage page = Draw("/G gs 1 0 0 rg 0 0 1 RG 10 w 50 M 98 20 m 100 60 l 102 20 l B", "/ExtGState << /G << /ca 0.5 /CA 0.5 >> >>");
+        Assert.Equal(OfficeColor.FromRgb(127, 127, 255), At(page, 100, 125), Near);
+    }
+
+    [Fact]
+    public void FormStroke_InheritsTheMiterLimit() {
+        OfficeRasterImage page = Draw("50 M /F Do", "/XObject << /F 5 0 R >>",
+            Stream(5, "/Type /XObject /Subtype /Form /BBox [0 0 200 200]", "10 w 1 0 0 RG 98 20 m 100 60 l 102 20 l S"));
+        Assert.Equal(Red, At(page, 100, 125), Near);
+    }
+
+    [Fact]
+    public void RepeatedClose_AddsNoDotToTheCorner() {
+        // The bevel join cuts the corner at 50 50, where a round dot would reach past it.
+        OfficeRasterImage page = Draw("40 w 1 J 2 j 1 0 0 RG 50 50 m 150 50 l 150 150 l h h S");
+        Assert.Equal(Red, At(page, 100, 50));
+        Assert.Equal(White, At(page, 34, 44));
+    }
+
+    [Fact]
+    public void WideStrokeOfTinyText_IsNotDropped() {
+        // The text matrix shrinks the glyphs but not the line width (9.3.6).
+        OfficeRasterImage page = Draw("40 w 1 0 0 RG BT /F1 12 Tf 1 Tr 0.0001 0 0 0.0001 100 100 Tm (O) Tj ET",
+            "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>");
+        Assert.NotEqual(White, At(page, 95, 100));
+    }
+
+    [Fact]
+    public void FinerSoftMask_LeavesTheImageSamplesInPlace() {
+        // Three samples under five opaque mask samples: the pixel centers fall on red, red, green, blue and blue.
+        OfficeRasterImage page = Draw("q 200 0 0 200 0 0 cm /I Do Q", "/XObject << /I 5 0 R >>",
+            Stream(5, "/Type /XObject /Subtype /Image /Width 3 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 6 0 R /Filter /ASCIIHexDecode",
+                "FF000000FF000000FF>"),
+            Stream(6, "/Type /XObject /Subtype /Image /Width 5 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Filter /ASCIIHexDecode",
+                "FFFFFFFFFF>"));
+        Assert.Equal(new[] { Red, Red, Green, Blue, Blue }, new[] { 20, 60, 100, 140, 180 }.Select(x => At(page, x, 100)));
+    }
+
+    [Fact]
     public void ImageMask_PaintsWhereTheDecodedSampleIsZero() {
         // 8.9.6.2: with the default Decode array a 0 sample paints and a 1 leaves the page alone.
         OfficeRasterImage page = Draw(

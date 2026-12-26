@@ -46,8 +46,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void RequiredManagedImageDecodeReportsIdentifiedSizeLimit() {
-            byte[] bmp = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red), OfficeImageExportFormat.Bmp);
-            var drawing = new OfficeDrawing(1, 1).AddImage(bmp, "image/bmp",
+            byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red));
+            var drawing = new OfficeDrawing(1, 1).AddImage(png, "image/png",
                 new OfficeImageProjection(new OfficeImagePlacement(0, 0, 1, 1)));
 
             Assert.Throws<NotSupportedException>(() => OfficeDrawingRasterRenderer.Render(drawing,

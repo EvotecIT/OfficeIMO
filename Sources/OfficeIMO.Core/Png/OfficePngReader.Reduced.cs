@@ -23,6 +23,8 @@ internal static partial class OfficePngReader {
         if (!TryReadSize(bytes, out int width, out int height)) return false;
         int bitDepth = bytes[24], colorType = bytes[25];
         if (bytes[26] != 0 || bytes[27] != 0 || bytes[28] != 0) return false;
+        if (!OfficePngContainerValidator.TryValidate(bytes, cancellationToken, int.MaxValue, long.MaxValue,
+                out _, out _, out _, limitPayload: false)) return false;
         byte[]? palette = null, transparency = null;
         var data = new List<(int Offset, int Length)>();
         int offset = Signature.Length;
@@ -51,6 +53,8 @@ internal static partial class OfficePngReader {
         int stride = OfficeRasterGuards.EnsureByteCount(((long)width * bitsPerPixel + 7L) / 8L, "PNG scanline dimensions exceed size limits.");
         int outputWidth = (int)OfficeRasterReducedDecoder.ReducedLength(width, reduction);
         int outputHeight = (int)OfficeRasterReducedDecoder.ReducedLength(height, reduction);
+        // The reduced image, one expanded row, its sums and the two filter rows are held together.
+        if ((long)outputWidth * outputHeight * 4L + width * 4L + outputWidth * 32L + stride * 2L > OfficeRasterGuards.MaxDecodedBytes) return false;
         var result = new OfficeRasterImage(outputWidth, outputHeight);
         var row = new OfficeRasterImage(width, 1);
         // Color sums are weighted by alpha; the fourth entry of each group holds the sum of the alpha itself.

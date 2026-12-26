@@ -166,7 +166,7 @@ public sealed partial class PdfReadPage {
         double padding = strokeHalf;
         OfficeStrokeLineJoin join = primitive.StrokeLineJoin ?? OfficeStrokeLineJoin.Miter;
         if (join == OfficeStrokeLineJoin.Miter) {
-            padding = strokeHalf * 10D;
+            padding = strokeHalf * Math.Max(Math.Sqrt(2D), primitive.StrokeMiterLimit);
         } else if (join == OfficeStrokeLineJoin.Bevel) {
             padding = strokeHalf * Math.Sqrt(2D);
         }

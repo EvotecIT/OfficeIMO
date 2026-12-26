@@ -129,7 +129,7 @@ public sealed class PdfOutputIntentCompositionTests {
     [Fact]
     public void ProofedSvg_RejectsImageOmissionEvenWithASmallPage() {
         OfficeDrawing drawing = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1].ToDrawing();
-        drawing.AddImage(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(200, 200, OfficeColor.Red), OfficeImageExportFormat.Bmp), "image/bmp",
+        drawing.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(200, 200, OfficeColor.Red)), "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 10, 10)));
         Assert.Throws<NotSupportedException>(() => drawing.ToImage(
             new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxRasterPixels = 20_000, LossPolicy = OfficeLossPolicy.Fail }));

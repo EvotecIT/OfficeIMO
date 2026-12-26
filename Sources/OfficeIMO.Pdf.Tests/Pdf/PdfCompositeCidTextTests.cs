@@ -237,7 +237,7 @@ public sealed class PdfCompositeCidTextTests {
 
         const double em = 90D;
         Assert.InRange(rows[gap] - rows[0], em - 2D, em + 2D);
-        Assert.True(columns[0] < 300 && columns[^1] > 300);
+        Assert.True(columns[0] < 300 && columns[columns.Length - 1] > 300);
     }
 
     private static byte[] BuildCompositePdf(string encoding, string ordering, string codes, string? toUnicode = null,

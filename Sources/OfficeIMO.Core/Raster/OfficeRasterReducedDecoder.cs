@@ -24,14 +24,25 @@ internal static class OfficeRasterReducedDecoder {
     /// </summary>
     internal static int ChooseReduction(OfficeImageFormat format, int width, int height,
         double targetWidth, double targetHeight, long maximumPixels) {
+        if (maximumPixels < 1L) return 0;
         double detail = Math.Min(width / Math.Max(1D, targetWidth), height / Math.Max(1D, targetHeight)) / 2D;
         long reduction = Math.Max(1L, (long)Math.Min(detail, Math.Min(width, height)));
         if (format == OfficeImageFormat.Jpeg) reduction = reduction >= 8L ? 8L : reduction >= 4L ? 4L : reduction >= 2L ? 2L : 1L;
-        while (ReducedLength(width, reduction) * ReducedLength(height, reduction) > maximumPixels) {
-            reduction = format == OfficeImageFormat.Jpeg ? reduction * 2L : reduction + 1L;
-            if (format == OfficeImageFormat.Jpeg ? reduction > 8L : reduction > Math.Max(width, height)) return 0;
+        if (format == OfficeImageFormat.Jpeg) {
+            while (!Fits(reduction)) {
+                reduction *= 2L;
+                if (reduction > 8L) return 0;
+            }
+            return (int)reduction;
+        }
+        // The reduced size only shrinks as the reduction grows, so the smallest one that fits can be bisected.
+        for (long largest = Math.Max(reduction, Math.Max(width, height)); reduction < largest;) {
+            long middle = (reduction + largest) / 2L;
+            if (Fits(middle)) largest = middle; else reduction = middle + 1L;
         }
         return (int)reduction;
+
+        bool Fits(long factor) => ReducedLength(width, factor) * ReducedLength(height, factor) <= maximumPixels;
     }
 
     internal static long ReducedLength(int length, long reduction) => (length + reduction - 1L) / reduction;

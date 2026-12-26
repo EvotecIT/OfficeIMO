@@ -1700,7 +1700,7 @@ internal static partial class TextContentParser {
             }
 
             void AddTextSpan(string rawText) {
-                if (onCompletedDrawingScope != null && !useLogicalTextFilters && textRenderingMode < 4 &&
+                if (onCompletedDrawingScope != null && !useLogicalTextFilters && textRenderingMode is 0 or 3 &&
                     isType3FontResource?.Invoke(font) != true && IsTooSmallToDraw()) return;
                 bool logicalLeadingSpace = char.IsWhiteSpace(rawText[0]);
                 bool logicalTrailingSpace = char.IsWhiteSpace(rawText[rawText.Length - 1]);
