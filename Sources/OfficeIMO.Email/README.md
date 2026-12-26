@@ -385,7 +385,7 @@ transport headers, signatures, other MAPI metadata, and the original Message-ID 
 
 The subject gets one prefix, "Re:" or "Fwd:". It replaces those the subject already has, also in other languages and with a
 count, such as "AW:", "WG:", "Odp:", "SV:", "TR:", "回复：" or "Re[2]:". One-letter prefixes such as the Italian "R:" stay,
-because a subject can also start with them.
+because a subject can also start with them. So does an abbreviation without a space after it, such as "TR:181" or "AW:Topic".
 
 `QuoteHeader` chooses what stands above the quotation: `Line` (the default of a reply), `Details` (the default of a forward) or
 `None`. `Wording` has every word that is added, in English by default whatever the culture of the computer is:

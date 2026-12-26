@@ -19,7 +19,7 @@ internal static class EmailSubjectPrefix {
         "V\u00C1",              // Hungarian
         "ODG",                  // Croatian, Slovenian
         "\u0391\u03A0", "\u03A3\u03A7\u0395\u03A4", "\u03A0\u03A1\u0398", // Greek
-        "\u0397\u0410", "\u041E\u0422\u0412", // Russian
+        "\u041D\u0410", "\u041E\u0422\u0412", // Russian
         "\u7B54\u590D", "\u56DE\u590D", "\u8F6C\u53D1", "\u7B54\u8986", "\u56DE\u8986", "\u8F49\u5BC4", // Chinese
         "\u8FD4\u4FE1", "\u8EE2\u9001", // Japanese
         "\uD68C\uC2E0", "\uC804\uB2EC", // Korean
