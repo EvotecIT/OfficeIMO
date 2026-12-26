@@ -72,6 +72,9 @@ public static partial class WordPdfConverterExtensions {
         document.SourceFormat != WordFileFormat.Doc && GetNativeCompatibilityMode(document) is int mode && mode >= 15;
 
     /// <summary>Word lays out a document that names no compatibility mode as Word 2007 (mode 12) does.</summary>
+    private static bool AddsNativeParagraphSpacing(WordDocument? document) =>
+        ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("doNotUseHTMLParagraphAutoSpacing")) == true;
+
     private static bool UsesNativeWord2007Layout(WordDocument document) =>
         document.SourceFormat != WordFileFormat.Doc && (GetNativeCompatibilityMode(document) ?? 12) <= 12;
 

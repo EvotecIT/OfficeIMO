@@ -252,7 +252,8 @@ namespace OfficeIMO.Word.Pdf {
 
             // Each item is a Word paragraph. Its before/after spacing collapses
             // to the larger gap even when several paragraphs share a PDF list.
-            style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), style.SpacingAfter?.ToPoints() ?? 0D));
+            double itemBefore = style.SpacingBefore.GetValueOrDefault().ToPoints(), itemAfter = style.SpacingAfter?.ToPoints() ?? 0D;
+            style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(nativeDefaults.AddsParagraphSpacing ? itemBefore + itemAfter : Math.Max(itemBefore, itemAfter));
 
             style.KeepTogether = paragraph.Node().WChild("pPr").WChild("keepLines").OnOff() ?? styleDefaults.KeepTogether ?? false;
             style.KeepTogetherOverflow = UsesModernNativeWordLayout(paragraph._document)

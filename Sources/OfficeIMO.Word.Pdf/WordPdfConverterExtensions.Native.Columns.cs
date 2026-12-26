@@ -52,7 +52,7 @@ public static partial class WordPdfConverterExtensions {
             ? definitions[0].Width.ToPoints()
             : (sectionContentWidth - totalGap) / count;
         page.Content(content => content.Columns(column => {
-            var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize));
+            var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize), nativeDefaults);
             if (preserveSpacingBefore) collapseFlow.PreserveNextSpacingBefore(incomingSpacingAfter);
             INativePdfFlow flow = collapseFlow;
             int rejectedJoinUntil = -1;

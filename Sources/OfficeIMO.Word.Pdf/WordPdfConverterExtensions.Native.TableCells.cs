@@ -294,7 +294,7 @@ namespace OfficeIMO.Word.Pdf {
                     tableStyleDefaults,
                     nativeFontMap);
                 if (useContextualSpacing && ShouldSuppressNativeContextualSpacingBefore(paragraph)) spacingBefore = 0D;
-                if (pendingSpacingAfter.HasValue) {
+                if (pendingSpacingAfter.HasValue && !nativeDefaults.AddsParagraphSpacing) {
                     double full = spacingBefore;
                     spacingBefore = Math.Max(0D, spacingBefore - pendingSpacingAfter.Value);
                     collapsedSpacing = full - spacingBefore;

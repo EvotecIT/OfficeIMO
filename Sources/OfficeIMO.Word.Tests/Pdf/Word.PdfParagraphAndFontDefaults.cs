@@ -23,6 +23,29 @@ public partial class Word {
         Assert.True(missing - empty > 8D, $"Missing defaults advanced {missing}, empty defaults {empty}.");
     }
 
+    // The lines are 18 points high, with 8 points after the first and 5 points or automatic spacing before the second.
+    // Without HTML paragraph spacing Word adds the two and takes the stated 5 points for the automatic ones.
+    [Theory]
+    [InlineData(false, false, 26D)]
+    [InlineData(false, true, 32D)]
+    [InlineData(true, false, 31D)]
+    [InlineData(true, true, 31D)]
+    public void SaveAsPdf_ParagraphSpacingAddsUpWithoutHtmlSpacing(bool withoutHtml, bool automatic, double advance) {
+        using var document = WordDocument.Create();
+        if (withoutHtml) WordPartXml.EditSettings(document, settings =>
+            (settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility())).PrependChild(new W.DoNotUseHTMLParagraphAutoSpacing()));
+        void Add(string text, W.SpacingBetweenLines spacing) => document.AddParagraph(text).Edit(p => {
+            spacing.Line = "360";
+            spacing.LineRule = W.LineSpacingRuleValues.Exact;
+            (p.ParagraphProperties ??= new W.ParagraphProperties()).SpacingBetweenLines = spacing;
+        });
+        Add("First", new W.SpacingBetweenLines { Before = "0", After = "160" });
+        Add("Second", new W.SpacingBetweenLines { Before = "100", BeforeAutoSpacing = automatic, After = "0" });
+
+        using var pdf = OpenParagraphDefaultsPdf(document);
+        Assert.Equal(advance, ParagraphDefaultsBaseline(pdf, "First") - ParagraphDefaultsBaseline(pdf, "Second"), 2);
+    }
+
     [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesListFromSurroundingsOnly() {
         using var document = WordDocument.Create();

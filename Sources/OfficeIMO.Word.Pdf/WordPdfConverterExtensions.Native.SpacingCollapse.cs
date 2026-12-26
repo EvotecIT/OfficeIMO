@@ -14,12 +14,14 @@ namespace OfficeIMO.Word.Pdf {
             public PdfCore.PdfFootnoteDefinition DefineFootnote(Action<PdfCore.PdfContentBuilder> build, PdfCore.PdfFootnoteOptions options) => _inner.DefineFootnote(build, options);
             public bool SupportsPositionedTables => _inner.SupportsPositionedTables;
             private readonly INativePdfFlow _inner;
+            private readonly bool _addsSpacing;
             private double? _pendingSpacingAfter;
             private bool _preserveInitialSpacingBefore;
             private double _preservedSpacingAfter;
 
-            public NativeSpacingCollapseFlow(INativePdfFlow inner, bool preserveInitialSpacingBefore = false) {
+            public NativeSpacingCollapseFlow(INativePdfFlow inner, NativeDocumentDefaults defaults, bool preserveInitialSpacingBefore = false) {
                 _inner = inner;
+                _addsSpacing = defaults.AddsParagraphSpacing;
                 _preserveInitialSpacingBefore = preserveInitialSpacingBefore;
             }
 
@@ -230,7 +232,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (preservedSpacingBefore > 0D) _inner.Spacer(preservedSpacingBefore, leadsLine: true);
                     return 0D;
                 }
-                return _pendingSpacingAfter.HasValue
+                return _pendingSpacingAfter.HasValue && !_addsSpacing
                     ? Math.Max(0D, spacingBefore - _pendingSpacingAfter.Value)
                     : spacingBefore;
             }

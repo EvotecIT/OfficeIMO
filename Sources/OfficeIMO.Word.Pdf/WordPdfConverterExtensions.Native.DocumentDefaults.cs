@@ -20,6 +20,11 @@ namespace OfficeIMO.Word.Pdf {
             public NativeLineBreaks? LineBreaks { get; init; }
             public NativeCharacterStyleDefaults RunStyle { get; init; }
             public bool OpenTypeFeaturesEnabled { get; init; }
+            /// <summary>
+            /// Whether the document turns HTML paragraph spacing off: the space after a paragraph and the one before the next add up
+            /// instead of sharing their larger part, and automatic spacing keeps the stated distances.
+            /// </summary>
+            public bool AddsParagraphSpacing { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
             public NativeParagraphSpacing ParagraphSpacing { get; init; }
             public OfficeIMO.Pdf.PdfRunningContentContext? RunningContentContext { get; init; }
@@ -82,6 +87,7 @@ namespace OfficeIMO.Word.Pdf {
                     FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
+                    AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default)),
                     LineBreaks = NativeLineBreaks.Create(document)
                 };
@@ -128,6 +134,7 @@ namespace OfficeIMO.Word.Pdf {
                 Hyphenation = NativeHyphenation.Create(document, language),
                 LineBreaks = NativeLineBreaks.Create(document),
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
+                AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                 LineSpacing = missingParagraphDefaults
                     ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto")
                     : ReadNativeLineSpacing(spacing, defaults.WChild("pPrDefault").WChild("pPr").WChild("textAlignment")),

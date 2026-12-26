@@ -447,7 +447,7 @@ public static partial class WordPdfConverterExtensions {
             options?.CancellationToken.ThrowIfCancellationRequested();
             // Header and footer stories lay out on one page, so positioned frames can float there.
             var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,
-                new global::OfficeIMO.OfficePageSize(context.PageWidth, context.PageHeight)) { SupportsPositionedTables = true }, preserveInitialSpacingBefore: true);
+                new global::OfficeIMO.OfficePageSize(context.PageWidth, context.PageHeight)) { SupportsPositionedTables = true }, defaults, preserveInitialSpacingBefore: true);
             NativeDocumentDefaults runningDefaults = defaults with { RunningContentContext = context, RunningContentSection = section };
             if (geometryOnly) {
                 for (int index = 0; index < elements.Count; index++) {

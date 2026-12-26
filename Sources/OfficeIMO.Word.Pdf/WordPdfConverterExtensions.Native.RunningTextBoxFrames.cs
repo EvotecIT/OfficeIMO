@@ -359,7 +359,7 @@ public static partial class WordPdfConverterExtensions {
         WordSection section, IReadOnlyList<WordParagraph> paragraphs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         double contentWidth) {
-        var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(builder, pageSize), preserveInitialSpacingBefore: true);
+        var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(builder, pageSize), defaults, preserveInitialSpacingBefore: true);
         var destinations = new Dictionary<OfficeXmlNode, string>();
         for (int index = 0; index < paragraphs.Count; index++) {
             options?.CancellationToken.ThrowIfCancellationRequested();

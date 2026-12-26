@@ -37,7 +37,7 @@ public static partial class WordPdfConverterExtensions {
         Action<PdfCore.PdfContentBuilder> Story(OfficeXmlNode source) => content =>
             RenderNativeNoteStory(content, source, section, notes, options, defaults, fonts, label: null);
         flow.ContinuedFlow(content => {
-            INativePdfFlow inner = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content, GetNativePageSize(section, options)));
+            INativePdfFlow inner = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content, GetNativePageSize(section, options)), defaults);
             foreach (PdfFootnote note in endnotes) {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 inner.Bookmark(GetNativePageNoteDestination(GetNativeEndnoteKey(note.ReferenceId)));
