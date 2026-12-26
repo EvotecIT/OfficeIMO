@@ -92,7 +92,7 @@ public sealed partial class OfficeDrawing {
                 replacement = new OfficeDrawingTilingPattern(
                     tile, pattern.Area, pattern.HorizontalStep, pattern.VerticalStep,
                     pattern.RepeatX, pattern.RepeatY, pattern.Transform,
-                    pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, tint.Opacity(pattern.Opacity));
+                    pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, tint.Opacity(pattern.Opacity)) { PaintsRowsUpward = pattern.PaintsRowsUpward };
             } else if (tint.ImageMap != null && current is (OfficeDrawingImage or OfficeDrawingImagePattern)) {
                 replacement = MapImage(current, tint.ImageMap);
             } else if (tint.FullOpacity && current is OfficeDrawingImage { IsSoftMasked: true } masked) {

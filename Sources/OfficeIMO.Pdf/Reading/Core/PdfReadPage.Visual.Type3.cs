@@ -958,17 +958,21 @@ public sealed partial class PdfReadPage {
         }
         if (resource.ConsumesInheritedLineState || resource.HasMalformedStrictInvocation) return false;
         if (!IsValidInheritedPatternSelection(selection.Value, resource)) return false;
+        paint = CreateTilingPatternPaint(selection.Value, resource, pageHeight, opacity);
+        return true;
+    }
 
+    private static PdfPageTilingPatternPaint CreateTilingPatternPaint(PdfPagePatternSelection selection,
+        PdfPageTilingPatternResource resource, double pageHeight, double? opacity) {
         var localToPattern = new Matrix2D(1D, 0D, 0D, -1D, resource.BoundingBoxX, resource.BoundingBoxTop);
         Matrix2D combined = Matrix2D.Multiply(
             new Matrix2D(1D, 0D, 0D, -1D, 0D, pageHeight),
-            Matrix2D.Multiply(selection.Value.PaintTransform, Matrix2D.Multiply(resource.Matrix, localToPattern)));
-        paint = new PdfPageTilingPatternPaint(
+            Matrix2D.Multiply(selection.PaintTransform, Matrix2D.Multiply(resource.Matrix, localToPattern)));
+        return new PdfPageTilingPatternPaint(
             resource,
             new OfficeTransform(combined.A, combined.B, combined.C, combined.D, combined.E, combined.F),
-            resource.Uncolored ? selection.Value.Tint : null,
+            resource.Uncolored ? selection.Tint : null,
             opacity ?? 1D);
-        return true;
     }
 
     private static bool IsUsableInheritedPattern(PdfPagePatternSelection? selection) {

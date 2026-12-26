@@ -512,6 +512,7 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget patternTextClippingBudget,
         List<TextContentParser.DrawingScope> drawingScopes,
         CancellationToken cancellationToken = default) {
+        pageContentBudget.ResolvesImageMaskPatterns = true;
         var elements = new List<PdfPageDrawingElement>();
         var renderedType3PaintOrders = new RenderedType3TextTracker();
         IReadOnlyList<PdfPageVisualPrimitive> primitives = GetVisualPrimitives(
@@ -1295,7 +1296,8 @@ public sealed partial class PdfReadPage {
                 allowNestedPatternContent: allowSupportedType3Patterns || !requireSupportedType3Content,
                 invocationTextClippingBudget: invocationTextClippingBudget,
                 patternTextClippingBudget: patternTextClippingBudget,
-                invokedPatternIntents: invokedPatternIntents)
+                invokedPatternIntents: invokedPatternIntents,
+                paintTransform: baseTransform)
             : null;
         PdfContentSource transformedContent = WrapReusedContentWithTransform(content, baseTransform, out int transformedContentOffset);
         Action<PdfPageVisualPrimitive> currentPrimitiveVisitor = contentOrderPrefix == null
@@ -3709,7 +3711,8 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        if (TryAddShearedImagePlacement(drawing, pageHeight, placement, image, cancellationToken)) {
+        if (TryAddPatternImageMask(drawing, pageHeight, placement, image, cancellationToken) ||
+            TryAddShearedImagePlacement(drawing, pageHeight, placement, image, cancellationToken)) {
             return;
         }
 
