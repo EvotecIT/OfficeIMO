@@ -22,6 +22,7 @@ public enum OfficeImageMetadataKinds {
 }
 
 /// <summary>Policy applied to metadata when image bytes are rewritten.</summary>
+/// <remarks>A file that cannot be rewritten is returned unchanged with all its metadata, and <see cref="OfficeImageMetadataReport.PolicyApplied"/> is false.</remarks>
 public enum OfficeImageMetadataPolicy {
     /// <summary>Copy every safely supported source category and report any loss.</summary>
     Preserve,
@@ -71,7 +72,7 @@ public sealed class OfficeImageMetadataReport : OfficeConversionReport {
     public OfficeImageMetadataKinds Preserved { get; }
     /// <summary>Categories whose semantics were retained after a required value rewrite.</summary>
     public OfficeImageMetadataKinds Normalized { get; }
-    /// <summary>Whether the requested policy was applied to the returned encoded bytes.</summary>
+    /// <summary>Whether the requested policy was applied to the returned encoded bytes. When false, the original file is returned and still holds its metadata.</summary>
     public bool PolicyApplied { get; }
     /// <summary>Selected categories that could not be retained.</summary>
     public OfficeImageMetadataKinds Lost => Requested & ~Preserved;
