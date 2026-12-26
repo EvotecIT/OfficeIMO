@@ -66,4 +66,26 @@ public partial class Word {
         // The page is 15840 twips high, so the row's lowest top is 14840.
         Assert.Equal(Baseline(14840), Baseline(15400), 1);
     }
+
+    // Only the first row fits between the table's place and the end of its part on this page. The second row needs more
+    // room than that part has, or more than the text area, and goes on to the next page like a row of a table in the text.
+    [Theory]
+    [InlineData(3000, "<w:trHeight w:val=\"8000\" w:hRule=\"exact\"/>", 1, 2)]
+    [InlineData(100, "<w:trHeight w:val=\"8000\" w:hRule=\"atLeast\"/>", 1, 2)]
+    [InlineData(3000, "<w:trHeight w:val=\"14000\" w:hRule=\"exact\"/>", 1, 3)]
+    [InlineData(3000, "<w:cantSplit/>", 45, 3)]
+    public void SaveAsPdf_RowTallerThanItsPartOfAPageAnchoredTableGoesOnToTheNextPage(int offset, string properties, int lines, int lastRowPage) {
+        string Row(string rowProperties, string text, int count = 1) => "<w:tr><w:trPr>" + rowProperties + "</w:trPr><w:tc>" + string.Concat(Enumerable.Repeat(
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"320\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>", count)) + "</w:tc></w:tr>";
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"10960\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>Text</w:t></w:r></w:p>" +
+            "<w:tbl><w:tblPr><w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"" + offset + "\"/><w:tblW w:w=\"3000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" + Row("<w:trHeight w:val=\"600\" w:hRule=\"exact\"/>", "FIRST") + Row(properties, "SECOND", lines) + Row("", "LAST") + "</w:tbl><w:p/>");
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        int Page(string text) => pdf.GetPages().First(page => page.GetWords().Any(word => word.Text == text)).Number;
+        Assert.Equal((1, 2, lastRowPage), (Page("FIRST"), Page("SECOND"), Page("LAST")));
+        Assert.Equal(lines, pdf.GetPages().Sum(page => page.GetWords().Count(word => word.Text == "SECOND")));
+    }
 }

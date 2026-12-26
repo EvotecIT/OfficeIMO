@@ -220,8 +220,22 @@ internal static partial class PdfWriter {
                 else if (PlaceSplitWordTable(position, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow,
                     GetRequiredSegmentHeight(0, 0, !GetTableRowAllowBreakAcrossPages(style, 0))) is { } fragmentEnd) {
                     fragmentBottom = fragmentEnd;
-                    maxContentHeight = Math.Min(maxContentHeight, y - fragmentEnd);
+                    // A row that does not fit above this place still has all of the next page's text area.
+                    maxContentHeight = Math.Min(maxContentHeight, Math.Max(y - fragmentEnd, GetFullPageContentHeight()));
                 }
+                if (unboundedFloat) return;
+                // Rows were fitted to the whole page, but those that go on to the next one have only its text area.
+                double rowLimit = maxContentHeight;
+                PdfTableStyle fitted = FitSetRowHeightsToPage(style, rowLimit);
+                if (!ReferenceEquals(fitted, style)) {
+                    style = fitted;
+                    ReflowTableForCurrentFrame(paddingChanged: true);
+                    maxContentHeight = rowLimit;
+                }
+                style = FitRowsToPage(style, rowHeights, rowLimit);
+                repeatHeaderRowCount = GetTableRepeatHeaderRowCount(style);
+                hasRepeatableHeader = (repeatHeaderRowCount > 0 || pageSummary?.ContinuationRows.Length > 0) && tb.Rows.Count > headerRowCount;
+                repeatHeaderHeight = Enumerable.Range(0, repeatHeaderRowCount).Sum(header => rowHeights[header] + GetTableRowGapAfter(header, tb.Rows.Count, rowGapPx));
             }
             if (logicalTopBoundary && style.Position is { } verticalPosition) {
                 if (CoversEarlierParagraphs(verticalPosition, GetPrecedingFlowBlock(blockList, blockIndex), xOrigin, tableWidth, tableContentHeight)) {
@@ -552,7 +566,7 @@ internal static partial class PdfWriter {
             }
 
             bool ShouldBreakBefore(double rowHeight) =>
-                (y < GetCurrentFramePageStartY() - 0.001 || HasPageFootnotes) &&
+                (y < GetCurrentFramePageStartY() - 0.001 || HasPageFootnotes || fragmentBottom.HasValue) &&
                 y - rowHeight < TableBottom() &&
                 rowHeight <= maxContentHeight;
 
