@@ -991,7 +991,14 @@ internal static partial class PdfSyntax {
 
     // Some writers leave no white space between the number an object holds and its endobj.
     private static bool IsNumberBeforeObjectEnd<TText>(TText text, int index, int start, string keyword) where TText : struct, IPdfContentText =>
-        index > start && text[index - 1] is >= '0' and <= '9' && string.Equals(keyword, "endobj", StringComparison.Ordinal);
+        index > start && text[index - 1] is >= '0' and <= '9' && string.Equals(keyword, "endobj", StringComparison.Ordinal) &&
+        IsWholeNumber(text, index, start);
+
+    private static bool IsWholeNumber<TText>(TText text, int end, int start) where TText : struct, IPdfContentText {
+        int first = end;
+        while (first > start && text[first - 1] is >= '0' and <= '9' or '.' or '-' or '+') first--;
+        return first == start || HasKeywordBoundary(text, first - 1, start, end);
+    }
 
     private static int IndexOfKeywordOutsideLiteralString(PdfByteContentText text, string keyword, int start, int limit,
         System.Threading.CancellationToken cancellationToken = default) {

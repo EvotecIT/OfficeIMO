@@ -258,7 +258,8 @@ internal static partial class PdfSyntax {
             // The entry of object 0 heads the table, so a section that starts at 1 with it is numbered one too high.
             if (!requireComplete && firstObjectNumber == 1 && entryBuilder.Count == 0 &&
                 TryReadStandardXrefEntry(text, position, sectionEnd, out int headOffset, out int headGeneration, out bool headInUse) &&
-                headOffset == 0 && headGeneration == 65535 && !headInUse) firstObjectNumber = 0;
+                headOffset == 0 && headGeneration == 65535 && !headInUse &&
+                NamesNextObject(text, position + StandardXrefEntryLength, sectionEnd, count - 1, cancellationToken)) firstObjectNumber = 0;
             for (int i = 0; i < count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (TryReadStandardXrefEntry(text, position, sectionEnd, out int standardOffset, out int standardGeneration, out bool inUse)) {
@@ -341,6 +342,18 @@ internal static partial class PdfSyntax {
 
     private const int StandardXrefEntryLength = 20;
 
+    // Object 1 of an update can be free as well, so the first object in use has to say which number it has.
+    private static bool NamesNextObject(PdfByteContentText text, int position, int end, int count, System.Threading.CancellationToken cancellationToken) {
+        for (int number = 1; number <= count; number++, position += StandardXrefEntryLength) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!TryReadStandardXrefEntry(text, position, end, out int offset, out _, out bool inUse)) return false;
+            if (!inUse) continue;
+            return offset < text.Length && TryReadIndirectObjectHeaderAt(text, offset, text.Length, out IndirectObjectHeader header, cancellationToken: cancellationToken) &&
+                header.ObjectNumber == number;
+        }
+        return false;
+    }
+
     /// <summary>
     /// Reads an entry written exactly as ISO 32000-2 7.5.4 lays it out: ten digits, five digits, the status and a
     /// two-byte line ending. Any other spelling, or a value outside the usual range, goes to the tolerant reader.
@@ -354,6 +367,8 @@ internal static partial class PdfSyntax {
         inUse = entry[17] == (byte)'n';
         if (!inUse && entry[17] != (byte)'f' || entry[10] != (byte)' ' || entry[16] != (byte)' ' ||
             !(entry[18] is (byte)' ' or (byte)'\r' && entry[19] == (byte)'\n' || entry[18] == (byte)' ' && entry[19] == (byte)'\r')) return false;
+        // A space, a return and a line feed make the entry a byte longer than the standard one.
+        if (entry[19] == (byte)'\r' && position + StandardXrefEntryLength < end && array![position + StandardXrefEntryLength] == (byte)'\n') return false;
         long value = ReadDigits(entry.Slice(0, 10));
         generation = (int)ReadDigits(entry.Slice(11, 5));
         if (value < 0 || value > int.MaxValue || generation < 0 || generation > 65535) return false;
