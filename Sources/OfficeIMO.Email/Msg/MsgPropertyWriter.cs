@@ -7,7 +7,8 @@ internal static class MsgPropertyWriter {
         int recipientCount, int attachmentCount, MsgNamedPropertyWriter names, IList<OfficeCompoundStream> streams,
         IList<EmailDiagnostic> diagnostics, int string8CodePage, uint objectReserved = 0,
         IReadOnlyDictionary<uint, OfficeCompoundStream>? streamOverrides = null) {
-        List<MapiProperty> resolved = MapiPropertySelection.LastByKey(properties, property => ResolveTag(property, names));
+        List<MapiProperty> resolved = MapiPropertySelection.LastByKey(
+            WithEncodableStrings(properties, string8CodePage), property => ResolveTag(property, names));
         int headerLength = kind == MsgPropertyStreamKind.TopLevel ? 32 :
             kind == MsgPropertyStreamKind.EmbeddedMessage ? 24 : 8;
         byte[] propertyStream = new byte[checked(headerLength + resolved.Count * 16)];
@@ -58,6 +59,37 @@ internal static class MsgPropertyWriter {
             }
         }
         streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix, "__properties_version1.0"), propertyStream));
+    }
+
+    /// <summary>Writes 8-bit strings as Unicode when the code page of the message lacks one of their characters.</summary>
+    private static IReadOnlyList<MapiProperty> WithEncodableStrings(IReadOnlyList<MapiProperty> properties, int codePage) {
+        MapiProperty[]? result = null;
+        for (int index = 0; index < properties.Count; index++) {
+            MapiProperty property = properties[index];
+            if (property.PropertyType is not (MapiPropertyType.String8 or MapiPropertyType.MultipleString8) ||
+                IsEncodable(property, codePage)) continue;
+            result ??= properties.ToArray();
+            result[index] = new MapiProperty(property.PropertyId,
+                property.PropertyType == MapiPropertyType.String8 ? MapiPropertyType.Unicode : MapiPropertyType.MultipleUnicode,
+                property.Value, property.Flags, property.Name);
+        }
+        return result ?? properties;
+    }
+
+    private static bool IsEncodable(MapiProperty property, int codePage) {
+        if (property.PropertyType == MapiPropertyType.String8 && property.RawData != null) return true;
+        try {
+            Encoding encoding = MapiStringEncodingContext.GetStrictEncoding(codePage);
+            if (property.PropertyType == MapiPropertyType.String8) {
+                encoding.GetByteCount(Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty);
+            } else {
+                foreach (object value in MsgValueWriter.GetMultipleValues(property))
+                    encoding.GetByteCount(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+            }
+            return true;
+        } catch (EncoderFallbackException) {
+            return false;
+        }
     }
 
     private static byte[] WriteMultiple(string prefix, uint tag, MapiProperty property,

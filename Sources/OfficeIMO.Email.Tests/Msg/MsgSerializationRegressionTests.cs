@@ -171,6 +171,39 @@ public sealed class MsgSerializationRegressionTests {
         Assert.Equal(0, flags & 0x0010);
     }
 
+    [Theory]
+    [InlineData(EmailFileFormat.OutlookMsg)]
+    [InlineData(EmailFileFormat.Tnef)]
+    public void HtmlOutsideTheCodePageOfTheMessageIsWrittenAsUtf8(EmailFileFormat format) {
+        EmailDocument source = EmailDocument.Create().OutlookCodePage(1252).Subject("Letter");
+        source.Body.Html = "<p>caf\u00e9 \u0142\u00f3d\u017a</p>";
+
+        EmailDocument result = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(source, format)).Document;
+
+        Assert.Equal(source.Body.Html, result.Body.Html);
+        Assert.Equal(65001, result.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.InternetCodepage));
+        Assert.Equal(1252, result.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.MessageCodepage));
+    }
+
+    [Fact]
+    public void EightBitStringsOutsideTheCodePageAreWrittenAsUnicode() {
+        EmailDocument source = EmailDocument.Create().OutlookCodePage(1252).Subject("Strings");
+        source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.String8, "\u0142\u00f3d\u017a"));
+        source.AddMapiProperty(new MapiProperty(0x66AC, MapiPropertyType.MultipleString8, new object[] { "caf\u00e9", "\u0142\u00f3d\u017a" }));
+        source.AddMapiProperty(new MapiProperty(0x66AD, MapiPropertyType.String8, "caf\u00e9"));
+
+        EmailDocument result = new EmailDocumentReader().ReadDocument(
+            new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
+
+        MapiProperty Read(int id) => result.MapiProperties.Single(property => property.PropertyId == id);
+        Assert.Equal(MapiPropertyType.Unicode, Read(0x66AB).PropertyType);
+        Assert.Equal("\u0142\u00f3d\u017a", Read(0x66AB).Value);
+        Assert.Equal(MapiPropertyType.MultipleUnicode, Read(0x66AC).PropertyType);
+        Assert.Equal(new object[] { "caf\u00e9", "\u0142\u00f3d\u017a" }, Read(0x66AC).Value);
+        Assert.Equal(MapiPropertyType.String8, Read(0x66AD).PropertyType);
+        Assert.Equal("caf\u00e9", Read(0x66AD).Value);
+    }
+
     private static byte[] CreateMinimalTnef() {
         byte[] subject = Encoding.ASCII.GetBytes("nested\0");
         using var stream = new MemoryStream();

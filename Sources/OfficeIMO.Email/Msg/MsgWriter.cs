@@ -177,13 +177,14 @@ internal static partial class MsgWriter {
             metadata.ConversationIndex ?? RetainedConversationIndex(document));
         properties.Set(MapiKnownProperties.PidTag.Body, document.Body.Text);
         properties.Set(MapiKnownProperties.PidTag.Html, null);
+        int htmlCodePage = codePage;
         properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, null);
         properties.Set(MapiKnownProperties.PidTag.RtfCompressed, null);
         properties.Set(MapiKnownProperties.PidTag.RtfInSync, null);
         if (document.Body.Html != null) {
             properties.Set(BodyContentLocation, document.Body.HtmlContentLocation);
-            properties.Set(MapiKnownProperties.PidTag.Html,
-                EncodeString8(document.Body.Html, codePage, diagnostics, string.Concat(location, "/html")));
+            properties.Set(MapiKnownProperties.PidTag.Html, EncodeHtml(document.Body.Html, codePage,
+                diagnostics, string.Concat(location, "/html"), out htmlCodePage));
             properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, 3);
         } else if (document.Body.Rtf != null) {
             properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, 2);
@@ -219,7 +220,7 @@ internal static partial class MsgWriter {
         DateTimeOffset? created = metadata.CreatedDate ?? document.Date ?? document.ReceivedDate;
         properties.Set(MapiKnownProperties.PidTag.CreationTime, created);
         properties.Set(MapiKnownProperties.PidTag.LastModificationTime, metadata.ModifiedDate ?? created);
-        properties.Set(MapiKnownProperties.PidTag.InternetCodepage, codePage);
+        properties.Set(MapiKnownProperties.PidTag.InternetCodepage, htmlCodePage);
         properties.Set(MapiKnownProperties.PidTag.MessageCodepage, codePage);
         properties.Set(MapiKnownProperties.PidTag.MessageLocaleId, metadata.LocaleId ?? 1033);
         properties.Set(MapiKnownProperties.PidTag.LastModifierName, metadata.LastModifierName);
@@ -467,15 +468,23 @@ internal static partial class MsgWriter {
         return dot > separator && dot + 1 < fileName.Length ? fileName.Substring(dot) : string.Empty;
     }
 
-    private static byte[] EncodeString8(string value, int codePage, IList<EmailDiagnostic> diagnostics,
-        string location) {
+    /// <summary>
+    /// Encodes the HTML body with the code page of the message, or as UTF-8 when that cannot hold every character.
+    /// PidTagInternetCodepage names the encoding of the HTML apart from the one of the 8-bit strings (MS-OXCMSG).
+    /// </summary>
+    private static byte[] EncodeHtml(string html, int messageCodePage, IList<EmailDiagnostic> diagnostics,
+        string location, out int htmlCodePage) {
+        htmlCodePage = messageCodePage;
         try {
-            return MsgValueWriter.EncodeString8(value, codePage);
-        } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException ||
-            exception is EncoderFallbackException) {
+            return MsgValueWriter.EncodeString8(html, messageCodePage);
+        } catch (EncoderFallbackException) {
+            htmlCodePage = 65001;
+        }
+        try {
+            return MsgValueWriter.EncodeString8(html, htmlCodePage);
+        } catch (EncoderFallbackException exception) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_STRING8_ENCODING_INVALID",
-                string.Concat("Text could not be encoded with MAPI code page ",
-                    codePage.ToString(CultureInfo.InvariantCulture), ": ", exception.Message),
+                "The HTML body holds half of a surrogate pair, which no encoding can store: " + exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
             return Array.Empty<byte>();
         }
