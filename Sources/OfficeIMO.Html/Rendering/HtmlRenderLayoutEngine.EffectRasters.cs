@@ -93,6 +93,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>
     /// Keeps the text of rasterized paint searchable, selectable and accessible without showing it a second time.
+    /// Link targets and bookmarks inside the paint stay with it.
     /// </summary>
     private static HtmlRenderVisual? CreateHiddenText(IReadOnlyList<HtmlRenderVisual> visuals, OfficeTransform transform, string? source) {
         List<HtmlRenderVisual> text = KeepText(visuals);
@@ -103,7 +104,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         static List<HtmlRenderVisual> KeepText(IReadOnlyList<HtmlRenderVisual> items) {
             var kept = new List<HtmlRenderVisual>();
             foreach (HtmlRenderVisual item in items) {
-                if (item is HtmlRenderText or HtmlRenderAnchorFragment) kept.Add(item);
+                if (item is HtmlRenderText or HtmlRenderAnchorFragment or HtmlRenderNamedDestination or HtmlRenderBookmarkAnchor) kept.Add(item);
                 else if (item is not HtmlRenderSemanticGroup { Role: HtmlRenderSemanticGroupRole.Artifact } && GetGroupChildren(item) is { } children
                     && KeepText(children) is { Count: > 0 } keptChildren) kept.Add(CloneGroupWithChildren(item, keptChildren));
             }

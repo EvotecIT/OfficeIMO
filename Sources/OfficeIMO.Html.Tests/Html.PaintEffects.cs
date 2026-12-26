@@ -118,6 +118,18 @@ public sealed class HtmlPaintEffectTests {
     }
 
     [Theory]
+    [InlineData("filter:blur(1px)")]
+    [InlineData("transform:perspective(300px) rotateY(30deg)")]
+    public void LinksAndBookmarksStillReachRasterizedContent(string style) {
+        string page = "<a href='#target'>Go</a><div style='" + style + "'><h1 id='target'>Target</h1></div>";
+
+        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(HtmlConversionDocument.Parse(page).ToPdf().ToBytes());
+
+        Assert.Contains("html-fragment:target", info.LinkDestinationNames);
+        Assert.Equal("Target", Assert.Single(info.Bookmarks).Title);
+    }
+
+    [Theory]
     [InlineData("width:anchor-size(width)", "width")]
     [InlineData("made-up-property:1px", "made-up-property")]
     public void DeclarationsThatAreNotDrawnAreReported(string declaration, string property) {
