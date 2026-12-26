@@ -34,6 +34,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         using var rasterCancellation = rasterDecodeOptions.CancellationToken.CanBeCanceled
             ? System.Threading.CancellationTokenSource.CreateLinkedTokenSource(rasterDecodeOptions.CancellationToken, cancellationToken)
             : null;
+        rasterDecodeOptions.KeepDeepSamples = pdfOptions.FileVersion >= PdfFileVersion.Pdf15;
         rasterDecodeOptions.CancellationToken = rasterCancellation?.Token ?? cancellationToken;
         var identities = new ProjectionIdentitySet();
         AssetProjectionSummary assetSummary = default;
@@ -248,11 +249,9 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         // The first TIFF page can have different dimensions and cannot preflight that selection.
         if (!identified) return false;
 
-        OfficeRasterDecodeOptions conversionOptions = rasterDecodeOptions.Clone();
-        conversionOptions.KeepDeepSamples = true;
         bool converted = OfficeImagePngConverter.TryConvertToPng(
             sourceBytes,
-            conversionOptions,
+            rasterDecodeOptions,
             out byte[] normalizedPng,
             out OfficeRasterDecodeInfo decodeInfo);
         if (decodeInfo.IsAnimated) {

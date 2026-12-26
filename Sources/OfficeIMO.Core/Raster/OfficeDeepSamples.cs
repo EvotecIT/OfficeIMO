@@ -24,8 +24,8 @@ internal sealed class OfficeDeepSamples {
         if (deep is not { Keep: true, SourceBits: > 8 }) return null;
         long samples = (long)width * height * 4;
         long sampleBytes = samples * sizeof(ushort);
-        // The encoded PNG can take as much memory again, but only after decoding.
-        return retainedBytes + sampleBytes + Math.Max(decodingBytes, sampleBytes) > OfficeRasterGuards.MaxDecodedBytes ? null : new ushort[samples];
+        // The encoded PNG can take as much memory again, twice while it is copied out of its stream, but only after decoding.
+        return retainedBytes + sampleBytes + Math.Max(decodingBytes, 2 * sampleBytes) > OfficeRasterGuards.MaxDecodedBytes ? null : new ushort[samples];
     }
 
     internal static string ReducedMessage(int sourceBits) =>

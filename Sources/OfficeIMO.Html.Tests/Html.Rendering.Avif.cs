@@ -60,6 +60,18 @@ public sealed partial class HtmlRenderingTests {
         AssertAvifPixels(reference, extracted!,name.StartsWith("avif-main10-",StringComparison.Ordinal)?1:3);
     }
 
+    [Fact]
+    public void HtmlToPdf14ReportsTheDepthOfATenBitAvif() {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "Html", "Qualification", "AvifMain10", "avif-main10-420-full-alpha.avif"));
+        var document = HtmlConversionDocument.Parse("<img width='49' height='33' src='data:image/avif;base64," + Convert.ToBase64String(bytes) + "'>");
+        var options = new HtmlPdfExportOptions(new HtmlRenderOptions { ResourceUrlPolicy = HtmlUrlPolicy.CreateEmbeddedResourceProfile() });
+        options.PdfOptions.FileVersion = OfficeIMO.Pdf.PdfFileVersion.Pdf14;
+
+        var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+
+        Assert.Contains("10 bits", Assert.Single(result.Output.Warnings).Message);
+    }
+
     [Theory]
     [InlineData(HtmlCssMediaContext.Print, true)]
     [InlineData(HtmlCssMediaContext.Screen, false)]

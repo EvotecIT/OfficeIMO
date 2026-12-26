@@ -70,6 +70,15 @@ public sealed class PdfImageColorPreservationTests {
     }
 
     [Fact]
+    public void RaisingTheVersionAfterAddingATiffReportsItsReducedDepth() {
+        var report = new PdfConversionReport();
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report)).Image(Create16BitRgbaTiff(), 10, 10);
+        byte[] pdf = document.FileVersion(PdfFileVersion.Pdf17).ToBytes();
+        Assert.All(Images(PdfSyntax.ParseObjects(pdf).Map), image => Assert.Equal(8, image.Dictionary.Get<PdfNumber>("BitsPerComponent")!.Value));
+        AssertReduction(report, 16);
+    }
+
+    [Fact]
     public void DownsamplingASixteenBitPictureIsReportedInPdf17() {
         byte[] png = OfficePngWriter.EncodeRgba64(64, 64, Enumerable.Range(0, 64 * 64 * 4).Select(i => (ushort)(i * 13)).ToArray());
         var report = new PdfConversionReport();

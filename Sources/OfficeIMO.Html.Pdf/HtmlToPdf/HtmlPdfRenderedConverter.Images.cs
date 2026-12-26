@@ -90,9 +90,12 @@ internal static partial class HtmlPdfRenderedConverter {
             EffectRasterScale = options.PreservesHtmlResourcePolicy
                 ? options.Scale
                 : DefaultEffectRasterDpi / HtmlRenderOptions.CssPixelsPerInch;
+            // The version the document is written in, with the default that conversion applies when none was chosen.
+            PdfCore.PdfCreateOptions output = PdfCore.PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
+            output.UseCompactFileFormByDefault();
             _decodeOptions = new OfficeRasterDecodeOptions {
                 ImageCodec = options.ImageCodec,
-                KeepDeepSamples = true,
+                KeepDeepSamples = output.FileVersion >= PdfCore.PdfFileVersion.Pdf15,
                 MaxDecodedPixels = System.Math.Min(options.MaxRasterPixels, 50_000_000L)
             };
         }

@@ -5,6 +5,6 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "PDF files saved as version 1.5 or later keep the full depth of 16-bit TIFF and 10-bit AVIF pictures, as they did for 16-bit PNG. The default stays PDF 1.4, which allows 8 bits, and the save report now lists every picture on a page whose depth was reduced. Optimizing a 16-bit picture that already fits returns it unchanged instead of turning a TIFF into an 8-bit PNG, and a requested rewrite reports the reduction.",
+  "description": "PDF files saved as version 1.5 or later keep the full depth of 16-bit TIFF and 10-bit AVIF pictures, as they did for 16-bit PNG. Choose the version before adding pictures; TIFF files with an ICC profile are still reduced to 8 bits. The default stays PDF 1.4, which allows 8 bits, and the save report now lists every picture on a page whose depth was reduced. Optimizing a 16-bit picture that already fits returns it unchanged instead of turning a TIFF into an 8-bit PNG, and a requested rewrite reports the reduction.",
   "pr": 4915
 }

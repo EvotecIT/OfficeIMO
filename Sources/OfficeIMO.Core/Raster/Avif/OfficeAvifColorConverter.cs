@@ -55,7 +55,7 @@ internal static partial class OfficeAvifColorConverter {
                     double b = luma + 2 * (1 - kb) * cb;
                     byte opacity = alpha == null ? (byte)255 : (byte)((alpha.Value(0, x, y) * 255 + maximumSample / 2) / maximumSample);
                     if (pass == 0) {
-                        if (opacity > 0) converter!.Measure(r, g, b);
+                        if (deep == null ? opacity > 0 : alpha == null || alpha.Value(0, x, y) > 0) converter!.Measure(r, g, b);
                         continue;
                     }
                     if (converter != null) {

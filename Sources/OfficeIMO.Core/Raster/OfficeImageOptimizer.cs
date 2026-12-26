@@ -266,7 +266,8 @@ public static class OfficeImageOptimizer {
         bool metadataRewriteRequired = (metadata.Kinds & ~requestedMetadata) != OfficeImageMetadataKinds.None;
         bool explicitResolutionRewrite = request.OutputDpiX.HasValue || request.OutputDpiY.HasValue;
         bool rewriteRequired = metadataRewriteRequired || explicitResolutionRewrite || appendedDataRemoved;
-        int sourceBits = original.Format == OfficeImageFormat.Png ? picture[24] : decodeOptions.DeepSamples.SourceBits;
+        int sourceBits = original.Format == OfficeImageFormat.Png ? picture[24]
+            : original.Format == OfficeImageFormat.Jpeg ? original.JpegSampleBits : decodeOptions.DeepSamples.SourceBits;
         // New files have eight bits per channel, so a deeper picture is only written again when something else has to change.
         bool keepsDepth = sourceBits > 8 && request.OutputFormat == null;
         bool recompressJpeg = request.Mode != OfficeImageOptimizationMode.Downsample && outputFormat == OfficeImageFormat.Jpeg;

@@ -54,6 +54,7 @@ internal static class OfficeImagePngConverter {
         OfficeImageInfo? sourceInfo = null;
         if (imageBytes != null && OfficeImageReader.TryIdentify(imageBytes, null, cancellationToken, out OfficeImageInfo identified)) {
             sourceInfo = identified;
+            if (identified.JpegSampleBits > 8) decodeInfo.DeepSourceBits = identified.JpegSampleBits;
         }
 
         double? selectedDpiX = decodeInfo.Format == OfficeImageFormat.Tiff
