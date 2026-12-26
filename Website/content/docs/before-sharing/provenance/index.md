@@ -45,6 +45,22 @@ Console.WriteLine(result.Status);
 
 The verifier also checks HEIC and AVIF pictures and MP4, MOV and M4A files. Videos are read piece by piece, so a long recording does not have to fit in memory. Credentials in audio and video files can be verified, not removed.
 
+## Sign files
+
+`OfficeC2paSigner` in the same package adds a Content Credential signed with your own certificate. It works for pictures, MP4, MOV and M4A files, and packages such as DOCX, XLSX and EPUB, without another program:
+
+```csharp
+var claim = new OfficeProvenanceClaim("Contoso Editor/2.0", new[] {
+    new OfficeProvenanceAction(OfficeProvenanceActionKind.Opened),
+    new OfficeProvenanceAction(OfficeProvenanceActionKind.Resized)
+});
+
+OfficeProvenanceSigningResult signed = new OfficeC2paSigner(certificate).Sign(
+    new OfficeProvenanceSigningRequest("resized.jpg", "signed.jpg", claim, parentPath: "original.jpg"));
+```
+
+The credential of `original.jpg` stays in the new one, so its history is not lost. The key can stay in a smart card or hardware module. Nothing goes over the network unless you pass a timestamp client.
+
 ## Remove only provenance
 
 ```csharp
