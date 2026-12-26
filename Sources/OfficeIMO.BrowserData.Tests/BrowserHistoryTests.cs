@@ -97,6 +97,8 @@ public sealed class BrowserHistoryTests {
     [InlineData("https://example.com#access=secret", "https://example.com", "example.com")]
     [InlineData("http://me@[2001:db8::1]:80/?q", "http://[2001:db8::1]:80/", "[2001:db8::1]")]
     [InlineData("about:blank?secret", "about:blank", "")]
+    [InlineData("view-source:https://me:secret@example.com/a@b", "view-source:https://example.com/a@b", "")]
+    [InlineData("https://example.com:8080/@me/https://me:secret@example.net/", "https://example.com:8080/@me/https://example.net/", "example.com")]
     public void PrivatePartsOfAnAddressCanBeRemoved(string url, string expected, string host) {
         using var folder = new TemporaryFolder();
         BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Chromium, engine => engine.Run("DELETE FROM visits WHERE id>1").Run("UPDATE urls SET url=$1 WHERE id=1", url));

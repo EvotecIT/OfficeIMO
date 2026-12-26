@@ -2,8 +2,10 @@ namespace OfficeIMO.BrowserData;
 
 /// <summary>One profile of an installed browser.</summary>
 /// <remarks>
-/// Only bookmark files and the profile's name are read. Passwords, cookies, form data, payment cards, sessions, sync tokens and
-/// encryption keys are never opened, and a name that looks like an email address is replaced with the folder's name.
+/// A profile is read only when one of the methods here is called, and each reads only what it is named after. Passwords, cookies,
+/// form data, payment cards, sessions, encryption keys and what extensions stored are never opened. The browser's settings files also
+/// hold account names and tokens; only the settings in <see cref="BrowserSettingsInfo"/> and the list of extensions are taken from
+/// them. A profile name that looks like an email address is replaced with the folder's name.
 /// </remarks>
 public sealed class BrowserProfile {
     internal BrowserProfile(BrowserKind browser, string path, string name, bool isDefault, string? version) =>
@@ -23,6 +25,9 @@ public sealed class BrowserProfile {
 
     /// <summary>Version of the browser that last used the profile, or null when its files don't say.</summary>
     public string? BrowserVersion { get; }
+
+    /// <summary>The browser's data folder when the caller named it, and null when only the profile's folder was named.</summary>
+    internal string? DataFolder { get; set; }
 
     /// <summary>Gets the folder a browser documents for its profiles on this operating system, or null when it has none here.</summary>
     /// <remarks>This only builds the path for the current user. It doesn't check that the folder exists and reads nothing.</remarks>
@@ -67,6 +72,43 @@ public sealed class BrowserProfile {
     public BrowserHistory LoadHistory(BrowserHistoryLoadOptions? options = null, CancellationToken cancellationToken = default) {
         BrowserHistoryLoadOptions settings = (options ?? new BrowserHistoryLoadOptions()).Snapshot();
         return new BrowserHistory(Browser, OfficeInvalidFile.Read(BrowserBookmarks.LimitOwner, () => DatabaseHistory.Open(this, settings, cancellationToken)), settings);
+    }
+
+    /// <summary>Lists the profile's extensions and themes.</summary>
+    /// <remarks>
+    /// The browser may be running; it can take some seconds to write a change to its files. Only the browser's list and the manifests
+    /// and translations inside the profile's Extensions folder are read, never what an extension stored.
+    /// </remarks>
+    /// <param name="options">Limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <exception cref="NotSupportedException">The browser is Safari, which documents no file with its extensions.</exception>
+    /// <exception cref="FileNotFoundException">The profile has no list of extensions yet.</exception>
+    /// <exception cref="OfficeInvalidFileException">The list is damaged.</exception>
+    public BrowserExtensionsResult LoadExtensions(BrowserExtensionsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        BrowserExtensionsLoadOptions settings = (options ?? new BrowserExtensionsLoadOptions()).Snapshot();
+        return Browser switch {
+            BrowserKind.Firefox => FirefoxExtensions.Read(this, settings, cancellationToken),
+            BrowserKind.Safari => throw new NotSupportedException("Safari's extensions can't be listed, because macOS documents no file that holds them."),
+            _ => ChromiumExtensions.Read(this, settings, cancellationToken)
+        };
+    }
+
+    /// <summary>Reads the few settings in <see cref="BrowserSettingsInfo"/>, and nothing else from the browser's settings files.</summary>
+    /// <remarks>
+    /// The browser may be running; it can take some seconds to write a change to its files. Settings can't be put back into a browser.
+    /// </remarks>
+    /// <param name="options">Whether to shorten addresses, and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <exception cref="NotSupportedException">The browser is Safari, which keeps its settings outside the profile's folder.</exception>
+    /// <exception cref="FileNotFoundException">The profile has no settings yet.</exception>
+    /// <exception cref="OfficeInvalidFileException">The settings are damaged.</exception>
+    public BrowserSettingsInfo LoadSettings(BrowserSettingsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        BrowserSettingsLoadOptions settings = (options ?? new BrowserSettingsLoadOptions()).Snapshot();
+        return Browser switch {
+            BrowserKind.Firefox => FirefoxSettings.Read(this, settings, cancellationToken),
+            BrowserKind.Safari => throw new NotSupportedException("Safari's settings can't be read, because Safari keeps them outside this folder."),
+            _ => ChromiumSettings.Read(this, settings, cancellationToken)
+        };
     }
 
     /// <summary>Works out what restoring bookmarks into this profile would change, without writing anything.</summary>
