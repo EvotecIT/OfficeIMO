@@ -82,6 +82,7 @@ public static partial class OfficeSvgDrawingReader {
                 ? OfficeTransform.Scale(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)
                     .Then(OfficeTransform.Translate(bounds.Left, bounds.Top)).Then(transform)
                 : transform;
+            if (objectContent) NormalizeObjectPercentages(mask, 0);
             double originX = objectContent ? 0D : viewX, originY = objectContent ? 0D : viewY;
             OfficeTransform maskTransform = ResolveTransform(mask, units, originX, originY, ref unsupported);
             AddChildren(mask, maskContent, maskStyle, paintServers, references, maskTransform, originX, originY,
@@ -94,6 +95,24 @@ public static partial class OfficeSvgDrawingReader {
             return new OfficeDrawingSoftMask(maskDrawing, mode);
         } finally {
             references.Exit(maskId);
+        }
+    }
+
+    private static readonly string[] MaskContentLengths = {
+        "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "stroke-width"
+    };
+
+    /// <summary>Writes percentages of mask content in object units as fractions, since they are relative to a box of one by one.</summary>
+    private static void NormalizeObjectPercentages(XElement parent, int depth) {
+        if (depth > MaximumSvgNestingDepth) return;
+        foreach (XElement element in parent.Elements()) {
+            foreach (string name in MaskContentLengths) {
+                if (element.Attribute(name) is { } length && length.Value.IndexOf('%') >= 0
+                    && TryViewportLength(length.Value, 1D, out double value, out bool percentage) && percentage)
+                    length.Value = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            // Other containers have a viewport or units of their own.
+            if (element.Name.LocalName.ToLowerInvariant() is "g" or "a" or "switch") NormalizeObjectPercentages(element, depth + 1);
         }
     }
 

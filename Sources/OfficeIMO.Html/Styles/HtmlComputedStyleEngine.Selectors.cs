@@ -25,14 +25,36 @@ public static partial class HtmlComputedStyleEngine {
     /// <summary>
     /// Whether the elements a rewritten shadow selector styles are the host or slotted nodes, which belong to another
     /// tree. In <c>:host .item</c>, <c>:not(:host)</c> or <c>:is(:host, .item)</c> they are, or include, elements of the shadow tree.
+    /// <see cref="KeepHostAlternatives"/> gives the last one a second selector for the host.
     /// </summary>
     private static bool StylesHostOrSlotted(string selector, int depth = 0) {
         string trimmed = selector.Trim();
         string subject = trimmed.Substring(FindRightmostCompoundStart(trimmed));
         if (HtmlShadowScope.StartsWithMark(subject)) return true;
-        int open = subject.StartsWith(":is(", StringComparison.OrdinalIgnoreCase) ? 3 : subject.StartsWith(":where(", StringComparison.OrdinalIgnoreCase) ? 6 : -1;
-        int close = open < 0 || depth > 8 ? -1 : HtmlRenderCssValues.FindMatchingParenthesis(subject, open);
-        return close > open + 1 && SplitSelectorList(subject.Substring(open + 1, close - open - 1)).All(item => StylesHostOrSlotted(item, depth + 1));
+        return TryReadAlternatives(subject, depth, out int open, out int close)
+            && SplitSelectorList(subject.Substring(open + 1, close - open - 1)).All(item => StylesHostOrSlotted(item, depth + 1));
+    }
+
+    /// <summary>
+    /// Gets a selector with only those alternatives of a leading <c>:is()</c> or <c>:where()</c> that style the host or slotted
+    /// nodes, or null when the selector has none or needs no second one.
+    /// </summary>
+    internal static string? KeepHostAlternatives(string selector, int depth = 0) {
+        string trimmed = selector.Trim();
+        int start = FindRightmostCompoundStart(trimmed);
+        string subject = trimmed.Substring(start);
+        if (HtmlShadowScope.StartsWithMark(subject) || !TryReadAlternatives(subject, depth, out int open, out int close)) return null;
+        string[] alternatives = SplitSelectorList(subject.Substring(open + 1, close - open - 1)).ToArray();
+        string[] kept = alternatives.Select(item => StylesHostOrSlotted(item, depth + 1) ? item : KeepHostAlternatives(item, depth + 1))
+            .Where(item => item != null).Select(item => item!).ToArray();
+        return kept.Length == 0 || kept.SequenceEqual(alternatives) ? null
+            : trimmed.Substring(0, start + open + 1) + string.Join(",", kept) + subject.Substring(close);
+    }
+
+    private static bool TryReadAlternatives(string subject, int depth, out int open, out int close) {
+        open = subject.StartsWith(":is(", StringComparison.OrdinalIgnoreCase) ? 3 : subject.StartsWith(":where(", StringComparison.OrdinalIgnoreCase) ? 6 : -1;
+        close = open < 0 || depth > 8 ? -1 : HtmlRenderCssValues.FindMatchingParenthesis(subject, open);
+        return close > open + 1;
     }
 
     private static int FindRightmostCompoundStart(string selector) {

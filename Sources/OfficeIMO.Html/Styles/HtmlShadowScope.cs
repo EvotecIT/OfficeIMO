@@ -58,6 +58,44 @@ internal static class HtmlShadowScope {
     /// <see cref="StartsWithMark"/> recognizes it. Rewriting the result again changes nothing.
     /// </summary>
     internal static string RewriteSelectors(string css, string scope) {
+        var result = new StringBuilder(css.Length + 64);
+        int start = 0, depth = 0;
+        for (int index = 0; index < css.Length;) {
+            char current = css[index];
+            if (current == '\\') index += 2;
+            else if (current is '"' or '\'') index = EndOfString(css, index);
+            else if (current == '/' && index + 1 < css.Length && css[index + 1] == '*') index = EndOfComment(css, index);
+            else if (current == '(' && index >= 3 && string.Compare(css, index - 3, "url", 0, 3, StringComparison.OrdinalIgnoreCase) == 0) index = EndOfUrl(css, index);
+            else {
+                index++;
+                if (current is '(' or '[') depth++;
+                else if (current is ')' or ']') depth = Math.Max(0, depth - 1);
+                else if (depth == 0 && current is ('{' or '}' or ';')) {
+                    // Only what stands before a block is a selector. Declarations keep their values.
+                    string text = css.Substring(start, index - start - 1);
+                    result.Append(current == '{' ? RewritePrelude(text, scope) : text).Append(current);
+                    start = index;
+                }
+            }
+        }
+        return result.Append(css, start, css.Length - start).ToString();
+    }
+
+    private static string RewritePrelude(string prelude, string scope) {
+        if (prelude.IndexOf(':') < 0) return prelude;
+        string rewritten = RewriteMarks(prelude, scope);
+        if (!MentionsHostOrSlotted(rewritten) || rewritten.TrimStart().StartsWith("@", StringComparison.Ordinal)) return rewritten;
+        // The host is outside the tree, so a list that names it beside elements of the tree needs a selector for each side.
+        var selectors = new List<string>(HtmlComputedStyleEngine.SplitSelectorList(rewritten));
+        var known = new HashSet<string>(selectors, StringComparer.Ordinal);
+        int count = selectors.Count;
+        for (int index = 0; index < count; index++) {
+            if (HtmlComputedStyleEngine.KeepHostAlternatives(selectors[index]) is { } host && known.Add(host)) selectors.Add(host);
+        }
+        return selectors.Count == count ? rewritten : string.Join(",", selectors);
+    }
+
+    private static string RewriteMarks(string css, string scope) {
         string host = "[" + HostAttribute + "~=\"" + scope + "\"]", slotted = "[" + SlottedAttribute + "~=\"" + scope + "\"]";
         var result = new StringBuilder(css.Length + 64);
         for (int index = 0; index < css.Length;) {
@@ -125,6 +163,17 @@ internal static class HtmlShadowScope {
         for (int index = start + 1; index < css.Length; index++) {
             if (css[index] == '\\') index++;
             else if (css[index] == css[start] || css[index] == '\n') return index + 1;
+        }
+        return css.Length;
+    }
+
+    private static int EndOfUrl(string css, int open) {
+        int index = open + 1;
+        while (index < css.Length && char.IsWhiteSpace(css[index])) index++;
+        if (index < css.Length && css[index] is ('"' or '\'')) index = EndOfString(css, index);
+        for (; index < css.Length; index++) {
+            if (css[index] == '\\') index++;
+            else if (css[index] == ')') return index + 1;
         }
         return css.Length;
     }

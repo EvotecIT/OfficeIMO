@@ -70,11 +70,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private IReadOnlyList<HtmlRenderVisual> RecolorPaint(IReadOnlyList<HtmlRenderVisual> visuals, Func<OfficeColor, OfficeColor> map, string source) {
+        if (ContainsColorGlyphs(visuals))
+            AddUnsupported(HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "A CSS color filter did not change the color glyphs of a font.", source, "filter");
         var images = new Dictionary<byte[], byte[]?>();
         return new HtmlRenderColorMap(map, bytes => {
             if (!images.TryGetValue(bytes, out byte[]? mapped)) images[bytes] = mapped = MapImagePixels(bytes, map, source);
             return mapped;
         }).Apply(visuals);
+    }
+
+    // Emoji and other color glyphs bring their own artwork from the font.
+    private bool ContainsColorGlyphs(IReadOnlyList<HtmlRenderVisual> visuals) {
+        foreach (HtmlRenderVisual visual in visuals) {
+            if (visual is HtmlRenderText text) {
+                foreach (OfficeFontFallbackRun run in _fonts.PlanFallbackRuns(text.Text, text.Font.FamilyName, text.FontDescriptor)) {
+                    if (_fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, text.FontDescriptor)
+                        && face?.Program is OfficeTrueTypeFont font && font.ContainsPaintedColorGlyph(run.Text, _cancellationToken)) return true;
+                }
+            } else if (GetGroupChildren(visual) is { } children && ContainsColorGlyphs(children)) return true;
+        }
+        return false;
     }
 
     private IReadOnlyList<HtmlRenderVisual> BlurPaint(IReadOnlyList<HtmlRenderVisual> visuals, double deviation, string source) {

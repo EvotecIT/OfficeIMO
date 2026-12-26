@@ -49,7 +49,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (deviation <= 0D) return raster;
         OfficeRasterImage image = OfficeRasterFilters.GaussianBlur(raster.Image, Math.Max(0.1D, deviation * raster.Scale), _cancellationToken);
         // A wide blur is computed on few pixels. Enlarging it here keeps viewers from showing them as blocks.
-        double enlarge = Math.Min(1D / raster.Scale, Math.Sqrt(MaximumEffectRasterPixels / image.Width / image.Height));
+        double enlarge = Math.Min(1D / raster.Scale, Math.Sqrt(EffectRasterLimit / image.Width / image.Height));
         if (enlarge <= 1D || !TryReserveEffectPixels(enlarge * enlarge * image.Width * image.Height)) return raster with { Image = image };
         int width = Math.Max(1, (int)Math.Round(image.Width * enlarge)), height = Math.Max(1, (int)Math.Round(image.Height * enlarge));
         image = OfficeRasterResampler.Resize(image, OfficeRasterResizeOptions.ForSize(image.Width, image.Height, width, height,

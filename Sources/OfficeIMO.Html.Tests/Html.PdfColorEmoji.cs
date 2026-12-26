@@ -3,6 +3,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.TestAssets;
+using OfficeIMO.Tests;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
 
@@ -82,6 +83,16 @@ public sealed class HtmlPdfColorEmojiTests {
 
         Assert.Contains("A", PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.True(CountDark(pdf) > 0, "The stroke is painted.");
+    }
+
+    [Theory]
+    [InlineData("\U0001F600", 1)]
+    [InlineData("A", 0)]
+    public void ColorFilterThatCannotChangeAColorGlyphIsReported(string text, int expected) {
+        byte[] font = ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, overlappingLetter: 'A');
+
+        Assert.Equal(expected, HtmlRenderTestDriver.Render(EmojiHtml(font, text, "filter:grayscale(1)")).Diagnostics
+            .Count(item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported));
     }
 
     [Fact]

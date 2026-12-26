@@ -162,8 +162,9 @@ internal static partial class HtmlPdfRenderedConverter {
             baselineFontSize, glyphMetrics.LineHeight);
         bool hasColorArtwork = runs.Any(run => run.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true });
         // Text has no paint order of its own in a PDF, so a stroke behind the fill is drawn as paths, and so is one
-        // next to color artwork, which the text writer paints without strokes.
-        if ((visual.Outline == null || !visual.Outline.BeforeFill && !hasColorArtwork) && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
+        // next to color artwork, which the text writer paints without strokes, or one on synthetic bold, which needs the
+        // stroke of the text for its weight.
+        if ((visual.Outline == null || !visual.Outline.BeforeFill && !hasColorArtwork && !runs.Any(run => run.SimulateBold)) && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
                 resolvedAdvance, asSpan, logicalTextOwned, suppressLink, preservePositionedFrame, logicalClip, cancellationToken)) return true;
         outlined = true;
         if (webFonts.OutlineBudget.IsPathLimitReached)

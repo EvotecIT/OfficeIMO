@@ -41,9 +41,7 @@ internal static partial class PdfWriter {
             if (scaled) content.HorizontalTextScaling(item.HorizontalScale * 100D);
             foreach (PdfCanvasGlyphRun run in item.Runs) {
                 cancellationToken.ThrowIfCancellationRequested();
-                content.Font(run.Face.ResourceName, item.FontSize, syntheticBold: run.SyntheticBold && !stroke.HasValue);
-                if (stroke.HasValue)
-                    content.LineWidth(item.StrokeWidth + (run.SyntheticBold ? ContentStreamBuilder.SyntheticBoldStrokeWidth(item.FontSize) * HorizontalBoldInkRatio : 0D));
+                content.Font(run.Face.ResourceName, item.FontSize, syntheticBold: run.SyntheticBold);
                 content.SyntheticSlant = (run.Skew, run.Shift);
                 content.TextMatrix(1D, 0D, run.Skew, 1D, run.X, baseline)
                     .ShowText(CreateGlyphRunCommand(run), item.FontSize, suppressActualText: _suppressCanvasActualTextChildren);
