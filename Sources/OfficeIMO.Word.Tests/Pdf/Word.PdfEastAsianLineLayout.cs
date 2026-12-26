@@ -207,6 +207,21 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(gap, Step("\u6F22A") - Step("\u6F22\u6F22"), 1);
     }
 
+    // Each font has its own character width, which tells the one that drew the ideographs.
+    [Fact]
+    public void CharactersTheirFontsLackUseYuGothicBeforeJhengHei() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("\u6F22\u6F22").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Kaiti", HighAnsi = "Contoso Kaiti", EastAsia = "Contoso Kaiti" }, new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        foreach ((string name, ushort width, int character) in new[] { ("MS Mincho", (ushort)1000, 0x3042), ("Yu Gothic", (ushort)900, 0x6F22), ("Microsoft JhengHei", (ushort)800, 0x6F22) })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(name, ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, width, ' ', character)));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        double[] starts = pdf.GetPage(1).Letters.Where(letter => letter.Value == "\u6F22").Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(18D, starts[1] - starts[0], 1);
+    }
+
     private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {
         var all = letters.ToList();
         double first = all.Max(letter => letter.StartBaseLine.Y);

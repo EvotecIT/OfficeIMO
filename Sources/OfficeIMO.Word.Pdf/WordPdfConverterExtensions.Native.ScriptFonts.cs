@@ -57,7 +57,7 @@ namespace OfficeIMO.Word.Pdf {
 
         // The faces Word turns to for an East Asian character the run's own font lacks.
         private static readonly string[] NativeEastAsianFontLinks = {
-            "MS Mincho", "Microsoft JhengHei", "Yu Gothic", "Microsoft YaHei", "Malgun Gothic"
+            "MS Mincho", "Yu Gothic", "Microsoft JhengHei", "Microsoft YaHei", "Malgun Gothic"
         };
 
         // The Windows fonts for the character set a font-table entry declares, when the font itself is missing.
