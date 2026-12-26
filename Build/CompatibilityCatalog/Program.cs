@@ -21,6 +21,8 @@ string formatMap = FormatMapProjection.Serialize(formatMapModel);
 // The root README carries a family summary of the same map between its own markers.
 string rootReadmePath = Path.Combine(repositoryRoot, "README.md");
 string rootReadme = RootReadmeFormatMapProjection.Create(rootReadmePath, formatMapModel);
+string packageCatalogPath = Path.Combine(repositoryRoot, "Docs", "officeimo.package-catalog.md");
+string packageCatalog = PackageCatalogProjection.Create(repositoryRoot, packageCatalogPath);
 string converterSamplePath = GetOption(args, "--converter-sample")
     ?? Path.Combine(
         Directory.GetCurrentDirectory(),
@@ -73,6 +75,11 @@ if (verify) {
         Environment.ExitCode = 1;
         return;
     }
+    if (Normalize(File.ReadAllText(packageCatalogPath)) != packageCatalog) {
+        Console.Error.WriteLine("Package catalog is stale: " + packageCatalogPath);
+        Environment.ExitCode = 1;
+        return;
+    }
     if (!VerifyConverterPowerPointSample(converterSamplePath, out string sampleError)) {
         Console.Error.WriteLine("Converter proof sample is missing or stale: " + sampleError);
         Environment.ExitCode = 1;
@@ -87,7 +94,7 @@ if (verify) {
         Environment.ExitCode = 1;
         return;
     }
-    Console.WriteLine($"Verified {outputs.Count} compatibility catalog artifacts, {packageReadmes.Count} package README projections, the website and root README format map, and the converter proof sample.");
+    Console.WriteLine($"Verified {outputs.Count} compatibility catalog artifacts, {packageReadmes.Count} package README projections, the website and root README format map, the package catalog, and the converter proof sample.");
     return;
 }
 
@@ -96,6 +103,7 @@ foreach ((string fileName, string content) in outputs) {
     File.WriteAllText(Path.Combine(outputDirectory, fileName), Normalize(content), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 }
 File.WriteAllText(formatMapPath, formatMap, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+File.WriteAllText(packageCatalogPath, packageCatalog, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 File.WriteAllText(rootReadmePath, rootReadme, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 foreach ((string path, string content) in packageReadmes) {
     PackageReadmeOperationProjection.Write(repositoryRoot, path, content);

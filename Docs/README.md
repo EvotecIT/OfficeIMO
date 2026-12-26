@@ -9,7 +9,7 @@ Use this index to find package guides, cross-package contracts, generated eviden
 
 - [Repository overview](../README.md) — what OfficeIMO offers, ways to use it, the format map and the main packages.
 - [Platform differences](officeimo.platform-differences.md) — what can differ between .NET Framework and modern .NET for the same document.
-- [Package catalog](officeimo.package-catalog.md) — every package, what it covers, its dependencies and the conversion graph.
+- [Package catalog](officeimo.package-catalog.md) — every published package in one line, with third-party dependencies.
 - Format guides — the API beyond each package README: [Word](officeimo.word-guide.md), [Excel](officeimo.excel-guide.md), [PowerPoint](officeimo.powerpoint-guide.md), [PDF](officeimo.pdf-guide.md), [HTML](officeimo.html-guide.md), [Markdown](officeimo.markdown-guide.md), [Core](officeimo.core-guide.md), [printing](officeimo.printing-guide.md) and the [Reader](officeimo.reader.md).
 - [API design](officeimo.api-design.md) — naming, lifecycle, conversion and PowerShell rules shared by every package.
 - [README guide](officeimo.readme-guide.md) — how the root README and package READMEs are structured and what belongs elsewhere.

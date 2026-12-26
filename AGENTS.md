@@ -65,6 +65,8 @@ Edit the source, then regenerate. Never hand-edit the output.
 - README example blocks in `README.md`, the Word, Excel and PDF READMEs and
   `Docs/officeimo.pdf-guide.md`: from `Build/DocumentationExamples`, synced with
   `powerforge docs sync --config Build/docs-sync.json --apply`.
+- The package list in `Docs/officeimo.package-catalog.md`: from each project's `Description`, with
+  `dotnet run --project Build/CompatibilityCatalog -c Release`. Package details go in the package README.
 - `PowerShell/PSWriteOffice/Docs/*.md` and external help: from cmdlet XML
   comments via the Documentation run mode above.
 - `PowerShell/PSWriteOffice/WebsiteArtifacts`, `PowerShell/PSWriteOffice/Docs/Generated`,
