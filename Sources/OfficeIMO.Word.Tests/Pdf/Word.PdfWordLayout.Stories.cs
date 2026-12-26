@@ -138,4 +138,19 @@ public sealed partial class WordPdfWordLayoutTests {
         }
         Assert.Equal(0, Lines(WordCompatibilityMode.Word2010, modern));
     }
+
+    // The content control around a page number has no part in the layout, so a frame in it stands beside the footer's text.
+    [Fact]
+    public void SaveAsPdf_FrameInAFooterContentControlIsPlacedLikeOneOutside() {
+        const string frame = "<w:framePr w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:xAlign=\"right\" w:y=\"1\"/>";
+        (double Left, double Number, double Text) Footer(bool control) {
+            string number = Line(frame + Exact20, "NUMBER");
+            if (control) number = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Page Numbers (Bottom of Page)\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" + number + "</w:sdtContent></w:sdt>";
+            using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer: number + Line(Exact20, "FOOT"));
+            return (Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER").BoundingBox.Left, Baseline(pdf, "NUMBER"), Baseline(pdf, "FOOT"));
+        }
+        var plain = Footer(false);
+        Assert.Equal(plain.Number, plain.Text, 1);
+        Assert.Equal(plain, Footer(true));
+    }
 }

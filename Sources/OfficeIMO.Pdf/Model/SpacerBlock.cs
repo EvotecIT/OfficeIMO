@@ -15,6 +15,9 @@ internal sealed class SpacerBlock : IPdfBlock {
     /// <summary>Whether the space precedes a paragraph, and so disappears at the start of a page or column.</summary>
     public bool PrecedesParagraph { get; init; }
 
+    /// <summary>Whether the space belongs to the line below it, as the spacing before a paragraph does.</summary>
+    public bool LeadsLine { get; init; }
+
     public bool SuppressLineNumber { get; init; }
 
     /// <summary>Records where an empty paragraph's line lands, with the paragraph spacing below it, for the page overlay.</summary>

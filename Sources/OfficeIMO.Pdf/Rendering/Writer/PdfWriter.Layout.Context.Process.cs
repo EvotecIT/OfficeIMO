@@ -94,6 +94,7 @@ internal static partial class PdfWriter {
                     AvoidFloatingBlock(Math.Max(1, collisionHeight));
                 }
 
+                RecordPictureDisplacement(block, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints());
                 if (block is SemanticBlock semantic) { RenderSemanticBlock(semantic); continue; }
                 if (block is SectionBlock section) { RenderSectionBlock(section); continue; }
                 if (block is TableOfContentsBlock tableOfContents) { RenderTableOfContentsBlock(tableOfContents); continue; }
@@ -143,9 +144,14 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is SpacerBlock spacer) {
+                    double spaceTop = y;
+                    var spaceFrame = (currentPage, activeColumnFlow?.ColumnIndex);
                     if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
                     else if (spacer.PrecedesParagraph && y >= GetCurrentFramePageStartY() - .001D) continue;
                     else if (!IsSpaceUnderRunningPicture(spacer.Height)) ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    // Only the part that reached the line's own page or column belongs to it.
+                    if (spaceFrame != (currentPage, activeColumnFlow?.ColumnIndex)) spaceTop = GetCurrentFramePageStartY();
+                    if (spacer.LeadsLine) AddLineSpace(spaceTop, y, aboveLine: true);
                     continue;
                 }
                 if (block is HeadingBlock heading) { RenderHeadingFlowBlock(heading, nextBlock, blockList, blockIndex); continue; }

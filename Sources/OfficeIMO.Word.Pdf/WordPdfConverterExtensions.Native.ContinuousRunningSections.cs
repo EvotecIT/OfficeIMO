@@ -13,7 +13,7 @@ public static partial class WordPdfConverterExtensions {
             (section.ColumnCount ?? 1) == 1 &&
             !section.PageSetup.DifferentFirstPage && !section.DocumentOddEvenSettingEnabled &&
             section.Node().WChild("pgNumType").IsNone &&
-            section.Node().WChild("pgBorders").IsNone);
+            GetNativePageBorders(section).IsNone);
     }
 
     // A note can continue from an earlier section. Check the source body once

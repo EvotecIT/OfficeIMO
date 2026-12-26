@@ -77,11 +77,19 @@ namespace OfficeIMO.Word {
             set => SetStyle(TextPath, "font-family", "\"" + value + "\"");
         }
 
+        internal bool IsBold => GetStyleComponent(TextPath.Attribute("style"), "font-weight")?.Trim() is "bold" or "bolder" or "700" or "800" or "900";
+        internal bool IsItalic => GetStyleComponent(TextPath.Attribute("style"), "font-style")?.Trim() is "italic" or "oblique";
+
         /// <summary>Gets or sets the watermark text's font size.</summary>
         public OfficeLength? FontSize {
             get => NativeFontSizePoints is double points ? OfficeLength.Points(points) : null;
             set => NativeFontSizePoints = value?.ToPoints();
         }
+
+        /// <summary>Whether the shape is placed against the page instead of its margins, across and down.</summary>
+        internal (bool Across, bool Down) OnPage => (IsRelativeToPage("mso-position-horizontal-relative"), IsRelativeToPage("mso-position-vertical-relative"));
+
+        private bool IsRelativeToPage(string key) => GetStyleComponent(Shape.Attribute("style"), key)?.Trim() == "page";
 
         internal double? NativeFontSizePoints {
             get {
@@ -155,34 +163,50 @@ namespace OfficeIMO.Word {
             control.WChild("sdtPr").WChild("docPartObj").WChild("docPartGallery").WVal() == BuildingBlockGallery;
 
         internal static bool IsWatermarkBlock(OfficeXmlNode block) => block.Is(WordXml.W, "sdt") && !FindPicture(block).IsNone;
-        private static OfficeXmlNode FindPicture(OfficeXmlNode block) =>
-            block.Is(WordXml.W, "p") ? FindParagraphWatermarkPicture(block) :
-            block.WChild("sdtContent").WChild("p").WChild("r").WChild("pict");
+        private static OfficeXmlNode FindPicture(OfficeXmlNode block) {
+            if (block.IsW("pict")) return block;
+            OfficeXmlNode paragraph = block.WChild("sdtContent").WChild("p");
+            OfficeXmlNode picture = paragraph.WChild("r").WChild("pict");
+            // WordArt that only stands where a watermark does can be part of a control with other content, which removing it would delete.
+            return picture.Exists || paragraph.IsNone ? picture : FindParagraphWatermarkPicture(paragraph, IsBuildingBlock(block));
+        }
 
         /// <summary>
-        /// A watermark Word wrote straight into a header paragraph, without the building-block
-        /// content control around it; or <see langword="null"/>. Rendering uses it; the
-        /// <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing building blocks only.
+        /// Every watermark picture of a header, also those Word wrote without the building-block content control around them.
+        /// Rendering uses them; the <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing controls only.
         /// </summary>
-        internal static WordWatermark? FromParagraph(WordDocument document, OfficeXmlNode paragraph) =>
-            paragraph.Is(WordXml.W, "p") && FindParagraphWatermarkPicture(paragraph).Exists
-                ? new WordWatermark(document, paragraph) : null;
+        internal static IEnumerable<WordWatermark> FromPictures(WordDocument document, OfficeXmlNode story) =>
+            WordFieldInventory.EnumerateFieldContent(story).Where(node => node.IsW("pict") && IsWatermarkPicture(node))
+                .Select(picture => new WordWatermark(document, picture));
 
-        private static OfficeXmlNode FindParagraphWatermarkPicture(OfficeXmlNode paragraph) {
-            // A tracked insertion holds the runs of a watermark added while changes were recorded.
-            foreach (OfficeXmlNode run in paragraph.WElements("r").Concat(paragraph.WElements("ins").SelectMany(change => change.WElements("r")))) {
-                foreach (OfficeXmlNode picture in run.WElements("pict"))
-                    if (IsWatermarkPicture(picture)) return picture;
+        private static OfficeXmlNode FindParagraphWatermarkPicture(OfficeXmlNode paragraph, bool includeUnnamed) {
+            // A tracked insertion or deletion holds the runs of a watermark added or removed while changes were recorded.
+            foreach (OfficeXmlNode run in paragraph.WElements("r").Concat(paragraph.WElements("ins").Concat(paragraph.WElements("del"))
+                .SelectMany(change => change.WElements("r")))) {
+                // Another picture can stand before the watermark in the same run.
+                OfficeXmlNode picture = run.SelectedChildren().FirstOrDefault(child => child.IsW("pict") && IsWatermarkPicture(child, includeUnnamed));
+                if (picture.Exists) return picture;
             }
             return default;
         }
 
-        /// <summary>Word names the shape of every text and picture watermark it writes.</summary>
+        /// <summary>
+        /// Word names the shape of every text and picture watermark it writes. Other programs keep only what makes it
+        /// one: WordArt behind the text, centred between the margins. In a control other than a watermark's it is a decoration.
+        /// </summary>
         internal static bool IsWatermarkPicture(OfficeXmlNode picture) {
+            List<OfficeXmlNode> controls = picture.Ancestors().Where(ancestor => ancestor.IsW("sdt")).ToList();
+            return IsWatermarkPicture(picture, includeUnnamed: controls.Count == 0 || controls.Any(IsBuildingBlock));
+        }
+
+        private static bool IsWatermarkPicture(OfficeXmlNode picture, bool includeUnnamed) {
             OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
                 .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
-            return (shape.Child(WordXml.V, "textpath").Exists || shape.Child(WordXml.V, "imagedata").Exists) &&
-                (shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool wordArt = shape.Child(WordXml.V, "textpath").Exists;
+            if (!wordArt && !shape.Child(WordXml.V, "imagedata").Exists) return false;
+            if ((shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            string style = shape.Attribute("style") ?? string.Empty;
+            return includeUnnamed && wordArt && style.Contains("z-index:-") && style.Contains("mso-position-horizontal:center") && style.Contains("mso-position-vertical:center");
         }
 
         private string? ImageId => Shape.Child(WordXml.V, "imagedata").Attribute(WordXml.R, "id");

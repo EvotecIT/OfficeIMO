@@ -36,7 +36,7 @@ internal static partial class PdfWriter {
             double height = line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height;
             ConsumeSpacer(height);
             if (line.LayoutAnchor is { } anchor)
-                currentPage!.Annotations.Add(new LinkAnnotation { X1 = currentOpts.MarginLeft.ToPoints(), X2 = currentOpts.MarginLeft.ToPoints(), Y1 = y, Y2 = y + height, LayoutAnchor = anchor.Name, LineBelow = anchor.SpacingAfter });
+                currentPage!.Annotations.Add(new LinkAnnotation { X1 = currentOpts.MarginLeft.ToPoints(), X2 = currentOpts.MarginLeft.ToPoints(), Y1 = y, Y2 = y + height, LayoutAnchor = anchor.Name, LineBelow = anchor.SpacingAfter, LineFlow = CurrentLineFlow });
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
             if (numbered) NumberLine(y + height * .22D);
         }

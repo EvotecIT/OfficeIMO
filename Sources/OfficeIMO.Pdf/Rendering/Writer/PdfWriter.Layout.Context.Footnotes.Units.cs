@@ -5,6 +5,15 @@ internal static partial class PdfWriter {
         private sealed class FootnoteUnit {
             public IPdfBlock? Block { get; init; }
             public PreparedTableGeometry? Table { get; init; }
+            /// <summary>The cell whose pictures, check boxes and form fields stand below its text.</summary>
+            public TableCellLayout? ObjectCell { get; init; }
+            public OfficeAlignment ObjectAlignment { get; init; }
+            /// <summary>A table that floats in its cell and takes no room in the flow.</summary>
+            public TableFragmentPlan? FloatingTable { get; init; }
+            /// <summary>How far above its place in the flow the floating table starts.</summary>
+            public double Rise { get; init; }
+            /// <summary>The unit at whose depth the floating table starts, which can be before the one it is anchored to.</summary>
+            public int FloatStart { get; set; }
             public List<RichSeg>? Line { get; init; }
             public double Advance { get; init; }
             public double Before { get; init; }
@@ -13,13 +22,16 @@ internal static partial class PdfWriter {
             public double Leading { get; init; }
             public double X { get; init; }
             public double Width { get; init; }
+            /// <summary>Where the lines after the first start, which the pieces of a line beside a drawing are measured from.</summary>
+            public double BodyX { get; init; }
+            public double BodyWidth { get; init; }
             public double FrameX { get; init; }
             public double FrameWidth { get; init; }
             public int ParagraphLine { get; init; }
             public int ParagraphLines { get; init; }
             public BidiParagraphLine?[]? ParagraphBidiLevels { get; init; }
-            public int MinimumOrphanLines { get; init; } = 1;
-            public int MinimumWidowLines { get; init; } = 1;
+            public int MinimumOrphanLines { get; set; } = 1;
+            public int MinimumWidowLines { get; set; } = 1;
             public bool KeepParagraphTogether { get; init; }
             public FootnotePanel[] Panels { get; init; } = Array.Empty<FootnotePanel>();
             public List<FootnoteKeepRange> Keeps { get; } = new();
@@ -30,7 +42,7 @@ internal static partial class PdfWriter {
             public double PrefixHeight { get; set; }
             public double MaximumKeepHeight { get; set; } = double.PositiveInfinity;
             public double Height => PanelBefore + Before + Advance + After + PanelAfter;
-            public bool IsVisual => Line != null || Table != null || Block is ImageBlock or HorizontalRuleBlock;
+            public bool IsVisual => Line != null || Table != null || ObjectCell != null || Block is ImageBlock or HorizontalRuleBlock;
         }
 
         private sealed class FootnoteKeepRange {
@@ -68,8 +80,7 @@ internal static partial class PdfWriter {
                 while (next < spans.Count && spans[next].IsMarker) next++;
                 if (next == spans.Count) continue;
                 while (spans[next].KeepWithNext) {
-                    if (++inspected > MaxKeepWithNextChainBlocks)
-                        throw new NotSupportedException("KeepWithNext chains cannot contain more than " + MaxKeepWithNextChainBlocks + " visual blocks.");
+                    if (++inspected > MaxKeepWithNextChainBlocks) break;
                     int following = next + 1;
                     while (following < spans.Count && spans[following].IsMarker) following++;
                     if (following == spans.Count) break;

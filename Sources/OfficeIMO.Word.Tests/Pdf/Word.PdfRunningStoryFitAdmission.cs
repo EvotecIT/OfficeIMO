@@ -79,19 +79,44 @@ namespace OfficeIMO.Tests {
             Assert.Contains(start.ToString(), pdf.GetPage(1).Text);
         }
 
+        // The second section goes on in Roman numerals. No numbering style writes zero, so that label is plain text.
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void SaveAsPdf_OrdinaryRunningHeaderRetainsRoomForTheFirstBodyLine(bool afterPageBreak) {
+        [InlineData(0, "0||A-0|", "1|D|A-|1", "2|r|A-|2")]
+        [InlineData(5, "0|D|A-|5", "2|r|A-|7")]
+        public void SaveAsPdf_PageLabelsMatchTheNumbersInTheFooter(int start, params string[] expected) {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].AddPageNumbering(start);
+            document.AddParagraph("FIRST").AddBreak(WordBreakType.Page);
+            document.AddParagraph("SECOND");
+            WordSection section = document.AddSection();
+            section.AddPageNumbering(null, WordNumberFormat.LowerRoman);
+            section.AddParagraph("THIRD");
+
+            byte[] bytes = document.ToPdf(new WordPdfExportOptions {
+                PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { IncludePageLabels = true, PageLabelPrefix = "A-" }
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+
+            Assert.Equal(expected, OfficeIMO.Pdf.PdfInspector.Inspect(bytes).PageLabels
+                .Select(label => label.StartPageIndex + "|" + label.Style + "|" + label.Prefix + "|" + label.StartNumber));
+        }
+
+        [Theory]
+        [InlineData(false, 13000, 40)]
+        [InlineData(true, 13000, 40)]
+        // The page has 56 points below this header, which hold only the smaller line.
+        [InlineData(false, 14000, 40)]
+        [InlineData(false, 14000, 90)]
+        [InlineData(true, 14000, 90)]
+        public void SaveAsPdf_OrdinaryRunningHeaderRetainsRoomForTheFirstBodyLine(bool afterPageBreak, int headerLine, int fontSize) {
             using WordDocument document = CreateJoinedParagraphDocument();
             document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
             document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(36D);
             WordParagraph header = document.PageSetup.Header.AddParagraph("HEADER");
             header.Edit(xml => xml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-                Before = "0", After = "0", Line = "13000", LineRule = W.LineSpacingRuleValues.Exact }));
+                Before = "0", After = "0", Line = headerLine.ToString(), LineRule = W.LineSpacingRuleValues.Exact }));
             if (afterPageBreak) document.AddParagraph("FIRST").AddBreak(WordBreakType.Page);
-            document.AddParagraph("BODY").FontSize = global::OfficeIMO.OfficeLength.Points(40);
+            document.AddParagraph("BODY").FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
 
             using var pdf = OpenJoinedParagraphPdf(document);
             Assert.Equal(afterPageBreak ? 2 : 1, pdf.NumberOfPages);

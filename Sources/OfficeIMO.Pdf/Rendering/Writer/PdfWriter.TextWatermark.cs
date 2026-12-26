@@ -49,8 +49,19 @@ internal static partial class PdfWriter {
         double sin = System.Math.Sin(angle);
         double centerX = options.PageWidth.ToPoints() / 2D;
         double centerY = options.PageHeight.ToPoints() / 2D;
-        double originX = centerX - cos * textWidth / 2D + sin * watermark.FontSize.ToPoints() / 2D;
-        double originY = centerY - sin * textWidth / 2D - cos * watermark.FontSize.ToPoints() / 2D;
+        double baselineDrop = watermark.FontSize.ToPoints() / 2D;
+        double stretch = 1D;
+        if (watermark.BoxWidth is double boxWidth && textWidth > 0D) {
+            // The box is one em tall: the font's descent reaches its bottom edge and the internal leading leaves the top.
+            if (!watermark.BoxOnPage.Across) centerX = (options.MarginLeft.ToPoints() + options.PageWidth.ToPoints() - options.MarginRight.ToPoints()) / 2D;
+            if (!watermark.BoxOnPage.Down) centerY = (options.MarginBottom.ToPoints() + options.PageHeight.ToPoints() - options.MarginTop.ToPoints()) / 2D;
+            baselineDrop -= watermark.FontSize.ToPoints() * (ResolveFontLineMetrics(GetTextWatermarkFont(watermark), null, options)?.LineBoxDescentRatio
+                ?? GetDescenderForOptions(GetTextWatermarkFont(watermark), null, 1D, options));
+            stretch = boxWidth / textWidth;
+            textWidth = boxWidth;
+        }
+        double originX = centerX - cos * textWidth / 2D + sin * baselineDrop;
+        double originY = centerY - sin * textWidth / 2D - cos * baselineDrop;
 
         var content = new ContentStreamBuilder(sb)
             .SaveState();
@@ -62,7 +73,7 @@ internal static partial class PdfWriter {
             .BeginText()
             .Font(fontAlias, watermark.FontSize.ToPoints(), options.NeedsSyntheticOblique(baseFont), syntheticBold: options.NeedsSyntheticBold(baseFont))
             .FillColor(watermark.Color)
-            .TextMatrix(cos, sin, -sin, cos, originX, originY);
+            .TextMatrix(cos * stretch, sin * stretch, -sin, cos, originX, originY);
         // Keep logical replacement inside the text object so redaction of the
         // watermark removes the visible glyphs and their extraction text together.
         sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(watermark.Text)).Append(" >> BDC\n");

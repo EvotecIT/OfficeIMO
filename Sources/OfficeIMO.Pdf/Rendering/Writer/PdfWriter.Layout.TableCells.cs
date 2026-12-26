@@ -789,7 +789,8 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void ApplyTableRowSpanHeights(TableBlock table, PdfTableStyle style, int columnCount, double[] columnWidths, TableCellTextLayout[][] rowLines, double[] rowHeights, double[] rowLeadings, double columnGap, double rowGap) {
+    private static void ApplyTableRowSpanHeights(TableBlock table, PdfTableStyle style, int columnCount, double[] columnWidths, TableCellTextLayout[][] rowLines, double[] rowHeights, double[] rowLeadings, double columnGap, double rowGap,
+        Func<int, TableCellLayout, double?>? orderedContentHeight = null) {
         var spans = new System.Collections.Generic.List<(int Row, int Count, TableCellLayout Cell)>();
         for (int rowIndex = 0; rowIndex < table.Cells.Count; rowIndex++) {
             foreach (TableCellLayout cell in GetTableCellLayouts(table, rowIndex, columnCount)) {
@@ -803,7 +804,8 @@ internal static partial class PdfWriter {
             TableCellTextLayout lines = rowLines[rowIndex][cell.Column];
             double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
             double innerWidth = Math.Max(1D, GetTableCellContentWidth(cell, cellWidth) - GetTableCellPaddingLeft(style, rowIndex, cell.Column) - GetTableCellPaddingRight(style, rowIndex, cell.Column));
-            double requiredHeight = MeasureTableCellContentHeight(cell, lines, 0, lines.LineCount, rowLeadings[rowIndex], innerWidth) +
+            double requiredHeight = ((cell.Blocks.Count > 0 ? orderedContentHeight?.Invoke(rowIndex, cell) : null) ??
+                MeasureTableCellContentHeight(cell, lines, 0, lines.LineCount, rowLeadings[rowIndex], innerWidth)) +
                 GetTableCellPaddingTop(style, rowIndex, cell.Column) +
                 GetTableCellPaddingBottom(style, rowIndex, cell.Column);
             double currentHeight = GetTableCellHeight(rowHeights, rowIndex, rowSpan, rowGap);

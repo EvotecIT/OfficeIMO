@@ -35,8 +35,41 @@ namespace OfficeIMO.Word {
             return span;
         }
 
+        /// <summary>
+        /// Whether a cell continues a merged cell above it. Word starts a merge at a continuation without a merged cell
+        /// of the same columns right above, and shows its content.
+        /// </summary>
+        internal static bool IsVerticalMergeContinuation(WordTableCell cell) {
+            if (cell.VerticalMerge != WordCellMerge.Continue) return false;
+            OfficeXmlNode row = cell.CellNode.Parent.AncestorOrSelf(W, "tr");
+            OfficeXmlNode above = PreviousRow(row);
+            if (above.IsNone || !TryGetLogicalColumn(cell.CellNode, out int column)) return false;
+            int current = Math.Max(0, WordTableXml.GridBefore(above));
+            foreach (OfficeXmlNode candidate in WordTableXml.Cells(above)) {
+                if (current == column)
+                    return candidate.WChild("tcPr").WChild("vMerge").Exists && GetColumnSpan(candidate) == GetColumnSpan(cell);
+                if (current > column) return false;
+                current += GetGridWidth(candidate);
+            }
+            return false;
+        }
+
+        private static OfficeXmlNode PreviousRow(OfficeXmlNode row) {
+            // Content controls can hold single rows, so the search goes back from the row instead of through the table.
+            for (OfficeXmlNode node = row; node.Exists && !node.Is(W, "tbl"); node = node.Parent) {
+                for (OfficeXmlNode sibling = node.PreviousSibling; sibling.Exists; sibling = sibling.PreviousSibling) {
+                    if (!sibling.IsModelElement()) continue;
+                    if (sibling.Is(W, "tr")) return sibling;
+                    OfficeXmlNode container = sibling.Is(W, "sdt") ? sibling.WChild("sdtContent") : sibling.Is(W, "customXml") ? sibling : default;
+                    OfficeXmlNode last = container.IsNone ? default : WordTableXml.Rows(container).LastOrDefault();
+                    if (last.Exists) return last;
+                }
+            }
+            return default;
+        }
+
         internal static int GetRowSpan(WordTableCell cell) {
-            if (cell.VerticalMerge != WordCellMerge.Restart) {
+            if (cell.VerticalMerge == null || IsVerticalMergeContinuation(cell)) {
                 return 1;
             }
 

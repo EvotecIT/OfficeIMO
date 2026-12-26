@@ -149,7 +149,9 @@ internal static partial class PdfWriter {
             if (sourceStartLine == 0)
                 RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop, textStructElementIndex);
             if (cell.TextRotation == 0)
-                RenderTableCellParagraphCanvases(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
+                RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
+                    // A row of a fixed height cuts its text, and with it the border below the text.
+                    style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {
                 if (visibleLineCount == 0 && emitGeneratedStructure && currentPage != null) {

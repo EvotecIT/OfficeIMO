@@ -2,23 +2,27 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
-        private static bool IgnoresNativeNumberingIndentStop(WordParagraph paragraph) =>
+        private static bool PrefersNativeCustomNumberingTabs(WordParagraph paragraph) =>
             !paragraph._document.CompatibilitySettings.UsesIndentAsHangingTabStop;
 
         private static double ResolveNativeListTabBodyPosition(WordParagraph paragraph,
             double markerEnd, double textIndent, NativeDocumentDefaults nativeDefaults) {
-            double? indentStop = !IgnoresNativeNumberingIndentStop(paragraph) && markerEnd <= textIndent + 0.01D
-                ? textIndent : null;
+            // The tab after a number ends at the first custom stop, at the text indent when that comes first, or at a
+            // default stop. Layouts that do not use the indent as a numbering tab stop put custom stops before it and
+            // take whichever of the indent and the default stop comes first.
+            bool customFirst = PrefersNativeCustomNumberingTabs(paragraph);
+            double? indentStop = markerEnd <= textIndent + 0.01D ? textIndent : null;
             OfficeXmlNode levelTabs = WordDocumentTraversal.GetListInfo(paragraph)?.LevelTabStopsNode() ?? default;
             foreach (WordTabStop tabStop in GetNativeParagraphEffectiveTabStops(paragraph, levelTabs)
                 .Where(tab => IsNativeRenderableTextTabStop(tab.Alignment))
                 .OrderBy(tab => tab.Position)) {
                 double position = tabStop.Position.ToPoints();
-                if (position > markerEnd + 0.01D) return indentStop.HasValue ? Math.Min(position, indentStop.Value) : position;
+                if (position > markerEnd + 0.01D) return indentStop.HasValue && !customFirst ? Math.Min(position, indentStop.Value) : position;
             }
-            if (indentStop.HasValue) return indentStop.Value;
+            if (indentStop.HasValue && !customFirst) return indentStop.Value;
             double interval = nativeDefaults.DefaultTabStopWidth ?? 36D;
-            return (Math.Floor(markerEnd / interval) + 1D) * interval;
+            double defaultStop = (Math.Floor(markerEnd / interval) + 1D) * interval;
+            return indentStop.HasValue ? Math.Min(defaultStop, indentStop.Value) : defaultStop;
         }
 
         private static double ResolveNativeInlineListMarkerColumnWidth(WordParagraph paragraph,

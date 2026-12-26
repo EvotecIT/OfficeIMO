@@ -103,20 +103,25 @@ public sealed partial class PdfCreateOptions {
     internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
     /// <summary>Imported Word 2010 and earlier layout: the line and paragraph spacing below the last text line above the footnotes may run into them.</summary>
     internal bool LineSpaceMayRunIntoFootnotes { get; set; }
+    /// <summary>Imported Word 2010 and earlier layout: a header or footer runs under or over its own wrapped pictures, which only the body keeps clear of, and a wrapped body picture can reach down to the page edge.</summary>
+    internal bool UsesWord2010PictureLayout { get; set; }
+    /// <summary>Imported document policy: a footnote whose first lines or row fit on no page starts on the page after its reference, and runs past the top of the page if it has to.</summary>
+    internal bool DefersOversizedFootnotes { get; set; }
+    /// <summary>Imported document policy: the share of the page height that a header or footer takes at most. The rest of it is left out.</summary>
+    internal double? MaximumRunningContentShare { get; set; }
+    /// <summary>A line stays on a page that already holds notes when its own note has no room there. The page ends with it and the note opens the next one.</summary>
+    internal bool KeepsLinesOfDeferredFootnotes { get; set; }
     /// <summary>
     /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
     /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.
     /// </summary>
     internal double WordJustificationOverflowEms { get; set; }
 
-    /// <summary>
-    /// Lets the last line of a justified paragraph compress its spaces to take the paragraph's final word, in a layout
-    /// where the lines before it only stretch theirs.
-    /// </summary>
-    internal bool CompressLastJustifiedLine { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
+    internal const string UnsupportedZeroLayoutPageNumberPrefix = "__officeimo_unsupported_number_style_page_zero__";
+    internal const string ZeroLayoutPageNumberPrefix = "__officeimo_page_zero__";
     /// <summary>When true, generated FreeText and Highlight annotations are painted into page content instead of emitted as interactive annotations.</summary>
     public bool FlattenVisualAnnotations { get; set; }
     /// <summary>Optional catalog page-label prefix, for example "A-" or "Appendix ". Requires <see cref="IncludePageLabels"/> to be emitted.</summary>

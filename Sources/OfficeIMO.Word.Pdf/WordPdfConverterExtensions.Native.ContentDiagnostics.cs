@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
             int borders = 0, justifiedColumns = 0, verticalText = 0;
             foreach (WordSection section in document.Sections) {
                 OfficeXmlNode properties = section.Node();
-                if (IsNativePageBorderApproximated(properties.WChild("pgBorders"))) borders++;
+                if (IsNativePageBorderApproximated(GetNativePageBorders(section))) borders++;
                 if (section.VerticalAlignment == OfficeSectionVerticalAlignment.Justified && HasNativeTextColumns(section)) justifiedColumns++;
                 if (properties.WChild("textDirection").WAttr("val") is string direction && direction is not ("lrTb" or "tb")) verticalText++;
             }

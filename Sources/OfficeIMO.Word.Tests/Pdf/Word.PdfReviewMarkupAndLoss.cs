@@ -269,15 +269,31 @@ public partial class Word {
         Assert.Equal(shown, text.Contains("GoneEquation"));
     }
 
-    // Markup view draws a deleted equation struck through and an inserted one underlined, in the revision colour,
-    // the way it draws revised text.
+    [Fact]
+    public void SaveAsPdf_MarkupStrikesADeletedOperatorWithoutText() {
+        const string equation = "<m:oMath><m:nary><m:naryPr><m:chr m:val=\"\u2211\"/></m:naryPr><m:sub/><m:sup/><m:e/></m:nary></m:oMath>";
+        int Lines(string body) {
+            using WordDocument document = LoadReviewMarkupDocument("<w:p>" + body + "</w:p>");
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Count(bounds => bounds is { Height: < 3D, Width: > 5D });
+        }
+        Assert.Equal(Lines(equation) + 1, Lines("<w:del w:id=\"1\" " + ReviewMarkupRevision + ">" + equation + "</w:del>"));
+    }
+
+    // Word sets a changed equation in the revision colour: a deleted one struck through, one that moved away struck twice, and an inserted one without the
+    // underline of inserted text. The change stands around the equation or inside its runs.
     [Theory]
-    [InlineData("del", true)]
-    [InlineData("ins", false)]
-    public void SaveAsPdf_MarkupDrawsRevisedEquationsLikeRevisedText(string revision, bool struck) {
-        string body =
-            "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" +
-            "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + "><m:oMath><m:r><m:t>RevisedEquation</m:t></m:r></m:oMath></w:" + revision + "></w:p>";
+    [InlineData("del", 1, false)]
+    [InlineData("ins", 0, false)]
+    [InlineData("moveFrom", 2, false)]
+    [InlineData("moveTo", 0, false)]
+    [InlineData("del", 1, true)]
+    [InlineData("ins", 0, true)]
+    public void SaveAsPdf_MarkupColorsRevisedEquationsAndStrikesDeletedOnes(string revision, int strikes, bool inRun) {
+        string start = "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + ">", end = "</w:" + revision + ">";
+        string body = "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" + (inRun
+            ? "<m:oMath><m:r>" + start + "<m:t>RevisedEquation</m:t>" + end + "</m:r></m:oMath>"
+            : start + "<m:oMath><m:r><m:t>RevisedEquation</m:t></m:r></m:oMath>" + end) + "</w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
@@ -290,22 +306,24 @@ public partial class Word {
             Assert.True(start >= 0, pageText);
             return letters.Skip(start).Take(text.Length).ToList();
         }
-        static bool Marked(UglyToad.PdfPig.Content.Letter letter) {
+        bool moved = revision.StartsWith("move", StringComparison.Ordinal);
+        bool Marked(UglyToad.PdfPig.Content.Letter letter) {
             var (r, g, b) = letter.Color.ToRGBValues();
-            return r > 0.6 && g < 0.3 && b < 0.3;
+            // A move has its own green.
+            return moved ? g > 0.3 && r < 0.3 : r > 0.6 && g < 0.3 && b < 0.3;
         }
         Assert.DoesNotContain(Letters("KeptEquation"), Marked);
         var revisedLetters = Letters("RevisedEquation");
         Assert.All(revisedLetters, letter => Assert.True(Marked(letter)));
 
-        // Decoration lines under the revised letters: a strike crosses the middle, an underline sits at the baseline.
+        // A strike crosses the letters; an underline would sit below their baseline.
         double left = revisedLetters.Min(letter => letter.GlyphRectangle.Left), right = revisedLetters.Max(letter => letter.GlyphRectangle.Right);
         double bottom = revisedLetters.Min(letter => letter.StartBaseLine.Y), top = revisedLetters.Max(letter => letter.GlyphRectangle.Top);
         var lines = page.Paths.Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue).Select(bounds => bounds!.Value)
             .Where(bounds => bounds.Height < 3D && bounds.Width > 10D && bounds.Left < right && bounds.Right > left).ToList();
-        double middle = (bottom + top) / 2D;
-        Assert.Equal(struck, lines.Any(line => Math.Abs(line.Centroid.Y - middle) < (top - bottom) / 4D));
-        Assert.Equal(!struck, lines.Any(line => line.Centroid.Y < bottom + 1D && line.Centroid.Y > bottom - 4D));
+        Assert.Equal(strikes, lines.Count(line => line.Centroid.Y > bottom + 1D && line.Centroid.Y < top));
+        Assert.DoesNotContain(lines, line => line.Centroid.Y < bottom + 1D && line.Centroid.Y > bottom - 4D);
+        Assert.Single(ChangeBars(page));
     }
 
     [Fact]

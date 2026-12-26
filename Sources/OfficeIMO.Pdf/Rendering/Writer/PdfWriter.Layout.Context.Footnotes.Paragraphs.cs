@@ -7,9 +7,22 @@ internal static partial class PdfWriter {
             double size = style?.FontSize?.ToPoints() ?? currentOpts.DefaultFontSize.ToPoints();
             double leading = GetParagraphLeading(style, size);
             var frame = GetParagraphTextFrame(style, frameX, frameWidth);
-            var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
-                frame.FirstLineWidth, frame.FirstLineX - frame.X, GetParagraphTabStopWidth(style), currentOpts,
-                GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+            // The lines of a cell that does not wrap are still placed in the width of the cell.
+            var wrapFrame = orderedCellNoWrapWidth is { } noWrapWidth ? GetParagraphTextFrame(style, frameX, noWrapWidth) : frame;
+            double lineDepth = 0D;
+            if (orderedCellFloats is { } floats) {
+                lineDepth = floats.MeasureDepth(units) + GetParagraphSpacingBefore(style);
+                floats.Exclusions.Add(style?.AnchoredCanvas, GetParagraphSpacingBefore(style), floats.Index++, lineDepth);
+            }
+            var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, wrapFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
+                wrapFrame.FirstLineWidth, wrapFrame.Width - wrapFrame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
+                GetParagraphTabStops(style, frameWidth), rowLayout: orderedCellNoWrapWidth.HasValue ? null : orderedCellFloats?.Exclusions.CreateRowLayout(frame, lineDepth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode,
+                inlineRuleWidth: frame.Width, firstLineInlineRuleWidth: frame.FirstLineWidth, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+            // A drawing is painted with the line it is anchored to, so a paragraph without any text gets one that takes no room.
+            if (wrapped.Lines.Count == 0 && style?.AnchoredCanvas != null) {
+                wrapped.Lines.Add(new List<RichSeg>());
+                wrapped.LineHeights.Add(0D);
+            }
             var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
             // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
             BidiParagraphLine?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines, captured.ExplicitBidiLevel);
@@ -23,11 +36,11 @@ internal static partial class PdfWriter {
                     Before = index == 0 ? GetParagraphSpacingBefore(style) : 0D,
                     After = index == wrapped.Lines.Count - 1 ? GetParagraphSpacingAfter(style, leading) : 0D,
                     Size = size, Leading = leading, X = index == 0 ? frame.FirstLineX : frame.X,
-                    Width = index == 0 ? frame.FirstLineWidth : frame.Width,
+                    Width = index == 0 ? frame.FirstLineWidth : frame.Width, BodyX = frame.X, BodyWidth = frame.Width,
                     ParagraphLine = index, ParagraphLines = wrapped.Lines.Count, ParagraphBidiLevels = bidiLevels,
                     MinimumOrphanLines = style == null ? 1 : Math.Max(1, ResolveMinimumOrphanLines(style)),
                     MinimumWidowLines = style == null ? 1 : Math.Max(1, ResolveMinimumWidowLines(style)),
-                    KeepParagraphTogether = style?.KeepTogether == true, Panels = panels
+                    KeepParagraphTogether = style?.KeepTogether == true, FrameX = frameX, FrameWidth = frameWidth, Panels = panels
                 });
             }
         }
@@ -48,15 +61,16 @@ internal static partial class PdfWriter {
                 heights.Add(units[index].Advance);
                 advance += units[index].Advance;
             }
+            if (first.ParagraphLine == 0 && orderedCellCanvases != null && EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is { } canvas)
+                orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before));
             top -= first.Before;
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
-            bool firstLineFrame = first.ParagraphLine == 0 && count > 1;
-            FootnoteUnit normalFrame = firstLineFrame ? units[start + 1] : first;
+            bool firstLineFrame = first.ParagraphLine == 0;
             WriteRichParagraph(sb, paragraph, lines, heights, currentOpts,
                 FirstTextBaselineFromTop(ChooseNormal(currentOpts.DefaultFont), first.Size, top), first.Size, first.Leading,
-                currentPage!.Annotations, (originX ?? currentOpts.MarginLeft.ToPoints()) + normalFrame.X, normalFrame.Width,
+                currentPage!.Annotations, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.BodyX, first.BodyWidth,
                 firstLineXOverride: firstLineFrame ? (originX ?? currentOpts.MarginLeft.ToPoints()) + first.X : null,
                 firstLineWidthOverride: firstLineFrame ? first.Width : null,
                 structureType: structureType, markedContentId: markedContentId, structurePage: currentPage,
@@ -64,6 +78,9 @@ internal static partial class PdfWriter {
                 paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                 paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<BidiParagraphLine?>?)null : new ArraySegment<BidiParagraphLine?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
+            if (last.ParagraphLine + 1 == last.ParagraphLines && paragraph.Style is { CellBottomRule: { } rule } ruled)
+                RenderTableCellParagraphRule(rule, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,
+                    ruled.IndentStart, ruled.FirstLineIndent, ruled.IndentEnd, ruled.IndentsFromRight, top - advance);
             top -= advance + last.After;
         }
     }

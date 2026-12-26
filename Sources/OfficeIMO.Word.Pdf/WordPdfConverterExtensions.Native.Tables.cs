@@ -138,15 +138,18 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeTableConditionalPaddings(table, layout, tableStyleDefaults, style);
             ApplyNativeTableLayoutOptions(table, layout, style, contentWidth, tableStyleDefaults);
             style.CellPaddingFromBorderInterior = !usesConfiguredDefaultStyle && style.CellSpacing.ToPoints() <= 0D;
-            if (style.CellPaddingFromBorderInterior && style.Position == null && style.ConsumesVerticalFlow &&
-                nativeDefaults.RunningContentContext == null) {
-                style.BorderFrame = new PdfCore.PdfTableBorderFrame { ReserveCellBorderOutsets = true };
+            if (style.CellPaddingFromBorderInterior && style.Position == null && style.ConsumesVerticalFlow) {
+                style.BorderFrame = new PdfCore.PdfTableBorderFrame {
+                    ReserveCellBorderOutsets = true, StaysOnPage = nativeDefaults.RunningContentContext != null
+                };
                 // Container continuation already reserves the border's actual
                 // outward paint and repeats source headers without a synthetic gap.
                 style.PageContinuationSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             ApplyNativeTableRowOptions(table, style);
             style.RowKeepWithNext = GetNativeTableRowKeeps(table, layout, nativeDefaults, tableStyleDefaults);
+            // The last row stays with what follows the table, so a table of kept rows, such as a heading in a one-row table, moves with it.
+            if (style.Position == null && style.RowKeepWithNext?.All(kept => kept) == true) style.KeepWithNext = true;
             SuppressNativeTableRoleBoundariesCrossedByRowSpans(style, layout);
             ApplyNativeTableCellBackgrounds(table, layout, style);
             return style;

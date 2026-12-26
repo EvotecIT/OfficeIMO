@@ -14,20 +14,34 @@ namespace OfficeIMO.Word.Pdf {
             private const string SimplifiedChinese = "!%),.:;>?]}\u00A8\u00B0\u00B7\u02C7\u02C9\u2015\u2016\u2019\u201D\u2026\u2236\u3001\u3002";
             private const string TraditionalChinese = "!),.:;?]}\u00A2\u00B7\u2013\u2014\u2019\u201D\u2022\u2026\u2027\u2032\u3001\u3002";
             private const string JapaneseAndKorean = "!%),.:;?]}\u00A2\u00B0\u2019\u201D\u2030\u2032\u2033\u2103\u3001\u3002";
-            // The families Word takes for East Asian ones when the font table does not describe them.
+            // The families Word takes for East Asian ones when the font table does not describe them, next to those with an East Asian name.
             private static readonly HashSet<string> EastAsianFamilies = new(StringComparer.OrdinalIgnoreCase) {
-                "SimSun", "\u5B8B\u4F53", "SimHei", "\u9ED1\u4F53", "DengXian", "\u7B49\u7EBF",
-                "PMingLiU", "\u65B0\u7D30\u660E\u9AD4", "DFKai-SB", "\u6A19\u6977\u9AD4",
-                "MS Mincho", "\uFF2D\uFF33 \u660E\u671D", "MS Gothic", "\uFF2D\uFF33 \u30B4\u30B7\u30C3\u30AF", "Yu Gothic", "\u6E38\u30B4\u30B7\u30C3\u30AF",
-                "Batang", "\uBC14\uD0D5", "Gulim", "\uAD74\uB9BC", "Dotum", "\uB3CB\uC6C0"
+                "SimSun", "NSimSun", "SimHei", "DengXian", "FangSong", "KaiTi", "Microsoft YaHei",
+                "MingLiU", "PMingLiU", "DFKai-SB", "Microsoft JhengHei",
+                "MS Mincho", "MS PMincho", "MS Gothic", "MS PGothic", "Meiryo", "Yu Mincho", "Yu Gothic",
+                "Batang", "Gulim", "Dotum", "Malgun Gothic"
             };
 
             private readonly PdfCore.PdfTextLineBreakRules? _plain;
             private readonly PdfCore.PdfTextLineBreakRules? _compressedPunctuation;
             private readonly PdfCore.PdfTextLineBreakRules? _simplifiedChinese, _traditionalChinese, _japaneseAndKorean;
 
+            private readonly PdfCore.PdfPunctuationFit _punctuation, _spaces;
+            private readonly bool _balancesSpaces;
+            private readonly Dictionary<(PdfCore.PdfTextLineBreakRules Rules, PdfCore.PdfPunctuationFit Punctuation), PdfCore.PdfTextLineBreakRules> _withPunctuation = new();
+
             private NativeLineBreaks(WordDocument document) {
                 bool modern = UsesModernNativeWordLayout(document);
+                bool compresses = CompressesNativePunctuation(document);
+                if (UsesNativeEastAsianLayout(document))
+                    // The Word 2013 layout fits marks only into justified lines, and always squeezes the space around Latin text there.
+                    _punctuation = PdfCore.PdfPunctuationFit.Hangs | (compresses ? PdfCore.PdfPunctuationFit.Compresses : 0) |
+                        (modern || compresses ? PdfCore.PdfPunctuationFit.Gaps : 0) | (modern ? 0 : PdfCore.PdfPunctuationFit.AnyAlignment);
+                bool squeezesSpaces = SqueezesNativeOlderSpaces(document);
+                if (squeezesSpaces) {
+                    _spaces = PdfCore.PdfPunctuationFit.Spaces;
+                    _balancesSpaces = ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;
+                }
                 bool older = !modern && (document.SourceFormat == WordFileFormat.Doc || UsesNativeWord2007Layout(document));
                 if (older) _plain = new PdfCore.PdfTextLineBreakRules(OlderDashes, string.Empty);
                 if (modern) {
@@ -35,7 +49,7 @@ namespace OfficeIMO.Word.Pdf {
                     _simplifiedChinese = new PdfCore.PdfTextLineBreakRules(dashes, SimplifiedChinese);
                     _traditionalChinese = new PdfCore.PdfTextLineBreakRules(dashes, TraditionalChinese);
                     _japaneseAndKorean = new PdfCore.PdfTextLineBreakRules(dashes, JapaneseAndKorean);
-                } else if (document.SettingsNode().WChild("characterSpacingControl").WVal() is "compressPunctuation" or "compressPunctuationAndJapaneseKana") {
+                } else if (squeezesSpaces) {
                     _compressedPunctuation = new PdfCore.PdfTextLineBreakRules(older ? string.Empty : "\u2010\u2012\u2013", string.Empty);
                 }
             }
@@ -45,11 +59,24 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>
             /// The rules for a run's text, or null for the ones every Word document follows. They matter to a run with a dash and to
             /// one that starts with a character its language keeps off the start of a line, as a dash can end the run before it.
+            /// East Asian text has them for its punctuation marks, and all text where the spaces of a line give way.
             /// </summary>
-            internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, NativeFontMap? fonts, Func<bool> keepsLineStarts) {
+            internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, NativeFontMap? fonts, Func<NativeParagraphSpacing> paragraphSpacing) {
+                PdfCore.PdfTextLineBreakRules? rules = ForDashes(text, eastAsianLanguage, () => paragraphSpacing().Kinsoku != false);
+                PdfCore.PdfPunctuationFit punctuation = ContainsEastAsianText(text) ? _punctuation : 0;
+                if (punctuation != 0 && paragraphSpacing() is { OverflowPunctuation: false } or { Kinsoku: false }) punctuation &= ~PdfCore.PdfPunctuationFit.Hangs;
+                // Balanced spaces next to an East Asian font keep the width of half a narrow character.
+                punctuation |= _spaces | (_balancesSpaces && IsEastAsianFont(eastAsianFont, fonts) ? PdfCore.PdfPunctuationFit.BalancedSpaces : 0);
+                if (punctuation == 0) return rules;
+                var key = (rules ?? PdfCore.PdfTextLineBreakRules.Default, punctuation);
+                if (!_withPunctuation.TryGetValue(key, out PdfCore.PdfTextLineBreakRules? fitted)) _withPunctuation[key] = fitted = key.Item1.WithPunctuation(punctuation);
+                return fitted;
+            }
+
+            private PdfCore.PdfTextLineBreakRules? ForDashes(string text, string? eastAsianLanguage, Func<bool> keepsLineStarts) {
                 bool hasDash = text.Any(character => PdfCore.PdfTextLineBreakRules.Default.Dashes.IndexOf(character) >= 0);
                 if (!hasDash && (_simplifiedChinese == null || text.Length == 0)) return null;
-                if (_compressedPunctuation != null) return IsEastAsianFont(eastAsianFont, fonts) ? _compressedPunctuation : _plain;
+                if (_compressedPunctuation != null) return _compressedPunctuation;
                 PdfCore.PdfTextLineBreakRules? rules = _simplifiedChinese == null ? _plain : GetNativeThemeEastAsianScript(eastAsianLanguage) switch {
                     "Hans" => _simplifiedChinese,
                     "Hant" => _traditionalChinese,
@@ -60,8 +87,13 @@ namespace OfficeIMO.Word.Pdf {
                 return rules == _plain || keepsLineStarts() ? rules : null;
             }
 
-            private static bool IsEastAsianFont(string? family, NativeFontMap? fonts) => !string.IsNullOrWhiteSpace(family) &&
-                (fonts?.HasEastAsianCharset(family!) ?? EastAsianFamilies.Contains(family!.Trim()));
+            internal static bool IsEastAsianFont(string? family, NativeFontMap? fonts = null) => !string.IsNullOrWhiteSpace(family) &&
+                (fonts?.HasEastAsianCharset(family!) ?? (EastAsianFamilies.Contains(family!.Trim()) || ContainsEastAsianText(family)));
+
+            // The first surrogate tells a supplementary ideograph; planes 2 and 3 hold nothing else.
+            private static bool ContainsEastAsianText(string text) =>
+                text.Any(character => character is >= '\u2E80' and <= '\uA4CF' or >= '\uAC00' and <= '\uD7A3' or >= '\uD840' and <= '\uD8BF' or
+                    >= '\uF900' and <= '\uFAFF' or >= '\uFE30' and <= '\uFE6F' or >= '\uFF00' and <= '\uFFEF');
         }
     }
 }

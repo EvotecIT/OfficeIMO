@@ -67,7 +67,7 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficePageSize PageSize { get; }
             void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default);
             void ColumnBreak();
-            void Spacer(double height);
+            void Spacer(double height, bool leadsLine = false);
             void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null);
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Word.Pdf {
 
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _pdf.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
-            public void Spacer(double height) => _pdf.Spacer(height);
+            public void Spacer(double height, bool leadsLine = false) => _pdf.Spacer(height, leadsLine: leadsLine);
             public void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null) => _pdf.EmptyLine(height, suppressLineNumber, fitHeight, layoutAnchor);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.SpaceBeforeParagraph(height); }
             // Word never carries a paragraph's space after onto the next page.
@@ -164,7 +164,7 @@ namespace OfficeIMO.Word.Pdf {
 
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _column.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _column.ColumnBreak();
-            public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
+            public void Spacer(double height, bool leadsLine = false) => _column.Spacer(height, leadsLine);
             public void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null) => _column.EmptyLine(height, suppressLineNumber, fitHeight, layoutAnchor);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.SpaceBeforeParagraph(height); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.SpaceAfterParagraph(height); }

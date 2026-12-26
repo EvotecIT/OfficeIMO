@@ -78,11 +78,11 @@ internal static partial class PdfWriter {
         /// no room for the first row of a frame, that row stands at the end of the frame over the picture, as in Word.
         /// </summary>
         private RichTextRowFrame ResolveFlowRowFrame(double left, double width, double top, double height, double minimumWidth,
-            IReadOnlyList<TextExclusionBounds> exclusions, (double X, double Width)? column = null) {
+            IReadOnlyList<TextExclusionBounds> exclusions, (double X, double Width)? column = null, double indent = 0D) {
             // A row that no word sizes measures the room beside a picture across its column.
             RichTextRowFrame Resolve(IReadOnlyList<TextExclusionBounds> around) => minimumWidth <= 0D && column is { } bounds
                 ? ResolveColumnRowFrame(left, width, bounds, top, height, around)
-                : ResolveTextRowFrame(left, width, top, height, minimumWidth, around);
+                : ResolveTextRowFrame(left, width, top, height, minimumWidth, around, indent);
             RichTextRowFrame row = Resolve(exclusions);
             double lastGap = Math.Max(0D, top - height - FootnoteBodyBottom - GetClosingContainerPadding());
             if (row.Gap <= lastGap + .001D || top < GetCurrentFramePageStartY() - .001D) return row;
@@ -114,16 +114,17 @@ internal static partial class PdfWriter {
         /// <summary>
         /// Returns all positive intervals for the occupied row box. A source word that fits the
         /// unobstructed frame may clear to an actual exclusion boundary; no font-based width floor applies.
+        /// An indent takes its room from the first interval that holds more than the indent.
         /// </summary>
         private static RichTextRowFrame ResolveTextRowFrame(double left, double width, double top,
-            double height, double minimumWidth, IReadOnlyList<TextExclusionBounds> exclusions) {
+            double height, double minimumWidth, IReadOnlyList<TextExclusionBounds> exclusions, double indent = 0D) {
             double originalTop = top;
             // A polygon can narrow at every vertex, so it may need a step for each one.
             int attempts = exclusions.Count + 1;
             foreach (TextExclusionBounds region in exclusions) attempts += 2 * (region.Wrap?.Polygon?.Count ?? 0);
             double? blockedByPolygon = null;
             for (int attempt = 0; attempt < attempts; attempt++) {
-                if (TryFitTextRow(left, width, top, height, minimumWidth, exclusions,
+                if (TryFitTextRow(left, width, top, height, minimumWidth, indent, exclusions,
                     out double nextBoundary, out bool polygonInTheWay) is { } intervals) {
                     // The row resumes as soon as it fits rather than at the step.
                     if (blockedByPolygon is { } blocked) top = ResumeTextRow(blocked, top, ref intervals);
@@ -140,7 +141,7 @@ internal static partial class PdfWriter {
                     double step = (top - nextBoundary) / probes, last = top;
                     for (int probe = 1; probe < probes; probe++) {
                         double candidate = top - probe * step;
-                        if (TryFitTextRow(left, width, candidate, height, minimumWidth, exclusions, out _, out _) is { } found) {
+                        if (TryFitTextRow(left, width, candidate, height, minimumWidth, indent, exclusions, out _, out _) is { } found) {
                             double resumed = ResumeTextRow(last, candidate, ref found);
                             return new RichTextRowFrame(found, originalTop - resumed);
                         }
@@ -156,13 +157,26 @@ internal static partial class PdfWriter {
             double ResumeTextRow(double blocked, double fits, ref List<RichTextInterval> found) {
                 for (int step = 0; step < 48 && blocked - fits > .001D; step++) {
                     double middle = (fits + blocked) / 2D;
-                    if (TryFitTextRow(left, width, middle, height, minimumWidth, exclusions, out _, out _) is { } fitted) {
+                    if (TryFitTextRow(left, width, middle, height, minimumWidth, indent, exclusions, out _, out _) is { } fitted) {
                         fits = middle;
                         found = fitted;
                     } else blocked = middle;
                 }
                 return fits;
             }
+        }
+
+        /// <summary>
+        /// Measures a positive first-line indent from the start of the room beside an exclusion, as it is from the margin.
+        /// Room that the indent fills holds no text, so the line starts in the next one.
+        /// </summary>
+        private static RichTextRowFrame IndentFirstRow(RichTextRowFrame row, double indent) {
+            if (indent <= 0D) return row;
+            RichTextInterval[] intervals = row.Intervals.SkipWhile(room => room.Width - indent <= RichTextWidthTolerance).ToArray();
+            if (intervals.Length == 0) return row;
+            RichTextInterval first = intervals[0];
+            intervals[0] = new RichTextInterval(first.X + indent, first.Width - indent);
+            return new RichTextRowFrame(intervals, row.Gap, row.StartsPage);
         }
 
         /// <summary>
@@ -197,7 +211,7 @@ internal static partial class PdfWriter {
         /// the bottom of a rectangular exclusion, or the next point where a wrap polygon's extent changes.
         /// </summary>
         private static List<RichTextInterval>? TryFitTextRow(double left, double width, double top, double height,
-            double minimumWidth, IReadOnlyList<TextExclusionBounds> exclusions, out double nextBoundary, out bool polygonInTheWay) {
+            double minimumWidth, double indent, IReadOnlyList<TextExclusionBounds> exclusions, out double nextBoundary, out bool polygonInTheWay) {
             var intervals = new List<RichTextInterval> { new(left, width) };
             nextBoundary = double.NegativeInfinity;
             polygonInTheWay = false;
@@ -223,8 +237,14 @@ internal static partial class PdfWriter {
                 nextBoundary = Math.Max(nextBoundary, region.Bottom);
                 intervals = SubtractTextExclusion(intervals, excludedLeft, excludedRight);
             }
-            return intervals.Count > 0 && (minimumWidth <= 0D || minimumWidth > width ||
-                intervals.Any(slot => slot.Width + RichTextWidthTolerance >= minimumWidth)) ? intervals : null;
+            if (minimumWidth <= 0D || minimumWidth + indent > width) return intervals.Count > 0 ? intervals : null;
+            bool indented = indent <= 0D;
+            foreach (RichTextInterval slot in intervals) {
+                if (!indented && slot.Width - indent <= RichTextWidthTolerance) continue;
+                if (slot.Width + RichTextWidthTolerance >= minimumWidth + (indented ? 0D : indent)) return intervals;
+                indented = true;
+            }
+            return null;
         }
 
         /// <summary>

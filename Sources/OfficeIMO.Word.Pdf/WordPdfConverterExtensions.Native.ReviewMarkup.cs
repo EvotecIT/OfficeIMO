@@ -130,6 +130,8 @@ namespace OfficeIMO.Word.Pdf {
             private const double ConnectorReach = 4.4D;
             private const double ConnectorBalloonDrop = 6D;
             private const double ChangeBarWidth = 0.72D;
+            // A tenth of an inch: one change bar covers lines closer than this.
+            private const double ChangeBarReach = 7.2D;
             private static readonly OfficeColor PaneColor = OfficeColor.FromRgb(0xF2, 0xF2, 0xF2);
             private static readonly OfficeColor ResolvedTextColor = OfficeColor.FromRgb(0xBF, 0xBF, 0xBF);
 
@@ -154,9 +156,9 @@ namespace OfficeIMO.Word.Pdf {
             private readonly HashSet<OfficeXmlNode> _revisedMarks = new();
             // While the document is scanned: the runs of each paragraph that draw something outside field codes.
             private readonly Dictionary<OfficeXmlNode, HashSet<OfficeXmlNode>> _fieldVisibleRuns = new();
-            // Paragraphs without any unrevised text, numbered by the unbroken stretch of such paragraphs they are in.
-            private readonly Dictionary<OfficeXmlNode, int> _revisedStretches = new();
-            private int _revisedStretch;
+            // The cells and text boxes that hold changed lines.
+            private readonly Dictionary<OfficeXmlNode, int> _columns = new();
+            private readonly Dictionary<OfficeXmlNode, bool> _formattedTables = new();
             private readonly bool _facingPages;
             private bool _hasRevisions;
 
@@ -231,12 +233,8 @@ namespace OfficeIMO.Word.Pdf {
                         GetAuthorColor(element.WAttr("author"));
                         _hasRevisions = true;
                     }
-                    _revisedStretch++;
-                    foreach (OfficeXmlNode paragraph in root.DescendantElements().Where(element => element.IsW("p"))) {
+                    foreach (OfficeXmlNode paragraph in root.DescendantElements().Where(element => element.IsW("p")))
                         MarkRevisedLines(document, paragraph);
-                        if (IsWhollyRevised(document, paragraph)) _revisedStretches[paragraph] = _revisedStretch;
-                        else _revisedStretch++;
-                    }
                 }
                 // Comments are drawn for the body; comments in other stories stay reported as omitted.
                 OfficeXmlNode body = document.BodyNode();
@@ -311,12 +309,18 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Changed text has a change bar beside each of its lines. A paragraph whose mark was inserted, deleted or formatted
-            // has one beside its last line, and changed paragraph or row formatting has one beside the first line.
+            // has one beside its last line, and changed paragraph formatting has one beside the first line.
             private void MarkRevisedLines(WordDocument document, OfficeXmlNode paragraph) {
                 OfficeXmlNode properties = paragraph.WChild("pPr");
-                OfficeXmlNode cell = paragraph.Parent.IsW("tc") && PreviousContent(paragraph) is { } before && (before.IsNone || before.IsW("tcPr")) ? paragraph.Parent : default;
-                bool first = properties.WChild("pPrChange").Exists || cell.Parent.WChild("trPr").WChild("trPrChange").Exists;
-                bool last = properties.WChild("rPr").Elements().Any(change => IsContentRevision(change) || change.IsW("rPrChange"));
+                bool first = properties.WChild("pPrChange").Exists;
+                // The end of a cell can't be inserted or deleted without its row, so its last paragraph keeps the mark.
+                OfficeXmlNode block = paragraph;
+                static bool EndsStory(OfficeXmlNode item) => !item.ElementsAfter().Any(next => next.IsW("p") || next.IsW("tbl") || next.IsW("sdt") ||
+                    next.IsW("customXml") && next.DescendantElements().Any(inner => inner.IsW("p")));
+                while ((block.Parent.IsW("sdtContent") || block.Parent.IsW("customXml")) && EndsStory(block))
+                    block = block.Parent.IsW("customXml") ? block.Parent : block.Parent.Parent;
+                bool endsCell = block.Parent.IsW("tc") && EndsStory(block);
+                bool last = properties.WChild("rPr").Elements().Any(change => !endsCell && IsNativeContentRevision(change) || change.IsW("rPrChange"));
                 last |= MarkRevisedLineEndSpaces(document, paragraph);
                 if (!first && !last) {
                     _hasRevisions |= IsInRevisedRow(paragraph) || paragraph.DescendantElements().Any(change => change.IsW("rPrChange"));
@@ -334,7 +338,15 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             private void MarkRevisedLine(OfficeXmlNode run, string suffix) =>
-                _revisedLines[run] = (_revisedLines.TryGetValue(run, out string? existing) ? existing + "," : string.Empty) + RevisedLine + suffix;
+                _revisedLines[run] = (_revisedLines.TryGetValue(run, out string? existing) ? existing + "," : string.Empty) + RevisedLine + GetColumn(run) + suffix;
+
+            // The table cell or text box whose lines a node belongs to; the lines of a story itself are column 0.
+            private string GetColumn(OfficeXmlNode node) {
+                OfficeXmlNode holder = node.Ancestors().FirstOrDefault(ancestor => ancestor.IsW("tc") || ancestor.IsW("txbxContent"));
+                if (holder.IsNone) return "0";
+                if (!_columns.TryGetValue(holder, out int column)) _columns[holder] = column = _columns.Count + 1;
+                return column.ToString(CultureInfo.InvariantCulture);
+            }
 
             // Spaces at the end of a line and hidden text take no place in it, but a change of them still marks the line: at
             // its last text, at the break that ends a line without text, or, as the result tells, with the last line.
@@ -374,13 +386,6 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 return false;
             }
-
-            private bool IsWhollyRevised(WordDocument document, OfficeXmlNode paragraph) =>
-                IsInRevisedRow(paragraph) || paragraph.WChild("pPr").WChild("rPr").Elements().Any(IsContentRevision) &&
-                paragraph.DescendantElements().Where(run => run.IsW("r") && (PaintsText(document, run) || run.WChild("drawing").Exists)).All(IsInRevision);
-
-            private static bool IsContentRevision(OfficeXmlNode change) =>
-                change.IsW("ins") || change.IsW("del") || change.IsW("moveFrom") || change.IsW("moveTo");
 
             // A range that ends right behind a table: between it and the next paragraph, or before that paragraph's first run.
             private static bool IsBehindTable(OfficeXmlNode rangeEnd) =>
@@ -674,17 +679,27 @@ namespace OfficeIMO.Word.Pdf {
                 return anchored;
             }
 
+            /// <summary>Anchors a drawing of changed content, such as an equation, whose line gets a change bar.</summary>
+            internal string GetRevisedLineAnchor(OfficeXmlNode content) => RevisionAnchor + GetColumn(content);
+
             private string? CreateAnchor(OfficeXmlNode revised, string? comments) {
                 if (!revised.Exists) return comments;
-                string anchor = RevisionAnchor + (_revisedStretches.TryGetValue(revised, out int stretch) ? stretch.ToString(CultureInfo.InvariantCulture) : string.Empty);
+                string anchor = GetRevisedLineAnchor(revised);
                 return comments == null ? anchor : anchor + ";" + comments;
             }
 
-            // The stretch of wholly revised text a line belongs to, or nothing.
-            private static string GetRevisedStretch(string anchor) =>
-                anchor.StartsWith(RevisionAnchor, StringComparison.Ordinal) ? anchor.Split(';')[0].Substring(RevisionAnchor.Length) : string.Empty;
+            private static bool TryGetRevisedLineColumn(string anchor, out string column) {
+                bool revised = anchor.StartsWith(RevisionAnchor, StringComparison.Ordinal);
+                int start = revised ? RevisionAnchor.Length : anchor.IndexOf(RevisedLine, StringComparison.Ordinal) + RevisedLine.Length;
+                column = string.Empty;
+                if (!revised && start < RevisedLine.Length) return false;
+                int end = start;
+                while (end < anchor.Length && char.IsDigit(anchor[end])) end++;
+                column = anchor.Substring(start, end - start);
+                return true;
+            }
 
-            private static bool IsInRevision(OfficeXmlNode run) {
+            internal bool IsInRevision(OfficeXmlNode run) {
                 for (OfficeXmlNode ancestor = run.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                     if (ancestor.IsW("p")) return IsInRevisedRow(ancestor);
                     if (ancestor.IsTrackedChangeContainer()) return true;
@@ -692,9 +707,22 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            // Every line of an inserted or deleted table row has a change bar.
-            private static bool IsInRevisedRow(OfficeXmlNode paragraph) =>
-                paragraph.Parent.IsW("tc") && paragraph.Ancestor(WordXml.W, "tr").WChild("trPr").Elements().Any(change => change.IsW("ins") || change.IsW("del"));
+            // Every line of an inserted or deleted table row has a change bar, and every line of a table with changed formatting:
+            // its own, that of its columns or that of any of its rows or cells.
+            private bool IsInRevisedRow(OfficeXmlNode paragraph) {
+                OfficeXmlNode story = paragraph.Parent;
+                while (story.IsW("sdtContent")) story = story.Parent.Parent;
+                if (!story.IsW("tc")) return false;
+                if (paragraph.Ancestor(WordXml.W, "tr").WChild("trPr").Elements().Any(change => change.IsW("ins") || change.IsW("del"))) return true;
+                OfficeXmlNode table = paragraph.Ancestor(WordXml.W, "tbl");
+                if (!_formattedTables.TryGetValue(table, out bool formatted)) _formattedTables[table] = formatted = HasFormattingRevision(table);
+                return formatted;
+            }
+
+            private static bool HasFormattingRevision(OfficeXmlNode table) =>
+                table.WChild("tblPr").WChild("tblPrChange").Exists || table.WChild("tblGrid").WChild("tblGridChange").Exists ||
+                table.LogicalTableRows().Any(row => row.WChild("trPr").WChild("trPrChange").Exists || row.WChild("tblPrEx").WChild("tblPrExChange").Exists ||
+                    row.LogicalTableCells().Any(cell => cell.WChild("tcPr").WChild("tcPrChange").Exists));
 
             private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.Parse(GetAuthorColor(comment.Author), OfficeColorSyntax.Hex);
 
@@ -785,26 +813,31 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             private void DrawChangeBars(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale, double left, double top) {
-                List<PdfCore.PdfLayoutAnchorRectangle> lines = page.Anchors
-                    .Where(anchor => anchor.Anchor.StartsWith(RevisionAnchor, StringComparison.Ordinal) || anchor.Anchor.IndexOf(RevisedLine, StringComparison.Ordinal) >= 0)
-                    .OrderBy(anchor => anchor.LineTop).ToList();
+                var lines = new List<(double Top, double Bottom, string Column)>();
+                foreach (PdfCore.PdfLayoutAnchorRectangle anchor in page.Anchors)
+                    if (TryGetRevisedLineColumn(anchor.Anchor, out string column)) lines.Add((anchor.LineTop, anchor.LineBottom, column));
+                lines = lines.OrderBy(line => line.Top).ToList();
                 // The bars stand in the middle of the margin, at most half an inch from the text, and on the outside of facing pages.
                 bool right = _facingPages && page.PageIndex % 2 == 0;
                 double margin = right ? page.MarginRight : page.MarginLeft;
                 double x = Math.Max(margin / 2D, margin - 36D);
                 if (right) x = page.PageWidth - x;
+                double reach = ChangeBarReach / scale;
                 for (int index = 0; index < lines.Count;) {
                     // Text in a floating box can reach past the page edge; the bar stops there.
-                    double barTop = Math.Max(0D, lines[index].LineTop);
-                    double barBottom = lines[index].LineBottom;
-                    string stretch = GetRevisedStretch(lines[index].Anchor);
-                    // The bars of lines that follow each other without a gap join. So do those of wholly revised paragraphs
-                    // and table rows that follow each other, over the cell margins and borders between them.
-                    while (++index < lines.Count) {
-                        string next = GetRevisedStretch(lines[index].Anchor);
-                        if (lines[index].LineTop > barBottom + 0.5D && (next.Length == 0 || next != stretch)) break;
-                        barBottom = Math.Max(barBottom, lines[index].LineBottom);
-                        stretch = next;
+                    double barTop = Math.Max(0D, lines[index].Top);
+                    double textBottom = lines[index].Bottom, barBottom = textBottom;
+                    var columns = new Dictionary<string, double>(StringComparer.Ordinal) { [lines[index].Column] = textBottom };
+                    // One bar covers lines that are less than a tenth of an inch apart, over cell margins and borders. Beside
+                    // changed lines of another cell or text box it reaches that far below the shorter of the two.
+                    while (++index < lines.Count && lines[index].Top < textBottom + reach - 0.05D) {
+                        var line = lines[index];
+                        textBottom = Math.Max(textBottom, line.Bottom);
+                        barBottom = Math.Max(barBottom, textBottom);
+                        foreach (KeyValuePair<string, double> other in columns)
+                            if (other.Key != line.Column && other.Value > line.Top + 0.05D)
+                                barBottom = Math.Max(barBottom, Math.Min(other.Value, line.Bottom) + reach);
+                        columns[line.Column] = columns.TryGetValue(line.Column, out double bottom) ? Math.Max(bottom, line.Bottom) : line.Bottom;
                     }
                     double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
                     if (height > 0D)

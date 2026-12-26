@@ -282,9 +282,8 @@ namespace OfficeIMO.Word.Html {
             }
             // Word also stops a tab at the left indent of a paragraph with a hanging indent.
             ShownIndent indent = IndentOf(paragraph);
-            if (indent.FirstLine < 0 && paragraph._document.CompatibilitySettings.UsesIndentAsHangingTabStop) {
-                if (!stops.ContainsKey(indent.Start)) stops[indent.Start] = new WordHtmlTabStop(indent.Start, "left", "none");
-            }
+            if (indent.FirstLine < 0 && !stops.ContainsKey(indent.Start))
+                stops[indent.Start] = new WordHtmlTabStop(indent.Start, "left", "none");
             return stops.Values.ToList();
         }
 

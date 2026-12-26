@@ -30,20 +30,39 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// Resolves Word's automatic text color against the fill painted behind the paragraph: its shading
-        /// panel when the renderer paints one, otherwise the containing table cell. Returns white on a dark
-        /// fill and <see langword="null"/> (the ordinary black default) otherwise.
+        /// panel when the renderer paints one, otherwise the nearest of its table cell and its shape. Returns white
+        /// on a dark fill and <see langword="null"/> (the ordinary black default) otherwise.
         /// </summary>
         private static global::OfficeIMO.OfficeColor? ResolveNativeAutomaticTextColor(WordParagraph paragraph) {
             OfficeXmlNode node = paragraph.Node();
-            global::OfficeIMO.OfficeColor? background = !node.IsNone && node.Equals(_nativePaintedPanelParagraph)
-                    ? _nativePaintedPanelFill
-                    : null;
-            if (!background.HasValue && paragraph._document != null) {
-                OfficeXmlNode cellShading = paragraph.ContainingTableCellShadingNode();
-                background = cellShading.IsNone ? null : ParseNativeColor(WordConverterNodes.ResolveShadingFillColorHex(cellShading, paragraph._document));
-            }
+            if (!node.IsNone && node.Equals(_nativePaintedPanelParagraph) && _nativePaintedPanelFill is { } panel) return ResolveNativeAutomaticTextColor(panel);
+            bool inShape = TryGetNativeShapeTextColor(node, out global::OfficeIMO.OfficeColor? shapeColor);
+            // A shape hides the shading of the cell it stands in.
+            if (inShape && !node.Ancestor(WordXml.W, "tc").Ancestor(WordXml.W, "txbxContent").Equals(node.Ancestor(WordXml.W, "txbxContent"))) return shapeColor;
+            OfficeXmlNode cellShading = paragraph._document == null ? default : paragraph.ContainingTableCellShadingNode();
+            return !cellShading.IsNone && ParseNativeColor(WordConverterNodes.ResolveShadingFillColorHex(cellShading, paragraph._document!)) is { } fill
+                ? ResolveNativeAutomaticTextColor(fill) : shapeColor;
+        }
 
-            return background is { } fill ? ResolveNativeAutomaticTextColor(fill) : null;
+        private static OfficeXmlNode GetNativeTextShape(OfficeXmlNode paragraph) =>
+            paragraph.Ancestor(WordXml.W, "txbxContent").Ancestors().FirstOrDefault(ancestor => ancestor.Is(WordXml.Wps, "wsp"));
+
+        /// <summary>
+        /// The automatic text color inside a shape: the font color of the shape's style, or without one the color
+        /// that reads on the shape's fill. False for text outside shapes and in a shape that states neither.
+        /// </summary>
+        private static bool TryGetNativeShapeTextColor(OfficeXmlNode paragraph, out global::OfficeIMO.OfficeColor? color) {
+            color = null;
+            OfficeXmlNode shape = GetNativeTextShape(paragraph);
+            if (shape.IsNone) return false;
+            IReadOnlyDictionary<string, global::OfficeIMO.OfficeColor> colors = GetNativeDrawingThemeColors(shape);
+            if (TryGetNativeDrawingColor(shape.Child(WordXml.Wps, "style").Child(WordXml.A, "fontRef"), out global::OfficeIMO.OfficeColor font, colors)) {
+                color = font;
+                return true;
+            }
+            if (!TryGetNativeDrawingSolidFillColor(shape.Child(WordXml.Wps, "spPr"), out global::OfficeIMO.OfficeColor fill, colors)) return false;
+            color = ResolveNativeAutomaticTextColor(fill);
+            return true;
         }
 
         /// <summary>Returns white for automatic text on a dark backdrop and <see langword="null"/> (black) otherwise.</summary>

@@ -266,6 +266,8 @@ internal static partial class PdfWriter {
         /// <summary>How far the line of an anchor rectangle, its paragraph's spacing included, reaches above and below it.</summary>
         public double LineAbove { get; set; }
         public double LineBelow { get; set; }
+        /// <summary>The text flow and column that an anchored line, or the space above or below one, was laid out in.</summary>
+        public (object Flow, int Column)? LineFlow { get; set; }
         public int? StructParentIndex { get; set; }
         public int? StructElementIndex { get; set; }
         public PageStructElement? StructureParentElement { get; set; }

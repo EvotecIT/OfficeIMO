@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4886,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export lays out the text of shape groups and framed paragraphs as Word does and draws watermarks at the size, angle and opacity of their shape. Cover pages use their own text boxes instead of the older copies kept beside them."
+}

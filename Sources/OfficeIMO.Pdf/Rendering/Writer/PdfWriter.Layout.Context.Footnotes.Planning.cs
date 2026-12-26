@@ -28,9 +28,9 @@ internal static partial class PdfWriter {
                 }
             }
             if (minimum > available + .001D) return false;
+            double laterMinimum = minimumHeights.Sum();
             for (int index = 0; index < notes.Count; index++) {
-                double laterMinimum = 0D;
-                for (int next = index + 1; next < notes.Count; next++) laterMinimum += minimumHeights[next];
+                laterMinimum -= minimumHeights[index];
                 FootnoteFragment? fragment = FitFootnoteUnits(notes[index], 0, null, available - laterMinimum,
                     clipTrailingSpacing: index == notes.Count - 1);
                 if (fragment == null) return false;
@@ -53,9 +53,64 @@ internal static partial class PdfWriter {
             return fragments;
         }
 
+        /// <summary>
+        /// A reference that already starts a page leaves notes that do not fit below it to the next page, where they
+        /// have all the room there is. The body text goes on in the meantime, as in Word.
+        /// </summary>
+        private bool TryDeferFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, bool mayLeaveNotes, ref double reservedHeight) {
+            if (currentOpts.KeepsLinesOfDeferredFootnotes && HasPageFootnotes) {
+                if (!mayLeaveNotes) return false;
+                // The notes that do fit stay with the line; the first that does not takes the rest along.
+                int fits = 0;
+                for (int last = notes.Count - 1; fits < last;) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int middle = (fits + last + 1) / 2;
+                    if (TryReservePreparedFootnotes(notes.Take(middle).ToList(), bodyBottom, commit: false, out double height, mayLeaveNotes: false)) {
+                        fits = middle;
+                        reservedHeight = height;
+                    } else last = middle - 1;
+                }
+                if (commit) {
+                    if (fits > 0) TryReservePreparedFootnotes(notes.Take(fits).ToList(), bodyBottom, commit: true, out reservedHeight, mayLeaveNotes: false);
+                    DeferFootnotes(notes.Skip(fits));
+                    deferredFootnoteBodyBottom = bodyBottom;
+                }
+                return true;
+            }
+            if (!currentOpts.DefersOversizedFootnotes || HasCurrentPageBodyContent() || CanLayPageOverPictures) return false;
+            if (commit) DeferFootnotes(notes);
+            return true;
+        }
+
+        private void DeferFootnotes(IEnumerable<PreparedFootnote> notes) {
+            foreach (PreparedFootnote note in notes) {
+                scheduledFootnotes.Add(note.Definition);
+                continuedFootnotes.Add(new FootnoteCursor(note, 0));
+            }
+        }
+
+        /// <summary>
+        /// The part of a note for a page that is all its own: a paragraph kept together splits after all, then also where
+        /// it leaves a single line, and a line or row that is taller than the page takes the page by itself.
+        /// </summary>
+        private FootnoteFragment? FitOversizedFootnoteUnits(FootnoteCursor cursor, double available) {
+            if (Fit(available, minimumOnly: false) is { } fragment) return fragment;
+            IReadOnlyList<FootnoteUnit> units = cursor.Note.Units;
+            int line = cursor.Start;
+            while (line < units.Count && !units[line].IsVisual) line++;
+            for (; line < units.Count && units[line].Line != null; line++) {
+                units[line].MinimumOrphanLines = units[line].MinimumWidowLines = 1;
+                if (units[line].ParagraphLine == units[line].ParagraphLines - 1) break;
+            }
+            return Fit(available, minimumOnly: false) ?? Fit(double.PositiveInfinity, minimumOnly: true);
+
+            FootnoteFragment? Fit(double height, bool minimumOnly) => FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, height,
+                clipTrailingSpacing: true, minimumOnly, relaxOversizedParagraphKeeps: true);
+        }
+
         private FootnoteFragment? FitFootnoteUnits(PreparedFootnote note, int start, TableFlowCursor? tableCursor,
-            double available, bool clipTrailingSpacing, bool minimumOnly = false) {
-            NoteFlowFragment? flow = FitNoteFlowUnits(note.Units, start, tableCursor, available, clipTrailingSpacing, minimumOnly);
+            double available, bool clipTrailingSpacing, bool minimumOnly = false, bool relaxOversizedParagraphKeeps = false) {
+            NoteFlowFragment? flow = FitNoteFlowUnits(note.Units, start, tableCursor, available, clipTrailingSpacing, minimumOnly, relaxOversizedParagraphKeeps);
             return flow == null ? null : new FootnoteFragment(note, flow);
         }
 
@@ -90,9 +145,7 @@ internal static partial class PdfWriter {
                     TableFlowCursor? position = end - 1 == start ? tableCursor : null;
                     // A zero-height partial stand-in measures precisely the panel
                     // edges that must be withheld before asking the table owner.
-                    var placeholderCursor = position ?? new TableFlowCursor(0, 0,
-                        new TableSpanFlow(geometry.Table, geometry.Style, geometry.Columns,
-                            geometry.Style.HeaderRowCount, geometry.Table.Rows.Count - geometry.Style.FooterRowCount));
+                    var placeholderCursor = position ?? new TableFlowCursor(0, 0, CreateTableSpanFlow(geometry));
                     tables[end - 1] = new TableFragmentPlan(geometry, placeholderCursor, placeholderCursor,
                         new List<TableRowSlice>(), 0D, 0D, 0D, new Dictionary<(int, int), int>(), 0D);
                     double overhead = MeasureFootnoteFragmentHeight(units, start, end - start,
@@ -134,6 +187,9 @@ internal static partial class PdfWriter {
                 }
                 if (partial) break;
             }
+            // Where no smaller part can stand alone, all that fits is the least.
+            if (best == null && minimumOnly)
+                return FitNoteFlowUnits(units, start, tableCursor, available, clipTrailingSpacing, false, relaxOversizedParagraphKeeps);
             return best;
         }
 

@@ -382,6 +382,52 @@ public sealed partial class WordPdfWordLayoutTests {
     private static string InlineBox(double extent, string outline) =>
         Inline(extent, Shape(0, 100D, BoxHeight, "<a:noFill/>", outline, Paragraph("BOX", 240), "t"));
 
+    // The automatic color in a shape is the font color of the shape's style. Without one, text turns white on a dark fill.
+    // Shading of the paragraph or the run is a backdrop of its own, and a highlight is not.
+    [Theory]
+    [InlineData("1F3864", "00AA00", null, "00AA00")]
+    [InlineData("1F3864", "00AA00", "auto", "00AA00")]
+    [InlineData("1F3864", "00AA00", "C00000", "C00000")]
+    [InlineData("1F3864", null, null, "FFFFFF")]
+    [InlineData("FFFFCC", null, null, "000000")]
+    [InlineData("1F3864", "FFFFFF", null, "000000", "FFFFCC")]
+    [InlineData("1F3864", "00AA00", "auto", "000000", "FFFFCC")]
+    [InlineData("FFFFCC", "00AA00", null, "FFFFFF", "000000")]
+    [InlineData("1F3864", "FFFFFF", null, "000000", null, "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFFCC\"/>")]
+    [InlineData("1F3864", "FFFFFF", null, "FFFFFF", null, "<w:highlight w:val=\"yellow\"/>")]
+    [InlineData("1F3864", null, null, "FFFFFF", null, "<w:highlight w:val=\"yellow\"/>")]
+    public void SaveAsPdf_TextInAShapeTakesTheShapesFontColor(string fill, string? font, string? color, string expected, string? shading = null, string? backdrop = null) {
+        string content = Paragraph(null, 240, $"<w:rPr>{(color == null ? null : $"<w:color w:val=\"{color}\"/>")}{backdrop}</w:rPr><w:t>SHAPE</w:t>");
+        if (shading != null) content = content.Replace("<w:pPr>", $"<w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{shading}\"/>");
+        string shape = AnchoredShape(1, 0, 60D, fill, content, "t");
+        if (font != null) shape = shape.Replace("</wps:spPr>", "</wps:spPr><wps:style><a:lnRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:lnRef><a:fillRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:fillRef>" +
+            $"<a:effectRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:effectRef><a:fontRef idx=\"minor\"><a:srgbClr val=\"{font}\"/></a:fontRef></wps:style>");
+        using PdfPigDocument pdf = Render(Paragraph(null, 240, shape), styles: "<w:docDefaults></w:docDefaults><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Base\"><w:name w:val=\"Base\"/></w:style>");
+        var (red, green, blue) = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "SHAPE").Letters[0].Color.ToRGBValues();
+        Assert.Equal(expected, string.Concat(new[] { red, green, blue }.Select(part => ((int)Math.Round((double)part * 255D)).ToString("X2", CultureInfo.InvariantCulture))));
+    }
+
+    // A rule in a group, drawn a little thicker than the group's frame, shares its line with the space after it. The line
+    // is as tall as the font of the rule's own run makes it, and the rule stands at its bottom.
+    [Theory]
+    [InlineData(24, 2D)]
+    [InlineData(48, 3D)]
+    public void SaveAsPdf_GroupedRuleBesideASpaceTakesOneLine(int size, double lines) {
+        string Line(params string[] runs) => Paragraph(null, 240).Replace("</w:p>", string.Concat(runs) + "</w:p>");
+        string Run(int halfPoints, string content) => $"<w:r><w:rPr><w:sz w:val=\"{halfPoints}\"/></w:rPr>{content}</w:r>";
+        string Text(string text) => Run(24, $"<w:t xml:space=\"preserve\">{text}</w:t>");
+        string rule = $"<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"{Emus(144D)}\" cy=\"6097\"/><wp:docPr id=\"1\" name=\"Rule\"/><a:graphic>" +
+            "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/>" +
+            $"<wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(144D)}\" cy=\"6097\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(144D)}\" cy=\"6097\"/></a:xfrm></wpg:grpSpPr>" +
+            $"<wps:wsp><wps:cNvPr id=\"2\" name=\"Line\"/><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(144D)}\" cy=\"9144\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
+            "<a:solidFill><a:srgbClr val=\"434242\"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing>";
+        using PdfPigDocument pdf = Render(Line(Text("TOP")) + Line(Run(size, rule), Text(" ")) + Line(Text("END")) + Line(Text("LAST")));
+        var page = pdf.GetPage(1);
+        double line = Baseline(page, "END") - Baseline(page, "LAST");
+        Assert.Equal(lines * line, Baseline(page, "TOP") - Baseline(page, "END"), 1);
+        Assert.InRange(Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value.Bottom, Baseline(page, "END") + 0.7D * line, Baseline(page, "END") + 0.85D * line);
+    }
+
     private static string AnchoredShape(int id, int degrees, double height, string fill, string? content, string anchor) =>
         $"<w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"{id}\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
         $"<wp:positionH relativeFrom=\"page\"><wp:posOffset>{Emus(200D)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}</wp:posOffset></wp:positionV>" +

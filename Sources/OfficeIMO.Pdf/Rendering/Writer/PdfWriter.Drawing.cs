@@ -958,6 +958,7 @@ internal static partial class PdfWriter {
             return;
         }
 
+        y += border.PaintRise;
         DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x1 - GetCellBorderPairOutset(leftSide), x2 + GetCellBorderPairOutset(rightSide),
             y - doubleLineDirection * GetCellBorderPairOutset(border), artifact, border.DashPattern, grid: grid);
@@ -973,6 +974,8 @@ internal static partial class PdfWriter {
             return;
         }
 
+        // A top rule that is painted higher is still met; the line above a bottom rule already reaches past it.
+        yTop += topSide?.PaintRise ?? 0D;
         DrawStyledVLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x - doubleLineDirection * GetCellBorderPairOutset(border),
             yTop + GetCellBorderPairOutset(topSide), yBottom - GetCellBorderPairOutset(bottomSide), artifact, border.DashPattern, grid: grid);

@@ -162,9 +162,12 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool CanRenderNativeParagraphFrame(WordParagraph paragraph) {
         OfficeXmlNode source = paragraph.Node();
-        OfficeXmlNode parent = source.IsNone ? default : source.Parent;
+        OfficeXmlNode parent = source.IsNone ? default : GetNativeFrameStory(source);
         bool inBody = parent.IsW("body");
-        if (!(inBody || parent.IsW("hdr") || parent.IsW("ftr")) || ResolveNativeParagraphFrame(paragraph).IsNone) return false;
+        // Header and footer stories lay out the paragraphs of a content control as their own.
+        OfficeXmlNode story = parent;
+        while (story.IsW("sdtContent")) story = story.Parent.Parent;
+        if (!(inBody || story.IsW("hdr") || story.IsW("ftr")) || ResolveNativeParagraphFrame(paragraph).IsNone) return false;
         if (source.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak))
             return false;
         if (!IsNativeFrameContextSupported(paragraph)) return false;
@@ -174,6 +177,13 @@ public static partial class WordPdfConverterExtensions {
         // A framed heading keeps the heading route, which also owns its outline entry, unless its frame has a place of its own.
         if (inBody && GetHeadingLevel(paragraph) > 0 && !IsNativePagePlacedFrame(ResolveNativeParagraphFrame(paragraph))) return false;
         return !inBody || (paragraph.GetBodySection()?.ColumnCount ?? 1) <= 1;
+    }
+
+    /// <summary>The element whose flow a paragraph is part of. A content control around whole paragraphs adds none of its own.</summary>
+    private static OfficeXmlNode GetNativeFrameStory(OfficeXmlNode paragraph) {
+        OfficeXmlNode parent = paragraph.Parent;
+        while (parent.IsW("sdtContent")) parent = parent.Parent.Parent;
+        return parent;
     }
 
     private const string NativeFramePictureGraphicUri = "http://schemas.openxmlformats.org/drawingml/2006/picture";
@@ -277,7 +287,7 @@ public static partial class WordPdfConverterExtensions {
         if (spacing.BeforeAuto == true || spacing.AfterAuto == true ||
             (spacing.BeforeAuto == null && WordXml.ParseOnOff(defaultSpacing.WAttr("beforeAutospacing")) == true) ||
             (spacing.AfterAuto == null && WordXml.ParseOnOff(defaultSpacing.WAttr("afterAutospacing")) == true)) return false;
-        bool inBody = source.Parent.IsW("body");
+        bool inBody = GetNativeFrameStory(source).IsW("body");
         if (inBody && paragraph.GetBodySection() is { } section && section.Node().WChild("lnNumType").Exists) return false;
         if (properties.WChild("rPr").WChild("vanish").OnOff() == true) return false;
         foreach (OfficeXmlNode element in source.DescendantElements()) {
@@ -300,9 +310,11 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeParagraphInCrossParagraphField(OfficeXmlNode paragraph) {
         if (FieldDepthChange(paragraph, out bool closesEarlier) != 0 || closesEarlier) return true;
         int depth = 0;
-        foreach (OfficeXmlNode previous in paragraph.ElementsBefore()) {
-            if (!previous.IsW("p")) continue;
-            depth += FieldDepthChange(previous, out _);
+        for (OfficeXmlNode item = paragraph; ; item = item.Parent.Parent) {
+            foreach (OfficeXmlNode previous in item.ElementsBefore())
+                if (previous.IsW("p") || previous.IsW("sdt")) depth += FieldDepthChange(previous, out _);
+            // The paragraphs of a content control follow those before the control.
+            if (!item.Parent.IsW("sdtContent")) break;
         }
         return depth > 0;
 

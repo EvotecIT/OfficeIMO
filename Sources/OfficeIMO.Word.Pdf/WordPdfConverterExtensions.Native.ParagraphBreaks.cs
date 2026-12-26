@@ -37,6 +37,13 @@ public static partial class WordPdfConverterExtensions {
         if (source.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
         bool continues = false;
+        // The parts are copies the numbering does not know. The first one takes the list item's own indents.
+        double? listIndent = WordDocumentTraversal.GetListInfo(paragraph) is { } list
+            ? ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), list).Left : null;
+        var listParts = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+        if (listIndent.HasValue && before != null) listParts[before.Node()] = source;
+        else if (listIndent.HasValue && after != null) listParts[after.Node()] = source;
+        using IDisposable listScope = WordDocumentTraversal.UseListParagraphAliases(paragraph._document, listParts);
         while (true) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (before != null) {
@@ -64,8 +71,8 @@ public static partial class WordPdfConverterExtensions {
             // break, or in a paragraph that holds one itself, adds no page of its own: Word lets the section
             // break start the next page.
             if (after == null && breakType == "page" && !splitsMark &&
-                (IsNativeEmptyNextPageSectionParagraph(source.NextSibling) ||
-                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source))) {
+                (IsNativeEmptyNextPageSectionParagraph(paragraph._document, source.NextSibling, options) ||
+                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(paragraph._document, source, options))) {
                 // The bookmarks point to the page the next section starts.
                 if (options != null) options.CarriedBookmarks.AddRange(trailingBookmarks);
                 else foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
@@ -114,10 +121,15 @@ public static partial class WordPdfConverterExtensions {
             if (continuationSpacing.Exists) continuationSpacing.SetAttribute(WordXml.W, "beforeAutospacing", "0");
             OfficeXmlNode indentation = properties.WChild("ind");
             if (indentation.IsNone) indentation = properties.InsertOrdered(properties.CreateElement(WordXml.W, "ind"), WPPrView.Order);
-            indentation.SetAttribute(WordXml.W, "firstLine", "0");
-            indentation.SetAttribute(WordXml.W, "firstLineChars", null);
-            indentation.SetAttribute(WordXml.W, "hanging", null);
-            indentation.SetAttribute(WordXml.W, "hangingChars", null);
+            // The number of a list item that starts with the break stands in its usual place on the next page.
+            if (marker is not { Marker.Length: > 0 }) {
+                indentation.SetAttribute(WordXml.W, "firstLine", "0");
+                indentation.SetAttribute(WordXml.W, "firstLineChars", null);
+                indentation.SetAttribute(WordXml.W, "hanging", null);
+                indentation.SetAttribute(WordXml.W, "hangingChars", null);
+            }
+            if (listIndent.HasValue && after.IndentStart == null)
+                after.IndentStart = global::OfficeIMO.OfficeLength.Points(listIndent.Value);
             if (!TrySplitNativeParagraphAtVisibleFlowBreak(after, out breakType, out before, out WordParagraph? remaining)) {
                 RenderNativeParagraph(pdf, after, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
                     options, headingDestinations, nativeDefaults, nativeFontMap, nextParagraph);
@@ -145,7 +157,7 @@ public static partial class WordPdfConverterExtensions {
     /// Whether <paramref name="node"/> is an empty paragraph that only ends its section, and the section after it
     /// starts on a new page.
     /// </summary>
-    private static bool IsNativeEmptyNextPageSectionParagraph(OfficeXmlNode node) {
+    private static bool IsNativeEmptyNextPageSectionParagraph(WordDocument document, OfficeXmlNode node, WordPdfExportOptions? options) {
         if (!node.IsW("p") || node.WChild("pPr").WChild("sectPr").IsNone) return false;
         foreach (OfficeXmlNode element in node.DescendantElements()) {
             if (element.IsW("t") || element.IsW("delText") || element.IsW("drawing") || element.IsW("pict") ||
@@ -154,14 +166,24 @@ public static partial class WordPdfConverterExtensions {
                 element.IsW("footnoteReference") || element.IsW("endnoteReference") || element.IsW("noBreakHyphen") || element.IsW("ptab") ||
                 element.Is(WordXml.M, "oMath") || element.Is(WordXml.M, "oMathPara")) return false;
         }
-        return NextNativeSectionStartsOnNewPage(node);
+        return NextNativeSectionStartsOnNewPage(document, node, options);
     }
 
-    /// <summary>A section's own type says how it starts, so the following section's properties decide.</summary>
-    private static bool NextNativeSectionStartsOnNewPage(OfficeXmlNode sectionParagraph) {
+    /// <summary>
+    /// A section's own type says how it starts, so the following section's properties decide. A continuous section on
+    /// paper of another size cannot share the page either.
+    /// </summary>
+    private static bool NextNativeSectionStartsOnNewPage(WordDocument document, OfficeXmlNode sectionParagraph, WordPdfExportOptions? options) {
+        OfficeXmlNode ending = sectionParagraph.WChild("pPr").WChild("sectPr");
         for (OfficeXmlNode next = sectionParagraph.NextSibling; !next.IsNone; next = next.NextSibling) {
             OfficeXmlNode sectionProperties = next.IsW("sectPr") ? next : next.IsW("p") ? next.WChild("pPr").WChild("sectPr") : default;
-            if (sectionProperties.Exists) return sectionProperties.WChild("type").WAttr("val") is null or "nextPage";
+            if (!sectionProperties.Exists) continue;
+            string? type = sectionProperties.WChild("type").WAttr("val");
+            if (type != "continuous") return type is null or "nextPage";
+            // The export options can give both sections the same paper.
+            return document.Sections.FirstOrDefault(section => section.Node() == ending) is { } previous &&
+                document.Sections.FirstOrDefault(section => section.Node() == sectionProperties) is { } current &&
+                !NativePageSizesEquivalent(GetNativePageSize(previous, options), GetNativePageSize(current, options));
         }
         return false;
     }

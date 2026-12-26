@@ -38,6 +38,7 @@ public partial class Word {
     [InlineData("run", "Two")]
     [InlineData("spaces", "Three")]
     [InlineData("row", "One Two Three")]
+    [InlineData("cell", "One Two Three")]
     public void SaveAsPdf_ChangeBarStandsBesideTheLinesThatChanged(string scenario, string changed) {
         const string breakLine = "<w:r><w:br/></w:r>";
         string properties = scenario switch {
@@ -50,6 +51,10 @@ public partial class Word {
             scenario == "spaces" ? "<w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun("  ") + "</w:ins>" : "");
         if (scenario == "row")
             body = "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:trPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:trPr><w:tc>" + body + "</w:tc></w:tr></w:tbl>" + BalloonParagraph();
+        // A row and a cell in content controls belong to the table like any other.
+        if (scenario == "cell")
+            body = "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:sdt><w:sdtContent><w:tr><w:sdt><w:sdtContent><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/><w:tcPrChange w:id=\"5\" " + ReviewMarkupRevision +
+                "><w:tcPr/></w:tcPrChange></w:tcPr>" + body + "</w:tc></w:sdtContent></w:sdt></w:tr></w:sdtContent></w:sdt></w:tbl>" + BalloonParagraph();
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
 
@@ -123,17 +128,129 @@ public partial class Word {
         Assert.Equal(changed, string.Join(" ", Enumerable.Range(0, lines).Where(line => before - pitch * (line + 1) is var y && bars.Any(bar => y > bar.Bottom && y < bar.Top))));
     }
 
+    // One bar covers changed lines less than a tenth of an inch apart, whether their text or their rows were inserted.
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 2)]
-    public void SaveAsPdf_ChangeBarsJoinOverInsertedTableRows(bool rowsInserted, int bars) {
+    [InlineData(true, 70, 1)]
+    [InlineData(false, 70, 1)]
+    [InlineData(true, 80, 2)]
+    [InlineData(false, 80, 2)]
+    public void SaveAsPdf_ChangeBarsJoinOverSmallGapsBetweenTableRows(bool rowsInserted, int margin, int bars) {
         string inserted = "<w:ins w:id=\"5\" " + ReviewMarkupRevision;
-        string Row(string text) => "<w:tr><w:trPr>" + (rowsInserted ? inserted + "/>" : "") + "</w:trPr><w:tc><w:tcPr><w:tcMar><w:top w:w=\"200\" w:type=\"dxa\"/><w:bottom w:w=\"200\" w:type=\"dxa\"/></w:tcMar></w:tcPr>" +
+        string Row(string text) => "<w:tr><w:trPr>" + (rowsInserted ? inserted + "/>" : "") + "</w:trPr><w:tc><w:tcPr><w:tcMar><w:top w:w=\"" + margin + "\" w:type=\"dxa\"/><w:bottom w:w=\"" + margin + "\" w:type=\"dxa\"/></w:tcMar></w:tcPr>" +
             BalloonParagraph(rowsInserted ? BalloonRun(text) : inserted + ">" + BalloonRun(text) + "</w:ins>") + "</w:tc></w:tr>";
         using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" + Row("One") + Row("Two") + "</w:tbl>" + BalloonParagraph());
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
 
         Assert.Equal(bars, ChangeBars(pdf.GetPage(1)).Count);
+    }
+
+    // The tenth of an inch is measured on the paper, where a page beside the markup pane is smaller.
+    [Fact]
+    public void SaveAsPdf_ChangeBarsJoinOverALargerGapBesideTheMarkupPane() {
+        string Row(string text) => "<w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w=\"80\" w:type=\"dxa\"/><w:bottom w:w=\"80\" w:type=\"dxa\"/></w:tcMar></w:tcPr>" +
+            BalloonParagraph("<w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun(text) + "</w:ins>") + "</w:tc></w:tr>";
+        using PdfPigDocument pdf = RenderBalloons("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" + Row("One") + Row("Two") + "</w:tbl>" +
+            BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark), BalloonComment(1, "Check"));
+
+        Assert.Single(ChangeBars(pdf.GetPage(1)));
+    }
+
+    // The spacing of a changed paragraph belongs to its first and last line, and a border doesn't change that.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SaveAsPdf_ChangeBarOfABorderedParagraphCoversItsSpacing(bool top, bool bottom) {
+        PdfRectangle Bar(string borders) {
+            using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(BalloonRun("Before")) + BalloonParagraph(
+                "<w:pPr>" + borders + "<w:spacing w:before=\"200\" w:after=\"300\"/></w:pPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun("Changed") + "</w:ins>") + BalloonParagraph(BalloonRun("After")));
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return Assert.Single(ChangeBars(pdf.GetPage(1)));
+        }
+        const string line = " w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"auto\"/>";
+
+        // Each border adds its space of 4 points and its width of 1 point.
+        Assert.Equal(Bar("").Height + (top ? 5D : 0D) + (bottom ? 5D : 0D),
+            Bar("<w:pBdr>" + (top ? "<w:top" + line : "") + (bottom ? "<w:bottom" + line : "") + "</w:pBdr>").Height, 0.1D);
+    }
+
+    // The spacing before a paragraph is part of its first line, also where that line is empty or the first of the document.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SaveAsPdf_ChangeBarCoversTheSpacingBeforeAnEmptyOrFirstParagraph(bool first, bool text) {
+        PdfRectangle Bar(int before) {
+            string changed = "<w:p><w:pPr><w:spacing w:before=\"" + before + "\" w:after=\"0\"/><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>" + (text ? BalloonRun("Changed") : "") + "</w:p>";
+            using WordDocument document = LoadReviewMarkupDocument((first ? "" : BalloonParagraph("<w:pPr><w:spacing w:after=\"0\"/></w:pPr>", BalloonRun("Before"))) + changed + BalloonParagraph(BalloonRun("After")));
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return Assert.Single(ChangeBars(pdf.GetPage(1)));
+        }
+        PdfRectangle plain = Bar(0), spaced = Bar(300);
+
+        Assert.Equal(plain.Top, spaced.Top, 0.05D);
+        Assert.Equal(plain.Height + 15D, spaced.Height, 0.05D);
+    }
+
+    // Word marks a whole table when the formatting of the table, its columns or any of its rows or cells changed.
+    [Theory]
+    [InlineData("table")]
+    [InlineData("grid")]
+    [InlineData("exceptions")]
+    [InlineData("row")]
+    [InlineData("cell")]
+    [InlineData("none")]
+    [InlineData("table", true)]
+    public void SaveAsPdf_ChangeBarStandsBesideEveryLineOfATableWithChangedFormatting(string scenario, bool inControl = false) {
+        string Change(string part, string properties) => scenario == part ? "<w:" + properties + "Change w:id=\"5\" " + ReviewMarkupRevision + "><w:" + properties + "/></w:" + properties + "Change>" : "";
+        string Row(string text, bool changed) => "<w:tr><w:tblPrEx>" + (changed ? Change("exceptions", "tblPrEx") : "") + "</w:tblPrEx><w:trPr>" + (changed ? Change("row", "trPr") : "") + "</w:trPr><w:tc><w:tcPr>" +
+            (changed ? Change("cell", "tcPr") : "") + "</w:tcPr>" + (inControl ? "<w:sdt><w:sdtContent>" : "") + BalloonParagraph(BalloonRun(text)) + BalloonParagraph(BalloonRun(text + "Next")) + (inControl ? "</w:sdtContent></w:sdt>" : "") + "</w:tc></w:tr>";
+        string grid = scenario == "grid" ? "<w:tblGridChange w:id=\"5\"><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid></w:tblGridChange>" : "";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblPr>" + Change("table", "tblPr") + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/>" + grid + "</w:tblGrid>" +
+            Row("One", false) + Row("Two", true) + "</w:tbl>" + BalloonParagraph(BalloonRun("After")));
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        List<PdfRectangle> bars = ChangeBars(pdf.GetPage(1));
+        string[] lines = { "One", "OneNext", "Two", "TwoNext", "After" };
+        Assert.Equal(scenario == "none" ? Array.Empty<string>() : lines.Take(4), lines.Where(line => BalloonBaseline(pdf, line) is var y && bars.Any(bar => y > bar.Bottom && y < bar.Top)));
+    }
+
+    [Fact]
+    public void SaveAsPdf_ChangeBarReachesBelowChangedLinesThatStandSideBySide() {
+        PdfRectangle Bar(bool both) {
+            string Cell(string text, bool changed) => "<w:tc>" + BalloonParagraph(changed ? "<w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun(text) + "</w:ins>" : BalloonRun(text)) + "</w:tc>";
+            using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr>" + Cell("One", true) + Cell("Two", both) + "</w:tr></w:tbl>" + BalloonParagraph());
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return Assert.Single(ChangeBars(pdf.GetPage(1)));
+        }
+        PdfRectangle alone = Bar(false), beside = Bar(true);
+
+        Assert.Equal(alone.Top, beside.Top, 0.05D);
+        Assert.Equal(alone.Bottom - 7.2D, beside.Bottom, 0.05D);
+    }
+
+    // The end of a cell can't be inserted without the cell, so only the empty line above it is a change.
+    [Fact]
+    public void SaveAsPdf_ChangeBarStandsBesideAnInsertedEmptyLineOfACellButNotItsEnd() {
+        const string mark = "<w:pPr><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" + BalloonParagraph(BalloonRun("One")) + "<w:p>" + mark + "</w:p>" +
+            "<w:p>" + mark + BalloonRun("Three") + "</w:p></w:tc></w:tr></w:tbl>" + BalloonParagraph());
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        PdfRectangle bar = Assert.Single(ChangeBars(pdf.GetPage(1)));
+        Assert.True(bar.Top < BalloonBaseline(pdf, "One") && bar.Bottom > BalloonBaseline(pdf, "Three"));
+    }
+
+    // Paragraphs in custom XML belong to the cell like any other, so only the last of them ends it.
+    [Theory]
+    [InlineData("{0}<w:customXml w:element=\"part\">{1}</w:customXml>", true)]
+    [InlineData("{1}<w:customXml w:element=\"part\">{0}</w:customXml>", false)]
+    public void SaveAsPdf_ChangeBarOfAParagraphMarkBesideCustomXml(string cell, bool marked) {
+        string inserted = "<w:p><w:pPr><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr><w:r><w:t>Inserted</w:t></w:r></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" +
+            string.Format(cell, inserted, BalloonParagraph("", BalloonRun("Plain"))) + "</w:tc></w:tr></w:tbl>" + BalloonParagraph());
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        Assert.Equal(marked ? 1 : 0, ChangeBars(pdf.GetPage(1)).Count);
     }
 
     [Fact]
@@ -162,6 +279,19 @@ public partial class Word {
 
         // The first paragraph takes 630 of the 648 points between the margins.
         Assert.Equal(792D - 72D - 630D, Assert.Single(ChangeBars(pdf.GetPage(1))).Top, 0.05D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ChangeBarStandsBesideAnEquationOfATableWithChangedFormatting() {
+        static string Table(string change) => "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/>" + change + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p>" +
+            "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:r><m:t>a=b</m:t></m:r></m:oMath></m:oMathPara></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        int Bars(string change) {
+            using WordDocument document = LoadReviewMarkupDocument(Table(change));
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return ChangeBars(pdf.GetPage(1)).Count();
+        }
+        Assert.Equal(0, Bars(string.Empty));
+        Assert.Equal(1, Bars("<w:tblPrChange w:id=\"5\" " + ReviewMarkupRevision + "><w:tblPr/></w:tblPrChange>"));
     }
 
     [Fact]

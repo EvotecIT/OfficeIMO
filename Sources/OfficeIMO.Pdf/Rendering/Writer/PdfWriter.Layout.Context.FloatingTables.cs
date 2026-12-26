@@ -114,14 +114,21 @@ internal static partial class PdfWriter {
             return PositionTableX(position, tableWidth + outside.Placement + outside.Right) + outside.Placement;
         }
 
+        /// <summary>The side a table stands on, which for the inside and the outside of a page changes with the page.</summary>
+        private OfficeAlignment GetPageSideAlignment(PdfTablePosition position) =>
+            !position.MirrorHorizontalOnEvenPages || PhysicalPageNumberForPosition % 2 != 0 ? position.HorizontalAlignment
+                : position.HorizontalAlignment switch {
+                    OfficeAlignment.Left => OfficeAlignment.Right,
+                    OfficeAlignment.Right => OfficeAlignment.Left,
+                    var other => other
+                };
+
         private double PositionTableX(PdfTablePosition position, double tableWidth) {
             double left = position.HorizontalAnchor == PdfTableAnchor.Page ? 0
                 : position.HorizontalAnchor == PdfTableAnchor.Margin ? PageAnchorOptions.MarginLeft.ToPoints() : currentOpts.MarginLeft.ToPoints();
             double available = position.HorizontalAnchor == PdfTableAnchor.Page ? PageAnchorOptions.PageWidth.ToPoints()
                 : position.HorizontalAnchor == PdfTableAnchor.Margin ? PageAnchorOptions.PageWidth.ToPoints() - PageAnchorOptions.MarginLeft.ToPoints() - PageAnchorOptions.MarginRight.ToPoints() : width;
-            OfficeAlignment horizontal = position.HorizontalAlignment;
-            if (position.MirrorHorizontalOnEvenPages && PhysicalPageNumberForPosition % 2 == 0)
-                horizontal = horizontal == OfficeAlignment.Left ? OfficeAlignment.Right : horizontal == OfficeAlignment.Right ? OfficeAlignment.Left : horizontal;
+            OfficeAlignment horizontal = GetPageSideAlignment(position);
             if (position.AlignsInPageMargin && position.HorizontalAnchor == PdfTableAnchor.Page && horizontal != OfficeAlignment.Center) {
                 double pageWidth = PageAnchorOptions.PageWidth.ToPoints();
                 double marginLeft = PageAnchorOptions.MarginLeft.ToPoints();

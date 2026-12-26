@@ -72,6 +72,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (revision.IsNone) revision = ancestor;
             }
             if (!deleted && !inserted) return sourceRun;
+            // The paragraphs of a text box carry their own revisions, and its frame, list labels and theme colours need its place in the document.
+            if (sourceRun == content && HoldsOnlyNativeTextBoxes(sourceRun)) return sourceRun;
             // Every reading of a run gets the same markup, so what one finds in it, such as a picture, another recognizes.
             if (sourceRun == content && !pageNumber && CurrentNativeReviewMarkup?.GetMarkupRun(sourceRun) is { Exists: true } known) return known;
 
@@ -103,6 +105,12 @@ namespace OfficeIMO.Word.Pdf {
             MapNativeRevisionMarkupRun(sourceRun, markupRun, reuse: sourceRun == content && !pageNumber);
             return markupRun;
         }
+
+        private static bool HoldsOnlyNativeTextBoxes(OfficeXmlNode run) => run.HasDescendant(WordXml.W, "txbxContent") &&
+            run.Elements().All(child => child.IsW("rPr") || child.IsW("lastRenderedPageBreak") || child.HasDescendant(WordXml.W, "txbxContent"));
+
+        private static bool IsNativeContentRevision(OfficeXmlNode node) =>
+            node.IsW("ins") || node.IsW("del") || node.IsW("moveFrom") || node.IsW("moveTo");
 
         /// <summary>How the markup view marks a list label: struck when removed, otherwise underlined.</summary>
         private readonly struct NativeListMarkerRevision {

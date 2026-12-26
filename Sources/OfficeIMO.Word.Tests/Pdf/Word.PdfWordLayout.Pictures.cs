@@ -61,4 +61,40 @@ public sealed partial class WordPdfWordLayoutTests {
         if (lines == 1) Assert.Equal(0D, added, 2);
         else Assert.InRange(added, 11D, 16D);
     }
+
+    // A picture fills a shape without text as it fills the box of a picture; here it ends a quarter before the right edge.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_PictureFillsAShape(bool floating) {
+        const string shape = "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr/><wps:spPr>" +
+            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:blipFill><a:blip r:embed=\"{image}\"/><a:stretch><a:fillRect r=\"25000\"/></a:stretch></a:blipFill><a:ln><a:noFill/></a:ln></wps:spPr>" +
+            "<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>";
+        string drawing = Inline(0D, shape);
+        if (floating) drawing = drawing.Replace("<wp:inline ", "<wp:anchor simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\" ").Replace("</wp:inline>", "</wp:anchor>")
+            .Replace("<wp:extent", "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"margin\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent")
+            .Replace("<wp:docPr", "<wp:wrapNone/><wp:docPr");
+        using PdfPigDocument pdf = Render(Paragraph("TEXT", 240) + Paragraph(null, 240, drawing));
+        var picture = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
+        Assert.Equal(75D, picture.Width, 0.1D);
+        Assert.Equal(BoxHeight, picture.Height, 0.1D);
+        Assert.Equal(Margin, picture.Left, 0.1D);
+
+        // In a group, the text of the shape stands on its picture.
+        string filled = shape.Substring(shape.IndexOf("<wps:wsp>", StringComparison.Ordinal)).Replace("</a:graphicData></a:graphic>", string.Empty);
+        string extent = $"cx=\"{Emus(100D)}\" cy=\"{Emus(BoxHeight)}\"";
+        string group = drawing.Replace(filled, "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/>" +
+            $"<a:ext {extent}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {extent}/></a:xfrm></wpg:grpSpPr>" +
+            filled.Replace("<wps:spPr>", $"<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></a:xfrm>").Replace("<wps:bodyPr/>", "<wps:txbx><w:txbxContent>" + Paragraph("INGROUP", 240) + "</w:txbxContent></wps:txbx><wps:bodyPr/>") +
+            "</wpg:wgp>").Replace("2010/wordprocessingShape\"><wpg:", "2010/wordprocessingGroup\"><wpg:");
+        using (PdfPigDocument grouped = Render(Paragraph("TEXT", 240) + Paragraph(null, 240, group))) {
+            Assert.Equal(75D, Assert.Single(grouped.GetPage(1).GetImages()).BoundingBox.Width, 0.1D);
+            Assert.Single(grouped.GetPage(1).GetWords(), word => word.Text == "INGROUP");
+        }
+
+        // A picture that fills a shape counts against the paragraph's limit like any other.
+        using WordDocument two = Load(Paragraph("TEXT", 240) + Paragraph(null, 240, drawing + drawing));
+        Assert.Throws<OfficeLimitExceededException>(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        Assert.Null(Record.Exception(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })));
+    }
 }

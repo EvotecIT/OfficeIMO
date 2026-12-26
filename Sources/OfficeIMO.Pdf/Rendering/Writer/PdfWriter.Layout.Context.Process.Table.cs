@@ -61,7 +61,6 @@ internal static partial class PdfWriter {
             double size = GetTableBodyFontSize(style, currentOpts.DefaultFontSize.ToPoints());
             ValidateFlowTable(tb, style, cols);
             int headerRowCount = style.HeaderRowCount;
-            int repeatHeaderRowCount = GetTableRepeatHeaderRowCount(style);
             int footerRowCount = style.FooterRowCount;
             int footerStartRowIndex = tb.Rows.Count - footerRowCount;
             if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)
@@ -73,6 +72,9 @@ internal static partial class PdfWriter {
             var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
             double contentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry initialGeometry = PrepareTableGeometry(tb, style, contentWidth, logicalTopBoundary, logicalBottomBoundary);
+            style = initialGeometry.Style;
+            // Header rows too tall for a page no longer repeat once the rows are fitted to it.
+            int repeatHeaderRowCount = GetTableRepeatHeaderRowCount(style);
             double tableWidth = initialGeometry.Width;
             double[] colPixel = initialGeometry.Widths;
             PreparedFlowTableRows preparedRows = initialGeometry.Rows;
@@ -219,19 +221,27 @@ internal static partial class PdfWriter {
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
             // The top of a frame that a wrapped picture covers, where the table starts below the picture.
             double? clearedFrameTop = null;
+            (double[] Tops, double[] Bottoms)? borderOutsets = null;
+            double pictureIndent = 0D;
             bool IsBelowFrameTop(double position) => position < (clearedFrameTop ?? GetCurrentFramePageStartY()) - 0.001D;
-            void ClearPictures(int rowIndex, int startLine = 0) {
+            void ClearPictures(int rowIndex, int startLine = 0, bool followsRow = false) {
                 clearedFrameTop = null;
                 if (style.Position != null || rowIndex >= rowHeights.Length || startLine >= rowLineCounts[rowIndex]) return;
-                double headers = rowIndex >= headerRowCount && rowIndex > 0 && hasRepeatableHeader ? repeatHeaderHeight : 0D;
+                double headers = !followsRow && rowIndex >= headerRowCount && rowIndex > 0 && hasRepeatableHeader ? repeatHeaderHeight : 0D;
                 double required = headers + GetRequiredSegmentHeight(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex));
                 double top = y, left = xOrigin;
                 bool atFrameTop = !IsBelowFrameTop(y);
                 // An indented table can have a frame of its own, so its indent is measured from the column.
-                double indent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
-                xOrigin = ClearTableOfPictures(xOrigin, tableWidth, startLine == 0 ? headers + rowHeights[rowIndex] : required, required,
-                    TableBottom(), indent, room => tb.Alignment == OfficeAlignment.Left ? room.X + indent
-                        : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth));
+                // Rows after the first keep it, wherever a picture moved the rows above them.
+                if (!followsRow) pictureIndent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
+                if (!HasPictureExclusions) return;
+                Func<RichTextInterval, double> placeBeside = room => tb.Alignment == OfficeAlignment.Left ? room.X + pictureIndent
+                    : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth);
+                borderOutsets ??= MeasureTableCellBorderFlowOutsets(tb, tb.GetLayoutStyle(currentOpts));
+                xOrigin = startLine > 0
+                    ? ClearTableOfPictures(xOrigin, tableWidth, required, required, TableBottom(), pictureIndent, placeBeside)
+                    : ClearTableRowsOfPictures(xOrigin, tableWidth, rowHeights, borderOutsets.Value, rowGapPx, rowIndex, headers, required,
+                        TableBottom(), pictureIndent, startsFragment: !followsRow, placeBeside);
                 if (!atFrameTop || y >= top) return;
                 if ((tableHasFootnotes || HasPageFootnotes) && !TryReserveTableFragment(rowIndex, startLine,
                     GetRequiredSegmentLineCount(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex)), required - headers, commit: false,
@@ -273,7 +283,8 @@ internal static partial class PdfWriter {
                 TryReserveFootnotes(tableHasFootnotes ? GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
-                    y - height - extraBottom, commit);
+                    y - height - extraBottom, commit,
+                    mayLeaveNotes: count <= GetRequiredSegmentLineCount(row, start, !GetTableRowAllowBreakAcrossPages(style!, row)));
             bool TryReserveTableGroup(int firstRow, int count, double groupTop, double bodyBottom, bool commit) =>
                 !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableGroupFootnoteSegments(tb, style, preparedRows, cols,
@@ -361,9 +372,13 @@ internal static partial class PdfWriter {
             if (style.KeepWithNext && nextBlock != null && style.Position == null && !splitsAtRowBreak) {
                 double tableHeight = tableSpacingBefore + tableContentHeight + (style.Position == null ? style.SpacingAfter.ToPoints() : 0D);
                 bool restoresFlow = RestoresMeasuredTableFlow(style, tableHeight, y - TableBottom());
+                // The text after a table that takes no room goes on above it when a picture moved the table down.
+                double raised = restoresFlow && ReferenceEquals(currentPage, pageBeforeTable) ? flowYBeforeTable - y : 0D;
+                y += raised;
                 double nextHeight = MeasureKeepWithNextChainHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
                     currentOpts.DefaultFontSize.ToPoints(), restoresFlow ? 0D : tableHeight);
-                double keepHeight = restoresFlow ? Math.Max(tableHeight, nextHeight) : tableHeight + nextHeight;
+                y -= raised;
+                double keepHeight = restoresFlow ? Math.Max(tableHeight, nextHeight - raised) : tableHeight + nextHeight;
                 double groupTop = y - tableSpacingBefore - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
                 // A table that can split keeps only its final rows with the following block, as Word does,
                 // instead of leaving the current page empty by moving the whole table.
@@ -1015,6 +1030,8 @@ internal static partial class PdfWriter {
                 }
                 ReserveTableSpanRemainder(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex, Math.Max(0D, maxContentHeight - (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)));
                 UpdateSummaryReserve(rowIndex);
+                if (rowIndex > firstRowIndex && tableFrameHasBodyContent && IsBelowFrameTop(y) && !spanFlow.CoversRow(rowIndex))
+                    ClearPictures(rowIndex, followsRow: true);
                 // A later row that starts a new page moves there, unless only repeated headers are above it on the
                 // page. The top of a later column still has the earlier columns above it.
                 if ((rowIndex > 0 || !logicalTopBoundary) && !isRunningContent &&

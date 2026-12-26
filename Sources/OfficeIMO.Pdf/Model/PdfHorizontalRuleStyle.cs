@@ -45,6 +45,12 @@ public sealed class PdfHorizontalRuleStyle {
     /// </summary>
     internal double LeadingOffset { get; set; }
 
+    /// <summary>
+    /// Whether the rule is the border above (<see langword="true"/>) or below (<see langword="false"/>) a paragraph, whose
+    /// first or last line then includes the rule and its spacing. A rule on its own has no value.
+    /// </summary>
+    internal bool? LeadsParagraph { get; set; }
+
     /// <summary>Height the rule occupies in the flow, excluding spacing: its leading offset and stroke.</summary>
     internal double FrameHeight => LeadingOffset + Thickness.ToPoints();
 
@@ -59,7 +65,8 @@ public sealed class PdfHorizontalRuleStyle {
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepWithNext = KeepWithNext,
-            LeadingOffset = LeadingOffset
+            LeadingOffset = LeadingOffset,
+            LeadsParagraph = LeadsParagraph
         };
     }
 

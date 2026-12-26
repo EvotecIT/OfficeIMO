@@ -75,30 +75,187 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Single(letters.Where(letter => letter.Value == "A").Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct());
     }
 
+    // Every character is 20 points wide, a mark can give up 10 and the space beside a Latin letter 2.5 of its 5.
+    // A justified line ends at the right edge, and a hanging mark stands past it.
+    // An opening mark gives up the room after the character before it, so one that starts the line or follows a space gives up none.
+    [Theory]
+    [InlineData("\u300C\u6F22\u6F22\u6F22\u6F22\u6F22\u6F22", 74, true, true, 3, 74D)]
+    [InlineData("\u6F22\u300C\u6F22\u6F22\u6F22\u6F22\u6F22", 74, true, true, 4, 74D)]
+    [InlineData("\u6F22 \u300C\u6F22\u6F22\u6F22\u6F22\u6F22", 94, true, true, 3, 94D)]
+    [InlineData("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", 118, true, true, 6, 118D)]
+    [InlineData("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", 118, false, true, 5, 118D)]
+    [InlineData("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", 126, true, true, 6, 126D)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u6F22\u6F22\u6F22", 100, false, true, 6, 120D)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u6F22\u6F22\u6F22", 100, false, false, 4, 100D)]
+    public void JustifiedEastAsianLineSqueezesItsMarksAndGapsOrHangsItsLastMark(string text, int width, bool compress, bool overflow, int characters, double end) {
+        var letters = Letters(text, true, null, justified: (width, compress, overflow));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).ToList();
+        Assert.Equal(characters, line.Count);
+        Assert.Equal(end, line.Max(letter => letter.StartBaseLine.X) + 20D - line.Min(letter => letter.StartBaseLine.X), 0);
+    }
+
+    // With WordPerfect justification too, the mark gives up the two points once and the line still ends at the edge.
+    [Fact]
+    public void WordPerfectJustificationSqueezesAnEastAsianMarkOnce() {
+        var letters = Letters("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", true, null, justified: (118, true, true), wordPerfect: true);
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).ToList();
+        Assert.Equal(6, line.Count);
+        Assert.Equal(118D, line.Max() + 20D - line.Min(), 0);
+    }
+
+    // An ideographic space at the end of a full line hangs past it, and the next line starts with the character after it.
+    [Fact]
+    public void IdeographicSpaceHangsPastTheLineEnd() {
+        var letters = Letters("AAAAA\u3000AAA", false, null, justified: (100, false, true))
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        var lines = letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key).ToList();
+        Assert.Equal(new[] { 5, 3 }, lines.Select(line => line.Count()));
+        Assert.Equal(lines[0].Min(letter => letter.StartBaseLine.X), lines[1].Min(letter => letter.StartBaseLine.X), 1);
+    }
+
+    // A combining mark belongs to the space before it, so the two start the next line together.
+    [Fact]
+    public void WideSpaceWithACombiningMarkStaysWhole() {
+        var letters = Letters("AAAAA\u2002\u0301AAA", false, null, justified: (100, false, true));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        Assert.Equal("AAAAA", string.Concat(letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.Value)));
+    }
+
+    // A mark of a larger run gives up half of its own size, not half of the size of the character before it.
+    [Fact]
+    public void JustifiedEastAsianLineSqueezesALargerOpeningMarkByItsOwnSize() {
+        var letters = Letters("\u6F22", true, null, justified: (80, true, true), larger: "\u300C\u6F22");
+        Assert.Equal(3, letters.Count);
+        Assert.Single(letters.Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct());
+        Assert.Equal(80D, letters.Max(letter => letter.StartBaseLine.X) + 40D - letters.Min(letter => letter.StartBaseLine.X), 0);
+    }
+
+    // The only character ends the line, so nothing but the spaces can take the forty points that are left.
+    [Fact]
+    public void JustifiedLineEndingWithItsOnlyEastAsianCharacterStretchesItsSpaces() {
+        var letters = Letters("A A \u6F22 AAAA", true, null, justified: (140, false, true));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).OrderBy(x => x).ToList();
+        Assert.Equal(new[] { 0D, 60D, 120D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // Eight points are left on the first line. The spaces beside the Latin letter grow from 5 to 9 points before any other character moves.
+    [Fact]
+    public void JustifiedEastAsianLineStretchesTheSpaceBesideLatinTextFirst() {
+        var letters = Letters("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22\u6F22\u6F22", true, null, justified: (118, false, true));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).OrderBy(x => x).ToList();
+        Assert.Equal(new[] { 0D, 20D, 40D, 69D, 98D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // Without punctuation compression the comma keeps its width; the two spaces beside the Latin letter give up the four points.
+    [Fact]
+    public void JustifiedLineWithoutPunctuationCompressionSqueezesOnlyItsGaps() {
+        var line = FirstLine(Letters("\u6F22\u3001\u6F22A\u6F22\u6F22\u6F22\u6F22\u6F22", true, null, justified: (126, false, true), modern: true));
+        Assert.Equal(new[] { 0D, 20D, 40D, 63D, 86D, 106D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // The space that ends the line hangs past it, so the last character before it reaches the edge.
+    [Theory]
+    [InlineData("AAAAA\u3000AAA", 108, false, true)]
+    [InlineData("AAAAA\u3000\u3000AAA", 108, false, true)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3000\u6F22\u6F22", 124, true, false)]
+    public void StretchedLineReachesItsEdgeBeforeAHangingWideSpace(string text, int width, bool eastAsian, bool distributed) {
+        var line = FirstLine(Letters(text, eastAsian, null, justified: (width, false, true), distributed: distributed)
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)));
+        Assert.Equal(Enumerable.Range(0, 5).Select(index => index * (width - 20D) / 4D), line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // Only the marks of a run with East Asian text give way; the space where such a run meets another belongs to both.
+    [Theory]
+    [InlineData("AAA\u2019", "\u6F22\u6F22", 96, 4, 80D)]
+    [InlineData("\u6F22\u6F22", "A\u2019", 76, 2, null)]
+    [InlineData("AAA", "\u6F22\u6F22", 103, 5, 103D)]
+    [InlineData("\u6F22 ", "AA\u2019", 96, 1, null, false, true)]
+    public void LineOfSeveralRunsTakesOnlyTheTextItCanSqueeze(string first, string second, int width, int characters, double? end, bool compress = true, bool hang = false) {
+        var line = FirstLine(Letters(first, true, null, justified: (width, compress, hang), afterEmptyRun: second).Where(letter => letter.Value.Trim().Length > 0));
+        Assert.Equal(characters, line.Count);
+        if (end is { } edge) Assert.Equal(edge, line[line.Count - 1] + 20D - line[0], 0);
+    }
+
+    // Without automatic spaces the letter's own spacing of a point is all there is between it and the ideographs.
+    [Fact]
+    public void AuthoredSpacingIsNoAutomaticSpaceToSqueeze() =>
+        Assert.Equal(5, FirstLine(Letters("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", true, false, justified: (122, true, true), tracked: true)).Count);
+
+    // Ideographs outside the first plane and compatibility ideographs squeeze a line as the common ones do.
+    [Theory]
+    [InlineData("\U00020000")]
+    [InlineData("\uF900")]
+    public void EveryIdeographFollowsTheEastAsianPunctuationRules(string ideograph) {
+        foreach ((string text, int width) in new[] { ("\u6F22\u6F22\u2019\u6F22\u6F22\u6F22\u6F22\u6F22", 118), ("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", 126) }) {
+            List<double> common = FirstLine(Letters(text, true, null, justified: (width, true, true)));
+            List<double> other = FirstLine(Letters(text.Replace("\u6F22", ideograph), true, null, justified: (width, true, true)));
+            Assert.Equal(6, common.Count);
+            Assert.Equal(common.Select(x => Math.Round(x, 1)), other.Select(x => Math.Round(x, 1)));
+        }
+    }
+
+    private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {
+        var all = letters.ToList();
+        double first = all.Max(letter => letter.StartBaseLine.Y);
+        return all.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).OrderBy(x => x).ToList();
+    }
+
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
-        bool condensed = false, bool balanced = false, string? afterEmptyRun = null) {
+        bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
+        (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
+        bool modern = false, bool distributed = false, bool tracked = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
             settings.RemoveAllChildren<W.Compatibility>();
+            if (justified is { } marks) {
+                settings.RemoveAllChildren<W.CharacterSpacingControl>();
+                settings.AddChild(new W.CharacterSpacingControl { Val = marks.Compress ? W.CharacterSpacingValues.CompressPunctuation : W.CharacterSpacingValues.DoNotCompress });
+            }
             if (eastAsian) settings.AddChild(balanced
                 ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
                 : new W.Compatibility(new W.UseFarEastLayout()));
+            if (modern) settings.GetFirstChild<W.Compatibility>()!.AppendChild(new W.CompatibilitySetting {
+                Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = "15"
+            });
+            if (wordPerfect) settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification());
         });
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
+        if (tracked) {
+            paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = 20 }, run.RunProperties.GetFirstChild<W.FontSize>()));
+            paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.AutoSpaceDE { Val = false }));
+        }
         if (digitSpacing is { } digits) paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties())
             .AddChild(new W.AutoSpaceDN { Val = digits }));
+        if (justified is { } page) {
+            document.Sections[0].PageSetup.Size.Width = OfficeIMO.OfficeLength.Points(page.Width + 100D);
+            document.Sections[0].PageSetup.Margins.Left = document.Sections[0].PageSetup.Margins.Right = OfficeIMO.OfficeLength.Points(50D);
+        }
+        if (justified is { } frame) paragraph.Edit(p => {
+            W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+            properties.AddChild(new W.OverflowPunctuation { Val = frame.Overflow });
+            properties.AddChild(new W.Justification { Val = distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
+        });
         if (afterEmptyRun != null) paragraph.Edit(p => {
             W.Run first = p.GetFirstChild<W.Run>()!;
             W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
             p.Append(Copy(string.Empty), Copy(afterEmptyRun));
         });
+        if (larger != null) paragraph.Edit(p => {
+            var properties = (W.RunProperties)p.GetFirstChild<W.Run>()!.RunProperties!.CloneNode(true);
+            properties.GetFirstChild<W.FontSize>()!.Val = "80";
+            p.Append(new W.Run(properties, new W.Text(larger)));
+        });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x6F22, 0x20000)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

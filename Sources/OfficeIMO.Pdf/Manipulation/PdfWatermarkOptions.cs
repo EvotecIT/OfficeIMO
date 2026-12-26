@@ -136,13 +136,21 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
             throw new ArgumentException("A watermark for new pages is centered on every page of its slot; TargetPages, X, Y, PageShare and RenderingOptions apply only when stamping existing pages.", parameterName);
     }
 
+    /// <summary>Stretches the text over a <see cref="Width"/> by <see cref="Height"/> box centered between the page margins.</summary>
+    internal bool FitTextToBox { get; set; }
+
+    /// <summary>Whether that box is centered between the edges of the page instead of its margins, across and down.</summary>
+    internal (bool Across, bool Down) BoxOnPage { get; set; }
+
     internal PdfTextWatermark? ToTextWatermark() => ImageBytes is not null ? null : new PdfTextWatermark(Text) {
         Font = Font,
         Bold = Font is PdfStandardFont.HelveticaBold or PdfStandardFont.HelveticaBoldOblique or PdfStandardFont.TimesBold
             or PdfStandardFont.TimesBoldItalic or PdfStandardFont.CourierBold or PdfStandardFont.CourierBoldOblique,
         Italic = Font is PdfStandardFont.HelveticaOblique or PdfStandardFont.HelveticaBoldOblique or PdfStandardFont.TimesItalic
             or PdfStandardFont.TimesBoldItalic or PdfStandardFont.CourierOblique or PdfStandardFont.CourierBoldOblique,
-        FontSize = FontSize,
+        FontSize = FitTextToBox ? Height : FontSize,
+        BoxWidth = FitTextToBox ? Width.ToPoints() : null,
+        BoxOnPage = BoxOnPage,
         Color = Color,
         Opacity = Opacity,
         RotationAngle = -Rotation

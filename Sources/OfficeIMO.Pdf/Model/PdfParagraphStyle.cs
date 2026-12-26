@@ -7,6 +7,8 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfParagraphStyle {
     /// <summary>Absolute page content bound to the first laid-out line, after pagination.</summary>
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
+    /// <summary>The line below the text of a cell paragraph. Its room is part of the spacing after.</summary>
+    internal PdfTableCellParagraphRule? CellBottomRule { get; set; }
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
     private double? _lineHeight;
     private global::OfficeIMO.OfficeLength? _fontSize;
@@ -133,6 +135,9 @@ public sealed class PdfParagraphStyle {
     /// <summary>Places justified lines that are not stretched, such as the last line, at the right edge, as right-to-left text does.</summary>
     internal bool AlignJustifiedRemainderRight { get; set; }
 
+    /// <summary>Places the start indent and the first-line indent at the right, as right-to-left text does.</summary>
+    internal bool IndentsFromRight { get; set; }
+
     /// <summary>Uses the imported Word ordinary-space resource when admitting justified lines.</summary>
     internal bool UseWordJustificationSpacing { get; set; }
 
@@ -188,24 +193,22 @@ public sealed class PdfParagraphStyle {
         }
     }
 
-    /// <summary>Whether the start and first-line indents are on the right, for a paragraph in right-to-left content.</summary>
-    internal bool IndentsFromRight { get; set; }
-
     /// <summary>Creates a copy of this paragraph style.</summary>
     public PdfParagraphStyle Clone() {
         var clone = new PdfParagraphStyle {
             AnchoredCanvas = AnchoredCanvas,
+            CellBottomRule = CellBottomRule,
             TextWhitespaceMode = TextWhitespaceMode,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine,
             AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
+            IndentsFromRight = IndentsFromRight,
             UseWordJustificationSpacing = UseWordJustificationSpacing,
             CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
             FontSize = FontSize,
             _spacing = _spacing,
             LineHeight = LineHeight,
-            IndentsFromRight = IndentsFromRight,
             IndentStart = IndentStart,
             IndentEnd = IndentEnd,
             FirstLineIndent = FirstLineIndent,

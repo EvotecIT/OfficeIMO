@@ -16,15 +16,27 @@ public sealed partial class WordPdfWordLayoutTests {
     // A floating table placed on the page covers the 400 points of text before it. Word pushes that text below the table when
     // it fits there, and otherwise takes the table to the same place on the next page.
     [Theory]
-    [InlineData(200D, 1)]
-    [InlineData(500D, 2)]
-    public void SaveAsPdf_PageAnchoredTableWithoutRoomForTheTextItCoversMovesToTheNextPage(double height, int page) {
+    [InlineData(200D, 1, false)]
+    [InlineData(500D, 2, false)]
+    [InlineData(500D, 2, true)]
+    public void SaveAsPdf_PageAnchoredTableWithoutRoomForTheTextItCoversMovesToTheNextPage(double height, int page, bool nested) {
         string text = string.Concat(Enumerable.Range(1, 20).Select(line => Exact("T" + line, 20D)));
-        using PdfPigDocument pdf = Render(text + Table(523D, Row(Cell(523D, Exact("CELL", 20D)), height),
+        using PdfPigDocument pdf = Render(text + Table(523D, Row(Cell(523D, Exact("CELL", 20D) + (nested ? Table(200D, Row(Cell(200D, Exact("INNER", 20D)), 20D)) + Exact("AFTER", 20D) : string.Empty)), height),
             "<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"2000\"/>") + Exact("ANCHOR", 20D));
         Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "T20");
         Assert.InRange(Below(pdf.GetPage(page), "CELL"), 105D, 125D);
         Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text == "ANCHOR");
+    }
+
+    // The border below a paragraph stays with its last line when the page has room for it, but not for all of the space after it.
+    [Fact]
+    public void SaveAsPdf_BottomBorderStaysOnThePageOfItsParagraph() {
+        string border = Exact("BORDER", 20D, "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"auto\"/></w:pBdr>").Replace("w:after=\"0\"", "w:after=\"1200\"");
+        using PdfPigDocument pdf = Render(Exact("TOP", 730D) + border + Exact("NEXT", 20D));
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.GetBoundingRectangle() is { Width: > 400D });
+        Assert.DoesNotContain(pdf.GetPage(2).Paths, path => path.GetBoundingRectangle() is { Width: > 400D });
+        Assert.InRange(Below(pdf.GetPage(2), "NEXT"), 40D, 60D);
     }
 
     // An inside-aligned table stands at the other side of the even page it moves to, where one anchored on that page stands too.
@@ -144,6 +156,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "BODY") > Below(page, "END"));
     }
 
+    // More kept blocks than a page can hold break like any other text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_LongChainOfKeptBlocksBreaksAcrossPages(bool tables) {
+        string body = string.Concat(Enumerable.Range(0, 300).Select(line => {
+            string kept = Exact("K" + line, 20D, "<w:keepNext/>");
+            // Word joins tables without a paragraph between them.
+            return tables ? Table(200D, Row(Cell(200D, kept))) + Exact(string.Empty, 1D, "<w:keepNext/>") : kept;
+        }));
+        using PdfPigDocument pdf = Render(body + Exact("END", 20D));
+        Assert.True(pdf.NumberOfPages > 5);
+        Assert.Equal(301, pdf.GetPages().Sum(page => page.GetWords().Count()));
+    }
+
     // Rows whose first paragraph is kept with the next one move together with the row after them. Other cells do not keep a row.
     [Fact]
     public void SaveAsPdf_TableRowsKeptWithNextMoveWithTheRowAfterThem() {
@@ -207,7 +234,7 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, Left("IN") - Left("OUT"), 0.1D);
     }
 
-    // A positioned table inside a cell keeps its columns.
+    // A positioned table inside a cell keeps its columns, and the text of the cell runs beside it.
     [Fact]
     public void SaveAsPdf_PositionedTableInsideACellKeepsItsColumns() {
         string inner = Table(200D, Row(Cell(100D, Exact("LEFT", 20D)) + Cell(100D, Exact("RIGHT", 20D))),
@@ -216,7 +243,9 @@ public sealed partial class WordPdfWordLayoutTests {
         Page page = pdf.GetPage(1);
         Assert.Equal(Below(page, "LEFT"), Below(page, "RIGHT"), 0.1D);
         Assert.Equal(Below(page, "TITLE") + 20D, Below(page, "LEFT"), 1D);
-        Assert.True(Below(page, "NOTE") > Below(page, "LEFT") + 15D);
+        Assert.Equal(Below(page, "LEFT"), Below(page, "NOTE"), 1D);
+        double Left(string text) => page.GetWords().Single(word => word.Text == text).BoundingBox.Left;
+        Assert.True(Left("NOTE") > Left("RIGHT") + 90D);
     }
 
     // A floating table is placed by the outside of its borders, and the text below it stays clear of them.

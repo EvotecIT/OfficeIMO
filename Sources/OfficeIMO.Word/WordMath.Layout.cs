@@ -144,11 +144,25 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode row in FindChildren(node, array ? "e" : "mr")) {
                 rows++;
                 columns = Math.Max(columns, array
-                    ? SplitArrayRow(row).Count
+                    ? 1 + CountAlignmentPoints(row)
                     : FindChildren(row, "e").Count());
             }
             return rows * columns > MaximumLayoutGridCells;
         });
+
+        // The alignment points AppendLayoutItems finds in a row of an equation array, also those in tracked text.
+        private static int CountAlignmentPoints(OfficeXmlNode container) {
+            int points = 0;
+            foreach (OfficeXmlNode child in MathChildren(container)) {
+                if (IsMathProperties(child)) continue;
+                if (IsAlignmentRun(child)) points++;
+                else if (child.Is(MathNamespaceId, "r")) {
+                    if (!IsNormalTextRun(child))
+                        points += RunContent(child).Where(content => content.Is(MathNamespaceId, "t")).Sum(text => MathTokenText(text).Count(value => value == ArrayMarker));
+                } else if (child.NamespaceId != MathNamespaceId || child.LocalName is "oMath" or "oMathPara") points += CountAlignmentPoints(child);
+            }
+            return points;
+        }
 
         private static string LinearText(OfficeXmlNode node) {
             var builder = new BoundedStringBuilder(long.MaxValue);
@@ -229,7 +243,8 @@ namespace OfficeIMO.Word {
         private static void AppendRunItems(List<MathItem> items, OfficeXmlNode run, bool arrayRow) {
             int first = items.Count;
             OfficeXmlNode properties = FindFirstChild(run, "rPr");
-            OfficeXmlNode format = run.Child(WordXml.W, "rPr");
+            List<OfficeXmlNode> content = RunContent(run).ToList();
+            OfficeXmlNode format = content.FirstOrDefault(child => child.IsW("rPr"));
             bool normal = IsNormalTextRun(run);
             string? style = ReadMathValue(FindFirstChild(properties, "sty"));
             bool bold = normal ? format.Child(WordXml.W, "b") is { Exists: true } b && b.OnOff() == true : style is "b" or "bi";
@@ -242,7 +257,7 @@ namespace OfficeIMO.Word {
                 "monospace" => OfficeMathAlphabet.Monospace,
                 _ => OfficeMathAlphabet.Roman
             };
-            foreach (OfficeXmlNode child in run.SelectedChildren()) {
+            foreach (OfficeXmlNode child in content) {
                 if (child.IsW("br") || child.IsW("cr")) {
                     items.Add(new MathItem(MathAtom.Break, null, string.Empty));
                 } else if (child.Is(MathNamespaceId, "t")) {
@@ -255,6 +270,14 @@ namespace OfficeIMO.Word {
                 }
             }
             MarkFirst(items, first, FindFirstChild(properties, "brk").Exists, FindFirstChild(properties, "aln") is { Exists: true } aligned && IsOn(aligned));
+        }
+
+        // Word tracks a change of a run inside a formula with a mark that holds the run's formatting and text.
+        private static IEnumerable<OfficeXmlNode> RunContent(OfficeXmlNode run) {
+            foreach (OfficeXmlNode child in MathChildren(run)) {
+                if (!child.IsTrackedChangeContainer()) yield return child;
+                else foreach (OfficeXmlNode content in MathChildren(child)) yield return content;
+            }
         }
 
         private static void AppendTokens(List<MathItem> items, string text, OfficeMathAlphabet alphabet, bool bold, bool italic, bool arrayRow) {

@@ -108,6 +108,8 @@ namespace OfficeIMO.Word.Pdf {
             if (string.IsNullOrEmpty(marker.Marker)) return false;
             // A list block cannot rule its label and the tab after it.
             if (GetNativeListMarkerRevision(paragraph) != null) return false;
+            // A list block keeps its markers at the left.
+            if (IsNativeBiDiParagraph(paragraph)) return false;
             // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
             if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
 
@@ -118,7 +120,7 @@ namespace OfficeIMO.Word.Pdf {
             // Numbering tabs may place the first line before or after the
             // continuation indent. Paragraphs preserve both positions;
             // list blocks expose one shared text column.
-            if (HasNativeParagraphBarTabs(paragraph) || IgnoresNativeNumberingIndentStop(paragraph) ||
+            if (HasNativeParagraphBarTabs(paragraph) || PrefersNativeCustomNumberingTabs(paragraph) ||
                 HasNativeIndependentListTabAdvance(paragraph, marker.Marker, nativeDefaults, nativeFontMap)) return false;
 
             // The inline paragraph path carries marker run typography. List blocks
@@ -139,7 +141,9 @@ namespace OfficeIMO.Word.Pdf {
                     paragraphTextStyle.FontFamily, StringComparison.OrdinalIgnoreCase) ||
                 (info.Value.MarkerBold ?? markerTextStyle.Bold) != paragraphTextStyle.Bold ||
                 (info.Value.MarkerItalic ?? markerTextStyle.Italic) != paragraphTextStyle.Italic ||
-                markerTextStyle.Strike != paragraphTextStyle.Strike ||
+                // A list block strikes its text but not its marker.
+                (info.Value.MarkerStrike ?? markerTextStyle.Strike) || paragraphTextStyle.Strike ||
+                (MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None) != OfficeTextDecorationStyle.None ||
                 ResolveNativeListMarkerFontStrut(info.Value, marker.Marker, markerTextStyle.FontFamily, markerTextStyle.Font,
                     nativeFontMap) != null) return false;
 
@@ -376,7 +380,7 @@ namespace OfficeIMO.Word.Pdf {
             bool includeSuffix = true) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             NativeListMarkerRevision? revision = GetNativeListMarkerRevision(paragraph);
-            bool struck = textStyle.Strike || revision?.Deleted == true;
+            bool struck = (info?.MarkerStrike ?? textStyle.Strike) || revision?.Deleted == true;
             if (info == null) {
                 return textStyle.ApplyTo(new PdfCore.PdfTextRun(marker + (includeSuffix ? " " : string.Empty), bold: textStyle.Bold,
                     underline: revision?.Deleted == false, strikethrough: struck, color: revision?.Color ?? textStyle.MarkerColor,
@@ -384,10 +388,13 @@ namespace OfficeIMO.Word.Pdf {
                     fontFamily: textStyle.FontFamily));
             }
 
+            // Only the numbering level underlines a number; the underline of its paragraph's text leaves it out.
+            OfficeTextDecorationStyle underline = revision?.Deleted == false ? revision.Value.Style
+                : MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None;
             return ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing).ApplyTo(new PdfCore.PdfTextRun(
                 marker + (includeSuffix ? ResolveNativeInlineListMarkerSuffix(info.Value.LevelSuffix) : string.Empty),
                 bold: info.Value.MarkerBold ?? textStyle.Bold,
-                underline: revision?.Deleted == false,
+                underline: revision?.Deleted == false || underline != OfficeTextDecorationStyle.None,
                 color: revision?.Color ?? ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
                 italic: info.Value.MarkerItalic ?? textStyle.Italic,
                 strikethrough: struck,
@@ -395,8 +402,8 @@ namespace OfficeIMO.Word.Pdf {
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
                 fontFamily: nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
-                    : textStyle.FontFamily, strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : textStyle.StrikeStyle,
-                underlineStyle: revision?.Deleted == false ? revision.Value.Style : global::OfficeIMO.OfficeTextDecorationStyle.None) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
+                    : textStyle.FontFamily, strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : struck ? textStyle.StrikeStyle : OfficeTextDecorationStyle.None,
+                underlineStyle: underline) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
         }
 
         /// <summary>The gap a tab leaves between a list label and its text, ruled like a label whose change covers it.</summary>

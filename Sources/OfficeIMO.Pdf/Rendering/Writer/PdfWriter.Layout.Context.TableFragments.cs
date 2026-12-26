@@ -14,6 +14,8 @@ internal static partial class PdfWriter {
             public TableSpanFlow Spans { get; }
             public bool SpanTail { get; }
             public IReadOnlyDictionary<int, CellFlowCursor>? Cells { get; }
+            /// <summary>The height of the table on earlier pages, without repeated headers.</summary>
+            public double Drawn { get; init; }
         }
 
         /// <summary>Accepted geometry and span cuts. Painting consumes this plan without repeating admission.</summary>
@@ -32,7 +34,9 @@ internal static partial class PdfWriter {
             public double After { get; }
             public double Height { get; }
             public Dictionary<(int Row, int Column), int> FinalSpans { get; }
+            // The tallest frame for body rows below the repeated headers, and for the repeated headers themselves.
             public double FullHeight { get; }
+            public double HeaderFullHeight { get; init; }
             public bool Continues => Next.Row < Geometry.Table.Rows.Count;
         }
 
@@ -46,7 +50,7 @@ internal static partial class PdfWriter {
             PdfTableStyle style = position == null ? prepared.Style
                 : PrepareTableBorderContinuation(table, prepared.Style, position.Row);
             int columns = prepared.Columns, footerStart = table.Rows.Count - style.FooterRowCount;
-            var start = position ?? new TableFlowCursor(0, 0, new TableSpanFlow(table, style, columns, style.HeaderRowCount, footerStart));
+            var start = position ?? new TableFlowCursor(0, 0, CreateTableSpanFlow(prepared));
             TableSpanFlow spans = start.Spans.CloneCursor();
             PreparedFlowTableRows rows = ReferenceEquals(style, prepared.Style) ? prepared.Rows.WithIndependentHeights()
                 : PrepareFlowTableRows(table, style, columns, prepared.Widths, prepared.Gap, prepared.Gap,
@@ -57,7 +61,7 @@ internal static partial class PdfWriter {
                 rows.Heights[cellRow] = prepared.Rows.Heights[cellRow];
                 rows.IntrinsicHeights[cellRow] = prepared.Rows.IntrinsicHeights[cellRow];
             }
-            var geometry = new PreparedTableGeometry(table, style, rows, prepared.Widths, prepared.Width, prepared.CornerRadius, prepared.CellFlows);
+            var geometry = new PreparedTableGeometry(table, style, rows, prepared.Widths, prepared.Width, prepared.CornerRadius, prepared.CellFlows, prepared.SpanFlows);
             var slices = new List<TableRowSlice>();
             int row = start.Row, line = start.Line;
             bool tail = start.SpanTail, initial = position == null;
@@ -77,7 +81,7 @@ internal static partial class PdfWriter {
                 repeatedHeight += rows.Heights[header] + GetTableRowGapAfter(header, table.Rows.Count, gap);
             double textFrameHeight = Math.Max(0D, fullHeight - repeatedHeight);
             if (!initial && style.PageContinuationSpacingBefore.ToPoints() > 0D) {
-                double required = geometry.CellFlows.ContainsKey(row)
+                double required = !tail && geometry.CellFlows.ContainsKey(row)
                     ? PlanContainedCellRow(geometry, row, cellsPosition, double.PositiveInfinity, textFrameHeight, true, out _)?.Height ?? 0D
                     : tail ? MeasureTableSpanRemainderHeight(spans, style, rows, prepared.Widths, gap, row,
                     minimumFragmentFrameHeight: textFrameHeight) : MeasurePreparedTableRowSegmentHeight(table, style, rows,
@@ -85,18 +89,24 @@ internal static partial class PdfWriter {
                 before = Math.Min(style.PageContinuationSpacingBefore.ToPoints(), Math.Max(0D, available - repeatedHeight - required));
                 used = before;
             }
+            // A repeated header shows its merged cells whole again, whatever the body's merged cells have consumed.
+            TableSpanFlow? headerSpans = repeated > 0 ? CreateTableSpanFlow(geometry) : null;
             for (int header = 0; header < repeated; header++) {
                 double headerGap = GetTableRowGapAfter(header, table.Rows.Count, gap);
                 TableRowSlice headerSlice;
                 if (geometry.CellFlows.ContainsKey(header)) {
-                    headerSlice = PlanContainedCellRow(geometry, header, null, rows.Heights[header], textFrameHeight,
-                        false, out _) ?? throw new ArgumentException("A repeating nested-table header exceeds its measured frame.");
+                    headerSlice = PlanContainedCellRow(geometry, header, null, rows.Heights[header], fullHeight,
+                        false, out _, rows.Heights[header], repeatedHeader: true) ?? throw new ArgumentException("A repeating nested-table header exceeds its measured frame.");
                 } else headerSlice = new TableRowSlice(header, 0, rows.LineCounts[header], rows.Heights[header], true, true);
                 headerSlice.GapAfter = headerGap;
+                headerSpans!.AdmitRow(header, -used, -used - rows.Heights[header], gap);
+                headerSlice.CompletedSpans = AdvancePlannedTableSpans(headerSpans, style, rows, prepared.Widths, gap, fullHeight, GetCompletedHeaderRow(headerSpans, header, repeated));
                 slices.Add(headerSlice);
                 used += rows.Heights[header] + headerGap;
             }
             int contentStart = slices.Count;
+            // A row that fits stays when only the space below it does not.
+            double GapAfter(int completed) => Math.Min(GetTableRowGapAfter(completed, table.Rows.Count, gap), Math.Max(0D, available - used));
             while (row < table.Rows.Count) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (slices.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Table flow exceeded the 100,000-fragment limit.");
@@ -105,7 +115,8 @@ internal static partial class PdfWriter {
                 // A row that starts a new page ends the fragment, unless only repeated headers are above it.
                 if (honorsRowPageBreaks && line == 0 && !tail && cellsPosition == null && slices.Count > contentStart &&
                     GetTableRowPageBreakBefore(style, row)) break;
-                if (geometry.CellFlows.ContainsKey(row)) {
+                if (!tail && geometry.CellFlows.ContainsKey(row)) {
+                    ReserveTableSpanRemainder(spans, style, rows, prepared.Widths, gap, row, textFrameHeight);
                     int firstRows = initial && row == 0 ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
                     double firstHeight = GetTableRowsHeight(rows.Heights, row, firstRows, gap);
                     if (firstRows > 0 && firstHeight <= textFrameHeight + .001D && firstHeight > room + .001D) break;
@@ -116,12 +127,19 @@ internal static partial class PdfWriter {
                     }
                     if (row == table.Rows.Count - 1) room = Math.Max(0D, room - style.SpacingAfter.ToPoints() - finalOutset);
                     TableRowSlice? contained = PlanContainedCellRow(geometry, row, cellsPosition, room, textFrameHeight,
-                        minimumOnly, out var nextCells);
+                        minimumOnly, out var nextCells, cellsPosition == null ? rows.Heights[row]
+                            : MeasureTableSpanRemainderHeight(spans, style, rows, prepared.Widths, gap, row, subtractAdmittedHeight: true));
                     if (contained == null) break;
+                    spans.AdmitRow(row, -used, -used - contained.Height, gap);
                     slices.Add(contained);
                     used += contained.Height;
                     if (!contained.CompletesCellRow) { cellsPosition = nextCells; line = 1; break; }
-                    contained.GapAfter = GetTableRowGapAfter(row, table.Rows.Count, gap);
+                    contained.CompletedSpans = AdvancePlannedTableSpans(spans, style, rows, prepared.Widths, gap, textFrameHeight, row);
+                    if (GetTableSpanRemainingLineCount(spans, rows, row) > 0) {
+                        line = rows.LineCounts[row]; tail = true; cellsPosition = null;
+                        break;
+                    }
+                    contained.GapAfter = GapAfter(row);
                     used += contained.GapAfter;
                     row++; line = 0; cellsPosition = null;
                     if (minimumOnly) break;
@@ -136,9 +154,9 @@ internal static partial class PdfWriter {
                     if (row == table.Rows.Count - 1 && required + style.SpacingAfter.ToPoints() + finalOutset > room + .001D)
                         room = Math.Max(0D, room - style.SpacingAfter.ToPoints() - finalOutset);
                     height = Math.Min(required, room);
-                    bool progress = spans.ActiveCells.Any(span => span.EndRow == row + 1 &&
-                        GetTableSpanAdmittedLineCount(span, style, rows, textFrameHeight, 0D, height, span.ProcessedHeight,
-                            ResolveTableSpanAlignmentLeadingHeight(span, style, rows, prepared.Widths, gap, gap)) > 0);
+                    bool progress = spans.ActiveCells.Any(span => span.EndRow == row + 1 && (span.Content != null
+                        ? FitTableSpanContent(style, span, height, textFrameHeight, completesRows: true) != null : GetTableSpanAdmittedLineCount(span, style, rows, textFrameHeight, 0D, height, span.ProcessedHeight,
+                            ResolveTableSpanAlignmentLeadingHeight(span, style, rows, prepared.Widths, gap, gap)) > 0));
                     if (!progress) break;
                     take = 0;
                 } else {
@@ -193,7 +211,7 @@ internal static partial class PdfWriter {
                 bool hasTail = rowComplete && GetTableSpanRemainingLineCount(spans, rows, row) > 0;
                 if (hasTail) { line = rows.LineCounts[row]; tail = true; break; }
                 if (rowComplete) {
-                    slice.GapAfter = GetTableRowGapAfter(row, table.Rows.Count, gap);
+                    slice.GapAfter = GapAfter(row);
                     used += slice.GapAfter;
                     row++; line = 0; tail = false;
                 } else { line += take; break; }
@@ -209,17 +227,24 @@ internal static partial class PdfWriter {
             double after = row == table.Rows.Count ? style.SpacingAfter.ToPoints() : 0D;
             if (used + after + (row == table.Rows.Count ? finalOutset : 0D) > available + .001D) return null;
             if (keepWhole && row < table.Rows.Count) return null;
-            return new TableFragmentPlan(geometry, start, new TableFlowCursor(row, line, spans, tail, cellsPosition), slices,
-                before, after, used + after, finalSpans, textFrameHeight);
+            return new TableFragmentPlan(geometry, start, new TableFlowCursor(row, line, spans, tail, cellsPosition) {
+                    Drawn = start.Drawn + slices.Where(slice => !slice.IsRepeatedHeader).Sum(slice => slice.Height + slice.GapAfter)
+                }, slices,
+                before, after, used + after, finalSpans, textFrameHeight) { HeaderFullHeight = fullHeight };
         }
 
-        private static Dictionary<(int Row, int Column), int> AdvancePlannedTableSpans(TableSpanFlow spans,
+        // The last repeated header row also ends merged cells that reach into header rows that are not repeated.
+        private static int GetCompletedHeaderRow(TableSpanFlow spans, int row, int repeated) =>
+            row == repeated - 1 && spans.ActiveCells.Any(span => span.EndRow > repeated) ? -1 : row;
+
+        private Dictionary<(int Row, int Column), int> AdvancePlannedTableSpans(TableSpanFlow spans,
             PdfTableStyle style, PreparedFlowTableRows rows, double[] widths, double gap, double fullHeight, int completedRow) {
             var cuts = new Dictionary<(int Row, int Column), int>();
             foreach (TableSpanCellFlow span in spans.ActiveCells) {
                 if (span.Height <= .001D || completedRow >= 0 && span.EndRow != completedRow + 1) continue;
                 span.AlignmentLeadingHeight ??= ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, gap, gap);
-                int count = GetTableSpanAdmittedLineCount(span, style, rows, fullHeight, 0D);
+                int count = span.Content == null ? GetTableSpanAdmittedLineCount(span, style, rows, fullHeight, 0D)
+                    : AdvanceTableSpanContent(span, FitTableSpanContent(style, span, span.Height, fullHeight, completedRow >= 0)) ? 1 : 0;
                 cuts.Add((span.Row, span.Cell.Column), count);
                 span.ConsumedLines += count;
                 span.DestinationEmitted = true;
@@ -230,12 +255,13 @@ internal static partial class PdfWriter {
         }
 
         private void PaintTableFragment(TableFragmentPlan plan, double frameX, double frameWidth, ref double top,
-            double? originX = null, int? structureParent = null, bool noteContext = true) {
+            double? originX = null, int? structureParent = null, bool noteContext = true, double? tableLeft = null) {
             PreparedTableGeometry geometry = plan.Geometry;
             TableBlock table = geometry.Table;
             PdfTableStyle style = geometry.Style;
-            TableSpanFlow spans = plan.Start.Spans.CloneCursor();
-            double left = ResolveTableX(table.Alignment, style, (originX ?? currentOpts.MarginLeft.ToPoints()) + frameX, frameWidth, geometry.Width);
+            TableSpanFlow bodySpans = plan.Start.Spans.CloneCursor();
+            TableSpanFlow? headerSpans = plan.Slices[0].IsRepeatedHeader ? CreateTableSpanFlow(geometry) : null;
+            double left = tableLeft ?? ResolveTableX(table.Alignment, style, (originX ?? currentOpts.MarginLeft.ToPoints()) + frameX, frameWidth, geometry.Width);
             int? parent = structureParent ?? (noteContext ? RegisterStructureContainer("Note") : null);
             int? structure = RegisterStructureContainer("Table", parent, alternativeText: style.AltText);
             StringBuilder? paired = null;
@@ -243,14 +269,22 @@ internal static partial class PdfWriter {
             var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
             foreach (TableRowSlice slice in plan.Slices) {
                 cancellationToken.ThrowIfCancellationRequested();
-                PaintPreparedTableRow(geometry, spans, slice, left, top, structure, ref paired, collapsedBorders: collapsedBorders);
+                TableSpanFlow spans = slice.IsRepeatedHeader ? headerSpans! : bodySpans;
+                int formFields = currentPage!.FormFields.Count;
+                PaintPreparedTableRow(geometry, spans, slice, left, top, structure, ref paired, collapsedBorders: collapsedBorders, admitsSpans: true);
+                int completedRow = slice.IsRepeatedHeader ? GetCompletedHeaderRow(spans, slice.Row, GetTableRepeatHeaderRowCount(style)) : slice.Row;
                 if (slice.CompletedSpans != null)
                     FlushTableSpanFragments(table, style, spans, geometry.Rows, geometry.Widths, geometry.Gap, geometry.Gap,
-                        left, structure, ref paired, slice.Row, geometry.CornerRadius, plan.FullHeight,
+                        left, structure, ref paired, completedRow, geometry.CornerRadius,
+                        slice.IsRepeatedHeader ? plan.HeaderFullHeight : plan.FullHeight,
                         acceptedLineCounts: slice.CompletedSpans, collapsedBorders: collapsedBorders);
+                // Repeated header rows keep their pictures, but a check box or form field of a cell exists once.
+                if (slice.IsRepeatedHeader)
+                    for (int index = currentPage.FormFields.Count - 1; index >= formFields; index--)
+                        if (currentPage.FormFields[index].InlineField == null) currentPage.FormFields.RemoveAt(index);
                 top -= slice.Height + slice.GapAfter;
             }
-            FlushTableSpanFragments(table, style, spans, geometry.Rows, geometry.Widths, geometry.Gap, geometry.Gap,
+            FlushTableSpanFragments(table, style, bodySpans, geometry.Rows, geometry.Widths, geometry.Gap, geometry.Gap,
                 left, structure, ref paired, cornerRadius: geometry.CornerRadius, fullFrameHeight: plan.FullHeight,
                 acceptedLineCounts: plan.FinalSpans, collapsedBorders: collapsedBorders);
             if (paired != null) sb.Append(paired);

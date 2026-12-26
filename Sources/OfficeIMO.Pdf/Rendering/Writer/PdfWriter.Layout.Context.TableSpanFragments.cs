@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
                 int admitted = acceptedLineCounts != null ? acceptedLineCounts[(span.Row, span.Cell.Column)]
                     : GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
                         span.EndRow == table.Rows.Count ? closingPadding : 0D);
-                bool continues = completedRow < 0 || span.ConsumedLines + admitted < rows.Lines[span.Row][cell.Column].LineCount;
+                bool continues = completedRow < 0 || span.ConsumedLines + admitted < GetTableSpanLineCount(span, rows);
                 var corners = GetTableSpanFragmentCorners(table, span, columnWidths.Length, cornerRadius,
                     logicalTopBoundary, logicalBottomBoundary, continues);
                 bool rounded = corners.TopLeft || corners.TopRight || corners.BottomRight || corners.BottomLeft;
@@ -50,7 +50,7 @@ internal static partial class PdfWriter {
                 int admittedLines = acceptedLineCounts != null ? acceptedLineCounts[(span.Row, span.Cell.Column)]
                     : GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
                         span.EndRow == table.Rows.Count ? closingPadding : 0D);
-                bool continues = completedRow < 0 || span.ConsumedLines + admittedLines < lines.LineCount;
+                bool continues = completedRow < 0 || span.ConsumedLines + admittedLines < GetTableSpanLineCount(span, rows);
                 var corners = GetTableSpanFragmentCorners(table, span, columnWidths.Length, cornerRadius,
                     logicalTopBoundary, logicalBottomBoundary, continues);
                 bool topLeft = corners.TopLeft, topRight = corners.TopRight;
@@ -74,7 +74,8 @@ internal static partial class PdfWriter {
                     if (!continues && style.RowSeparatorColor.HasValue && style.RowSeparatorWidth.ToPoints() > 0D)
                         DrawHLine(sb, style.RowSeparatorColor.Value, style.RowSeparatorWidth.ToPoints(), x, x + width, bottom, emitGeneratedStructure);
                 }
-                int take = RenderFlowTableCellContent(table, style, cell, lines, row, span.ConsumedLines,
+                int take = span.Content != null ? PaintTableSpanContent(style, span, x, width, fullFrameHeight, completedRow, rowStructure)
+                    : RenderFlowTableCellContent(table, style, cell, lines, row, span.ConsumedLines,
                     admittedLines, x, span.Top, width, span.Height,
                     rows.Sizes[row], rows.Leadings[row], rows.RunFontSizeScales[row], rows.Bold[row],
                     renderAsHeader: false, wholeRowSegment: span.ConsumedLines == 0 && completedRow >= 0,
@@ -115,6 +116,7 @@ internal static partial class PdfWriter {
         private static double ResolveTableSpanAlignmentLeadingHeight(TableSpanCellFlow span, PdfTableStyle style,
             PreparedFlowTableRows rows, double[] widths, double columnGap, double rowGap) {
             if (span.AlignmentLeadingHeight.HasValue) return span.AlignmentLeadingHeight.Value;
+            if (span.Content != null) return 0D;
             OfficeTextVerticalAlignment alignment = GetTableCellVerticalAlignment(style, span.Row, span.Cell.Column, span.Cell.ColumnSpan);
             if (alignment == OfficeTextVerticalAlignment.Top) return 0D;
             TableCellTextLayout text = rows.Lines[span.Row][span.Cell.Column];
@@ -166,6 +168,12 @@ internal static partial class PdfWriter {
             foreach (TableSpanCellFlow span in flow.ActiveCells) {
                 if (span.EndRow != rowIndex + 1) continue;
                 TableCellLayout cell = span.Cell;
+                if (span.Content != null) {
+                    if (span.Content.HasRemaining)
+                        rows.Heights[rowIndex] = Math.Max(rows.Heights[rowIndex], Math.Min(span.Content.RemainingHeight +
+                            GetTableCellPaddingTop(style, span.Row, cell.Column) + GetTableCellPaddingBottom(style, span.Row, cell.Column) - span.Height, maximumHeight));
+                    continue;
+                }
                 TableCellTextLayout lines = rows.Lines[span.Row][cell.Column];
                 int remaining = Math.Max(0, lines.LineCount - span.ConsumedLines);
                 if (remaining == 0) continue;
@@ -184,10 +192,14 @@ internal static partial class PdfWriter {
             for (int index = 0; index < active.Count; index++) {
                 TableSpanCellFlow span = active[index];
                 if (span.EndRow == rowIndex + 1)
-                    remaining = Math.Max(remaining, rows.Lines[span.Row][span.Cell.Column].LineCount - span.ConsumedLines);
+                    remaining = Math.Max(remaining, GetTableSpanLineCount(span, rows) - span.ConsumedLines);
             }
             return remaining;
         }
+
+        /// <summary>The lines of a merged cell. Ordered blocks have none; they count as one more while some are left.</summary>
+        private static int GetTableSpanLineCount(TableSpanCellFlow span, PreparedFlowTableRows rows) => span.Content != null
+            ? span.ConsumedLines + (span.Content.HasRemaining ? 1 : 0) : rows.Lines[span.Row][span.Cell.Column].LineCount;
 
         private static double MeasureTableSpanRemainderHeight(TableSpanFlow flow, PdfTableStyle style,
             PreparedFlowTableRows rows, double[] widths, double columnGap, int rowIndex,
@@ -195,6 +207,14 @@ internal static partial class PdfWriter {
             double height = 0D;
             foreach (TableSpanCellFlow span in flow.ActiveCells) {
                 if (span.EndRow != rowIndex + 1) continue;
+                if (span.Content != null) {
+                    if (!span.Content.HasRemaining) continue;
+                    double orderedHeight = span.Content.RemainingHeight + GetTableCellPaddingTop(style, span.Row, span.Cell.Column) +
+                        GetTableCellPaddingBottom(style, span.Row, span.Cell.Column);
+                    height = Math.Max(height, Math.Min(orderedHeight, minimumFragmentFrameHeight ?? double.PositiveInfinity) -
+                        (subtractAdmittedHeight ? span.Height : 0D));
+                    continue;
+                }
                 TableCellTextLayout lines = rows.Lines[span.Row][span.Cell.Column];
                 int count = Math.Max(0, lines.LineCount - span.ConsumedLines);
                 if (count == 0) continue;

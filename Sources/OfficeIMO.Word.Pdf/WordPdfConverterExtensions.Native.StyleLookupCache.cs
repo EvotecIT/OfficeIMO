@@ -89,8 +89,10 @@ namespace OfficeIMO.Word.Pdf {
                 string.IsNullOrWhiteSpace(styleId) || DefaultParagraphStyleId != null && !ParagraphStyles.ContainsKey(styleId!)
                     ? DefaultParagraphStyleId : styleId;
 
+            /// <summary>The style a table uses: the default one when it names none, or one the document does not have. Frames keep their reserved name.</summary>
             internal string? ResolveTableStyleId(string? styleId) =>
-                string.IsNullOrWhiteSpace(styleId) ? DefaultTableStyleId : styleId;
+                string.IsNullOrWhiteSpace(styleId) || DefaultTableStyleId != null && styleId != NativeFrameTableStyleId && !TableStyles.ContainsKey(styleId!)
+                    ? DefaultTableStyleId : styleId;
         }
 
         private static NativeStyleLookupCache? GetNativeStyleLookupCache(WordDocument? document) {

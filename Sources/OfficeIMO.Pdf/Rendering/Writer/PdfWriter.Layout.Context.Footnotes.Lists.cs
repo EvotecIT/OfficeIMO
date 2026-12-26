@@ -18,7 +18,7 @@ internal static partial class PdfWriter {
                         Before = itemIndex == 0 && line == 0 ? prepared.SpacingBefore : 0D,
                         After = line == item.TextLayout.Lines.Count - 1 ?
                             itemIndex == prepared.Items.Count - 1 ? prepared.SpacingAfter : prepared.ItemSpacing : 0D,
-                        X = frameX + prepared.TextX,
+                        X = frameX + prepared.TextX, BodyX = frameX + prepared.TextX, BodyWidth = prepared.AlignmentWidth,
                         FrameX = frameX, Width = prepared.AlignmentWidth, Size = prepared.Size, Leading = prepared.Leading,
                         ParagraphLine = line, ParagraphLines = item.TextLayout.Lines.Count,
                         Panels = panels, List = prepared, ListItem = item

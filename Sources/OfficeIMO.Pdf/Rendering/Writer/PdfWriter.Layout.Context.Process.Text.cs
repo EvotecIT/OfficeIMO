@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
             HashSet<int>? TrackExclusionPageStarts() => exclusionPageStarts = HasFloatingTables ? new HashSet<int>() : null;
             (List<List<RichSeg>> Lines, List<double> LineHeights) WrapUnobstructedParagraph() =>
                 WrapRichRunsCoreWithFirstLineOrigin(rpb.Runs, textFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
-                    textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
+                    textFrame.FirstLineWidth, textFrame.Width - textFrame.FirstLineWidth, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
                     GetParagraphTabStops(paragraphStyle, width), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode,
                     wordJustificationMode: paragraphStyle?.WordCompressionMode(rpb.Alignment),
                     cancellationToken: cancellationToken);
@@ -242,7 +242,7 @@ internal static partial class PdfWriter {
                         BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);
                     var wrapped = WrapRichRunsCoreWithFirstLineOrigin(remainingRuns, textFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                         firstLogicalLine ? textFrame.FirstLineWidth : textFrame.Width,
-                        firstLogicalLine ? textFrame.FirstLineX - textFrame.X : 0D, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
+                        firstLogicalLine ? textFrame.Width - textFrame.FirstLineWidth : 0D, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
                         GetParagraphTabStops(paragraphStyle, width), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(rpb.Alignment), cancellationToken: cancellationToken);
                     var carriedBidi = CarryParagraphBidiLevel();
                     lines = wrapped.Lines; lineHeights = wrapped.LineHeights;
@@ -285,8 +285,12 @@ internal static partial class PdfWriter {
                         !CanOverflowImportedPictureLine(lines[lineIndex]) &&
                         !CanOverlapRunningFooterWithFirstLine(paragraphStyle, minimumLineHeight)) {
                         if (!TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
-                            preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight()))
-                            throw new ArgumentException("Paragraph line height exceeds the available page content height.");
+                            preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) {
+                            // As above, a line no page has room for beside its float is laid over it.
+                            if (floatingLineGaps == null || floatingLineGaps[lineIndex] <= 0D)
+                                throw new ArgumentException("Paragraph line height exceeds the available page content height.");
+                            floatingLineGaps[lineIndex] = 0D;
+                        }
                         minimumLineHeight = GetTextLineFitHeight(lines[lineIndex], lineHeights[lineIndex], lineIndex == lines.Count - 1, floatingLineGaps?[lineIndex] ?? 0D) +
                             (lineIndex == lines.Count - 1 ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D);
                     }
@@ -386,7 +390,9 @@ internal static partial class PdfWriter {
                 var sliceBidiLevels = new System.ArraySegment<BidiParagraphLine?>(CurrentParagraphBidiLevels(), lineIndex, take);
 
                 bool sliceStartsAtFirstLine = firstLogicalLine;
-                double firstLineTop = y - (floatingLineGaps?[lineIndex] ?? 0D);
+                // A line laid over a float is still painted below its gap.
+                List<double>? paintedGaps = floatingLineGaps == null ? null : sliceLines.Select(line => ((RichLine)line).FragmentTopGap).ToList();
+                double firstLineTop = y - (paintedGaps?[0] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
                 if (sliceStartsAtFirstLine && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
                     RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop, segmentSpacingBefore);
@@ -401,14 +407,16 @@ internal static partial class PdfWriter {
                     firstLineWidth: sliceStartsAtFirstLine ? textFrame.FirstLineWidth : null,
                     topGaps: floatingLineGaps?.GetRange(lineIndex, take),
                     hasFollowingParagraphLines: lineIndex + take < lines.Count, bidiLevels: sliceBidiLevels);
+                int annotationStart = currentPage!.Annotations.Count;
                 WriteRichParagraph(sb, rpb, sliceLines, sliceHeights, currentOpts, FirstTextBaselineFromTop(paragraphFont, size, y), size, leading, currentPage!.Annotations, textFrame.X, textFrame.Width, sliceStartsAtFirstLine ? textFrame.FirstLineX : null, sliceStartsAtFirstLine ? textFrame.FirstLineWidth : null, rpb.StructureType, markedContentId, currentPage,
                     lineTopGaps: floatingLineGaps?.GetRange(lineIndex, take),
                     hasFollowingParagraphLines: lineIndex + take < lines.Count,
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: segmentSpacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                     paragraphBidiLevels: sliceBidiLevels);
+                SetLineFlow(annotationStart);
                 NumberLines(sliceLines, sliceHeights, FirstTextBaselineFromTop(paragraphFont, size, y), size,
-                    paragraphStyle?.SuppressLineNumbers == true, gaps: floatingLineGaps?.GetRange(lineIndex, take));
+                    paragraphStyle?.SuppressLineNumbers == true, gaps: paintedGaps);
                 y -= heightSum;
                 lineIndex += take;
                 runningAdmission = null;

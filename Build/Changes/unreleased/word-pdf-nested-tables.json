@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4886,
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Pdf", "OfficeIMO.Word.Pdf", "OfficeIMO.Word.Html"],
+  "description": "Word documents with tables inside table cells convert to PDF in many more cases, also in text columns, merged cells, headers and footers, and as floating tables. Their borders, merged cells, repeated header rows and table styles follow Word, and a row taller than a page no longer stops the conversion."
+}

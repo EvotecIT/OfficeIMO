@@ -33,37 +33,66 @@ internal static partial class PdfWriter {
     /// <summary>Plans one physical line's glyph and separator advances for paint and paint diagnostics.</summary>
     private static RichLineJustification PlanRichLineJustification(List<RichSeg> segments,
         OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
-        if (TryApplyWordCompressionPlan(segments, availableWidth, options, out RichLineJustification compression))
-            return compression;
-        double naturalWidth = MeasureRichLineWidth(segments);
+        if (alignment != OfficeAlignment.Justify || !FollowsWordLines(style?.TextWhitespaceMode ?? options.TextWhitespaceMode, options))
+            return PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+        // The text before the wide spaces at the end reaches the edge of a stretched line. Other lines keep their decoration over them.
+        double wrappedWidth = MeasureRichLineWidth(segments);
+        HangEndingWideSpaces(segments, availableWidth, stretched: true, options);
+        if (MeasureRichLineWidth(segments) == wrappedWidth)
+            return PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+        RichLineJustification plan = PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+        if (plan.Width >= availableWidth - RichTextWidthTolerance) return plan;
+        HangEndingWideSpaces(segments, availableWidth, stretched: false, options);
+        return PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+    }
+
+    private static RichLineJustification PlanLineJustification(List<RichSeg> segments,
+        OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
+        bool hangsWideSpaces = FollowsWordLines(style?.TextWhitespaceMode ?? options.TextWhitespaceMode, options);
         if (alignment != OfficeAlignment.Justify)
-            return new RichLineJustification(segments, 0D, naturalWidth);
+            return TryApplyWordCompressionPlan(segments, availableWidth, options, expands: false, hangsWideSpaces, out RichLineJustification narrowed) ? narrowed
+                : new RichLineJustification(segments, 0D, MeasureRichLineWidth(segments));
         bool hardBreak = segments.Any(segment => segment.EndsWithHardBreak);
         RichLineJustificationPolicy? segmentPolicy = null;
         foreach (RichSeg segment in segments) {
             if (segment.JustificationPolicy.HasValue) { segmentPolicy = segment.JustificationPolicy; break; }
         }
         RichLineJustificationPolicy policy = segmentPolicy ?? new RichLineJustificationPolicy(style, isFinalParagraphLine, hardBreak);
-        bool expands = alignment == OfficeAlignment.Justify && availableWidth > naturalWidth &&
-            (policy.IsExplicitBreak ? policy.ExplicitBreaks : !policy.IsFinalParagraphLine || policy.LastLine);
+        bool fills = policy.IsExplicitBreak ? policy.ExplicitBreaks : !policy.IsFinalParagraphLine || policy.LastLine;
+        if (TryApplyWordCompressionPlan(segments, availableWidth, options, fills, hangsWideSpaces, out RichLineJustification compression))
+            return compression;
+        double naturalWidth = MeasureRichLineWidth(segments);
+        bool expands = fills && availableWidth > naturalWidth;
         if (!expands) return new RichLineJustification(segments, 0D, naturalWidth, policy.RemainderRight);
         int lastTab = segments.FindLastIndex(segment => segment.LeadingIsTab);
         if (lastTab >= 0) {
             if (segments[lastTab].LeadingTabAlignment != PdfTabAlignment.Left)
                 return new RichLineJustification(segments, 0D, naturalWidth);
             if (policy.UseWordJustificationSpacing && policy.Mode == PdfJustificationMode.Words)
-                return PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, FirstExpandableIndex(segments, lastTab), policy.RemainderRight);
+                return StretchesEastAsianText(segments, lastTab, options)
+                    ? PlanRichCharacterDistribution(segments, naturalWidth, availableWidth, options, true, FirstExpandableIndex(segments, lastTab) - 1, eastAsian: true, hangsWideSpaces)
+                    : PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, FirstExpandableIndex(segments, lastTab), policy.RemainderRight);
             return PlanRichAnchoredWordDistribution(segments, lastTab, naturalWidth, availableWidth, policy.RemainderRight);
         }
         if (policy.Mode != PdfJustificationMode.Characters) {
             if (policy.UseWordJustificationSpacing)
-                return PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, FirstExpandableIndex(segments, 0), policy.RemainderRight);
+                return StretchesEastAsianText(segments, 0, options)
+                    ? PlanRichCharacterDistribution(segments, naturalWidth, availableWidth, options, true, FirstExpandableIndex(segments, 0) - 1, eastAsian: true, hangsWideSpaces)
+                    : PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, FirstExpandableIndex(segments, 0), policy.RemainderRight);
             int gaps = segments.Where(segment => segment.LeadingSpace && segment.LeadingSpaceIsExpandable)
                 .Sum(segment => segment.LeadingSpaceCount);
             return gaps > 0 ? new RichLineJustification(segments, (availableWidth - naturalWidth) / gaps, availableWidth)
                 : new RichLineJustification(segments, 0D, naturalWidth, policy.RemainderRight);
         }
-        return PlanRichCharacterDistribution(segments, naturalWidth, availableWidth, options, policy.UseWordJustificationSpacing);
+        return PlanRichCharacterDistribution(segments, naturalWidth, availableWidth, options, policy.UseWordJustificationSpacing, hangsWideSpaces: hangsWideSpaces);
+    }
+
+    /// <summary>Word stretches a justified line of East Asian text between its characters, not only at its spaces.</summary>
+    private static bool StretchesEastAsianText(List<RichSeg> segments, int start, PdfCreateOptions options) {
+        if (!options.BreaksBetweenIdeographs) return false;
+        for (int index = start; index < segments.Count; index++)
+            if (segments[index].InlineElement == null && segments[index].Text.Any(IsEastAsianText)) return true;
+        return false;
     }
 
     /// <summary>Spaces before the first word of a line, or after its last tab, keep their width.</summary>

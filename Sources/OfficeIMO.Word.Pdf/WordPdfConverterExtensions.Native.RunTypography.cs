@@ -58,6 +58,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.BaselineShift = style.TextSpacing.Position ?? 0D;
             builder.RunDefaults.Hyphenation = style.TextSpacing.Hyphenation;
             builder.RunDefaults.LineBreakRules = style.TextSpacing.LineBreakRules;
+            builder.RunDefaults.Embedding = style.TextSpacing.RightToLeft == true ? new PdfCore.PdfTextEmbedding(true, false) : null;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
             builder.RunDefaults.Bold = style.Bold;
@@ -142,12 +143,15 @@ namespace OfficeIMO.Word.Pdf {
                 : ResolveNativeInheritedRunColor(characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults);
             global::OfficeIMO.OfficeColor? background = MapNativeHighlight(
                 WordConverterNodes.ResolveRunHighlightToken(paragraph, tableRunStyleDefaults.Highlight));
-            background ??= ParseNativeColor(WordRunFormatting.ResolveRunShadingFillColorHex(paragraph));
+            global::OfficeIMO.OfficeColor? shading = ParseNativeColor(WordRunFormatting.ResolveRunShadingFillColorHex(paragraph));
+            // Word doesn't weigh a highlight in a shape, whose text already has a color of its own.
+            global::OfficeIMO.OfficeColor? backdrop = GetNativeTextShape(paragraph.Node()).IsNone ? background ?? shading : shading;
+            background ??= shading;
             // A painted run highlight or shading is the nearest backdrop for automatic text. A list marker
             // inherits the color but not the run background, so it resolves against the paragraph backdrop.
             global::OfficeIMO.OfficeColor? paragraphAutomaticColor = color.HasValue ? null : ResolveNativeAutomaticTextColor(paragraph);
             global::OfficeIMO.OfficeColor? markerColor = color ?? paragraphAutomaticColor;
-            color ??= background.HasValue ? ResolveNativeAutomaticTextColor(background.Value) : paragraphAutomaticColor;
+            color ??= backdrop.HasValue ? ResolveNativeAutomaticTextColor(backdrop.Value) : paragraphAutomaticColor;
             // A run that declares the automatic color is drawn black, not in the paragraph's style color, which
             // the paragraph passes as its default.
             if (colorDeclared) color ??= global::OfficeIMO.OfficeColor.Black;
@@ -156,8 +160,10 @@ namespace OfficeIMO.Word.Pdf {
                 color ??= global::OfficeIMO.OfficeColor.Black;
                 markerColor ??= global::OfficeIMO.OfficeColor.Black;
             }
-            color = ResolveNativeGroupedHeaderFooterTextColor(paragraph, color);
-            markerColor = ResolveNativeGroupedHeaderFooterTextColor(paragraph, markerColor);
+            if (!resolvedNativeDefaults.ShapeGroupIsDrawn) {
+                color = ResolveNativeGroupedHeaderFooterTextColor(paragraph, color);
+                markerColor = ResolveNativeGroupedHeaderFooterTextColor(paragraph, markerColor);
+            }
 
             NativeTextSpacing textSpacing = resolvedNativeDefaults.TextSpacing.Merge(tableRunStyleDefaults.TextSpacing)
                 .Merge(styleDefaults.TextSpacing).Merge(characterStyleDefaults.TextSpacing).Merge(runProperties).Resolve(resolvedNativeDefaults.OpenTypeFeaturesEnabled);
@@ -168,7 +174,7 @@ namespace OfficeIMO.Word.Pdf {
             if (resolvedNativeDefaults.LineBreaks?.For(paragraph.Text, textSpacing.EastAsianLanguage, fontFamilies.EastAsia, nativeFontMap,
                     () => ResolveNativeParagraphSpacing(styleSource, styleDefaults, resolvedNativeDefaults, NativeTableStyleDefaults.Empty with {
                         ParagraphSpacing = new NativeParagraphSpacing { Kinsoku = tableRunStyleDefaults.Kinsoku }
-                    }).Kinsoku != false) is { } lineBreakRules)
+                    })) is { } lineBreakRules)
                 textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
@@ -196,6 +202,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.BaselineShift = 0D;
             builder.RunDefaults.Hyphenation = null;
             builder.RunDefaults.LineBreakRules = null;
+            builder.RunDefaults.Embedding = null;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;

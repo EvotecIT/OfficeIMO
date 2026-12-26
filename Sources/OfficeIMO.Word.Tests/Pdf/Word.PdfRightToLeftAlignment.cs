@@ -170,7 +170,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
 
     // A right-to-left list item ends at the right margin.
     [Fact]
-    public void SaveAsPdf_RightToLeftListItemEndsAtRightMargin() {
+    public void SaveAsPdf_RightToLeftListItemHangsItsMarkerAtTheRight() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("LEFTREF").Alignment = OfficeAlignment.Left;
         document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
@@ -180,7 +180,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
 
         var letters = ConvertDocument(document);
         double right = Word(letters, "RIGHTREF").Last().EndBaseLine.X;
-        Assert.InRange(Word(letters, "RTLITEM").Last().EndBaseLine.X, right - .05D, right + .05D);
+        Assert.InRange(Word(letters, "RTLITEM").Last().EndBaseLine.X, right - 36.05D, right - 35.95D);
+        Assert.InRange(letters.Last(letter => letter.Value == "\u2022").EndBaseLine.X, right - 18.05D, right - 17.95D);
     }
 
     private static List<Letter> ConvertDocument(WordDocument document) {
@@ -271,7 +272,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         for (int index = 0; index + word.Length <= letters.Count; index++) {
             if (!Enumerable.Range(0, word.Length).All(offset => letters[index + offset].Value == word[offset].ToString())) continue;
             bool startsWord = index == 0 || letters[index - 1].Value == " " || Math.Abs(letters[index - 1].StartBaseLine.Y - letters[index].StartBaseLine.Y) > .5D ||
-                letters[index].StartBaseLine.X - letters[index - 1].EndBaseLine.X > .5D;
+                Math.Abs(letters[index].StartBaseLine.X - letters[index - 1].EndBaseLine.X) > .5D;
             int after = index + word.Length;
             bool endsWord = after == letters.Count || letters[after].Value == " " || Math.Abs(letters[after].StartBaseLine.Y - letters[index].StartBaseLine.Y) > .5D ||
                 letters[after].StartBaseLine.X - letters[after - 1].EndBaseLine.X > .5D;

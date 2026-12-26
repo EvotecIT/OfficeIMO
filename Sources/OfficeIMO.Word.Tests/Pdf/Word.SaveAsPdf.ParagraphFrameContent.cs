@@ -311,6 +311,7 @@ public partial class Word {
 
     [Theory]
     [InlineData("cross-paragraph-field")]
+    [InlineData("field-before-control")]
     [InlineData("bidi")]
     [InlineData("keep-next")]
     [InlineData("hidden-run")]
@@ -356,6 +357,19 @@ public partial class Word {
             });
         }
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
+        if (context == "field-before-control")
+            // The field opens before the content control that holds the frame and ends after it.
+            WordPartXml.EditBody(document, body => {
+                static DocumentFormat.OpenXml.Wordprocessing.Paragraph Field(DocumentFormat.OpenXml.Wordprocessing.FieldCharValues type) =>
+                    new(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = type }));
+                DocumentFormat.OpenXml.Wordprocessing.Paragraph xml = body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().Single(item => item.InnerText == "FRAMED");
+                var control = new DocumentFormat.OpenXml.Wordprocessing.SdtBlock(new DocumentFormat.OpenXml.Wordprocessing.SdtProperties());
+                xml.InsertBeforeSelf(Field(DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin));
+                xml.InsertAfterSelf(Field(DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End));
+                xml.InsertBeforeSelf(control);
+                xml.Remove();
+                control.Append(new DocumentFormat.OpenXml.Wordprocessing.SdtContentBlock(xml));
+            });
         document.AddParagraph("Body text.");
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });

@@ -212,9 +212,11 @@ internal static partial class PdfWriter {
                 int? bodyMarkedContentId = firstSegment || listItemElement == null
                     ? RegisterTextStructureElement("LBody", listItemElementIndex)
                     : RegisterTextStructureElement("LBody", listItemElement);
+                int annotationStart = currentPage!.Annotations.Count;
                 WriteRichParagraph(sb, new RichParagraphBlock(runs, textAlign, color, prepared.TextStyle).InheritRightToLeft(prepared.Block.IsRightToLeft), segmentLines, segmentHeights, currentOpts, baselineY, size, leading, currentPage!.Annotations, currentOpts.MarginLeft.ToPoints() + textOffset, textWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                     hasFollowingParagraphLines: lineIndex + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 MarkRichFonts(runs);
+                SetLineFlow(annotationStart);
                 NumberLines(segmentLines, segmentHeights, baselineY, size, prepared.Style?.SuppressLineNumbers == true);
                 y -= heightSum;
                 lineIndex += take;

@@ -267,6 +267,281 @@ public class PdfNestedTableCellFlowTests {
             Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), word => word.Text == token);
     }
 
+    // A check box or form field of a header cell exists once, as in a cell without ordered content.
+    [Theory]
+    [InlineData("ordered")]
+    [InlineData("beside")]
+    [InlineData("merged")]
+    [InlineData("nested")]
+    public void RepeatedOrderedHeaderKeepsOneCheckBoxAndFormFieldAndRepeatsItsPicture(string place) {
+        var style = Style();
+        style.RepeatHeaderRowCount = style.HeaderRowCount = place == "merged" ? 2 : 1;
+        var picture = new[] { new PdfTableCellImage(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(8D), OfficeLength.Points(8D)) };
+        var boxes = new[] { new PdfTableCellCheckBox("Box") };
+        var fields = new[] { PdfTableCellFormField.TextField("Field", width: OfficeLength.Points(40D), height: OfficeLength.Points(10D)) };
+        PdfTableCell Control(IPdfBlock[]? blocks, int rowSpan = 1) => new(Array.Empty<PdfTextRun>(), null, rowSpan: rowSpan,
+            images: picture, checkBoxes: boxes, formFields: fields, blocks: blocks);
+        PdfTableCell control = place switch {
+            "beside" => Control(null),
+            "nested" => Cell(new TableBlock(new[] { new[] { Control(null) } }, OfficeAlignment.Left, Style())),
+            _ => Control(new IPdfBlock[] { Paragraph("CONTROL") }, place == "merged" ? 2 : 1)
+        };
+        var rows = new List<PdfTableCell[]> { new[] { control, Cell(Paragraph("HEAD")) } };
+        if (place == "merged") rows.Add(new[] { Cell(Paragraph("SUB")) });
+        rows.AddRange(Enumerable.Range(0, 30).Select(index => new[] { new PdfTableCell("L" + index), new PdfTableCell("R" + index) }));
+
+        byte[] bytes = PdfDocument.Create(Options(190D)).Table(rows, style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.True(pdf.NumberOfPages > 1);
+        Assert.All(pdf.GetPages(), page => {
+            Assert.Contains("HEAD", page.Text);
+            Assert.Single(page.GetImages());
+        });
+        Assert.Equal(new[] { "Box", "Field" }, PdfInspector.Inspect(bytes).FormFields.Select(field => field.Name).OrderBy(name => name));
+        Assert.Equal(2, pdf.GetPages().Sum(page => page.GetAnnotations().Count()));
+    }
+
+    // The header rows are 40 and 90 points tall in a text area of 150 points.
+    [Theory]
+    [InlineData(2, 0D, true, false, 0)]
+    [InlineData(1, 0D, true, false, 0)]
+    [InlineData(2, 12D, false, false, 0)]
+    [InlineData(2, 0D, true, false, 1)]
+    [InlineData(2, 0D, true, false, 2)]
+    [InlineData(1, 0D, true, true, 1)]
+    [InlineData(2, 0D, true, true, 2)]
+    public void RepeatedHeaderShowsItsMergedCellsUnlessItsSpacingLeavesNoRoom(int repeatedRows, double cellSpacing, bool repeats,
+        bool exactHeights, int orderedRows) {
+        var style = Style();
+        style.HeaderRowCount = 2;
+        style.RepeatHeaderRowCount = repeatedRows;
+        style.FitRowsToPage = true;
+        style.CellSpacing = OfficeLength.Points(cellSpacing);
+        var heights = new List<OfficeLength?> { OfficeLength.Points(40D), OfficeLength.Points(90D) };
+        if (exactHeights) style.FixedRowHeights = heights;
+        else style.RowMinHeights = heights;
+        style.CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(0, 0)] = OfficeColor.Yellow };
+        var rows = new List<PdfTableCell[]> {
+            new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, blocks: new IPdfBlock[] { Paragraph("MERGED") }),
+                orderedRows > 0 ? Cell(Paragraph("UPPER")) : new PdfTableCell("UPPER") },
+            new[] { orderedRows > 1 ? Cell(Paragraph("LOWER")) : new PdfTableCell("LOWER") }
+        };
+        rows.AddRange(Enumerable.Range(0, 5).Select(index => new[] { Cell(Paragraph("BODY" + index)), new PdfTableCell("PEER") }));
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(rows, style: style).ToBytes());
+        Assert.InRange(pdf.NumberOfPages, 2, 6);
+        foreach (var page in pdf.GetPages()) {
+            int expected = page.Number == 1 || repeats ? 1 : 0;
+            Assert.Equal(expected, page.GetWords().Count(word => word.Text == "MERGED"));
+            Assert.Equal(expected, page.GetWords().Count(word => word.Text == "UPPER"));
+            var fills = page.Paths.Where(path => path.IsFilled && path.FillColor!.ToRGBValues() is { r: 1, g: 1, b: 0 }).ToList();
+            Assert.Equal(expected, fills.Count);
+            double height = page.Number > 1 && repeatedRows == 1 ? 40D : 130D + cellSpacing;
+            Assert.All(fills, fill => Assert.Equal(height, fill.GetBoundingRectangle()!.Value.Height, 1));
+            Assert.All(page.Letters, letter => Assert.True(letter.BoundingBox.Bottom >= 19.99D));
+        }
+        Assert.Equal(5, pdf.GetPages().SelectMany(page => page.GetWords()).Count(word => word.Text.StartsWith("BODY", StringComparison.Ordinal)));
+    }
+
+    // The first row is too low for a line, so the merged cell's text starts on the next page.
+    [Fact]
+    public void MergedCellKeepsItsNamedDestinationWhereItStartsWithoutText() {
+        var style = Style();
+        style.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(6D), null };
+        style.RowPageBreakBefore = new List<bool> { false, true };
+        var rows = new[] {
+            new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, namedDestinationName: "MergedStart",
+                blocks: new IPdfBlock[] { Paragraph("MERGED") }), Cell(Paragraph("UPPER")) },
+            new[] { Cell(Paragraph("LOWER")) }
+        };
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(rows, style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "MERGED");
+        var destination = Assert.Single(PdfInspector.Inspect(bytes).NamedDestinations, item => item.Name == "MergedStart");
+        Assert.Equal(1, destination.PageNumber);
+        Assert.Equal(380D, destination.DestinationTop!.Value, 3);
+    }
+
+    // The lines of eight points run beside a table that starts at the offset from the top of the cell, whichever line
+    // it is anchored to, and also when the anchor is on a later page or stands below a padded panel.
+    [Theory]
+    [InlineData(20D, 5, 0D)]
+    [InlineData(20D, 30, 0D)]
+    [InlineData(200D, 45, 0D)]
+    [InlineData(200D, 5, 0D)]
+    [InlineData(60D, 5, 40D)]
+    public void TablePlacedFromTheTopOfItsCellStaysBesideTheTextThere(double offset, int anchorLine, double panelPadding) {
+        var floating = Style();
+        floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
+        floating.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(24D) };
+        floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
+            verticalOffset: OfficeLength.Points(offset));
+        var lines = Enumerable.Range(0, 60).Select(index => (IPdfBlock)Paragraph("LINE" + index)).ToList();
+        lines.Insert(anchorLine, new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating));
+        if (panelPadding > 0D) {
+            var panel = new ContainerBlock(lines.Take(3).ToArray(), new PdfPanelStyle {
+                Padding = new OfficeInsets(OfficeLength.Zero, OfficeLength.Points(panelPadding), OfficeLength.Zero, OfficeLength.Zero),
+                SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero });
+            lines.RemoveRange(0, 3);
+            lines.Insert(0, panel);
+        }
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(new[] { new[] { Cell(lines.ToArray()) } }, style: Style()).ToBytes());
+        Assert.Equal(60, pdf.GetPages().SelectMany(page => page.GetWords()).Count(word => word.Text.StartsWith("LINE", StringComparison.Ordinal)));
+        var page = Assert.Single(pdf.GetPages(), candidate => candidate.GetWords().Any(word => word.Text == "INNER"));
+        var inner = Assert.Single(page.GetWords(), word => word.Text == "INNER");
+        // Three lines stand beside the 24 points of the table, or four when it starts within one.
+        var beside = page.GetWords().Where(word => word.Text != "INNER" && word.BoundingBox.Left > 100D).ToList();
+        Assert.InRange(beside.Count, 3, 4);
+        double top = beside.Max(word => word.Letters[0].StartBaseLine.Y);
+        Assert.InRange(top - inner.Letters[0].StartBaseLine.Y, -8D, 8D);
+        // The first page's content starts at 168 points; the text stands about eight below the top of its table.
+        if (offset < 150D) Assert.InRange(168D - offset - inner.Letters[0].StartBaseLine.Y, 6D, 10D);
+    }
+
+    // The nested table fills the cell from its top on both pages, and the floating table stands beside the rows at its depth.
+    [Theory]
+    [InlineData(0D, 1, "ROW0")]
+    [InlineData(196D, 2, "ROW16")]
+    public void TablePlacedBesideANestedTableThatContinuesIsDrawnOnce(double offset, int place, string beside) {
+        var floating = Style();
+        floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) };
+        floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
+            horizontalOffset: OfficeLength.Points(200D), verticalOffset: OfficeLength.Points(offset));
+        var nested = Style();
+        nested.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
+        var rows = new TableBlock(Enumerable.Range(0, 20).Select(index => new[] { new PdfTableCell("ROW" + index) }), OfficeAlignment.Left, nested);
+        var inner = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating);
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(new[] { new[] { Cell(rows, inner, Paragraph("END")) } }, style: Style()).ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(place, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == "INNER")).Number);
+        double Y(string text) => Assert.Single(pdf.GetPage(place).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+        Assert.InRange(Y("INNER") - Y(beside), -12D, 12D);
+    }
+
+    // The row shows 20 points of its cell: a line and part of the picture, but neither the last line nor the box.
+    [Fact]
+    public void RowOfExactHeightCutsPicturesLinksAndFields() {
+        var style = Style();
+        style.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(20D) };
+        var linked = new RichParagraphBlock(new[] { PdfTextRun.Link("HIDDEN", "https://example.test/") }, OfficeAlignment.Left, null, ParagraphStyle());
+        var picture = new PdfTableCellImage(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(60D), OfficeLength.Points(60D));
+        var cells = new[] {
+            new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { Paragraph("ONE") }, images: new[] { picture }),
+            new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { Paragraph("TWO"), Paragraph("THREE"), Paragraph("FOUR"), linked },
+                checkBoxes: new[] { new PdfTableCellCheckBox("Hidden") })
+        };
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(new[] { cells }, style: style).ToBytes();
+        Assert.Empty(PdfInspector.Inspect(bytes).LinkAnnotations);
+        Assert.Empty(PdfInspector.Inspect(bytes).FormFields);
+        using var pdf = PdfPigDocument.Open(bytes);
+        int depth = 0, clipDepth = int.MaxValue;
+        var clipped = new List<bool>();
+        foreach (var operation in pdf.GetPage(1).Operations) {
+            if (operation.Operator == "q") depth++;
+            else if (operation.Operator == "Q" && --depth < clipDepth) clipDepth = int.MaxValue;
+            else if (operation.Operator is "W" or "W*") clipDepth = Math.Min(clipDepth, depth);
+            else if (operation.Operator == "Do") clipped.Add(clipDepth <= depth);
+        }
+        Assert.Equal(new[] { true }, clipped);
+    }
+
+    [Fact]
+    public void LinkOfADrawingBesideACellIsNotCutAtTheCell() {
+        var style = ParagraphStyle();
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfPageCanvas().Image(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(150D), OfficeLength.Zero,
+            OfficeLength.Points(40D), OfficeLength.Points(30D), linkUri: "https://example.test/").Items);
+        var narrow = Style();
+        narrow.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
+        var text = new RichParagraphBlock(new[] { PdfTextRun.Create("TEXT") }, OfficeAlignment.Left, null, style);
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(new[] { new[] { Cell(text) } }, style: narrow).ToBytes();
+        var link = Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations);
+        Assert.Equal((40D, 30D), (Math.Round(link.Width, 1), Math.Round(link.Height, 1)));
+    }
+
+    // The first header row is taller than the page, so the header rows no longer repeat and may break like other rows.
+    [Fact]
+    public void HeaderRowsTooTallToRepeatUseTheRoomLeftOnThePage() {
+        var style = Style();
+        style.HeaderRowCount = 2;
+        style.RepeatHeaderRowCount = 2;
+        style.FitRowsToPage = true;
+        PdfTableCell Lines(string text, int count) => new(string.Join("\n", Enumerable.Range(0, count).Select(index => text + index)));
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(
+            new[] { new[] { Lines("FIRST", 25) }, new[] { Lines("SECOND", 12) }, new[] { new PdfTableCell("BODY") } }, style: style).ToBytes());
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "FIRST24");
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "SECOND0");
+        Assert.Equal(38, pdf.GetPages().SelectMany(page => page.GetWords()).Count());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellThatDoesNotWrapKeepsItsLineBesideNestedContent(bool ordered) {
+        string text = string.Join(" ", Enumerable.Repeat("WIDE", 12));
+        PdfTableCell wide = (ordered ? Cell(Paragraph(text)) : new PdfTableCell(text)).WithNoWrap();
+        var style = Style();
+        style.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D), OfficeLength.Points(60D) };
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(Paragraph("PEER")), wide } }, style: style).ToBytes());
+        var words = pdf.GetPage(1).GetWords().Where(word => word.Text == "WIDE").ToList();
+        Assert.NotEmpty(words);
+        Assert.Single(words.Select(word => Math.Round(word.Letters[0].StartBaseLine.Y, 1)).Distinct());
+    }
+
+    // Neither cell has a line of text: one holds a check box, the other the hidden mark of an empty cell.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellWithoutATextLineKeepsTheDrawingAndBorderOfItsParagraph(bool hiddenMark) {
+        var canvas = new PdfCanvasBlock(new PdfPageCanvas().ForegroundImage(PdfPngTestImages.CreateRgbPng(2, 2), 150, 5, 12, 12).Items);
+        var paragraph = new PdfTableCellParagraph(Array.Empty<PdfTextRun>()) {
+            AnchoredCanvas = canvas, BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red)
+        };
+        var cell = new PdfTableCell(Array.Empty<PdfTextRun>(), new[] { paragraph },
+            checkBoxes: hiddenMark ? null : new[] { new PdfTableCellCheckBox("Box") }) { SuppressEmptyLine = hiddenMark };
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(Paragraph("PEER")), cell } }, style: Style()).ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+        Assert.Contains(pdf.GetPage(1).Paths, path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() is { r: 1, g: 0, b: 0 });
+    }
+
+    [Fact]
+    public void TableThatFloatsInACellIgnoresTheSpacingOfTheTextFlow() {
+        (double Inner, double After) Render(double spacing) {
+            var floating = Style();
+            floating.SpacingBefore = floating.SpacingAfter = OfficeLength.Points(spacing);
+            floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Flow);
+            var nested = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating);
+            var document = PdfDocument.Create(Options()).Table(new[] { new[] { Cell(nested) } }, style: Style());
+            document.Content.Paragraph("AFTER", style: ParagraphStyle());
+            using var pdf = PdfPigDocument.Open(document.ToBytes());
+            double Y(string text) => Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+            return (Y("INNER"), Y("AFTER"));
+        }
+
+        Assert.Equal(Render(0D), Render(10D));
+    }
+
+    [Fact]
+    public void FloatingTableOfOrderedCellsChangesSidesWhereItContinuesOnAnEvenPage() {
+        var style = Style();
+        style.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(80D) };
+        style.Position = new PdfTablePosition(mirrorHorizontalOnEvenPages: true);
+        var rows = Enumerable.Range(0, 20).Select(index => new[] { Cell(Paragraph("ROW" + index)) }).ToArray();
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(rows, style: style).ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        // The text area is 280 points wide, which leaves 200 beside the table.
+        Assert.All(pdf.GetPage(1).GetWords(), word => Assert.Equal(22D, word.Letters[0].StartBaseLine.X, 1));
+        Assert.All(pdf.GetPage(2).GetWords(), word => Assert.Equal(222D, word.Letters[0].StartBaseLine.X, 1));
+    }
+
     [Fact]
     public void PageNoteNestedTableContinuesThroughTheSameCellAndTableOwner() {
         var document = PdfDocument.Create(Options(190D));
@@ -358,6 +633,103 @@ public class PdfNestedTableCellFlowTests {
         document.Content.Table(new[] { new[] { Cell(reference) } }, new PdfTableOptions { Style = Style() });
 
         Assert.Throws<NotSupportedException>(() => document.ToBytes());
+    }
+
+    [Fact]
+    public void SingleLineBesideAFloatingTableIsIndentedOnce() {
+        var floating = Style();
+        floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) };
+        floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
+            horizontalOffset: OfficeLength.Points(200D));
+        var inner = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating);
+        var indented = ParagraphStyle();
+        indented.FirstLineIndent = OfficeLength.Points(30D);
+        var line = new RichParagraphBlock(new[] { PdfTextRun.Create("LINE") }, OfficeAlignment.Left, null, indented);
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(inner, line) } }, style: Style()).ToBytes());
+        // The margin, the cell's padding and the indent.
+        Assert.Equal(52D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "LINE").Letters[0].StartBaseLine.X, 1);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void TableOnTheOutsideOfItsCellFollowsThePageSide(int page) {
+        var floating = Style();
+        floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) };
+        floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
+            horizontalAlignment: OfficeAlignment.Right, mirrorHorizontalOnEvenPages: true);
+        var inner = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating);
+        PdfDocument document = PdfDocument.Create(Options());
+        if (page == 2) document.Paragraph(text => text.AddText("FIRST")).PageBreak();
+
+        using var pdf = PdfPigDocument.Open(document.Table(new[] { new[] { Cell(inner, Paragraph("TEXT")) } }, style: Style()).ToBytes());
+        double X(string text) => Assert.Single(pdf.GetPage(page).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.X;
+        Assert.Equal(page == 1, X("INNER") > X("TEXT"));
+    }
+
+    // The first row can't show the picture, so it falls into the second, whose exact height cuts it.
+    [Fact]
+    public void MergedCellEndingInARowOfExactHeightCutsItsPicture() {
+        var style = Style();
+        style.FixedRowHeights = new List<OfficeLength?> { null, OfficeLength.Points(20D) };
+        style.RowPageBreakBefore = new List<bool> { false, true };
+        var picture = new ImageBlock(PdfPngTestImages.CreateRgbPng(2, 2), 60D, 60D, new OfficeImageInfo(OfficeImageFormat.Png, 2, 2));
+        var merged = new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, blocks: new IPdfBlock[] { picture });
+        var rows = new[] { new[] { merged, Cell(Paragraph("A")) }, new[] { Cell(Paragraph("B")) } };
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(rows, style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.Equal(2, pdf.NumberOfPages);
+        int depth = 0, clipDepth = int.MaxValue;
+        var clipped = new List<bool>();
+        foreach (var operation in pdf.GetPage(2).Operations) {
+            if (operation.Operator == "q") depth++;
+            else if (operation.Operator == "Q" && --depth < clipDepth) clipDepth = int.MaxValue;
+            else if (operation.Operator is "W" or "W*") clipDepth = Math.Min(clipDepth, depth);
+            else if (operation.Operator == "Do") clipped.Add(clipDepth <= depth);
+        }
+        Assert.Equal(new[] { true }, clipped);
+    }
+
+    [Fact]
+    public void MergedHeaderCellThatHoldsBlocksIsTaggedAsAHeader() {
+        var style = Style();
+        style.HeaderRowCount = 2;
+        var merged = new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, blocks: new IPdfBlock[] { Paragraph("MERGED") });
+        var rows = new[] {
+            new[] { merged, Cell(Paragraph("TOP")) }, new[] { Cell(Paragraph("BELOW")) }, new[] { Cell(Paragraph("A")), Cell(Paragraph("B")) }
+        };
+
+        byte[] bytes = PdfDocument.Create(Options()).TaggedPdfCatalogMarkers().Table(rows, style: style).ToBytes();
+        var elements = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent).StructureElements;
+        Assert.Equal(3, elements.Count(element => element.StructureType == "TH"));
+        Assert.Equal(2, elements.Count(element => element.StructureType == "TD"));
+    }
+
+    [Fact]
+    public void ParagraphThatOnlyAnchorsADrawingPaintsIt() {
+        var style = ParagraphStyle();
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfPageCanvas().Image(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(50D), OfficeLength.Zero,
+            OfficeLength.Points(40D), OfficeLength.Points(30D)).Items);
+        var anchor = new RichParagraphBlock(Array.Empty<PdfTextRun>(), OfficeAlignment.Left, null, style);
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(anchor, Paragraph("TEXT")) } }, style: Style()).ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+    }
+
+    [Theory]
+    [InlineData(new[] { false, true }, 1, 2)]
+    [InlineData(new[] { true, false }, 2, 2)]
+    public void FloatingTableOfOrderedCellsStartsAPageAtItsRows(bool[] breaks, int first, int second) {
+        var style = Style();
+        style.RowPageBreakBefore = breaks;
+        style.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Flow);
+        var rows = new[] { new[] { Cell(Paragraph("ONE")) }, new[] { Cell(Paragraph("TWO")) } };
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Paragraph(text => text.AddText("BEFORE")).Table(rows, style: style).ToBytes());
+        int Page(string text) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == text)).Number;
+        Assert.Equal((first, second), (Page("ONE"), Page("TWO")));
     }
 
     private static PdfTableCell Cell(params IPdfBlock[] blocks) =>

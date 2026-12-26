@@ -48,6 +48,9 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                if (TryRenderNativeParagraphFrame(pdf, elements, ref i, getMarker, footnoteNumbersById, options, contentWidth,
+                    nativeDefaults, nativeFontMap, headingDestinations)) continue;
+
                 if (TryRenderNativeJoinedParagraphs(pdf, elements, ref i, ref rejectedJoinUntil, getMarker,
                     footnoteNumbersById, options, nativeDefaults, nativeFontMap)) continue;
 
@@ -158,7 +161,55 @@ namespace OfficeIMO.Word.Pdf {
             value = GetNativeBuiltInPropertyValue(document, properties);
             // Content that already shows the property's value keeps its own paragraphs and formatting.
             return !string.IsNullOrWhiteSpace(value) && !HasSameNativeText(value!, string.Concat(
-                sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Select(text => text.InnerText)));
+                sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Where(text => !IsNativeTextBoxText(text, sdtBlock)).Select(text => text.InnerText)));
+        }
+
+        /// <summary>Whether text belongs to a text box anchored in the block, and not to the block's own paragraphs.</summary>
+        private static bool IsNativeTextBoxText(OfficeXmlNode text, OfficeXmlNode block) =>
+            text.Ancestors().TakeWhile(ancestor => ancestor != block).Any(ancestor => ancestor.LocalName == "txbxContent");
+
+        /// <summary>
+        /// Writes the current value of a document property into the paragraph of each block bound to it, whose stored text can be
+        /// older, so the value is drawn with the paragraph's own formatting. A date keeps the text it was picked with.
+        /// </summary>
+        private static void RefreshNativeBoundText(WordDocument snapshot, CancellationToken cancellationToken) {
+            foreach (OfficeXmlNode story in new[] { snapshot.BodyNode() }.Concat(snapshot.HeaderFooterRootNodes())) {
+                if (story.IsNone) continue;
+                foreach (OfficeXmlNode block in story.DescendantElements().Where(node => node.IsW("sdt")).ToList()) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    OfficeXmlNode content = block.WChild("sdtContent");
+                    if (!TryGetNativeStructuredBlockPropertyValue(snapshot, block, out string? value) ||
+                        string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
+                        !content.WChild("p").Exists || !content.Elements().All(child => child.IsW("p"))) continue;
+                    // A control inside it would draw the value of its own property beside this one.
+                    if (content.DescendantElements(WordXml.W, "sdt").Any(control => !IsNativeTextBoxText(control, content) &&
+                            TryGetNativeSdtRunPropertyValue(snapshot, control, out _))) continue;
+                    List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any() && !IsNativeTextBoxText(text, content)).ToList();
+                    // The value must be drawn, and must not look like something a reviewer wrote. A field draws its own result.
+                    // Without such a run the value is drawn as plain text.
+                    HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content);
+                    OfficeXmlNode target = texts.FirstOrDefault(text => !results.Contains(text) && IsNativeSelectedBranchContent(text, content) && !IsNativeHiddenRunContent(snapshot, text) &&
+                        !text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsTrackedChangeContainer()));
+                    if (target.IsNone) continue;
+                    foreach (OfficeXmlNode text in texts) text.SetInnerText(text == target ? value! : string.Empty);
+                    // A placeholder's grey belongs to the prompt it stood for.
+                    if (block.WChild("sdtPr").WChild("showingPlcHdr").Exists) target.Parent.WChild("rPr").RemoveChildren(WordXml.W, "rStyle");
+                    // The value takes one paragraph, however many the stored text had.
+                    foreach (OfficeXmlNode paragraph in content.WElements("p").ToList())
+                        if (paragraph != target.Ancestor(WordXml.W, "p") && !paragraph.DescendantElements().Any(node =>
+                                node.LocalName is "drawing" or "pict" or "object" or "fldSimple" or "fldChar" or "sectPr")) paragraph.Remove();
+                }
+            }
+        }
+
+        private static HashSet<OfficeXmlNode> FindNativeFieldResultTexts(OfficeXmlNode content) {
+            var results = new HashSet<OfficeXmlNode>();
+            int depth = 0;
+            foreach (OfficeXmlNode node in content.DescendantElements()) {
+                if (node.IsW("fldChar")) depth = Math.Max(0, depth + (node.WAttr("fldCharType") switch { "begin" => 1, "end" => -1, _ => 0 }));
+                else if (node.IsW("t") && (depth > 0 || node.Ancestor(WordXml.W, "fldSimple").Exists)) results.Add(node);
+            }
+            return results;
         }
 
         private static bool HasSameNativeText(string left, string right) =>
@@ -287,19 +338,19 @@ namespace OfficeIMO.Word.Pdf {
                 : text.Replace(placeholder, value);
         }
 
-        private static void ApplyNativeSectionWatermark(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options) {
+        private static void ApplyNativeSectionWatermark(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options, NativeFontMap nativeFontMap) {
             if (HasNativeHeaderSpecificWatermarks(section)) {
                 WordWatermark? defaultWatermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
-                bool defaultApplied = ApplyNativeWatermark(page.Watermark, defaultWatermark, options, "default header watermark");
+                bool defaultApplied = ApplyNativeWatermark(page.Watermark, defaultWatermark, options, "default header watermark", nativeFontMap);
                 if (section.PageSetup.DifferentFirstPage) {
                     WordWatermark? firstWatermark = ResolveNativeHeaderWatermark(section.ResolveFirstHeader());
-                    bool firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, firstWatermark, options, "first header watermark");
+                    bool firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, firstWatermark, options, "first header watermark", nativeFontMap);
                     SuppressMissingFirstPageWatermark(page, defaultApplied, firstApplied);
                 }
 
                 if (section.DocumentOddEvenSettingEnabled) {
                     WordWatermark? evenWatermark = ResolveNativeHeaderWatermark(section.ResolveEvenHeader());
-                    bool evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, evenWatermark, options, "even header watermark");
+                    bool evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, evenWatermark, options, "even header watermark", nativeFontMap);
                     SuppressMissingEvenPagesWatermark(page, defaultApplied, evenApplied);
                 }
 
@@ -307,20 +358,20 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             WordWatermark? watermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
-            _ = ApplyNativeWatermark(page.Watermark, watermark, options, "default header watermark");
+            _ = ApplyNativeWatermark(page.Watermark, watermark, options, "default header watermark", nativeFontMap);
         }
 
         private static bool ApplyNativeWatermark(
             Func<PdfCore.PdfWatermarkOptions?, PdfCore.PdfPageBuilder> apply,
             WordWatermark? watermark,
             WordPdfExportOptions? options,
-            string source) {
+            string source, NativeFontMap nativeFontMap) {
             if (watermark == null) {
                 return false;
             }
 
             PdfCore.PdfWatermarkOptions? pdfWatermark = CreateNativeImageWatermark(watermark, options, source)
-                ?? CreateNativeTextWatermark(watermark);
+                ?? CreateNativeTextWatermark(watermark, nativeFontMap);
             apply(pdfWatermark);
             return pdfWatermark != null;
         }
@@ -337,7 +388,7 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static PdfCore.PdfWatermarkOptions? CreateNativeTextWatermark(WordWatermark? watermark) {
+        private static PdfCore.PdfWatermarkOptions? CreateNativeTextWatermark(WordWatermark? watermark, NativeFontMap nativeFontMap) {
             if (watermark == null) {
                 return null;
             }
@@ -351,11 +402,11 @@ namespace OfficeIMO.Word.Pdf {
                 Font = PdfCore.PdfStandardFont.HelveticaBold,
                 FontSize = global::OfficeIMO.OfficeLength.Points(54D),
                 Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
-                Opacity = 0.12D,
-                Rotation = 35D
+                Opacity = 1D,
+                Rotation = 0D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.Rotation = -rotation;
+                pdfWatermark.Rotation = rotation;
             }
 
             global::OfficeIMO.OfficeColor? color = ParseNativeWatermarkColor(watermark.ColorValue);
@@ -368,18 +419,21 @@ namespace OfficeIMO.Word.Pdf {
                 pdfWatermark.Opacity = opacity.Value;
             }
 
-            double? fontSize = ResolveNativeWatermarkFontSize(watermark);
-            if (fontSize.HasValue) {
-                pdfWatermark.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize.Value);
+            if (watermark.Width is { } width && watermark.Height is { } height &&
+                width > global::OfficeIMO.OfficeLength.Zero && height > global::OfficeIMO.OfficeLength.Zero) {
+                // Word fits the text to the shape whatever its own size.
+                pdfWatermark.Width = width;
+                pdfWatermark.Height = height;
+                pdfWatermark.FitTextToBox = true;
+                pdfWatermark.BoxOnPage = watermark.OnPage;
+            } else if (watermark.NativeFontSizePoints is > 0D) {
+                pdfWatermark.FontSize = global::OfficeIMO.OfficeLength.Points(watermark.NativeFontSizePoints.Value);
             }
 
-            if (TryResolveNativeMappedFont(watermark.FontFamily, nativeFontMap: null, out PdfCore.PdfStandardFont mappedFont)) {
-                pdfWatermark.Font = mappedFont switch {
-                    PdfCore.PdfStandardFont.TimesRoman or PdfCore.PdfStandardFont.TimesItalic or PdfCore.PdfStandardFont.TimesBold or PdfCore.PdfStandardFont.TimesBoldItalic => PdfCore.PdfStandardFont.TimesBold,
-                    PdfCore.PdfStandardFont.Courier or PdfCore.PdfStandardFont.CourierOblique or PdfCore.PdfStandardFont.CourierBold or PdfCore.PdfStandardFont.CourierBoldOblique => PdfCore.PdfStandardFont.CourierBold,
-                    _ => PdfCore.PdfStandardFont.HelveticaBold
-                };
+            if (!TryResolveNativeMappedFont(watermark.FontFamily, nativeFontMap, out PdfCore.PdfStandardFont mappedFont)) {
+                mappedFont = PdfCore.PdfStandardFont.Helvetica;
             }
+            pdfWatermark.Font = PdfCore.PdfStandardFontMapper.GetStyledFont(mappedFont, watermark.IsBold, watermark.IsItalic);
 
             return pdfWatermark;
         }
@@ -423,7 +477,7 @@ namespace OfficeIMO.Word.Pdf {
                 Rotation = 0D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.Rotation = -rotation;
+                pdfWatermark.Rotation = rotation;
             }
 
             double? opacity = watermark.Opacity;
@@ -454,11 +508,7 @@ namespace OfficeIMO.Word.Pdf {
             WordDocument document = headerFooter.Document;
             WordWatermark? watermark = headerFooter.Watermarks.FirstOrDefault(mark => IsNativeRenderableWatermark(document, mark));
             if (watermark != null) return watermark;
-            foreach (OfficeXmlNode block in headerFooter.StoryRoot.SelectedChildren()) {
-                WordWatermark? paragraphWatermark = WordWatermark.FromParagraph(document, block);
-                if (paragraphWatermark != null && IsNativeRenderableWatermark(document, paragraphWatermark)) return paragraphWatermark;
-            }
-            return null;
+            return WordWatermark.FromPictures(document, headerFooter.StoryRoot).FirstOrDefault(mark => IsNativeRenderableWatermark(document, mark));
         }
 
         /// <summary>A header's watermark picture, which <see cref="ApplyNativeSectionWatermark"/> draws behind the page.</summary>
@@ -466,28 +516,12 @@ namespace OfficeIMO.Word.Pdf {
             picture.IsW("pict") && WordWatermark.IsWatermarkPicture(picture) && picture.Ancestor(WordXml.W, "hdr").Exists;
 
         // A shape Word doesn't paint, through VML visibility or a hidden run around it, isn't a watermark either.
+        // A deleted or moved one is painted for as long as the markup shows it.
         private static bool IsNativeRenderableWatermark(WordDocument document, WordWatermark mark) =>
-            !mark.IsShapeHidden && !IsNativeHiddenRunContent(document, mark.PictureNode) &&
+            !mark.IsShapeHidden && (CurrentNativeReviewMarkup != null ||
+                mark.PictureNode.Ancestor(WordXml.W, "del").IsNone && mark.PictureNode.Ancestor(WordXml.W, "moveFrom").IsNone) &&
+            !IsNativeHiddenRunContent(document, mark.PictureNode) &&
             (!string.IsNullOrWhiteSpace(mark.Text) || mark.HasImage);
-
-        private static double? ResolveNativeWatermarkFontSize(WordWatermark watermark) {
-            double? fontSize = watermark.NativeFontSizePoints;
-            if (fontSize.HasValue && fontSize.Value > 2D) {
-                return fontSize.Value;
-            }
-
-            double? width = watermark.Width?.ToPoints();
-            double? height = watermark.Height?.ToPoints();
-            string text = watermark.Text ?? string.Empty;
-            if (!width.HasValue || !height.HasValue || width.Value <= 0D || height.Value <= 0D || text.Length == 0) {
-                return fontSize;
-            }
-
-            double widthBound = width.Value / Math.Max(1D, text.Length * 0.58D);
-            double heightBound = height.Value * 0.72D;
-            double derived = Math.Min(widthBound, heightBound);
-            return derived > 2D ? derived : fontSize;
-        }
 
         private static global::OfficeIMO.OfficeColor? ParseNativeWatermarkColor(string? color) {
             global::OfficeIMO.OfficeColor? parsed = ParseNativeColor(color);

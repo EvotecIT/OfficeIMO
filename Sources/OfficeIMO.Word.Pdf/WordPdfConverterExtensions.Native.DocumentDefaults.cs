@@ -29,6 +29,8 @@ namespace OfficeIMO.Word.Pdf {
             // Immutable per-part visibility/permission inventory captured by this read operation.
             public IReadOnlyDictionary<OfficeXmlNode, NativeRunningTextBoxStoryPeers>? RunningTextBoxStoryPeers { get; init; }
             public bool RunningStoryHasDisallowedTextBoxPeers { get; init; }
+            /// <summary>Whether the text sits in a shape group that is drawn with its shapes, so its colour shows on their fill.</summary>
+            public bool ShapeGroupIsDrawn { get; init; }
             // A missing docDefaults element follows Word's 12pt application fallback.
             public static NativeDocumentDefaults WordDefault { get; } = new(null, null, 12D, NativeDefaultParagraphLineHeight, 0D, false, NativeDefaultParagraphSpacingAfter, false, true, null) { OpenTypeFeaturesEnabled = true };
         }

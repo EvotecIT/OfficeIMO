@@ -57,7 +57,8 @@ public partial class Word {
         double top = edges.Max(edge => edge.Top), bottom = edges.Min(edge => edge.Bottom);
         Assert.InRange(top - bottom, 119.99, 120.01);
         if (!footer) {
-            Assert.InRange(top, page.Height - 18.01, page.Height - 17.99);
+            // The border lies below the header distance, so its center is half its width of 0.5 points lower.
+            Assert.InRange(top, page.Height - 18.26, page.Height - 18.24);
             Assert.True(page.Letters.First(item => item.Value == "B").BoundingBox.Top < bottom);
         }
         Assert.Equal(before, StoryXml());

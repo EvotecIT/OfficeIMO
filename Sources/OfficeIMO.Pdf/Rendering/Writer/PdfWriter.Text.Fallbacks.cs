@@ -92,8 +92,7 @@ internal static partial class PdfWriter {
 
     // Imported Word documents size and place superscript and subscript text from the font's OS/2
     // metrics: the script size is the font's script size rounded to half a point, and the offset
-    // is the font's script offset, limited to 35% (superscript) or 8% (subscript) of the run size and
-    // rounded to half a point. The result is ordinary baseline text with an explicit size and shift.
+    // is the font's script offset rounded to half a point, limited to the line of the run's own size. The result is ordinary baseline text with an explicit size and shift.
     private static System.Collections.Generic.IReadOnlyList<PdfTextRun> ApplyImportedScriptGeometry(
         System.Collections.Generic.IReadOnlyList<PdfTextRun> source, PdfStandardFont baseFont, PdfCreateOptions? options) {
         if (options?.UseFontUnitTextLayout != true) return source;
@@ -136,7 +135,12 @@ internal static partial class PdfWriter {
             if (ResolveImportedScriptMetric(run, baseFont, options) is { } metric) {
                 bool superscript = run.Baseline == OfficeTextBaseline.Superscript;
                 scriptSize = Math.Max(0.5D, RoundToHalfPoint(size * metric.SizeRatio));
-                double magnitude = RoundToHalfPoint(Math.Min(size * metric.OffsetRatio, size * (superscript ? 0.35D : 0.08D)));
+                PdfNamedFontFace? named = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face) ? face : null;
+                // Word for Mac does not follow the line of the font; its offsets end near these shares of the size.
+                double limit = (options.UseHorizontalHeaderLineMetrics ? null
+                    : ResolveFontLineMetrics(ResolveFontForRun(run, baseFont), named, options)?.GetScriptOffsetLimit(size, scriptSize.Value, superscript))
+                    ?? size * (superscript ? 0.35D : 0.08D);
+                double magnitude = RoundToHalfPoint(Math.Min(size * metric.OffsetRatio, limit));
                 offset = superscript ? magnitude : -magnitude;
             }
             geometry = new ImportedScriptGeometry(options, baseFont, size, run.Baseline, run.FontFamily, run.StandardFont,
@@ -153,7 +157,13 @@ internal static partial class PdfWriter {
         PdfNamedFontFace? named = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face)
             ? face : null;
         OfficeIMO.Drawing.OfficeOpenTypeDecorationMetrics? metrics = ResolveFontDecorationMetrics(ResolveFontForRun(run, baseFont), named, options);
-        return run.Baseline == OfficeTextBaseline.Superscript ? metrics?.Superscript : metrics?.Subscript;
+        bool superscript = run.Baseline == OfficeTextBaseline.Superscript;
+        // Yu Gothic states no superscript offset, and MS Mincho one that starts at the top of the line. Word then sets both
+        // scripts at 60%, raised by 40% or lowered by 20%.
+        if (metrics?.Superscript is { } stated && (stated.OffsetRatio == 0D ||
+            stated.OffsetRatio >= ResolveFontLineMetrics(ResolveFontForRun(run, baseFont), named, options)?.AscentRatio))
+            return OfficeIMO.Drawing.OfficeOpenTypeDecorationMetrics.ScriptMetric.TryCreate(60, superscript ? 40 : 20, 100);
+        return superscript ? metrics?.Superscript : metrics?.Subscript;
     }
 
     private static System.Collections.Generic.IReadOnlyList<PdfTextRun> ApplyInheritedRunFontStyle(

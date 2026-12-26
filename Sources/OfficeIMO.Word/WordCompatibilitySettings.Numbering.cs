@@ -20,8 +20,8 @@ public partial class WordCompatibilitySettings {
     }
 
     /// <summary>
-    /// Whether Word stops a tab at the left indent of a paragraph with a hanging indent: Word 2013 layout always
-    /// does, older layouts unless <see cref="DoNotUseIndentAsNumberingTabStop"/> is set.
+    /// Whether the tab after a list number stops at the hanging indent even when a custom stop follows it: Word 2013
+    /// layout always does this, older layouts unless <see cref="DoNotUseIndentAsNumberingTabStop"/> is set.
     /// </summary>
     internal bool UsesIndentAsHangingTabStop {
         get {

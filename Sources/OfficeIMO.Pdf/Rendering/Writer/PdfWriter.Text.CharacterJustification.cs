@@ -5,10 +5,12 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     /// <summary>
     /// Uses shared cluster/visual ownership for generic and imported Word character spacing. Segments before
-    /// <paramref name="firstSegment"/> keep their advances.
+    /// <paramref name="firstSegment"/> keep their advances. With <paramref name="hangsWideSpaces"/> the wide spaces that end the
+    /// line stand past its edge, so the character before them is its last.
     /// </summary>
     private static RichLineJustification PlanRichCharacterDistribution(List<RichSeg> segments,
-        double naturalWidth, double availableWidth, PdfCreateOptions options, bool useWordJustificationSpacing, int firstSegment = 0) {
+        double naturalWidth, double availableWidth, PdfCreateOptions options, bool useWordJustificationSpacing, int firstSegment = 0, bool eastAsian = false,
+        bool hangsWideSpaces = false) {
         var text = new StringBuilder();
         var indexes = new List<int>();
         var owners = new List<(int Segment, int Glyph)>();
@@ -62,12 +64,16 @@ internal static partial class PdfWriter {
         bool[] boundaries = OfficeOpenTypeTracking.GetBoundaries(text.ToString(), indexes);
         // Source-only controls can follow the final visible cluster. Character
         // distribution expands between visible clusters, never after the last.
-        for (int index = boundaries.Length - 1; index >= 0; index--) {
+        int final = boundaries.Length - 1;
+        for (int index = final; index >= 0; index--) {
             if (!boundaries[index]) continue;
             boundaries[index] = false;
-            break;
+            final = index;
+            if (!hangsWideSpaces || owners[index].Glyph < 0 || !PdfTextLineBreakRules.IsWideSpace(text[indexes[index]])) break;
         }
-        for (int index = 0; index < boundaries.Length && owners[index].Segment < firstSegment; index++) boundaries[index] = false;
+        for (int index = 0; index < boundaries.Length && (owners[index].Segment < firstSegment ||
+            eastAsian && owners[index] == (firstSegment, -1)); index++) boundaries[index] = false;
+        if (eastAsian) return PlanEastAsianDistribution(segments, naturalWidth, availableWidth, text.ToString(), indexes, boundaries, final, owners, commands, options);
         int opportunities = boundaries.Count(boundary => boundary);
         if (opportunities == 0) return new RichLineJustification(segments, 0D, naturalWidth, alignCenter: useWordJustificationSpacing);
         if (useWordJustificationSpacing)
@@ -128,11 +134,58 @@ internal static partial class PdfWriter {
             // boundary opportunity without inventing a preferred font average.
             resources.Add(new OfficeTextSpacingResource(boundary, 4, 0D, adjustment / opportunities));
         }
-        OfficeTextSpacingAllocation allocation = OfficeTextSpacingAllocator.Allocate(boundaries.Length, resources, adjustment);
+        return ApplyCharacterAllocation(segments, naturalWidth, resources, adjustment, owners, commands);
+    }
+
+    /// <summary>
+    /// Stretches a line of East Asian text as Word does: each space grows by half of its width, then the space between East
+    /// Asian and Latin text up to half of the character size, and the East Asian characters share the rest. A narrower line
+    /// takes its width from the punctuation marks and then from the space around Latin text.
+    /// </summary>
+    private static RichLineJustification PlanEastAsianDistribution(List<RichSeg> segments, double naturalWidth, double availableWidth,
+        string text, List<int> indexes, bool[] boundaries, int final, List<(int Segment, int Glyph)> owners, PdfTextShowCommand?[] commands,
+        PdfCreateOptions options) {
+        double adjustment = availableWidth - naturalWidth;
+        var resources = new List<OfficeTextSpacingResource>();
+        var characters = new List<int>();
+        // The Word 2010 and earlier layouts widen a space up to the average character width of its font.
+        bool older = segments.Any(segment => segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.AnyAlignment) == true);
+        for (int boundary = 0; boundary < boundaries.Length; boundary++) {
+            if (!boundaries[boundary] && !(adjustment < 0D && boundary == final)) continue;
+            (int index, int glyph) = owners[boundary];
+            RichSeg segment = segments[index];
+            char character = text[indexes[boundary]], next = boundary + 1 < indexes.Count ? text[indexes[boundary + 1]] : ' ';
+            if (adjustment < 0D) {
+                // A closing mark gives up its own empty half, an opening one the half in front of it. The gaps follow.
+                if (glyph < 0) continue;
+                if (EndsWithAutomaticGap(segment, character, next)) resources.Add(new OfficeTextSpacingResource(boundary, 1, AutomaticGap(segment) / 2D, 0D));
+                if (PauseAndClosingMarks.Contains(character) && Permits(segment, PdfPunctuationFit.Compresses)) resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segment), 0D));
+                if (OpeningMarks.Contains(next) && Permits(segments[owners[boundary + 1].Segment], PdfPunctuationFit.Compresses))
+                    resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segments[owners[boundary + 1].Segment]), 0D));
+                continue;
+            }
+            if (glyph == -1) {
+                double space = segment.LeadingAdvance / segment.LeadingSpaceCount;
+                if (IsWordExpansionSpace(segment)) resources.Add(new OfficeTextSpacingResource(boundary, 0, 0D, Math.Max(0D,
+                    older ? (AverageCharacterWidth(segment, options) ?? space) - space : space / 2D)));
+            } else if (EndsWithAutomaticGap(segment, character, next)) {
+                resources.Add(new OfficeTextSpacingResource(boundary, 1, 0D, AutomaticGap(segment)));
+            } else if (glyph >= 0 && IsEastAsianText(character)) characters.Add(boundary);
+        }
+        // Without a character left to stretch, the spaces share the rest, however wide they get.
+        if (adjustment > 0D && characters.Count == 0) characters.AddRange(Enumerable.Range(0, boundaries.Length)
+            .Where(boundary => boundaries[boundary] && owners[boundary].Glyph == -1 && IsWordExpansionSpace(segments[owners[boundary].Segment])));
+        foreach (int boundary in characters) resources.Add(new OfficeTextSpacingResource(boundary, 4, 0D, adjustment / characters.Count));
+        return ApplyCharacterAllocation(segments, naturalWidth, resources, adjustment, owners, commands);
+    }
+
+    private static RichLineJustification ApplyCharacterAllocation(List<RichSeg> segments, double naturalWidth, List<OfficeTextSpacingResource> resources,
+        double adjustment, List<(int Segment, int Glyph)> owners, PdfTextShowCommand?[] commands) {
+        OfficeTextSpacingAllocation allocation = OfficeTextSpacingAllocator.Allocate(owners.Count, resources, adjustment);
         var leading = new double[segments.Count];
         var glyphTotals = new double[segments.Count];
         var glyphAdvances = new double[segments.Count][];
-        for (int boundary = 0; boundary < boundaries.Length; boundary++) {
+        for (int boundary = 0; boundary < owners.Count; boundary++) {
             double delta = allocation.Deltas[boundary];
             if (delta == 0D) continue;
             (int index, int glyph) = owners[boundary];
@@ -156,7 +209,9 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>Reads the resolved source face's optional average at the segment's effective page size.</summary>
-    private static double? GetWordPreferredCharacterCapacity(RichSeg segment, PdfCreateOptions options) {
+    private static double? GetWordPreferredCharacterCapacity(RichSeg segment, PdfCreateOptions options) => AverageCharacterWidth(segment, options) / 32D;
+
+    private static double? AverageCharacterWidth(RichSeg segment, PdfCreateOptions options) {
         OfficeOpenTypeAverageAdvanceMetrics? average = null;
         if (segment.NamedFont is PdfNamedFontFace named) {
             if (options.TryGetNamedFontProgram(named, out PdfTrueTypeFontProgram? trueType) && trueType != null)
@@ -172,9 +227,9 @@ internal static partial class PdfWriter {
         if (average is not OfficeOpenTypeAverageAdvanceMetrics metric) return null;
         // Keep the source metric continuous in points. Authored tracking and
         // character spacing belong to natural advances; PDF Tf/width rounding
-        // does not redefine this optional preferred-character resource.
+        // does not redefine this optional resource.
         return metric.AverageAdvance / (double)metric.UnitsPerEm
             * EffectiveRichFontSize(segment.FontSize, segment.Baseline)
-            * (segment.HorizontalTextScaling / 100D) / 32D;
+            * (segment.HorizontalTextScaling / 100D);
     }
 }

@@ -111,6 +111,22 @@ public sealed class PdfRunningFrameAdmissionTests {
         Assert.Equal("TABLE", pdf.GetPage(2).Text);
     }
 
+    // Less than a line is left between the edge distance and the other edge of the page.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptyStoryFarFromItsEdgeTakesNoRoom(bool footer) {
+        var options = new PdfCreateOptions { MaximumRunningContentShare = 1D };
+        double distance = options.PageHeight.ToPoints() - 10D;
+        PdfDocument document = PdfDocument.Create(options);
+        if (footer) document.Footer(story => story.Content(_ => { }, OfficeLength.Points(distance)));
+        else document.Header(story => story.Content(_ => { }, OfficeLength.Points(distance)));
+        document.Paragraph(p => p.AddText("BODY"));
+
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Contains("BODY", pdf.GetPage(1).Text);
+    }
+
     [Fact]
     public void ContextualRunningFramesReachALaterFitWithoutEagerCallbacks() {
         var headerPages = new List<int>();
@@ -514,6 +530,23 @@ public sealed class PdfRunningFrameAdmissionTests {
                 } else paragraph.AddText("TARGET");
             }, style: TargetStyle(keepTogether));
         }, header => ConfigureStaticHeader(header, firstBodyHeight, laterBodyHeight, evenBodyHeight));
+
+    // The header keeps the rows it has room for. The page's table style gives its first two rows to the table's header.
+    [Fact]
+    public void HeaderTableWithThePageStyleKeepsItsHeaderRows() {
+        var options = new PdfCreateOptions {
+            MaximumRunningContentShare = .5D,
+            DefaultTableStyle = new PdfTableStyle { HeaderRowCount = 2, MinRowHeight = OfficeLength.Points(250D) }
+        };
+        PdfDocument document = PdfDocument.Create(options).Header(story => story.Content(content =>
+            content.Table(new[] { new[] { "ONE" }, new[] { "TWO" }, new[] { "THREE" } }), OfficeLength.Points(20D)));
+        document.Paragraph(p => p.AddText("BODY"));
+
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        string text = pdf.GetPage(1).Text;
+        Assert.Contains("TWO", text);
+        Assert.DoesNotContain("THREE", text);
+    }
 
     private static PdfDocument CreateContentDocument(Action<PdfContentBuilder> target,
         Action<PdfHeaderBuilder>? configureHeader = null, int? maximumPages = 4) {

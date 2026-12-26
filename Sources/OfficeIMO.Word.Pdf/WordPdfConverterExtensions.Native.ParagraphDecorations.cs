@@ -168,7 +168,8 @@ namespace OfficeIMO.Word.Pdf {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(borders.Bottom.Space ?? 0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
-                KeepWithNext = paragraphStyle.KeepWithNext
+                KeepWithNext = paragraphStyle.KeepWithNext,
+                LeadsParagraph = false
             };
         }
 
@@ -216,6 +217,16 @@ namespace OfficeIMO.Word.Pdf {
             if (flow is NativeSpacingCollapseFlow collapse) collapse.RestorePendingSpacingAfter(style.SpacingAfter.ToPoints());
         }
 
+        /// <summary>The bottom border of a paragraph in a table cell, drawn once below neighbouring paragraphs with the same borders.</summary>
+        private static PdfCore.PdfTableCellParagraphRule? CreateNativeCellParagraphBottomRule(WordParagraph paragraph) {
+            NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+            if (!HasNativeBorder(borders.Bottom.Style) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true) || HasNativeMatchingRuleAfter(paragraph, borders)) return null;
+            // A border without a size is the thinnest line of the device and takes no room.
+            double[] strokes = borders.Bottom.Size.HasValue ? GetNativeBorderStrokes(borders.Bottom) : new[] { 0D };
+            return new PdfCore.PdfTableCellParagraphRule(Math.Min(borders.Bottom.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints), strokes,
+                ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black);
+        }
+
         private static PdfCore.PdfHorizontalRuleStyle? CreateNativeTopBorderRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (HasNativePanelOwnedRule(paragraph, paragraphStyle)) {
@@ -230,7 +241,8 @@ namespace OfficeIMO.Word.Pdf {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Top.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
                 SpacingBefore = paragraphStyle.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(borders.Top.Space ?? 0D),
-                KeepWithNext = true
+                KeepWithNext = true,
+                LeadsParagraph = true
             };
         }
 

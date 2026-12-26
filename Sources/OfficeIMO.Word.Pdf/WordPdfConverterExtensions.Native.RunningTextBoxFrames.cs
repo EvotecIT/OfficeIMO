@@ -70,13 +70,14 @@ public static partial class WordPdfConverterExtensions {
             (startSpacing, style.SpacingBefore) = (style.SpacingBefore.GetValueOrDefault().ToPoints(), global::OfficeIMO.OfficeLength.Points(0D));
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
+        int groupImages = pictures.Count;
         foreach (WordShape shape in shapes)
-            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options)) ReportNativeLineEnds(shape, options);
+            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref groupImages)) ReportNativeLineEnds(shape, options);
             else if (options != null)
                 AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
-        int groupImages = pictures.Count;
-        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section);
+        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
+            layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveStartSpacing(style, startSpacing);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
@@ -546,21 +547,8 @@ public static partial class WordPdfConverterExtensions {
         if (inline.IsNone && (!anchor.Is(WordXml.Wp, "anchor") || !TryReadNativePlacedTextBoxExclusion(anchor, out exclusion)))
             return false;
         if (exclusion != null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
-        double Inset(string name, int fallback) => (body.Int32Attr(name) ?? fallback) / 12700D;
-        double left = Inset("lIns", 91440), right = Inset("rIns", 91440);
-        double top = Inset("tIns", 45720), bottom = Inset("bIns", 45720);
-        if (left < 0D || right < 0D || top < 0D || bottom < 0D) return false;
+        if (!TryGetNativeTextBoxInsets(properties, body, width, height, out double left, out double top, out double right, out double bottom)) return false;
         double corner = GetNativePlacedTextBoxCornerRadius(properties, width, height);
-        // A rounded box sets its text inside the corners: DrawingML's text rectangle for the shape
-        // is inset by 29.289% of the corner radius on every side.
-        double textRectangleInset = corner * 0.29289D;
-        bool ellipse = properties.Child(WordXml.A, "prstGeom").Attr("prst") == "ellipse";
-        double insetX = ellipse ? width * 0.146447D : textRectangleInset;
-        double insetY = ellipse ? height * 0.146447D : textRectangleInset;
-        left += insetX;
-        right += insetX;
-        top += insetY;
-        bottom += insetY;
         var placed = new NativePlacedTextBoxFrame(x, y, width, height, left, top, right, bottom,
             ParagraphRelative: verticalReference == "paragraph",
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
@@ -569,7 +557,7 @@ public static partial class WordPdfConverterExtensions {
             VerticalAlignment: inline.Exists ? null : layout.VerticalAlignment);
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
-        if (!CanLayOutNativePlacedTextBoxContent(box, width - left - right - 2D * outline)) return false;
+        if (!CanLayOutNativePlacedTextBoxContent(content, GetNativeTextBoxParagraphs(box), width - left - right - 2D * outline)) return false;
         frame = placed;
         return true;
     }
@@ -578,13 +566,12 @@ public static partial class WordPdfConverterExtensions {
     /// A frame lays out ordinary paragraphs on one page at a fixed width. Page and column breaks, floating
     /// frames, floating drawings and indents that leave no text width keep the bounded flow instead.
     /// </summary>
-    private static bool CanLayOutNativePlacedTextBoxContent(WordTextBox box, double contentWidth) {
-        OfficeXmlNode content = box.ContentNode();
+    private static bool CanLayOutNativePlacedTextBoxContent(OfficeXmlNode content, IReadOnlyList<WordParagraph> paragraphs, double contentWidth) {
         if (content.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak) ||
             content.HasDescendant(WordXml.W, "framePr") || content.HasDescendant(WordXml.W, "sectPr") ||
             content.HasDescendant(WordXml.Wp, "anchor") || content.HasDescendant(WordXml.V, "shape") ||
             content.HasDescendant(WordXml.V, "group")) return false;
-        foreach (WordParagraph inner in GetNativeTextBoxParagraphs(box)) {
+        foreach (WordParagraph inner in paragraphs) {
             if (HasNativePageBreakBefore(inner)) return false;
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(inner);
             if (WordDocumentTraversal.GetListInfo(inner).HasValue) ApplyNativeInlineListIndent(inner, style);

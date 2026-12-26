@@ -21,7 +21,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>Resolves authored row heights into physical Word cell boxes, including effective vertical cell margins.</summary>
-        private static void ApplyNativeUnspacedTableRowMargins(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style) {
+        private static void ApplyNativeUnspacedTableRowMargins(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
+            NativeTableStyleDefaults defaults) {
             // Spaced cells use their independent border-frame geometry instead.
             if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) return;
             IReadOnlyList<WordTableRow> sourceRows = GetNativeVisibleTableRows(table);
@@ -30,7 +31,7 @@ namespace OfficeIMO.Word.Pdf {
             while (minimums.Count < sourceRows.Count) minimums.Add(null);
             while (fixedHeights.Count < sourceRows.Count) fixedHeights.Add(null);
             bool hasMinimum = false, hasFixed = false;
-            var rules = new NativeTableRowRules(layout, style);
+            var rules = new NativeTableRowRules(table, layout, style, defaults);
             for (int row = 0; row < sourceRows.Count; row++) {
                 double top = GetNativeTableRowMargin(layout, style, row, top: true);
                 double bottom = GetNativeTableRowMargin(layout, style, row, top: false);
@@ -51,6 +52,7 @@ namespace OfficeIMO.Word.Pdf {
                     hasMinimum = true;
                 }
             }
+            AlignNativeRowRules(layout, style, rules);
             if (hasFixed) style.FixedRowHeights = (fixedHeights) is { } lengths2322 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2322, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
             if (hasMinimum) style.RowMinHeights = (minimums) is { } lengths2386 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2386, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         }
@@ -81,6 +83,28 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
+        /// <summary>Word draws the rules of one row boundary down from the same line, so a thin one lies at the top of a thick one.</summary>
+        private static void AlignNativeRowRules(TableLayout layout, PdfCore.PdfTableStyle style, NativeTableRowRules rules) {
+            if (!rules.HasUnevenRule()) return;
+            MaterializeNativeTableBorderGrid(style, layout);
+            foreach (var cell in EnumerateNativeTableCellPositions(layout)) {
+                if (!style.CellBorders!.TryGetValue((cell.Row, cell.Column), out PdfCore.PdfCellBorder? border)) continue;
+                int end = GetNativeCellEndRow(layout, cell.Cell, cell.Row) + 1;
+                double top = rules.Rise(cell.Row, GetNativeFrameSide(border, top: true)), bottom = rules.Rise(end, GetNativeFrameSide(border, top: false));
+                if (top <= .001D && bottom <= .001D) continue;
+                PdfCore.PdfCellBorder aligned = border.Clone();
+                if (top > .001D) aligned.TopBorder = Raise(GetNativeFrameSide(border, top: true)!, top);
+                if (bottom > .001D) aligned.BottomBorder = Raise(GetNativeFrameSide(border, top: false)!, bottom);
+                style.SetCellBorder(cell.Row, cell.Column, aligned);
+            }
+
+            static PdfCore.PdfCellBorderSide Raise(PdfCore.PdfCellBorderSide side, double rise) {
+                PdfCore.PdfCellBorderSide raised = side.Clone();
+                raised.PaintRise = rise;
+                return raised;
+            }
+        }
+
         private static int GetNativeCellEndRow(TableLayout layout, WordTableCell cell, int row) =>
             Math.Min(row + GetNativeCellRowSpan(cell), layout.Rows.Count) - 1;
 
@@ -92,7 +116,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly PdfCore.PdfCellBorderSide?[,] _tops, _bottoms;
             private readonly int _rows, _columns;
 
-            internal NativeTableRowRules(TableLayout layout, PdfCore.PdfTableStyle style) {
+            internal NativeTableRowRules(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
                 _rows = layout.Rows.Count;
                 _columns = Math.Max(1, layout.ColumnWidths.Length);
                 _tops = new PdfCore.PdfCellBorderSide?[_rows + 1, _columns];
@@ -113,6 +137,43 @@ namespace OfficeIMO.Word.Pdf {
                             _bottoms[end, cell.Column + segment] = GetNativeFrameSide(border, top: false);
                     }
                 }
+                AddRulesInsideMergedCells(table, layout, defaults);
+            }
+
+            /// <summary>The cells of a merged cell set rules between its rows. Word hides them and still leaves room for them.</summary>
+            private void AddRulesInsideMergedCells(WordTable table, TableLayout layout, NativeTableStyleDefaults defaults) {
+                PdfCore.PdfCellBorderSide? shared = null;
+                bool hasShared = false;
+                for (int row = 0; row < _rows; row++) {
+                    int column = GetNativeTableRowStartColumn(layout, row);
+                    foreach (WordTableCell cell in layout.Rows[row]) {
+                        if (IsNativeHorizontalMergeContinuation(cell)) continue;
+                        int span = GetNativeCellColumnSpan(cell);
+                        if (cell.HasVerticalMerge) {
+                            if (IsNativeVerticalMergeContinuation(cell)) Add(_tops, row, NativeBorderEdge.Top);
+                            if (row + 1 < _rows && GetNativeCellAt(layout, row + 1, column) is { } next && IsNativeVerticalMergeContinuation(next))
+                                Add(_bottoms, row + 1, NativeBorderEdge.Bottom);
+                        }
+                        column += span;
+
+                        void Add(PdfCore.PdfCellBorderSide?[,] sides, int rule, NativeBorderEdge edge) {
+                            PdfCore.PdfCellBorderSide? side = HasNativeDirectCellBorder(cell.Borders, edge)
+                                ? CreateNativeCellBorderSide(cell.PropertiesNode().WChild("tcBorders").WChild(edge == NativeBorderEdge.Top ? "top" : "bottom"))
+                                : Inherited(cell);
+                            for (int index = column; index < Math.Min(column + span, _columns); index++) sides[rule, index] = side;
+                        }
+                    }
+                }
+
+                // A row's own exceptions come before the borders of the table.
+                PdfCore.PdfCellBorderSide? Inherited(WordTableCell cell) {
+                    OfficeXmlNode exception = cell.Node().Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblBorders").WChild("insideH");
+                    if (exception.Exists) return CreateNativeCellBorderSide(exception);
+                    if (hasShared) return shared;
+                    hasShared = true;
+                    OfficeXmlNode inside = table.PropertiesNode().WChild("tblBorders").WChild("insideH");
+                    return shared = CreateNativeCellBorderSide(inside.Exists ? inside : defaults.Borders.WChild("insideH"));
+                }
             }
 
             /// <summary>The thickest rule that the row below this position declares itself.</summary>
@@ -125,6 +186,20 @@ namespace OfficeIMO.Word.Pdf {
             internal double Above(int rule) => rule == 0 ? Enumerable.Range(0, _columns).Max(column => OuterHalf(rule, column))
                 : rule < _rows ? Thickness(rule) / 2D
                 : Thickness(rule) - Enumerable.Range(0, _columns).Max(column => OuterHalf(rule, column));
+
+            /// <summary>Whether cells of one row boundary have rules of different thickness.</summary>
+            internal bool HasUnevenRule() => Enumerable.Range(0, _rows + 1).Any(rule => {
+                double whole = Thickness(rule);
+                return Enumerable.Range(0, _columns).Any(column => Uneven(_tops[rule, column]) || Uneven(_bottoms[rule, column]));
+                bool Uneven(PdfCore.PdfCellBorderSide? side) => side?.PaintThickness is > 0D and { } thickness && thickness < whole - .001D;
+            });
+
+            /// <summary>How far above its usual place a side of this rule starts at the top of the whole rule.</summary>
+            internal double Rise(int rule, PdfCore.PdfCellBorderSide? side) {
+                double thickness = side?.PaintThickness ?? 0D;
+                return thickness <= 0D ? 0D : Above(rule) - (rule == 0 ? side!.Width.ToPoints() / 2D
+                    : rule < _rows ? thickness / 2D : thickness - side!.Width.ToPoints() / 2D);
+            }
 
             /// <summary>The inset that layout itself gives a cell for the rules along one of its edges.</summary>
             internal double CellInset(int rule, int column, int span) {

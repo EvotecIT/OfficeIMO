@@ -7,7 +7,7 @@ internal static partial class PdfWriter {
             TableRowSlice slice, double xOrigin, double top, int? tableStructureElementIndex,
             ref StringBuilder? pairedBorders, PageStructElement? existingRowStructureElement = null,
             int bodyRowOffset = 0, bool logicalTopBoundary = true, bool logicalBottomBoundary = true,
-            CollapsedTableBorders? collapsedBorders = null) {
+            CollapsedTableBorders? collapsedBorders = null, bool admitsSpans = false) {
             TableBlock tb = geometry.Table;
             PdfTableStyle style = geometry.Style;
             PreparedFlowTableRows preparedRows = geometry.Rows;
@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
             var rowLeadings = preparedRows.Leadings;
             var rowBold = preparedRows.Bold;
             int rowIndex = slice.Row, startLine = slice.StartLine, lineCount = slice.LineCount;
-            bool renderAsHeader = slice.IsHeader, suppressCellObjects = slice.IsRepeatedHeader;
+            bool renderAsHeader = slice.IsHeader, suppressCellObjects = slice.IsRepeatedHeader && slice.CellFragments == null;
             double y = top;
             bool renderAsFooter = rowIndex >= footerStartRowIndex;
             bool rowUsesBold = rowBold[rowIndex];
@@ -40,7 +40,7 @@ internal static partial class PdfWriter {
             double rowPadBottom = GetTableRowMaxPaddingBottom(tb, style, rowIndex, cols);
             double rowHeight = slice.Height;
             double rowBottom = y - rowHeight;
-            if (!suppressCellObjects) spanFlow.AdmitRow(rowIndex, y, rowBottom, rowGapPx);
+            if (!suppressCellObjects || admitsSpans) spanFlow.AdmitRow(rowIndex, y, rowBottom, rowGapPx);
             if (currentOpts.Debug?.ShowTableRowBoxes == true) { pageDirty = true; DrawRowRect(sb, global::OfficeIMO.OfficeColor.FromNormalizedRgb(1, 0, 1), 0.6, xOrigin, rowBottom, tableWidth, rowHeight); }
             int bodyRowIndex = bodyRowOffset + rowIndex - headerRowCount;
             bool stripeBodyRow = bodyRowIndex >= 0 && bodyRowIndex % 2 == 1;
@@ -192,7 +192,7 @@ internal static partial class PdfWriter {
                     rowStructureElement = currentPage!.StructElements[rowStructureElementIndex.Value];
                 }
             }
-            if (!suppressCellObjects) spanFlow.BindStructureRow(currentPage, rowStructureElement);
+            if (!suppressCellObjects || admitsSpans) spanFlow.BindStructureRow(currentPage, rowStructureElement);
             for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
                 TableCellLayout cell = cells[cellIndex];
                 if (spanFlow.Contains(rowIndex, cell.Column)) continue;
@@ -204,13 +204,14 @@ internal static partial class PdfWriter {
 
                 double cellWidth = GetTableCellWidth(colPixel, c, cell.ColumnSpan, colGapPx);
                 double cellHeight = wholeRowSegment && cell.RowSpan > 1 ? GetTableCellHeight(rowHeights, rowIndex, cell.RowSpan, rowGapPx) : rowHeight;
-                if (slice.CellFragments != null) {
+                if (slice.CellFragments != null && !IsOrderedCell(cell) && slice.StartLine > 0) continue;
+                if (slice.CellFragments != null && IsOrderedCell(cell)) {
                     PaintContainedCell(geometry, slice, cell, xi, y, cellWidth, cellHeight, rowStructureElementIndex, renderAsHeader);
                     continue;
                 }
                 TableCellTextLayout lines = rowLines[rowIndex][c];
                 int sourceStartLine = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 ? 0 : startLine;
-                int requestedLineCount = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 ? lines.LineCount : lineCount;
+                int requestedLineCount = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 || slice.CellFragments != null ? lines.LineCount : lineCount;
                 RenderFlowTableCellContent(tb, style, cell, lines, rowIndex, sourceStartLine, requestedLineCount,
                     xi, y, cellWidth, cellHeight, rowSize, rowLeading, preparedRows.RunFontSizeScales[rowIndex],
                     rowUsesBold, renderAsHeader, wholeRowSegment, suppressCellObjects, textColor,

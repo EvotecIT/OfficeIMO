@@ -25,6 +25,8 @@ internal sealed class ContainerBlock : IPdfBlock {
     }
 
     internal TableBlock? FrameTable { get; }
+    /// <summary>The table with its frame that this container was made from.</summary>
+    internal TableBlock? FramedTable { get; }
     internal double FrameTableIndent { get; }
     internal double FrameTableHorizontalOffset { get; }
     internal PdfCellBorder? FrameTableBorder { get; }
@@ -35,6 +37,7 @@ internal sealed class ContainerBlock : IPdfBlock {
 
     /// <summary>Uses ordinary container pagination while sizing the perimeter from the enclosed grid.</summary>
     internal ContainerBlock(TableBlock table) {
+        FramedTable = table;
         PdfTableStyle source = table.Style!;
         PdfTableBorderFrame frame = source.BorderFrame!;
         FrameTableIndent = source.IndentStart.ToPoints();
@@ -66,7 +69,7 @@ internal sealed class ContainerBlock : IPdfBlock {
             FrameTableTopOutsets = outsets.Tops;
             double first = outsets.Tops.Length == 0 ? 0D : outsets.Tops[0];
             double last = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms[outsets.Bottoms.Length - 1];
-            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms.Max();
+            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : frame.StaysOnPage ? last : outsets.Bottoms.Max();
             Style.PaddingTopOverride = first;
             Style.ContinuationPaddingTopOverride = first;
             Style.PaddingBottomOverride = last;

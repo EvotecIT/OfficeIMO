@@ -4,6 +4,42 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
+        // Space above or below a line that is laid out on its own, such as the spacing before an empty paragraph or a
+        // paragraph's border. The page's overlay counts it as part of the line of the same text flow that it touches.
+        private const string SpaceAboveLineAnchor = "\u0001above";
+        private const string SpaceBelowLineAnchor = "\u0001below";
+
+        // A story placed on the page, such as a header or a text frame, has a layout context of its own. Lines of
+        // tables and side-by-side columns have no flow here, since no space of this kind belongs to them.
+        private (object Flow, int Column) CurrentLineFlow => activeColumnFlow is { } columns ? (columns, columns.ColumnIndex) : (this, 0);
+
+        private void SetLineFlow(int annotationStart) {
+            List<LinkAnnotation> annotations = currentPage!.Annotations;
+            for (int index = annotationStart; index < annotations.Count; index++)
+                if (annotations[index].LayoutAnchor != null) annotations[index].LineFlow = CurrentLineFlow;
+        }
+
+        private void AddLineSpace(double top, double bottom, bool aboveLine) {
+            if (top - bottom <= 0.001D || currentPage?.Options.PageOverlay == null) return;
+            double left = currentOpts.MarginLeft.ToPoints();
+            currentPage.Annotations.Add(new LinkAnnotation { X1 = left, X2 = left, Y1 = bottom, Y2 = top, LineFlow = CurrentLineFlow,
+                LayoutAnchor = aboveLine ? SpaceAboveLineAnchor : SpaceBelowLineAnchor });
+        }
+
+        private static (double Top, double Bottom) GetAnchoredLineExtent(LinkAnnotation annotation, List<LinkAnnotation> spaces) {
+            double top = annotation.Y2 + annotation.LineAbove, bottom = annotation.Y1 - annotation.LineBelow;
+            for (int index = 0; index < spaces.Count; index++) {
+                LinkAnnotation space = spaces[index];
+                if (space.LineFlow != annotation.LineFlow) continue;
+                if (space.LayoutAnchor == SpaceAboveLineAnchor && space.Y2 > top && Math.Abs(space.Y1 - top) < 0.01D) top = space.Y2;
+                else if (space.LayoutAnchor == SpaceBelowLineAnchor && space.Y1 < bottom && Math.Abs(space.Y2 - bottom) < 0.01D) bottom = space.Y1;
+                else continue;
+                // Another space can touch the line now. Each one has to extend it, so a space thinner than the tolerance counts once.
+                index = -1;
+            }
+            return (top, bottom);
+        }
+
         /// <summary>
         /// Moves anchor rectangles out of the page's links and, when the page options ask for an overlay,
         /// scales the page's own content and renders the overlay above it.
@@ -13,14 +49,16 @@ internal static partial class PdfWriter {
             double pageHeight = page.Options.PageHeight.ToPoints();
             double pageWidth = page.Options.PageWidth.ToPoints();
             page.LayoutAnchors.Clear();
+            List<LinkAnnotation> spaces = page.Annotations.Where(static annotation => annotation.LayoutAnchor is SpaceAboveLineAnchor or SpaceBelowLineAnchor).ToList();
             for (int index = 0; index < page.Annotations.Count; index++) {
                 LinkAnnotation annotation = page.Annotations[index];
-                if (annotation.LayoutAnchor == null) continue;
+                if (annotation.LayoutAnchor is null or SpaceAboveLineAnchor or SpaceBelowLineAnchor) continue;
+                (double lineTop, double lineBottom) = GetAnchoredLineExtent(annotation, spaces);
                 page.LayoutAnchors.Add(new PdfLayoutAnchorRectangle(annotation.LayoutAnchor,
                     annotation.X1, pageHeight - annotation.Y2, annotation.X2, pageHeight - annotation.Y1,
-                    pageHeight - annotation.Y2 - annotation.LineAbove, pageHeight - annotation.Y1 + annotation.LineBelow));
+                    pageHeight - lineTop, pageHeight - lineBottom));
             }
-            if (page.LayoutAnchors.Count > 0) page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
+            if (page.LayoutAnchors.Count + spaces.Count > 0) page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
 
             Func<PdfPageOverlayContext, PdfPageOverlay?>? callback = page.Options.PageOverlay;
             page.ContentTransform = null;

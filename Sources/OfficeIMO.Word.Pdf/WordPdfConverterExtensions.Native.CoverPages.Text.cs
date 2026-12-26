@@ -15,6 +15,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 hasParagraph = true;
+                int paragraphStart = runs.Count;
                 foreach (OfficeXmlNode run in paragraph.ModelDescendants("r")) {
                     OfficeXmlNode properties = run.WChild("rPr");
                     NativeResolvedTextStyle style = ResolveNativeTextRunStyle(
@@ -33,6 +34,10 @@ namespace OfficeIMO.Word.Pdf {
                         }
                     }
                 }
+                List<PdfCore.PdfTextRun> directed = StateNativeTextDirections(WordConverterNodes.ParagraphView(document, paragraph),
+                    runs.GetRange(paragraphStart, runs.Count - paragraphStart));
+                runs.RemoveRange(paragraphStart, runs.Count - paragraphStart);
+                runs.AddRange(directed);
             }
 
             AddNativeVmlTextPathRuns(runs, document, element);
@@ -278,23 +283,24 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeVmlTextBoxInset(PdfCore.PdfCanvasTextBoxStyle style, OfficeXmlNode element) {
             OfficeXmlNode textBox = element.DescendantElements().FirstOrDefault(child => child.NamespaceUri == "urn:schemas-microsoft-com:vml" && child.LocalName == "textbox");
             string? inset = textBox.IsNone ? null : GetNativeOpenXmlAttribute(textBox, "inset");
-            if (string.IsNullOrWhiteSpace(inset)) {
-                style.PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingTop = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
-                return;
-            }
+            // A distance that is left out has its default: 0.1 inch at the sides, 0.05 inch above and below. Text on a path has no box.
+            string[] parts = inset?.Split(',') ?? Array.Empty<string>();
+            OfficeLength Read(int index, double fallback) => OfficeLength.Points(textBox.IsNone ? 0D
+                : parts.Length > index ? ResolveNativeVmlLength(parts[index], 0D, 0D) ?? fallback : fallback);
+            style.PaddingLeft = Read(0, 7.2D);
+            style.PaddingTop = Read(1, 3.6D);
+            style.PaddingRight = Read(2, 7.2D);
+            style.PaddingBottom = Read(3, 3.6D);
+        }
 
-            string[] parts = inset!.Split(',');
-            if (parts.Length < 2) {
-                return;
+        /// <summary>Distances that would take a small text box up between them leave half of it to its text.</summary>
+        private static void KeepNativeVmlTextArea(PdfCore.PdfCanvasTextBoxStyle style, NativeVmlBox box) {
+            static (OfficeLength Start, OfficeLength End) Fit(OfficeLength? before, OfficeLength? after, double size) {
+                double start = before?.ToPoints() ?? 0D, end = after?.ToPoints() ?? 0D, scale = start + end < size ? 1D : size / 2D / (start + end);
+                return (OfficeLength.Points(start * scale), OfficeLength.Points(end * scale));
             }
-
-            style.PaddingLeft = global::OfficeIMO.OfficeLength.Points(ResolveNativeVmlLength(parts[0], 0D, 0D) ?? 0D);
-            style.PaddingTop = global::OfficeIMO.OfficeLength.Points(ResolveNativeVmlLength(parts[1], 0D, 0D) ?? 0D);
-            style.PaddingRight = parts.Length > 2 && ResolveNativeVmlLength(parts[2], 0D, 0D) is double rightPadding ? global::OfficeIMO.OfficeLength.Points(rightPadding) : style.PaddingLeft;
-            style.PaddingBottom = parts.Length > 3 && ResolveNativeVmlLength(parts[3], 0D, 0D) is double bottomPadding ? global::OfficeIMO.OfficeLength.Points(bottomPadding) : style.PaddingTop;
+            (style.PaddingLeft, style.PaddingRight) = Fit(style.PaddingLeft, style.PaddingRight, box.Width);
+            (style.PaddingTop, style.PaddingBottom) = Fit(style.PaddingTop, style.PaddingBottom, box.Height);
         }
 
     }
