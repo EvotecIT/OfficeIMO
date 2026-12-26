@@ -7,16 +7,18 @@ internal static class TnefReader {
     private static readonly Guid IidStorage = new Guid("0000000B-0000-0000-C000-000000000046");
 
     internal static EmailDocument Read(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
-        CancellationToken cancellationToken, EmailProcessingBudget? budget = null) {
+        CancellationToken cancellationToken, EmailProcessingBudget? budget = null, bool ownsData = false) {
         var state = new MsgParserState(options, diagnostics, cancellationToken, budget);
-        return ReadMessage(data, state, 0, "tnef");
+        return ReadMessage(data, state, 0, "tnef", ownsData);
     }
 
     internal static EmailDocument Read(byte[] data, MsgParserState state, int nestedDepth, string location) {
-        return ReadMessage(data, state, nestedDepth, location);
+        return ReadMessage(data, state, nestedDepth, location, ownsData: false);
     }
 
-    private static EmailDocument ReadMessage(byte[] data, MsgParserState state, int nestedDepth, string location) {
+    /// <summary>Reads one message. When nothing else can change <paramref name="data"/>, <paramref name="ownsData"/> lets the
+    /// document refer to it instead of copying each attribute.</summary>
+    private static EmailDocument ReadMessage(byte[] data, MsgParserState state, int nestedDepth, string location, bool ownsData) {
         state.ThrowIfCancellationRequested();
         var document = new EmailDocument { Format = EmailFileFormat.Tnef, OutlookItemKind = OutlookItemKind.Message };
         if (data.Length < 6 || MsgBinary.ReadUInt32(data, 0) != TnefConstants.Signature) {
@@ -30,7 +32,7 @@ internal static class TnefReader {
                 "The TNEF attachment key is zero.", OfficeDiagnosticSeverity.Warning, location));
         }
 
-        List<ParsedAttribute> attributes = ParseAttributes(data, state, location);
+        List<ParsedAttribute> attributes = ParseAttributes(data, state, location, ownsData);
         int codePage = ReadCodePage(attributes);
         document.OutlookCodePage = codePage;
         EmailAttachment? currentAttachment = null;
@@ -43,19 +45,19 @@ internal static class TnefReader {
 
         foreach (ParsedAttribute attribute in attributes) {
             state.ThrowIfCancellationRequested();
-            var rawAttribute = new TnefAttribute(attribute.Level, attribute.Tag, attribute.Data, attribute.ChecksumIsValid, ownsData: true);
+            var rawAttribute = new TnefAttribute(attribute.Level, attribute.Tag, attribute.Data, attribute.ChecksumIsValid);
             if (attribute.Level == TnefAttributeLevel.Message) {
                 document.TnefAttributeList.Add(rawAttribute);
                 switch (attribute.Tag) {
-                    case TnefConstants.Subject: subject = DecodeString(attribute.Data, codePage, state, location); break;
-                    case TnefConstants.Body: body = DecodeString(attribute.Data, codePage, state, location); break;
-                    case TnefConstants.MessageClass: messageClass = DecodeString(attribute.Data, codePage, state, location); break;
-                    case TnefConstants.MessageId: messageId = DecodeString(attribute.Data, codePage, state, location); break;
+                    case TnefConstants.Subject: subject = DecodeString(attribute.ReadBytes(), codePage, state, location); break;
+                    case TnefConstants.Body: body = DecodeString(attribute.ReadBytes(), codePage, state, location); break;
+                    case TnefConstants.MessageClass: messageClass = DecodeString(attribute.ReadBytes(), codePage, state, location); break;
+                    case TnefConstants.MessageId: messageId = DecodeString(attribute.ReadBytes(), codePage, state, location); break;
                     case TnefConstants.DateSent:
-                        date = DecodeDate(attribute.Data, state.Diagnostics, string.Concat(location, "/attDateSent"));
+                        date = DecodeDate(attribute.ReadBytes(), state.Diagnostics, string.Concat(location, "/attDateSent"));
                         break;
                     case TnefConstants.DateReceived:
-                        received = DecodeDate(attribute.Data, state.Diagnostics, string.Concat(location, "/attDateRecd"));
+                        received = DecodeDate(attribute.ReadBytes(), state.Diagnostics, string.Concat(location, "/attDateRecd"));
                         break;
                     case TnefConstants.MessageProperties:
                         AddProperties(document.MapiPropertyList,
@@ -102,7 +104,8 @@ internal static class TnefReader {
         return document;
     }
 
-    private static List<ParsedAttribute> ParseAttributes(byte[] data, MsgParserState state, string location) {
+    private static List<ParsedAttribute> ParseAttributes(byte[] data, MsgParserState state, string location,
+        bool ownsData) {
         var result = new List<ParsedAttribute>();
         int offset = 6;
         long completedAttachmentBytes = 0;
@@ -165,7 +168,8 @@ internal static class TnefReader {
                     state.EnsureAttachmentBytesWithinLimits(currentAttachmentBytes, completedAttachmentBytes);
                 }
             }
-            byte[] bytes = MsgBinary.Slice(data, offset, (int)rawLength);
+            ArraySegment<byte> bytes = ownsData ? new ArraySegment<byte>(data, offset, (int)rawLength)
+                : new ArraySegment<byte>(MsgBinary.Slice(data, offset, (int)rawLength));
             offset += (int)rawLength;
             ushort storedChecksum = MsgBinary.ReadUInt16(data, offset);
             offset += 2;
@@ -191,10 +195,11 @@ internal static class TnefReader {
         MsgParserState state, string location) {
         switch (attribute.Tag) {
             case TnefConstants.AttachRendData:
-                if (attribute.Data.Length >= 12) {
-                    ushort type = MsgBinary.ReadUInt16(attribute.Data, 0);
+                byte[] rendition = attribute.ReadBytes();
+                if (rendition.Length >= 12) {
+                    ushort type = MsgBinary.ReadUInt16(rendition, 0);
                     attachment.MapiAttachMethod = type == 2 ? 6 : 1;
-                    attachment.RenderingPosition = MsgBinary.ReadInt32(attribute.Data, 2);
+                    attachment.RenderingPosition = MsgBinary.ReadInt32(rendition, 2);
                     attachment.IsInline = attachment.RenderingPosition >= 0;
                 } else {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_ATTACHMENT_RENDITION_INCOMPLETE",
@@ -205,11 +210,12 @@ internal static class TnefReader {
                 break;
             case TnefConstants.AttachTitle:
             case TnefConstants.AttachTransportFilename:
-                attachment.FileName = DecodeString(attribute.Data, codePage, state, location);
+                attachment.FileName = DecodeString(attribute.ReadBytes(), codePage, state, location);
                 break;
             case TnefConstants.AttachData:
-                attachment.Length = attribute.Data.LongLength;
-                attachment.Content = state.Options.IncludeAttachmentContent ? (byte[])attribute.Data.Clone() : null;
+                attachment.Length = attribute.Data.Count;
+                attachment.Content = state.Options.IncludeAttachmentContent
+                    ? MsgBinary.Slice(attribute.Data.Array!, attribute.Data.Offset, attribute.Data.Count) : null;
                 break;
             case TnefConstants.AttachmentProperties:
                 AddProperties(attachment.MapiPropertyList,
@@ -252,7 +258,8 @@ internal static class TnefReader {
             } else {
                 byte[] nested = MsgBinary.Slice(objectBytes, 16, nestedLength);
                 if (nestedDepth < state.Options.MaxNestedMessageDepth && nested.Length >= 4 && MsgBinary.ReadUInt32(nested, 0) == TnefConstants.Signature) {
-                    attachment.EmbeddedDocument = ReadMessage(nested, state, nestedDepth + 1, string.Concat(location, "/embedded"));
+                    attachment.EmbeddedDocument = ReadMessage(nested, state, nestedDepth + 1, string.Concat(location, "/embedded"),
+                        ownsData: true);
                 } else {
                     if (state.Options.IncludeAttachmentContent) attachment.Content = (byte[])objectBytes.Clone();
                     bool depthLimited = nestedDepth >= state.Options.MaxNestedMessageDepth;
@@ -287,7 +294,7 @@ internal static class TnefReader {
                     }
                 }
                 attachment.Length = compoundBytes.LongLength;
-                if (state.Options.IncludeAttachmentContent) attachment.Content = (byte[])compoundBytes.Clone();
+                if (state.Options.IncludeAttachmentContent) attachment.Content = compoundBytes;
                 state.CountAttachment(compoundBytes.LongLength);
             } else {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_COMPOUND_ATTACHMENT_INVALID",
@@ -343,7 +350,7 @@ internal static class TnefReader {
 
     private static int ReadCodePage(IEnumerable<ParsedAttribute> attributes) {
         ParsedAttribute? attribute = attributes.FirstOrDefault(item => item.Tag == TnefConstants.OemCodePage);
-        return attribute != null && attribute.Data.Length >= 4 ? MsgBinary.ReadInt32(attribute.Data, 0) : 1252;
+        return attribute != null && attribute.Data.Count >= 4 ? MsgBinary.ReadInt32(attribute.ReadBytes(), 0) : 1252;
     }
 
     private static string DecodeString(byte[] bytes, int codePage, MsgParserState state, string location) {
@@ -372,19 +379,23 @@ internal static class TnefReader {
         return null;
     }
 
-    private static ushort CalculateChecksum(byte[] bytes) {
+    private static ushort CalculateChecksum(ArraySegment<byte> bytes) {
         uint checksum = 0;
-        for (int index = 0; index < bytes.Length; index++) checksum += bytes[index];
+        byte[] data = bytes.Array!;
+        int end = bytes.Offset + bytes.Count;
+        for (int index = bytes.Offset; index < end; index++) checksum += data[index];
         return unchecked((ushort)checksum);
     }
 
     private sealed class ParsedAttribute {
-        internal ParsedAttribute(TnefAttributeLevel level, uint tag, byte[] data, bool checksumIsValid) {
+        internal ParsedAttribute(TnefAttributeLevel level, uint tag, ArraySegment<byte> data, bool checksumIsValid) {
             Level = level; Tag = tag; Data = data; ChecksumIsValid = checksumIsValid;
         }
         internal TnefAttributeLevel Level { get; }
         internal uint Tag { get; }
-        internal byte[] Data { get; }
+        internal ArraySegment<byte> Data { get; }
+        /// <summary>The bytes as an array that is only read.</summary>
+        internal byte[] ReadBytes() => Data.Count == Data.Array!.Length ? Data.Array : MsgBinary.Slice(Data.Array, Data.Offset, Data.Count);
         internal bool ChecksumIsValid { get; }
     }
 }
