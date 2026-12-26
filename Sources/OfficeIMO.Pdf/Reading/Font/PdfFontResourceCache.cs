@@ -139,7 +139,7 @@ internal sealed class PdfFontResourceCache {
             // The rebuilt program normally is EmbeddedTrueTypeFont. Its glyph delegates also
             // retain the original sfnt bytes, and CID and Unicode maps have their own storage.
             drawingBytes = drawing.OriginalProgramByteCount + (drawing.CidToGlyphMap?.LongLength ?? 0) +
-                drawing.UnicodeGlyphs.Count * 64L;
+                drawing.UnicodeGlyphs.Count * 16L;
             if (!ReferenceEquals(drawing.Program, font.DecodedEmbeddedTrueTypeFont)) drawingBytes += drawing.Program.LongLength;
         }
         long cmapBytes = font.CMap?.EstimatedRetainedBytes ?? 0;

@@ -34,13 +34,16 @@ public static class OfficeColorSpaceConverter {
 
     private static void CmykToRgb(double c, double m, double y, double k, out double red, out double green, out double blue) {
         red = green = blue = 0D;
-        for (int corner = 0; corner < 16; corner++) {
-            double weight = ((corner & 8) != 0 ? c : 1D - c) * ((corner & 4) != 0 ? m : 1D - m) *
-                ((corner & 2) != 0 ? y : 1D - y) * ((corner & 1) != 0 ? k : 1D - k);
-            if (weight == 0D) continue;
-            red += weight * ProcessSolids[corner * 3];
-            green += weight * ProcessSolids[corner * 3 + 1];
-            blue += weight * ProcessSolids[corner * 3 + 2];
+        for (int solid = 0, inks = 0; inks < 8; inks++) {
+            double weight = ((inks & 4) != 0 ? c : 1D - c) * ((inks & 2) != 0 ? m : 1D - m) * ((inks & 1) != 0 ? y : 1D - y);
+            double unprinted = weight * (1D - k), printed = weight * k;
+            red += unprinted * ProcessSolids[solid];
+            green += unprinted * ProcessSolids[solid + 1];
+            blue += unprinted * ProcessSolids[solid + 2];
+            red += printed * ProcessSolids[solid + 3];
+            green += printed * ProcessSolids[solid + 4];
+            blue += printed * ProcessSolids[solid + 5];
+            solid += 6;
         }
     }
 
@@ -203,7 +206,47 @@ public static class OfficeColorSpaceConverter {
         double cube = value * value * value;
         return cube > 216D / 24389D ? cube : (116D * value - 16D) / 903.3D;
     }
-    private static byte ToSrgbByte(double linear) => ToByte(ToSrgb(linear));
+
+    private static byte ToSrgbByte(double linear) {
+        if (!(linear > 0D)) return 0;
+        if (linear >= 1D) return 255;
+        int value = SrgbByteTable.First[(int)(linear * SrgbByteTable.Bins)];
+        while (value < 255 && linear >= SrgbByteTable.Minimum[value + 1]) value++;
+        return (byte)value;
+    }
+
+    /// <summary>The smallest linear value of every encoded byte, so that encoding needs no power function.</summary>
+    private static class SrgbByteTable {
+        internal const int Bins = 4096;
+        internal static readonly double[] Minimum = CreateMinimum();
+        internal static readonly byte[] First = CreateFirst();
+
+        private static double[] CreateMinimum() {
+            var minimum = new double[256];
+            for (int value = 1; value < minimum.Length; value++) {
+                double estimate = FromSrgb((value - 0.5D) / 255D);
+                double below = estimate * (1D - 1E-6D), reached = estimate * (1D + 1E-6D);
+                while (true) {
+                    double middle = below + (reached - below) / 2D;
+                    if (middle <= below || middle >= reached) break;
+                    if (ToByte(ToSrgb(middle)) >= value) reached = middle; else below = middle;
+                }
+                minimum[value] = reached;
+            }
+            return minimum;
+        }
+
+        private static byte[] CreateFirst() {
+            var first = new byte[Bins];
+            int value = 0;
+            for (int bin = 0; bin < Bins; bin++) {
+                while (value < 255 && bin / (double)Bins >= Minimum[value + 1]) value++;
+                first[bin] = (byte)value;
+            }
+            return first;
+        }
+    }
+
     internal static double ToSrgb(double linear) => linear <= 0.0031308D ? 12.92D * linear : (1.055D * Math.Pow(Math.Max(0D, linear), 1D / 2.4D)) - 0.055D;
     internal static double FromSrgb(double value) => value <= 0.04045D ? value / 12.92D : Math.Pow((value + 0.055D) / 1.055D, 2.4D);
     private static byte ToByte(double value) => (byte)Math.Round(Clamp01(value) * 255D);

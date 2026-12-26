@@ -21,7 +21,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
 
     [Fact]
     public void LargeSparseMapKeepsEveryGlyphInOneFormat12Subtable() {
-        var mappings = new SortedDictionary<int, int>();
+        var mappings = new SortedList<int, int>();
         for (int index = 0; index < 9000; index++) mappings.Add(0x1000 + index * 2, index % 2 + 1);
 
         byte[] cmap = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);
@@ -37,7 +37,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
         Assert.Equal(2U, ReadUInt32(cmap, lastGroup + 8));
 
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
-        var drawing = new PdfDrawingFontProgram(source, new SortedDictionary<int, int> { ['A'] = 1 },
+        var drawing = new PdfDrawingFontProgram(source, new SortedList<int, int> { ['A'] = 1 },
             _ => 1, _ => false);
         byte[] rebuilt = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(drawing, mappings));
         Assert.True(OfficeIMO.Drawing.OfficeTrueTypeFont.LoadOrNull(rebuilt)?.HasGlyphs(
@@ -50,7 +50,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
     public void UnicodeOnlySimpleFontUsesEncodingDifferenceForItsPaintedGlyph(bool format4) {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
         if (format4) {
-            var original = new PdfDrawingFontProgram(source, new SortedDictionary<int, int> { ['A'] = 1 },
+            var original = new PdfDrawingFontProgram(source, new SortedList<int, int> { ['A'] = 1 },
                 _ => 1, _ => false);
             source = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(original,
                 new Dictionary<int, int> { ['B'] = 2 }));
@@ -101,7 +101,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
 
     [Fact]
     public void LargeBmpMapUsesFullUnicodeSubtableWithoutTruncatingLength() {
-        var mappings = new SortedDictionary<int, int>();
+        var mappings = new SortedList<int, int>();
         for (int scalar = 0x20; scalar < 0x20 + 9000; scalar++) mappings.Add(scalar, scalar - 0x1f);
 
         byte[] cmap = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);

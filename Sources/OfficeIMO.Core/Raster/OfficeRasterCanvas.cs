@@ -561,20 +561,13 @@ internal sealed partial class OfficeRasterCanvas {
         int right = Clamp((int)Math.Ceiling(maxX), 0, Width - 1);
         int bottom = Clamp((int)Math.Ceiling(maxY), 0, Height - 1);
         _transformedTextBudget.ChargePaintPixels((long)(right - left + 1) * (bottom - top + 1));
-        // Whole-pixel moves put every destination pixel on exactly one source pixel, so there is nothing to sample.
-        bool copiesPixels = inverse.M11 == 1D && inverse.M22 == 1D && inverse.M12 == 0D && inverse.M21 == 0D
-            && inverse.OffsetX == Math.Floor(inverse.OffsetX) && inverse.OffsetY == Math.Floor(inverse.OffsetY);
+        bool copiesPixels = IsWholePixelMove(inverse);
         for (int py = top; py <= bottom; py++) {
             _cancellationToken.ThrowIfCancellationRequested();
             if (copiesPixels) {
                 double sourceRow = py + inverse.OffsetY;
                 if (sourceRow < 0D || sourceRow >= image.Height) continue;
-                for (int px = left; px <= right; px++) {
-                    double sourceColumn = px + inverse.OffsetX;
-                    if (sourceColumn < 0D || sourceColumn >= image.Width) continue;
-                    OfficeColor pixel = image.GetPixel((int)sourceColumn, (int)sourceRow);
-                    if (pixel.A != 0) BlendPixel(px, py, ApplyCoverage(pixel, opacity));
-                }
+                CopyPixelRow(image, (int)sourceRow, inverse.OffsetX, left, right, py, opacity, OfficeBlendMode.Normal);
                 continue;
             }
             for (int px = left; px <= right; px++) {
@@ -651,6 +644,39 @@ internal sealed partial class OfficeRasterCanvas {
     private bool IsOutsideCanvas(double x, double y, double width, double height) =>
         x >= Width || y >= Height || x + width <= 0D || y + height <= 0D;
 
+    // Whole-pixel moves put every destination pixel on exactly one source pixel, so there is nothing to sample.
+    private static bool IsWholePixelMove(OfficeTransform inverse) =>
+        inverse.M11 == 1D && inverse.M22 == 1D && inverse.M12 == 0D && inverse.M21 == 0D
+            && inverse.OffsetX == Math.Floor(inverse.OffsetX) && inverse.OffsetY == Math.Floor(inverse.OffsetY);
+
+    /// <summary>Paints the visible pixels of one source row that lands on whole destination pixels.</summary>
+    /// <remarks>Layers are mostly clear, so runs without colour are skipped before any pixel is composited.</remarks>
+    private void CopyPixelRow(OfficeRasterImage image, int sourceRow, double sourceOffset, int left, int right, int y, double opacity,
+        OfficeBlendMode blendMode) {
+        int first = (int)Math.Max(left, -sourceOffset);
+        int last = (int)Math.Min(right, image.Width - 1D - sourceOffset);
+        if (first > last) return;
+        ReadOnlySpan<uint> source = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(
+            image.PixelBuffer.AsSpan(((sourceRow * image.Width) + (int)(first + sourceOffset)) * 4, (last - first + 1) * 4));
+        for (int index = 0; index < source.Length; index++) {
+#if NET8_0_OR_GREATER
+            int skipped = source.Slice(index).IndexOfAnyExcept(0U);
+            if (skipped < 0) return;
+            index += skipped;
+#else
+            if (source[index] == 0U) continue;
+#endif
+            OfficeColor pixel = image.GetPixel((int)(first + sourceOffset) + index, sourceRow);
+            if (pixel.A == 0) continue;
+            if (blendMode == OfficeBlendMode.Normal) {
+                BlendPixel(first + index, y, ApplyCoverage(pixel, opacity));
+            } else {
+                double clip = GetClipCoverage(first + index, y);
+                if (clip > 0D) CompositeBlendPixel(first + index, y, ApplyCoverage(pixel, opacity * clip), blendMode);
+            }
+        }
+    }
+
     private static OfficeColor SampleBilinear(OfficeRasterImage image, double sourceX, double sourceY) {
         int x0 = Clamp((int)Math.Floor(sourceX), 0, image.Width - 1);
         int y0 = Clamp((int)Math.Floor(sourceY), 0, image.Height - 1);
@@ -658,10 +684,21 @@ internal sealed partial class OfficeRasterCanvas {
         int y1 = Clamp(y0 + 1, 0, image.Height - 1);
         double tx = Clamp(sourceX - x0, 0D, 1D);
         double ty = Clamp(sourceY - y0, 0D, 1D);
-        OfficeColor c00 = image.GetPixel(x0, y0);
-        OfficeColor c10 = image.GetPixel(x1, y0);
-        OfficeColor c01 = image.GetPixel(x0, y1);
-        OfficeColor c11 = image.GetPixel(x1, y1);
+        return InterpolateTexels(image.PixelBuffer, y0 * image.Width, y1 * image.Width, x0, x1, tx, ty);
+    }
+
+    /// <summary>Interpolates four neighbouring texels, given as pixel offsets of their rows and columns.</summary>
+    private static OfficeColor InterpolateTexels(byte[] pixels, int row0, int row1, int x0, int x1, double tx, double ty) {
+        ReadOnlySpan<uint> texels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(pixels);
+        uint packed = texels[row0 + x0];
+        OfficeColor c00 = ReadTexel(pixels, row0 + x0);
+        // Flat areas are common, and equal texels interpolate to themselves.
+        if (packed == texels[row0 + x1] && packed == texels[row1 + x0] && packed == texels[row1 + x1]) {
+            return c00.A == 0 ? OfficeColor.Transparent : c00;
+        }
+        OfficeColor c10 = ReadTexel(pixels, row0 + x1);
+        OfficeColor c01 = ReadTexel(pixels, row1 + x0);
+        OfficeColor c11 = ReadTexel(pixels, row1 + x1);
         double w00 = (1D - tx) * (1D - ty);
         double w10 = tx * (1D - ty);
         double w01 = (1D - tx) * ty;
@@ -676,6 +713,11 @@ internal sealed partial class OfficeRasterCanvas {
             SamplePremultipliedChannel(c00.G, c00.A, w00, c10.G, c10.A, w10, c01.G, c01.A, w01, c11.G, c11.A, w11, alpha),
             SamplePremultipliedChannel(c00.B, c00.A, w00, c10.B, c10.A, w10, c01.B, c01.A, w01, c11.B, c11.A, w11, alpha),
             (byte)Math.Round(Clamp(alpha, 0D, 255D)));
+    }
+
+    private static OfficeColor ReadTexel(byte[] pixels, int index) {
+        int offset = index * 4;
+        return OfficeColor.FromRgba(pixels[offset], pixels[offset + 1], pixels[offset + 2], pixels[offset + 3]);
     }
 
     private static byte SamplePremultipliedChannel(
