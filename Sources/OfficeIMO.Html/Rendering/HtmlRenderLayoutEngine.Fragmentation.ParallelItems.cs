@@ -126,6 +126,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    // Pages cut the content of a turned or scaled box where it stands before the transform, but follow content that only moves.
+    private static bool IsDividedBeforeTransform(HtmlRenderEffectGroup effect) => effect.TransformedBox != null
+        && !(TryGetVerticalPaintTranslation(effect.Transform, out double translation) && Math.Abs(translation) > 0.0001D);
+
     private static double ParallelChildTranslation(HtmlRenderVisual visual, double inherited) =>
         visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double offset)
             ? inherited + offset : inherited;
@@ -188,8 +192,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (var child in ParallelPaintBounds(children, imagesOnly)) {
                 var bounds = child;
                 if (visual is HtmlRenderEffectGroup effect) {
-                    // Pages divide a turned or scaled box before its transform.
-                    if (!imagesOnly || effect.TransformedBox == null) bounds = child.Transform(effect.Transform);
+                    if (!imagesOnly || !IsDividedBeforeTransform(effect)) bounds = child.Transform(effect.Transform);
                 } else if (visual is HtmlRenderClipGroup rect && !rect.IsViewportOverflow
                     && !(imagesOnly && rect.IsFlowFragment)) {
                     // A temporary page slice cannot define the original image keep.

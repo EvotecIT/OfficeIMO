@@ -178,9 +178,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 if (visual is HtmlRenderEffectGroup effectGroup) {
-                    HtmlRenderTransformedBox? transformedBox = effectGroup.TransformedBox?.Slice(start, Math.Min(end, visualBottom));
-                    double verticalTranslation = 0D;
-                    bool translated = transformedBox == null && TryGetVerticalPaintTranslation(effectGroup.Transform, out verticalTranslation);
+                    // Relative positioning moves the box and its paint, while pages are cut in the normal flow.
+                    double relativeOffset = effectGroup.RelativePaintOffsetY;
+                    HtmlRenderTransformedBox? transformedBox = effectGroup.TransformedBox?.Slice(
+                        start + relativeOffset, Math.Min(end, visualBottom) + relativeOffset);
+                    bool translated = TryGetVerticalPaintTranslation(effectGroup.Transform, out double verticalTranslation);
+                    if (!translated) verticalTranslation = 0D;
                     double childStart = translated ? start - verticalTranslation : start;
                     double childEnd = translated ? end - verticalTranslation : end;
                     // No other page can show what a moved box had before its first or after its last part.
@@ -203,13 +206,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             _dividesTransformedBox = true;
                             transformedBox = transformedBox.Translate(0D, -start);
                             (transform, HtmlRenderGroup3D? plane) = transformedBox.Resolve(transformedBox.X, transformedBox.Y, transformedBox.Height);
+                            // The children were chosen for the move of the whole box, which a percentage makes differ from that of its part.
+                            if (translated) transform = new OfficeTransform(transform.M11, transform.M12, transform.M21, transform.M22, transform.OffsetX, verticalTranslation);
                             // The parts share the identity that their children use to find the plane.
                             if (plane != null && effects?.ThreeD is { } whole)
                                 effects = effects with { ThreeD = whole with { Transform = plane.Transform, Perspective = plane.Perspective } };
                         }
                         fragment.Add(new HtmlRenderEffectGroup(
                             effectGroup.X,
-                            transformedBox == null ? effectGroup.Y - start : intersectionTop - start,
+                            transformedBox == null ? effectGroup.Y - start : intersectionTop - start + relativeOffset,
                             effectGroup.Width,
                             Math.Max(0.01D, intersectionBottom - intersectionTop),
                             transform,
