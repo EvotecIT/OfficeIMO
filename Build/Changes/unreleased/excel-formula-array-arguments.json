@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4911,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel formulas give the same results as Excel in more places. `INDEX` with a list of positions, `SUBTOTAL(9,OFFSET(...))` over a list of offsets, `VSTACK` with an error, `IFS`, `SWITCH`, `REPLACE` and the date functions calculate every element, and `IFERROR(SORT(FILTER(...)),\"none\")` handles a filter without matches. `@`, optional `LAMBDA` parameters and short forms such as `BYROW(A1:C9,SUM)` are calculated and stored the way Excel stores them. Spills in loaded `.xlsb` files follow changed input, text results read from `.xlsb` are no longer numbers, and `InspectFormulas` no longer hangs on repeated sheet ranges. When a loaded workbook is changed and a result rests on a formula that can't be calculated, the saved file asks Excel to recalculate on opening."
+}

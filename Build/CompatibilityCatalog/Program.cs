@@ -13,16 +13,16 @@ string outputDirectory = GetOption(args, "--output")
     ?? Path.Combine(Directory.GetCurrentDirectory(), "Docs", "Compatibility", "generated");
 string repositoryRoot = GetOption(args, "--repository")
     ?? Directory.GetCurrentDirectory();
-string websiteDataPath = GetOption(args, "--website-data")
-    ?? Path.Combine(Directory.GetCurrentDirectory(), "Website", "data", "office_conversion_routes.json");
 bool verify = args.Contains("--verify", StringComparer.OrdinalIgnoreCase);
-// The front-page format map sits beside the route data and is generated from the same catalog.
-string formatMapPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(websiteDataPath))!, "format_map.json");
+// The front-page format map is generated from the same catalog as the conversion routes.
+string formatMapPath = Path.Combine(repositoryRoot, "Website", "data", "format_map.json");
 FormatMapModel formatMapModel = FormatMapProjection.CreateModel(repositoryRoot);
 string formatMap = FormatMapProjection.Serialize(formatMapModel);
 // The root README carries a family summary of the same map between its own markers.
 string rootReadmePath = Path.Combine(repositoryRoot, "README.md");
 string rootReadme = RootReadmeFormatMapProjection.Create(rootReadmePath, formatMapModel);
+string packageCatalogPath = Path.Combine(repositoryRoot, "Docs", "officeimo.package-catalog.md");
+string packageCatalog = PackageCatalogProjection.Create(repositoryRoot, packageCatalogPath);
 string converterSamplePath = GetOption(args, "--converter-sample")
     ?? Path.Combine(
         Directory.GetCurrentDirectory(),
@@ -65,12 +65,6 @@ if (verify) {
         Environment.ExitCode = 1;
         return;
     }
-    string expectedWebsiteData = outputs["conversion-routes.json"];
-    if (!File.Exists(websiteDataPath) || Normalize(File.ReadAllText(websiteDataPath)) != Normalize(expectedWebsiteData)) {
-        Console.Error.WriteLine("Compatibility catalog website data is missing or stale: " + websiteDataPath);
-        Environment.ExitCode = 1;
-        return;
-    }
     if (!File.Exists(formatMapPath) || Normalize(File.ReadAllText(formatMapPath)) != Normalize(formatMap)) {
         Console.Error.WriteLine("Website format map is missing or stale: " + formatMapPath);
         Environment.ExitCode = 1;
@@ -78,6 +72,11 @@ if (verify) {
     }
     if (Normalize(File.ReadAllText(rootReadmePath)) != Normalize(rootReadme)) {
         Console.Error.WriteLine("Root README format map is stale: " + rootReadmePath);
+        Environment.ExitCode = 1;
+        return;
+    }
+    if (Normalize(File.ReadAllText(packageCatalogPath)) != packageCatalog) {
+        Console.Error.WriteLine("Package catalog is stale: " + packageCatalogPath);
         Environment.ExitCode = 1;
         return;
     }
@@ -95,7 +94,7 @@ if (verify) {
         Environment.ExitCode = 1;
         return;
     }
-    Console.WriteLine($"Verified {outputs.Count} compatibility catalog artifacts, {packageReadmes.Count} package README projections, website route data, the root README format map, and the converter proof sample.");
+    Console.WriteLine($"Verified {outputs.Count} compatibility catalog artifacts, {packageReadmes.Count} package README projections, the website and root README format map, the package catalog, and the converter proof sample.");
     return;
 }
 
@@ -103,10 +102,8 @@ Directory.CreateDirectory(outputDirectory);
 foreach ((string fileName, string content) in outputs) {
     File.WriteAllText(Path.Combine(outputDirectory, fileName), Normalize(content), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 }
-string? websiteDataDirectory = Path.GetDirectoryName(websiteDataPath);
-if (!string.IsNullOrEmpty(websiteDataDirectory)) Directory.CreateDirectory(websiteDataDirectory);
-File.WriteAllText(websiteDataPath, Normalize(outputs["conversion-routes.json"]), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 File.WriteAllText(formatMapPath, formatMap, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+File.WriteAllText(packageCatalogPath, packageCatalog, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 File.WriteAllText(rootReadmePath, rootReadme, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 foreach ((string path, string content) in packageReadmes) {
     PackageReadmeOperationProjection.Write(repositoryRoot, path, content);
@@ -159,29 +156,25 @@ static string CreateReadme(IEnumerable<(string Name, OfficeCapabilityCatalog Cat
     markdown.AppendLine("dotnet run --framework net10.0 --project Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj -- --output Docs/Compatibility/generated --converter-sample Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/conversion-proof.pptx --verify");
     markdown.AppendLine("```");
     markdown.AppendLine();
-    markdown.AppendLine("| Contract | Schema | Rows | JSON | Markdown |");
-    markdown.AppendLine("| --- | ---: | ---: | --- | --- |");
+    markdown.AppendLine("| Contract | Schema | JSON | Markdown |");
+    markdown.AppendLine("| --- | ---: | --- | --- |");
     foreach ((string name, OfficeCapabilityCatalog catalog) in catalogs) {
         markdown.Append("| ").Append(catalog.Id)
             .Append(" | ").Append(catalog.SchemaVersion)
-            .Append(" | ").Append(catalog.Capabilities.Count)
             .Append(" | [JSON](").Append(name).Append(".json)")
             .Append(" | [Markdown](").Append(name).AppendLine(".md) |");
     }
     OfficeProtectionCapabilityCatalog protection = OfficeProtectionCapabilityCatalog.Current;
     markdown.Append("| ").Append(OfficeOperationCapabilityCatalog.Id)
         .Append(" | ").Append(OfficeOperationCapabilityCatalog.SchemaVersion)
-        .Append(" | ").Append(OfficeOperationCapabilityCatalog.All.Count)
         .Append(" | [JSON](package-operations.json)")
         .AppendLine(" | [Markdown](package-operations.md) |");
     markdown.Append("| ").Append(OfficeProvenanceWorkflowCatalog.Id)
         .Append(" | ").Append(OfficeProvenanceWorkflowCatalog.SchemaVersion)
-        .Append(" | ").Append(OfficeProvenanceWorkflowCatalog.All.Count)
         .Append(" | [JSON](provenance.json)")
         .AppendLine(" | [Markdown](provenance.md) |");
     markdown.Append("| ").Append(protection.Id)
         .Append(" | ").Append(protection.SchemaVersion)
-        .Append(" | ").Append(protection.Capabilities.Count)
         .Append(" | [JSON](protected-content.json)")
         .AppendLine(" | [Markdown](protected-content.md) |");
     markdown.AppendLine();

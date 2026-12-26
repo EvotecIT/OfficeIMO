@@ -465,6 +465,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureInlineText(string value, HtmlRenderBoxStyle style, bool preserveContextualFallback = false) {
         if (style.Font.Size <= 0D) return 0D;
         _fontUsage?.Observe(value, style.Font.FamilyName, style.FontDescriptor);
+        if (UsesUprightVerticalText(style)) {
+            OfficeFontInfo uprightFont = GetEffectiveTextFont(style);
+            IReadOnlyList<string> letters = OfficeTextElements.Split(value);
+            return Math.Max(0D, letters.Sum(letter => MeasureUprightAdvance(letter, uprightFont, style.FontDescriptor))
+                + style.LetterSpacing * letters.Count + style.WordSpacing * letters.Count(IsWordSpacingSeparator));
+        }
         double measured = !preserveContextualFallback && TryMeasureWithConfiguredProvider(value, style, out double shapedWidth)
             ? shapedWidth
             : MeasureText(value, GetEffectiveTextFont(style), style.FontDescriptor);

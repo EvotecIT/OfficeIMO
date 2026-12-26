@@ -39,11 +39,12 @@ namespace OfficeIMO.Excel.Utilities {
 
         // Defensive formula cleanup: strip leading '=' if provided, remove illegal control chars. With a document, references
         // to other workbooks are stored by link number, creating the links they need.
-        public static string SanitizeFormula(string? formula, bool qualifyArrayFunctions = false, ExcelDocument? document = null) {
+        public static string SanitizeFormula(string? formula, bool qualifyArrayFunctions = false, ExcelDocument? document = null,
+            Func<string, string?>? definedName = null) {
             if (string.IsNullOrWhiteSpace(formula)) return string.Empty;
             string f = formula!.Trim();
             if (f.StartsWith("=", StringComparison.Ordinal)) f = f.Substring(1);
-            string stored = ExcelFormulaStorage.PrepareForXlsx(SanitizeString(f, maxLength: 8192), qualifyArrayFunctions);
+            string stored = ExcelFormulaStorage.PrepareForXlsx(SanitizeString(f, maxLength: 8192), qualifyArrayFunctions, definedName);
             if (document != null) stored = document.StoreExternalWorkbookReferences(stored);
             if (stored.Length > 8192)
                 throw new ArgumentException("The formula exceeds the XLSX storage limit after function-prefix expansion.", nameof(formula));

@@ -239,6 +239,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (floatContext.HasFloats || activeFloats?.Count > 0)
                             ? ResolveFixedTableIntrinsicOuterWidth(element, childStyle, width, depth + 1)
                             : null;
+                    // Margins between blocks that stand beside each other are collapsed when they are placed.
+                    if (IsVerticalFlowChild(element, childStyle, parentStyle)) adjoiningMargins.Clear();
                     double borderOffset = 0D;
                     double? clearanceBottom = null;
                     bool insertedClearance = false;
@@ -419,6 +421,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     if (RecordsNormalFlowPlacement(element)) {
                         HtmlRenderBoxStyle placementStyle = childStyle.Clone();
+                        ApplyVerticalAutoMargins(element, placementStyle, parentStyle, width);
                         if (childBlock.HasCollapsibleMargins) {
                             placementStyle.MarginTop = childBlock.CollapsibleMarginTop;
                             placementStyle.MarginBottom = childBlock.CollapsibleMarginBottom;

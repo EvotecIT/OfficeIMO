@@ -1171,7 +1171,7 @@ for the current capability matrix and safety contract. Use the
 
 ### Import additional legacy word-processing formats
 
-`WordDocument.Load` also opens selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. It recognizes them by content when the input is not a Word package, Word XML or binary DOC file, so ordinary DOCX loads are unchanged. No additional package is required. Set `AllowLegacyProjection = false` to refuse these families.
+`WordDocument.Load` also opens selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. It recognizes them by content when the input is not a Word package, Word XML or binary DOC file, so ordinary DOCX loads are unchanged. No additional package is required. The readers are part of `OfficeIMO.Word` and start no other application. Set `AllowLegacyProjection = false` to refuse these families.
 
 ```csharp
 using OfficeIMO;

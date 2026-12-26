@@ -9,7 +9,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         style is { OpacityWasSpecified: true } && style.UnsupportedOpacity.Length == 0 ? Math.Min(1D, style.Opacity) : 1D;
 
     /// <summary>Whether a row group, row or cell paints as one translucent, masked, blended or filtered group.</summary>
-    private static bool PaintsAsTableGroup(HtmlRenderBoxStyle? style) => ResolveTableRowOpacity(style) < 1D || style?.HasGroupEffects == true;
+    private static bool PaintsAsTableGroup(HtmlRenderBoxStyle? style) => ResolveTableRowOpacity(style) < 1D || style?.HasGroupEffects == true
+        || style != null && style.UsedTransform != "none";
 
     /// <summary>
     /// Applies the opacity and group effects of a row group, row or cell to the paint of one cell. A mask covers
@@ -25,12 +26,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             AddUnsupported(HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "A CSS blur or drop shadow of a table row or row group was applied to each cell.", source, "filter");
         }
         double opacity = ResolveTableRowOpacity(style);
+        OfficeTransform transform = OfficeTransform.Identity;
+        HtmlMatrix3D? spatial = null;
+        if (style.UsedTransform != "none"
+            && !TryParsePaintTransform(style, box.X, box.Y, box.Width, box.Height, out transform, out spatial, out string transformDetail, out _)) {
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TransformValueUnsupported,
+                "A CSS transform or transform-origin value used the identity fallback.", OfficeDiagnosticSeverity.Warning,
+                source, transformDetail, OfficeConversionLossKind.Omission);
+        }
         IReadOnlyList<HtmlRenderVisual> flattened = ReplaceDescendantFormFieldsForPaintEffect(visuals,
-            opacity < 1D ? "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture) : "ancestor-paint-effect=" + source);
+            transform != OfficeTransform.Identity ? "ancestor-transform=" + source : opacity < 1D ? "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture) : "ancestor-paint-effect=" + source);
         flattened = AddFilterGroup(flattened, style, x, y, width, height, source);
         return new List<HtmlRenderVisual> {
-            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), OfficeTransform.Identity, opacity, flattened, 0, source,
-                effects: ResolveGroupEffects(null, null, style, null, box.X, box.Y, box.Width, box.Height, source))
+            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), transform, opacity, flattened, 0, source,
+                effects: ResolveGroupEffects(null, null, style, spatial, box.X, box.Y, box.Width, box.Height, source))
         };
     }
 

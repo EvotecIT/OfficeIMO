@@ -23,6 +23,8 @@ OfficeConversionReport report = section.SaveAsPdf("Section.pdf");
 using PdfDocument pdf = section.ToPdf();
 ```
 
+`SaveAsPdf` and `SaveAsPdfAsync` write to a path or a stream; `ToPdf` returns the document, and its `ToBytes()` gives the bytes.
+
 OneNote pages are free-form canvases. The current `SemanticDocument` mode intentionally flattens them into reading order. The conversion report covers canvas flattening, formatting simplification, unresolved asset placeholders, link-only binary assets, opaque omissions, and source diagnostics. It does not claim pixel parity with the OneNote desktop canvas.
 
 Pictures and ink drawings are embedded by default, and To Do tags appear as ☐/☑ with other tags as their symbol. Use `OneNotePdfExportOptions.ProjectionOptions` for conflict/version inclusion and asset destinations, and `OneNotePdfExportOptions.MarkdownOptions` for the intermediate Markdown-to-PDF layout, fonts, image policy, and diagnostics.
@@ -74,6 +76,12 @@ foreach (var warning in visual.Diagnostics) {
 ```
 
 JPEG and PNG pictures are embedded as they are, and other formats the PDF writer decodes itself are normalized by it. A picture in any other format is decoded by `PageRendering.ImageCodec` and embedded as PNG for that picture only, reported as `ONENOTE_PDF_IMAGE_RASTERIZED`; when nothing can decode it, a visible placeholder is drawn and `image-source-decode-fallback` is reported. The rest of the page stays vector.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.OneNote.Markdown`, `OfficeIMO.Markdown.Pdf` and `OfficeIMO.Core`.
+- External dependencies: none beyond those packages.
+- License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

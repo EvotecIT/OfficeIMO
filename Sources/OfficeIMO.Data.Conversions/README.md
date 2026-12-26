@@ -91,6 +91,12 @@ The input is read twice: once to find the columns and their types, then to strea
 
 The [structured-data conversions design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.data-conversions-design.md) lists every mapping rule and loss code.
 
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Core`, `OfficeIMO.Json`, `OfficeIMO.Yaml`, `OfficeIMO.Toml` and `OfficeIMO.Csv`.
+- External dependencies: `System.Text.Json` and `Microsoft.Bcl.AsyncInterfaces` on `netstandard2.0` and .NET Framework 4.7.2.
+- License: MIT.
+
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary
 

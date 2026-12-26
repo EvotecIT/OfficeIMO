@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML with `writing-mode` keeps all of its text: vertical boxes in flex rows, grids, floats, tables and inline blocks are as wide as their lines, upright letters stand below each other, and table headers turn. Vertical text that doesn't fit beside the page edge is reported as a warning.",
+  "pr": 4904
+}

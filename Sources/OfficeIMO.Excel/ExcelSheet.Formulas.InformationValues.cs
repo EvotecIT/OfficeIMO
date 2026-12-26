@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             if (!TryReadInformationOperand(arguments, 0, out string operand, out FormulaArrayValue value)) return false;
             if (function != "TYPE") {
                 result = ProjectInformationValue(function, value.First);
-                return true;
+                return value.Length == 1 || t_formulaArrayMode == FormulaArrayMode.Ordinary;
             }
 
             FormulaArgumentValue first = value.First;

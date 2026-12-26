@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Compiles the C# examples in the website documentation and the email READMEs against the current source.
+    Compiles the C# examples in the website documentation, the archive switching guide and the email READMEs against the current source.
 
 .DESCRIPTION
-    Extracts every ```csharp block from Website/content/docs and the email READMEs (or -Path), finds the
+    Extracts every ```csharp block from Website/content/docs, the switching guide and the email READMEs (or -Path), finds the
     OfficeIMO projects the blocks import and the pages install, builds them once, and compiles each block
     on its own with Roslyn. A block that uses a type or member that does not exist
     fails with the file and line of the error.
@@ -15,7 +15,7 @@
     <!-- docs-check: skip --> on the line before a fence that is deliberately partial.
 
 .PARAMETER Path
-    Markdown folders or files to check. Defaults to Website/content/docs and the READMEs whose examples are complete programs.
+    Markdown folders or files to check. Defaults to Website/content/docs, the archive switching guide and the READMEs whose examples are complete programs.
 
 .PARAMETER WorkRoot
     Folder for the generated project and build output. Defaults to a folder under the
@@ -39,6 +39,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $Path) {
     $Path = @(
         'Website/content/docs'
+        'Website/content/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib.md'
         'Sources/OfficeIMO.Email/README.md'
         'Sources/OfficeIMO.Email/Store/README.md'
         'Sources/OfficeIMO.Email/Data/README.md'

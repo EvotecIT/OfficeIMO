@@ -27,6 +27,18 @@ public sealed class LegacyZipTests {
         Assert.Equal(0, output.Length);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void ReadsLegacyMethodsUnderZipCrypto(int method) {
+        byte[] expected = "ABABAB"u8.ToArray();
+        byte[] packed = ZipEncryptionTests.EncryptZipCrypto(Payload(method), OfficeCrc32.Compute(expected, 0, expected.Length), "secret");
+        using var archive = ArchiveReader.Open(Member(method, packed, expected, flags: 1), new ArchiveReaderOptions { Password = "secret" });
+        Assert.Equal(expected, Assert.Single(archive.ReadFiles()).Bytes.ToArray());
+    }
+
     // Info-ZIP UnZip 6.00 and 7-Zip read the same bytes from these streams. 256, 2 clears the entries without children.
     [Theory]
     [InlineData("ABCBCAAAA", 65, 66, 67, 258, 256, 2, 65, 257)]
@@ -53,12 +65,12 @@ public sealed class LegacyZipTests {
             .Concat(Enumerable.Range(0, 5).Select(i => (byte)(bits >> (8 * i)))).ToArray();
     }
 
-    private static MemoryStream Member(int method, byte[] payload, byte[] expected) {
+    private static MemoryStream Member(int method, byte[] payload, byte[] expected, ushort flags = 0) {
         var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true);
         void Header() {
             writer.Write((ushort)20);
-            writer.Write((ushort)0);
+            writer.Write(flags);
             writer.Write((ushort)method);
             writer.Write(0);
             writer.Write(OfficeCrc32.Compute(expected, 0, expected.Length));

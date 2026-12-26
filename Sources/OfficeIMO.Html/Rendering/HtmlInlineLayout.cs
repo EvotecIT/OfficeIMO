@@ -56,6 +56,8 @@ internal sealed class HtmlInlineLayout {
 
     internal IReadOnlyList<HtmlRenderVisual> Visuals { get; }
     internal double Height { get; }
+    /// <summary>The width of the lines when a vertical table cell was laid out; its height is then the line length.</summary>
+    internal double? VerticalContentWidth { get; init; }
     internal double NormalFlowHeight { get; }
     // Unknown on specialized layouts; ordinary line construction supplies the fact
     // before fragmentation filters or paint visibility can discard its evidence.

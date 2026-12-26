@@ -24,6 +24,8 @@ string html = section.ToHtml(new() { OnReport = r => report = r });
 section.SaveAsHtml("Section.html");
 ```
 
+`SaveAsHtml` and `SaveAsHtmlAsync` write to a path or a stream.
+
 Note tags stay visible and machine-readable. A To Do paragraph starts with `<span class="officeimo-onenote-tag" data-onenote-tag="to-do" data-onenote-tag-name="To Do" data-onenote-tag-checked="true"><input type="checkbox" disabled checked aria-label="To Do"></span>`; other tags carry their kind and name in the same attributes and show their symbol, and highlight tags wrap the text in `<mark>`. Pictures are embedded as data URIs unless `OneNoteHtmlExportOptions.ProjectionOptions.ImageExportMode` is `OfficeImageExportMode.Placeholder`, and ink is drawn as one SVG picture per drawing with its recognized text as alt text. Links to other notes keep their `onenote:` target, except links to pages and sections in the same export, which point at anchors on their headings (`ProjectionOptions.LinkPagesWithinExport`, on by default). Attachments link to files when `AssetUriResolver` places them, for example with `OneNoteFileExtractor.CreateAssetResolver`, and the link carries the original file name in `download`.
 
 Use `OneNoteMarkdownExportOptions` to include conflict copies or version-history pages and to resolve extracted asset destinations. HTML rendering remains fully offline unless a caller explicitly configures external assets in `OneNoteHtmlExportOptions.HtmlOptions`. The separate Markdown conversion remains syntax-oriented and reports font, color, underline, and script details that portable Markdown cannot represent; semantic HTML no longer inherits that loss.
@@ -68,6 +70,12 @@ Use `ToOneNoteNotebook()` to create a one-section notebook. Both throw when the 
 Native HTML and ARIA tables remain editable. Uneven rows and spans become a rectangular grid with blank covered cells and an approximation diagnostic. Authored table and cell widths are bounded to the native page layout; otherwise columns share the available width according to their content. Captions are retained as preceding paragraphs, including bounded links. Image hyperlinks are preserved.
 
 Applicable external stylesheet links and unsupported `colgroup`/`col` widths produce loss diagnostics. Inline styles remain available to the semantic projector.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.OneNote.Markdown`, `OfficeIMO.Markdown`, `OfficeIMO.Html` and `OfficeIMO.Core`.
+- External dependencies: none beyond those packages.
+- License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

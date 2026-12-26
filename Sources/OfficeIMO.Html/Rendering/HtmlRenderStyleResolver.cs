@@ -256,6 +256,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         string display = pseudoElement
             ? ResolvePseudoDisplay(computed.GetValue("display"))
             : ResolveDisplay(element, computed);
+        // An inline box cannot turn the direction of the lines it is part of, so it becomes a box of its own.
+        if (display == "inline" && parent != null && writingMode != parent.WritingMode && tag is not ("br" or "math")) display = "inline-block";
         bool propagatedUnderline = parent != null && parent.UnderlineStyle != OfficeTextDecorationStyle.None
             && CanReceiveTextDecoration(display, computed.GetValue("position"), computed.GetValue("float"));
         OfficeFontStyle fontStyle = ResolveTextDecorations(fontTag, computed);
@@ -1282,6 +1284,22 @@ internal sealed partial class HtmlRenderStyleResolver {
                 style.PaddingLeft = fontSize * 2.5D;
             }
         }
+        if (tag != "body" && style.WritingMode != "horizontal-tb") TurnDefaultSpacing(style);
+    }
+
+    /// <summary>The default spacing separates blocks and indents lines, which are other sides in vertical text.</summary>
+    private static void TurnDefaultSpacing(HtmlRenderBoxStyle style) {
+        double before = style.MarginTop, after = style.MarginBottom, left = style.MarginLeft, right = style.MarginRight;
+        bool rightToLeft = style.WritingMode is "vertical-rl" or "sideways-rl", upwards = style.WritingMode == "sideways-lr";
+        style.MarginRight = rightToLeft ? before : after;
+        style.MarginLeft = rightToLeft ? after : before;
+        style.MarginTop = upwards ? right : left;
+        style.MarginBottom = upwards ? left : right;
+        left = style.PaddingLeft;
+        right = style.PaddingRight;
+        style.PaddingLeft = style.PaddingRight = 0D;
+        style.PaddingTop = upwards ? right : left;
+        style.PaddingBottom = upwards ? left : right;
     }
 
     /// <summary>Spacing of headings, lists, quotes and figures in the HTML Standard's default style sheet.</summary>

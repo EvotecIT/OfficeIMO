@@ -85,7 +85,7 @@ public enum ArchiveCompression {
     Reduce,
     /// <summary>ZIP Implode (method 6).</summary>
     Implode,
-    /// <summary>PPMd, as variant H in 7z and variant I revision 1 in ZIP (method 98).</summary>
+    /// <summary>PPMd, as variant H in 7z and legacy RAR and variant I revision 1 in ZIP (method 98).</summary>
     Ppmd,
     /// <summary>XPRESS with Huffman coding, as used by WIM.</summary>
     Xpress

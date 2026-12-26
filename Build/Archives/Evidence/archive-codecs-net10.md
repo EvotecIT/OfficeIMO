@@ -48,6 +48,20 @@ per revision. 7-Zip could not open those streams. OneArchive read the 7z
 documents. SharpCompress threw NullReferenceException on the OfficeIMO 7z
 header on both revisions. Its timed 7z reads use OneArchive output.
 
+Both measured revisions predate version 4.0.1. For archives without solid
+folders, their writer stored the file checksums with the folders and left out
+the SubStreamsInfo block, which 7zFormat.txt marks as optional. 7-Zip reads
+such a header. SharpCompress 1.0.0 and 0.50.12 use that block without checking
+that it is there, and libarchive 3.8.9 refuses the archive. OfficeIMO writes
+the block since 4.0.1, as 7-Zip does. In a repeat on 2026-12-26, SharpCompress
+1.0.0 and 0.50.12 and 7-Zip 26.01 read 144 archives of the current writer: four
+sets of files, Copy, LZMA and LZMA2, solid and not, plain and compressed
+headers, without encryption, with AES and with encrypted headers.
+
+SharpCompress 1.0.0 was published by mistake from older code and is unlisted on
+NuGet. The benchmark project now references 0.50.12, the latest listed release
+on that date. The tables above keep the numbers of the original run.
+
 Before tuning, on the 4 MiB sheet, Zstandard default produced 874,271 bytes in 15.786 ms
 and ZstdSharp default produced 850,887 in 8.205 ms. The xz Best setting
 produced 487,184 bytes in 1,393 ms, while Default produced 485,492 in

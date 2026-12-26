@@ -10,6 +10,7 @@ on:
       - 'Build/Test-DocsCodeExamples.ps1'
       - 'Build/Update-DocsPictures.ps1'
       - 'Website/content/docs/**'
+      - 'Website/content/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib.md'
       - 'Website/data/docs_pictures.json'
       - 'Website/static/images/docs/**'
       - 'README.md'

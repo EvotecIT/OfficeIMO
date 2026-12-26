@@ -110,7 +110,11 @@ if ($reorder.Count -ne 1 -or
     throw 'The public reorder workflow must state the full-permutation contract: every source page exactly once.'
 }
 
-$conversionCatalog = Get-Content -LiteralPath (Join-Path $siteRootPath 'data\office_conversion_routes.json') -Raw | ConvertFrom-Json
+$conversionCatalogPath = Join-Path $siteRootPath 'data\office_conversion_routes.json'
+if (-not (Test-Path -LiteralPath $conversionCatalogPath -PathType Leaf)) {
+    throw "Generated conversion catalog is missing: $conversionCatalogPath. In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then ./scripts/Build-CapabilityCatalog.ps1, and run this check again."
+}
+$conversionCatalog = Get-Content -LiteralPath $conversionCatalogPath -Raw | ConvertFrom-Json
 $browserConversions = @($catalog.browserConversions)
 if ($browserConversions.Count -ne 4) {
     throw "PDF workflow catalog must expose the four browser PDF imports; found $($browserConversions.Count)."

@@ -348,8 +348,12 @@ namespace OfficeIMO.Excel {
         }
 #endif
 
+        // Kept, so that writing many formulas doesn't create it for each.
+        private Func<string, string?> DefinedNameText => _definedNameText ??= name => _excelDocument.GetNamedRangeText(name, this);
+        private Func<string, string?>? _definedNameText;
+
         private void CellFormulaCore(int row, int column, string formula) {
-            var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument);
+            var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument, definedName: DefinedNameText);
             bool retainsCachedValue = false;
             if (!TryStoreFormula(row, column, safe)) {
                 ExcelGridCell cell = GetWritableValueCell(row, column);
@@ -469,7 +473,7 @@ namespace OfficeIMO.Excel {
 
         private void SetArrayFormulaCore(string a1Range, string formula, bool dynamic, bool replaceAnchor = false) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
-            string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument);
+            string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument, definedName: DefinedNameText);
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1Range);
             WriteLock(() => {
                 MaterializePendingDirectCellValues();

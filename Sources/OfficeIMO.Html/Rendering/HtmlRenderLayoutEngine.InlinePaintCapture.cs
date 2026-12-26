@@ -3,6 +3,18 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    /// <summary>Turns captured lines into vertical ones and keeps apart what belongs to which inline element.</summary>
+    private InlinePaintCapture TurnInlineCapture(InlinePaintCapture capture, HtmlInlineLayout inline, HtmlRenderBoxStyle style,
+        IElement container, double lineLength) {
+        IReadOnlyList<HtmlRenderVisual> Turn(IReadOnlyList<HtmlRenderVisual> visuals) => TransformSidewaysVerticalInlineLayout(
+            new HtmlInlineLayout(visuals, inline.Height, lineBreakOffsets: inline.LineBreakOffsets), style, container, lineLength).Visuals;
+        var turned = new InlinePaintCapture(this);
+        turned.Visuals.AddRange(Turn(capture.Visuals));
+        foreach (var item in capture.Owned) turned.Owned.Add(item.Key, Turn(item.Value).ToList());
+        foreach (var item in capture.Bounds) turned.Bounds.Add(item.Key, item.Value.Turn(style.WritingMode, inline, lineLength));
+        return turned;
+    }
+
     // Delays composition until all fragments of the same inline ancestor are known.
     // In particular opacity must composite overlapping descendants only once.
     private sealed class InlinePaintCapture {

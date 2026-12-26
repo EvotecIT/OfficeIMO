@@ -140,6 +140,8 @@ namespace OfficeIMO.Excel {
                         || type == ExcelCellValueType.SharedString
                         || type == ExcelCellValueType.InlineString) {
                         formulaValue = GetCellText(cell);
+                        // Some producers and the binary formats store a text result as an index into the shared strings.
+                        if (type == ExcelCellValueType.SharedString) cached = (string)formulaValue;
                     } else if (type != ExcelCellValueType.Error
                         && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double cachedNumber)) {
                         formulaValue = cachedNumber;

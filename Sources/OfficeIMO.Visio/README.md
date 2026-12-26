@@ -45,12 +45,12 @@ Positions and sizes are `OfficeLength` values, and connectors stay glued to the 
 
 ## What it does
 
-- **Build diagrams** with pages, shapes, connectors, text, styles, Shape Data, layers, hyperlinks, containers and comments.
+- **Build diagrams** with pages, shapes, connectors, text, styles, Shape Data, layers, hyperlinks, containers, comments and shape protection. Connectors can jump over lines they cross.
 - **Diagram builders** for flowcharts, block, dependency, architecture, network, swimlane, org chart, sequence and timeline diagrams.
-- **Edit loaded diagrams**: select shapes, query topology, replace stencils, maintain containers and swimlanes, and keep ShapeSheet sections and formulas.
+- **Edit loaded diagrams**: select shapes, query topology, replace stencils with a migration map, take master sizes from a stencil package, maintain containers and swimlanes, and keep ShapeSheet sections and formulas.
 - **Lay out** with resize-to-content and topology-aware relayout for dense imported diagrams.
 - **Import legacy files**: binary `.vsd`, `.vss` and `.vst` and Visio XML drawings load into the same model.
-- **Render** pages to PNG, JPEG, TIFF, SVG and WebP, and validate generated and loaded diagrams.
+- **Render** pages to PNG, JPEG, TIFF, SVG and lossless WebP, validate the package of generated and loaded diagrams, and check them for overlapping shapes and labels.
 - **Before sharing**: inspect and remove hidden data and provenance.
 - **Macro-enabled packages** keep their VBA project without running or rewriting it.
 
@@ -75,7 +75,7 @@ The [Visio guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officei
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: `OfficeIMO.Core`.
+- Dependencies: `OfficeIMO.Core`, plus `Microsoft.Bcl.AsyncInterfaces` on .NET Framework 4.7.2.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

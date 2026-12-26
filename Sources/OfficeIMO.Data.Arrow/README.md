@@ -26,7 +26,7 @@ await foreach (RecordBatch batch in reader.ReadArrowBatchesAsync(
 }
 ```
 
-The adapter does not accumulate the complete input in an Arrow table. Batch size and supported
+`ReadArrowBatches` is the synchronous form. The adapter does not accumulate the complete input in an Arrow table. Batch size and supported
 fallback behavior are controlled through `ArrowReaderOptions`; the source reader retains ownership
 of its own buffering and memory policy. Native adapters cover Boolean,
 integer, floating-point, decimal, timestamp, `DateOnly`, `TimeOnly`, `Guid`, binary, and text
@@ -105,3 +105,9 @@ The CSV NativeAOT smoke consumes the C buffers directly and checks integer value
 offsets/data, null bitmaps, signed decimal coefficients, batch boundaries and release callbacks.
 This covers its declared primitive profile; it does not establish every native engine or a
 portable peak-memory budget.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Core`.
+- External dependencies: `Apache.Arrow`. The Excel and CSV packages do not depend on this one, so they stay free of Arrow.
+- License: MIT.

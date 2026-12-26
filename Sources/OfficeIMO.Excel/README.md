@@ -50,9 +50,10 @@ record Order(string Customer, string Region, decimal Total, double Margin);
 - **Calculate formulas** with a built-in engine, including typed errors, lookups, reference-valued `INDEX` and `XLOOKUP`, and named scalar and array expressions, and keep the cached results Excel shows.
 - **Tables, pivot tables, slicers, sparklines and charts** as native, editable Excel objects.
 - **Read rows back as objects** with `RowsAs<T>`, or stream a sheet forward-only through `ExcelDocument.OpenReader`, a `DbDataReader`.
-- **Stream large exports** with `ExcelDocument.CreateWriter`, which writes XLSX, XLSB or XLS row by row from an `IEnumerable<T>`, `IAsyncEnumerable<T>`, `DataTable` or `IDataReader`.
+- **Stream large exports** with `ExcelDocument.CreateWriter`, which writes XLSX, XLSB or XLS row by row from an `IEnumerable<T>`, `IAsyncEnumerable<T>`, `DataTable` or `IDataReader`. Loading, saving and streaming can report progress.
 - **Report sheets** with `sheet.Report()`: titles, KPI rows, sections, lists and tables for workbooks people read rather than filter.
-- **Templates, protection, links, images, printing and VBA projects**, preserved and editable.
+- **Templates, protection, links, images, printing and VBA projects**, preserved and editable. Templates accept your own value formatters.
+- **Validate** a workbook against a chosen Office version with `ValidateDocument`.
 - **Before sharing**: `InspectHiddenData` and `RemoveHiddenData` find and remove authors, comments, hidden sheets, rows and names, external links and image metadata.
 - **Render** charts and sheets to PNG, SVG and other image formats.
 - **Load untrusted files** with `ExcelLoadOptions.UntrustedDefaults`; XLSB and package limits are checked before a workbook is opened.
@@ -88,7 +89,7 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: `OfficeIMO.Core`. The package reads and writes workbooks with its own package layer, without the Open XML SDK. Add `OfficeIMO.Security` only to validate package signatures.
+- Dependencies: `OfficeIMO.Core`, plus `Microsoft.Bcl.AsyncInterfaces` and `System.Text.Encoding.CodePages` on `netstandard2.0` and .NET Framework 4.7.2. The package reads and writes workbooks with its own package layer, without the Open XML SDK. Add `OfficeIMO.Security` only to validate package signatures.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

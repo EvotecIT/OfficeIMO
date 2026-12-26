@@ -30,7 +30,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static string FormulaParameterName(string token) =>
-            token.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase) ? token.Substring(6) : token;
+            token.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase) || token.StartsWith("_xlop.", StringComparison.OrdinalIgnoreCase) ? token.Substring(6) : token;
+
+        // A LAMBDA declares an optional parameter as [name], which files store as _xlop.name. Elsewhere [name] is a table column.
+        private static string FormulaDeclarationName(string token) =>
+            token.Length > 2 && token[0] == '[' && token[token.Length - 1] == ']' ? token.Substring(1, token.Length - 2) : FormulaParameterName(token);
 
         private bool TryGetLexicalValue(string token, out FormulaLexicalValue value) {
             FormulaLexicalScope? scope = _formulaLexicalScope;

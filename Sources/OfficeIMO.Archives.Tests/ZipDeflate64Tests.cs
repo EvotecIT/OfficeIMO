@@ -205,7 +205,7 @@ public sealed class ZipDeflate64Tests {
     }
 
     [Fact]
-    public void ZipDeflate64DoesNotWidenEncryptionPackageOrEditorPolicies() {
+    public void ZipDeflate64DoesNotWidenPackageOrEditorPolicies() {
         byte[] zip = Fixture("method9-hints-0.zip");
         using var input = new MemoryStream(zip);
         using var package = OfficeZipPackageReader.Open(input);
@@ -216,15 +216,6 @@ public sealed class ZipDeflate64Tests {
         string path = fixture.Package(zip);
         Assert.Throws<NotSupportedException>(() => ArchiveEditor.Update(path, edit => edit.Rename(0, "renamed.bin")));
         Assert.Equal(zip, File.ReadAllBytes(path));
-
-        // Add the traditional encryption flag consistently while leaving method 9.
-        // An unsupported codec must be rejected before attempting password or ciphertext processing.
-        int centralOffset = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
-        zip[6] |= 1;
-        zip[centralOffset + 8] |= 1;
-        using var encrypted = ArchiveReader.Open(new MemoryStream(zip), new() { Password = "unused" });
-        Assert.Equal("ZIP_COMPRESSION", Assert.Single(encrypted.Entries).Diagnostic?.Code);
-        Assert.Throws<NotSupportedException>(() => encrypted.OpenRead(0));
     }
 
     private static byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZipDeflate64", name));

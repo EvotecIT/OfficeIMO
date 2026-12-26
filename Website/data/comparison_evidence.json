@@ -138,6 +138,20 @@
       "officeImoEvidence": ["/docs/email/messages-and-conversion/", "/docs/email/mailbox-stores/", "/docs/email/safety-and-verification/"]
     },
     {
+      "id": "archives-sharpcompress-sharpziplib",
+      "route": "/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/",
+      "sourcePath": "content/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib.md",
+      "subject": "SharpCompress, SharpZipLib, and System.IO.Compression",
+      "checkedAt": "2026-12-26",
+      "sources": [
+        { "name": "SharpCompress formats", "url": "https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/FORMATS.md" },
+        { "name": "SharpCompress usage", "url": "https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/USAGE.md" },
+        { "name": "SharpZipLib repository", "url": "https://github.com/icsharpcode/SharpZipLib" },
+        { "name": ".NET ZIP and TAR best practices", "url": "https://learn.microsoft.com/en-us/dotnet/standard/io/zip-tar-best-practices" }
+      ],
+      "officeImoEvidence": ["/docs/archives/", "/api/archives/"]
+    },
+    {
       "id": "onenote-graph",
       "route": "/comparisons/officeimo-onenote-vs-microsoft-graph/",
       "sourcePath": "content/comparisons/officeimo-onenote-vs-microsoft-graph.md",

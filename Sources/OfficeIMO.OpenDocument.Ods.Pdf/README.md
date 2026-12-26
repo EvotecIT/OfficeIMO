@@ -52,7 +52,7 @@ PDF imports accept `PdfExcelExportOptions.PreserveColumnProportions` through `Pd
 
 - The spreadsheet stage inherits the ODS-to-XLSX limits: borders, value-dependent alignment, blank cells styled only by row, column or family defaults, and unsupported validation, chart and pivot shapes are reported as loss.
 - Page breaks and scaling follow the Excel PDF print layout, not LibreOffice or Excel.
-- PDF to ODS reconstructs table-shaped content only; free text, charts, formulas and scans without OCR are not rebuilt.
+- PDF to ODS reconstructs table-shaped content only and reports other page content as loss; free text, charts, formulas and scans without OCR are not rebuilt.
 
 ## Related packages
 

@@ -2,7 +2,7 @@
 
 `OfficeIMO.ChartForgeX` converts any ChartForgeX `VisualArtifact` into an `OfficeVisualConversionResult`: SVG or PNG placement bytes, an `OfficeDrawing` scene, dimensions in points, accessible text and a fidelity report. It depends only on `OfficeIMO.Core` and ChartForgeX 5.0.0, so it pulls in no document engine.
 
-Install the package for the format you write. Each one depends on this package and on its own engine only:
+Install the package for the format you write. Each one depends on this package and on its own engine only, and the engines do not depend on ChartForgeX:
 
 | Package | Use it to |
 | --- | --- |

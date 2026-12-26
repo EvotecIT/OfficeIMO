@@ -25,6 +25,8 @@ forms, kerning, or font substitutions that need a complete OpenType shaping
 engine. The core packages retain their bounded managed fallback when this
 adapter is not installed.
 
+It returns positioned glyph advances with the text cluster each glyph belongs to, for TrueType and OpenType/CFF fonts.
+
 The adapter also carries HarfBuzz top-to-bottom advances through the shared
 glyph contract. `OfficeDrawing.AddVerticalText(...)` uses those advances for
 raster outlines when this package is registered. SVG keeps the searchable
@@ -35,7 +37,7 @@ it paints searchable stacked text, reports an approximation, and strict
 conversion profiles reject it. Without the adapter, the managed provider
 declines true vertical shaping and the same fallback is reported.
 
-The package uses HarfBuzzSharp `14.2.1.2` and matching Windows, Linux, macOS,
+The package depends on `OfficeIMO.Core` and uses HarfBuzzSharp `14.2.1.2` and matching Windows, Linux, macOS,
 and WebAssembly native assets. It references none for iOS or Android. The
 managed provider in `OfficeIMO.Core` needs no native library and covers its
 [supported scripts](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.core-guide.md#managed-multilingual-shaping)
