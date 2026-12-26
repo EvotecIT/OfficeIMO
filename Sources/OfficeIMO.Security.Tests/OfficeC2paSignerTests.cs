@@ -74,7 +74,7 @@ public sealed class OfficeC2paSignerTests : IDisposable {
     /// <summary>A file whose content ends with recognizable bytes.</summary>
     private static byte[] CreateContent(string extension) {
         switch (extension) {
-            case ".svg": return Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><!-- a > b --><s:svg xmlns:s=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><s:text>content-end</s:text></s:svg>");
+            case ".svg": return Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><!-- a > b --><é:svg xmlns:é=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><é:text>content-end</é:text></é:svg>");
             case ".mp4": return CreateMovie();
             case ".docx": {
                 using var document = new MemoryStream();
@@ -160,6 +160,18 @@ public sealed class OfficeC2paSignerTests : IDisposable {
         }
     }
 
+    [Fact]
+    public void Sign_BigTiffWithStrips_IsValid() {
+        byte[] Little(long value, int size) => Enumerable.Range(0, size).Select(index => (byte)(value >> 8 * index)).ToArray();
+        // Width, height, bits, compression, color, strip position, samples, rows, strip length; the pixels follow the directory.
+        (int Tag, int Value)[] tags = { (256, 4), (257, 4), (258, 8), (259, 1), (262, 1), (273, 16 + 8 + 9 * 20 + 8), (277, 1), (278, 4), (279, 16) };
+        byte[] tiff = Join(Encoding.ASCII.GetBytes("II"), Little(43, 2), Little(8, 4), Little(16, 8), Little(tags.Length, 8),
+            Join(tags.Select(tag => Join(Little(tag.Tag, 2), Little(3, 2), Little(1, 8), Little(tag.Value, 8))).ToArray()), Little(0, 8), Little(0x0102030405060708, 16));
+
+        string first = Sign(Save("input.tif", tiff)), again = Sign(first, parent: first);
+        foreach (string path in new[] { first, again }) AssertStatus(OfficeProvenanceVerificationStatus.Valid, path);
+    }
+
     /// <summary>HDR photos carry a second picture, and an index in the first one says where each begins and ends.</summary>
     [Fact]
     public void Sign_JpegWithSeveralPictures_KeepsTheirIndexRight() {
@@ -177,6 +189,16 @@ public sealed class OfficeC2paSignerTests : IDisposable {
         foreach (string path in new[] { signed, again }) AssertStatus(OfficeProvenanceVerificationStatus.Valid, path);
         foreach (string path in new[] { signed, again, removed }) Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(path), path, out _));
         Assert.Equal(pictures, File.ReadAllBytes(removed));
+
+        // The second picture can have a credential too. Signing the file again must not touch it.
+        byte[] signedSecond = File.ReadAllBytes(Sign(Save("second.jpg", second)));
+        string both = Sign(Save("both.jpg", Join(first.Take(2).ToArray(), Index(end, signedSecond.Length), first.Skip(2).ToArray(), signedSecond))), bothAgain = Sign(both, parent: both);
+        foreach (string path in new[] { both, bothAgain }) {
+            AssertStatus(OfficeProvenanceVerificationStatus.Valid, path);
+            byte[] file = File.ReadAllBytes(path);
+            Assert.True(OfficeImageReader.TryValidateContent(file, path, out _));
+            Assert.Equal(signedSecond, file.Skip(file.Length - signedSecond.Length));
+        }
 
         // Other producers also write the credential behind the index, and the second picture can have a label of its own.
         byte[] signedFile = File.ReadAllBytes(signed), credential = signedFile.Skip(2).Take(signedFile.Length - pictures.Length).ToArray();
@@ -198,15 +220,21 @@ public sealed class OfficeC2paSignerTests : IDisposable {
     }
 
     [Fact]
-    public void Sign_DeeplyNestedVideo_IsRefused() {
+    public void Sign_FileThatCannotKeepItsContentOrCredential_IsRefused() {
         const int depth = 100_000;
         byte[] nested = Join(Enumerable.Range(0, depth).Select(level => Join(BigEndian(8 * (depth - level)), Encoding.ASCII.GetBytes("moov"))).ToArray());
-        string output = Output(".mp4");
+        byte[] type = PlainBox("ftyp", Encoding.ASCII.GetBytes("isom\0\0\0\0"));
+        string emptyCredential = Save("empty.png", InsertPng(Box("c2pa", "c2pa")));
 
-        OfficeProvenanceSigningResult result = CreateSigner().Sign(new OfficeProvenanceSigningRequest(Save("nested.mp4", Join(PlainBox("ftyp", Encoding.ASCII.GetBytes("isom\0\0\0\0")), nested)), output, NewClaim));
-
-        Assert.False(result.Succeeded);
-        Assert.False(File.Exists(output));
+        foreach ((string input, string? parent) in new[] {
+            (Save("nested.mp4", Join(type, nested)), null),
+            (Save("compressed.mov", Join(type, PlainBox("moov", PlainBox("cmov", new byte[16])), PlainBox("mdat", new byte[16]))), null),
+            (emptyCredential, emptyCredential)
+        }) {
+            string output = Output(Path.GetExtension(input));
+            Assert.Equal(OfficeProvenanceSigningStatus.Rejected, CreateSigner().Sign(new OfficeProvenanceSigningRequest(input, output, parent == null ? NewClaim : DerivedClaim, parent)).Status);
+            Assert.False(File.Exists(output));
+        }
     }
 
     [Fact]
@@ -265,6 +293,16 @@ public sealed class OfficeC2paSignerTests : IDisposable {
         Assert.Contains(result.Findings, finding => finding.Contains("changed after signing"));
         Assert.Contains("assertion.dataHash.mismatch", Encoding.ASCII.GetString(File.ReadAllBytes(output)));
         AssertStatus(OfficeProvenanceVerificationStatus.Valid, output);
+    }
+
+    /// <summary>A certificate can expire long after a later credential kept the earlier one.</summary>
+    [Fact]
+    public void Sign_ParentWithExpiredHistory_RecordsEveryExpiry() {
+        C2paTestSigner expired = Authority.CreateSigner(notBefore: DateTime.UtcNow.AddYears(-2), notAfter: DateTime.UtcNow.AddYears(-1));
+        string parent = Save("history.png", OfficeC2paVerifierTests.SignWithHistory(new C2paTestCredential(expired), 2)), signed = Sign(parent, parent: parent);
+
+        AssertStatus(OfficeProvenanceVerificationStatus.Valid, signed);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(Encoding.ASCII.GetString(File.ReadAllBytes(signed)), "claimSignature\\.outsideValidity").Count);
     }
 
     [Fact]

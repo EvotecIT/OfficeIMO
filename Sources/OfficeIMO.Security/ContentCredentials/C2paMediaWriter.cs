@@ -84,6 +84,7 @@ internal sealed class C2paMediaWriter {
                     if ((header[3] & 1) == 0) throw new NotSupportedException("Media files that keep their content in other files cannot be signed.");
                 }
                 break;
+            case "cmov": throw new NotSupportedException("Media files with a compressed header cannot be signed.");
             case "saio": throw new NotSupportedException("Encrypted media files cannot be signed.");
         }
     }
@@ -142,7 +143,7 @@ internal sealed class C2paMediaWriter {
             if (method != 0 || parts.Count == 0) continue; // Relative to another item or box, which moves with it.
             if (source != 0) throw new NotSupportedException("Media files that keep their content in other files cannot be signed.");
             List<long> moves = parts.Select(part => origin + ReadNumber(table, part, offsetSize)).Select(position => Move(position) - position).Distinct().ToList();
-            if (moves.Count == 1 && baseSize > 0) WriteNumber(table, start, baseSize, origin + moves[0]);
+            if (moves.Count == 1 && baseSize > 0 && origin + moves[0] >= 0) WriteNumber(table, start, baseSize, origin + moves[0]);
             else if (offsetSize > 0) foreach (int part in parts) WriteNumber(table, part, offsetSize, Move(origin + ReadNumber(table, part, offsetSize)) - origin);
             else throw new NotSupportedException("The places of the pictures in this file are written in a way the signer does not support.");
         }
@@ -157,7 +158,8 @@ internal sealed class C2paMediaWriter {
     };
 
     private static void WriteNumber(byte[] data, int offset, int size, long value) {
-        if (size == 4 && value is < 0 or > uint.MaxValue) throw new NotSupportedException("The media file has no room for positions beyond 4 GB, which the credential would need.");
+        if (value < 0) throw new NotSupportedException("The places of the content in this file are written in a way the signer does not support.");
+        if (size == 4 && value > uint.MaxValue) throw new NotSupportedException("The media file has no room for positions beyond 4 GB, which the credential would need.");
         if (size == 4) OfficeProvenanceBinary.WriteUInt32(data, offset, (uint)value, littleEndian: false);
         else OfficeProvenanceBinary.WriteUInt64(data, offset, (ulong)value, littleEndian: false);
     }

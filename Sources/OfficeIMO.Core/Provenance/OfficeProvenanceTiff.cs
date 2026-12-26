@@ -354,8 +354,7 @@ internal static partial class OfficeProvenanceTiff {
         TiffEntry stripOffsets,
         TiffEntry stripByteCounts,
         OfficeProvenanceOptions options) {
-        if (ifd.BigTiff ||
-            !TryReadOptionalSingleValue(data, ifd, CompressionTag, 1, out ulong compression) ||
+        if (!TryReadOptionalSingleValue(data, ifd, CompressionTag, 1, out ulong compression) ||
             !TryReadOptionalSingleValue(data, ifd, PhotometricInterpretationTag, 2, out ulong photometric) ||
             !TryReadOptionalSingleValue(data, ifd, RowsPerStripTag, 0, out ulong rowsPerStrip) ||
             !TryReadOptionalSingleValue(data, ifd, SamplesPerPixelTag, 0, out ulong samplesPerPixel)) return false;

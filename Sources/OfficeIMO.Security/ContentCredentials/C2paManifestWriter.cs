@@ -119,7 +119,7 @@ internal sealed class C2paManifestWriter {
         string signatureUri = C2paStore.CreateUri(manifest.Label, "c2pa.signature");
         string Locate(C2paFinding finding) => finding.Location ?? (finding.Code.StartsWith("assertion.", StringComparison.Ordinal) && binding != null
             ? C2paStore.CreateUri(manifest.Label, "c2pa.assertions", binding.Label) : signatureUri);
-        object[] Codes(IEnumerable<C2paFinding> findings, params C2paFindingKind[] kinds) => findings.Where(item => kinds.Contains(item.Kind))
+        object[] Codes(IEnumerable<C2paFinding> findings, params C2paFindingKind[] kinds) => findings.Where(item => kinds.Contains(item.Unrecorded ?? item.Kind))
             .Select(item => (item.Code, Url: Locate(item))).Distinct().Select(item => (object)C2paCborWriter.Map(("code", item.Code), ("url", item.Url))).ToArray();
         C2paMap Results(IEnumerable<C2paFinding> findings) => C2paCborWriter.Map(
             ("success", Codes(findings, C2paFindingKind.Success)),
@@ -128,7 +128,7 @@ internal sealed class C2paManifestWriter {
         C2paMap? Hashed(C2paBox? box, string url) => box == null ? null : C2paCborWriter.Map(("url", url), ("hash", store.Hash(box, HashAlgorithm)));
 
         // For the parent's own ingredients, only what its credential does not say already is recorded.
-        object[] deltas = parent.Findings.Items.Where(item => item.Ingredient != null && item.Kind is not C2paFindingKind.Information)
+        object[] deltas = parent.Findings.Items.Where(item => item.Ingredient != null && (item.Unrecorded ?? item.Kind) != C2paFindingKind.Information)
             .GroupBy(item => item.Ingredient!, StringComparer.Ordinal)
             .Select(group => (object)C2paCborWriter.Map(("ingredientAssertionURI", group.Key), ("validationDeltas", Results(group)))).ToArray();
         return C2paCborWriter.Map(

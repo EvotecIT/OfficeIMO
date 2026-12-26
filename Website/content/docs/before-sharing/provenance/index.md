@@ -50,6 +50,11 @@ The verifier also checks HEIC and AVIF pictures and MP4, MOV and M4A files. Vide
 `OfficeC2paSigner` in the same package adds a Content Credential signed with your own certificate. It works for pictures, MP4, MOV and M4A files, and packages such as DOCX, XLSX and EPUB, without another program:
 
 ```csharp
+using System.Security.Cryptography.X509Certificates;
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+using X509Certificate2 certificate = X509CertificateLoader.LoadPkcs12FromFile("signing.pfx", Environment.GetEnvironmentVariable("SIGNING_PASSWORD"));
 var claim = new OfficeProvenanceClaim("Contoso Editor/2.0", new[] {
     new OfficeProvenanceAction(OfficeProvenanceActionKind.Opened),
     new OfficeProvenanceAction(OfficeProvenanceActionKind.Resized)

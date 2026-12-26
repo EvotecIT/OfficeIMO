@@ -16,7 +16,8 @@ internal enum C2paFindingKind {
 /// <param name="Explanation">Text for people.</param>
 /// <param name="Location">URI of the part of the credential it concerns, when that is known.</param>
 /// <param name="Ingredient">URI of the record of an ingredient, when it concerns the ingredient's credential.</param>
-internal readonly record struct C2paFinding(C2paFindingKind Kind, string Code, string Explanation, string? Location = null, string? Ingredient = null) {
+/// <param name="Unrecorded">Meaning for an earlier credential that no later one has recorded, when it does not decide about this file.</param>
+internal readonly record struct C2paFinding(C2paFindingKind Kind, string Code, string Explanation, string? Location = null, string? Ingredient = null, C2paFindingKind? Unrecorded = null) {
     public override string ToString() => Code + ": " + Explanation;
 }
 

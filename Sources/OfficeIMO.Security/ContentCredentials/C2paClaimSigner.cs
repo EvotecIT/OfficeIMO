@@ -80,9 +80,21 @@ internal sealed class C2paClaimSigner {
     internal static List<byte[]> CreateChain(X509Certificate2 certificate, IEnumerable<X509Certificate2> additional) {
         var chain = new List<byte[]> { certificate.RawData };
         foreach (X509Certificate2 item in additional) {
-            if (item.SubjectName.RawData.SequenceEqual(item.IssuerName.RawData) || chain.Any(known => known.SequenceEqual(item.RawData))) continue;
+            if (IsRoot(item) || chain.Any(known => known.SequenceEqual(item.RawData))) continue;
             chain.Add(item.RawData);
         }
         return chain;
+    }
+
+    /// <summary>Equal names are not enough: an authority that changes its key can issue a certificate to itself, signed with the old key.</summary>
+    private static bool IsRoot(X509Certificate2 certificate) {
+        if (!certificate.SubjectName.RawData.SequenceEqual(certificate.IssuerName.RawData)) return false;
+        Org.BouncyCastle.X509.X509Certificate parsed = C2paTrust.Parse(certificate.RawData);
+        try {
+            parsed.Verify(parsed.GetPublicKey());
+            return true;
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            return false;
+        }
     }
 }

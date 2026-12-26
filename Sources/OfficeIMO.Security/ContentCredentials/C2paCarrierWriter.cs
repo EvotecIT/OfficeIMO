@@ -71,6 +71,13 @@ internal static class C2paCarrierWriter {
         return output.ToArray();
     }
 
+    /// <summary>Takes out the segments of one credential and leaves those of other pictures in the file.</summary>
+    internal static byte[] RemoveJpegSegments(byte[] data, int start, int length) {
+        byte[] output = Replace(data, start, start + length, Array.Empty<byte>());
+        OfficeProvenanceJpeg.UpdatePictureIndex(data, output, position => position <= start ? position : Math.Max(start, position - length), int.MaxValue);
+        return output;
+    }
+
     private static byte[] CreatePngChunk(byte[] store) {
         byte[] chunk = C2paManifestWriter.Join(new byte[4], Encoding.ASCII.GetBytes("caBX"), store, new byte[4]);
         OfficeProvenanceBinary.WriteUInt32(chunk, 0, (uint)store.Length, littleEndian: false);
@@ -223,10 +230,10 @@ internal static class C2paCarrierWriter {
 
     private static byte[] EmbedSvg(byte[] data, byte[] store, out int offset, out int length) {
         int position = FindRootContent(data, out string prefix);
-        byte[] before = Encoding.ASCII.GetBytes("<" + prefix + "metadata><c2pa:manifest xmlns:c2pa=\"http://c2pa.org/manifest\">");
+        byte[] before = Encoding.UTF8.GetBytes("<" + prefix + "metadata><c2pa:manifest xmlns:c2pa=\"http://c2pa.org/manifest\">");
         byte[] text = Encoding.ASCII.GetBytes(Convert.ToBase64String(store));
         byte[] output = Replace(data, position, position,
-            C2paManifestWriter.Join(before, text, Encoding.ASCII.GetBytes("</c2pa:manifest></" + prefix + "metadata>")));
+            C2paManifestWriter.Join(before, text, Encoding.UTF8.GetBytes("</c2pa:manifest></" + prefix + "metadata>")));
         offset = position + before.Length;
         length = text.Length;
         return output;

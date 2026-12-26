@@ -87,7 +87,7 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
             if (failure != null || !check.IsComplete) {
                 return Result(OfficeProvenanceSigningStatus.Error, "The signed file did not pass the check: " + (failure?.Explanation ?? "it has no complete credential."));
             }
-            OfficeProvenanceReport report = OfficeProvenanceInspector.InspectFile(staging);
+            OfficeProvenanceReport report = Describe(staging, check.Format, timeout.Token);
             timeout.Token.ThrowIfCancellationRequested();
             OfficeFileCommit.CommitTemporaryFileAtomically(staging, output,
                 options.FileConflict == OfficeFileConflictPolicy.Replace ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
@@ -120,7 +120,7 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
             }
             return new C2paParent(mediaType, null, parent.Findings);
         }
-        if (!C2paManifest.IsManifest(parent.Store.Root.Children[parent.Store.Root.Children.Count - 1])) {
+        if (parent.Store.Root.Children.Count == 0 || !C2paManifest.IsManifest(parent.Store.Root.Children[parent.Store.Root.Children.Count - 1])) {
             throw new NotSupportedException("The credential of the parent file cannot be kept, because it is stored in a form the signer does not support.");
         }
         // The new credential records these problems. Whether the parent's signer is trusted is up to whoever checks the file later.
@@ -143,18 +143,29 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
         OfficeProvenanceReport report = OfficeProvenanceInspector.Inspect(data, input, limits);
         bool isPackage = report.Format == OfficeProvenanceAssetFormat.ZipPackage;
         if (!isPackage && !C2paCarrierWriter.Supports(report.Format)) throw new NotSupportedException("Files of this format cannot be signed.");
-        // Pictures inside a package keep credentials of their own.
-        List<OfficeProvenanceEvidence> existing = report.Evidence.Where(item =>
-            item.Carrier == OfficeProvenanceCarrierKind.C2paManifest && (!isPackage || item.Store != null)).ToList();
+        // Pictures inside a package, and those behind the first one in a JPEG file, keep credentials of their own.
+        bool isJpeg = report.Format == OfficeProvenanceAssetFormat.Jpeg;
+        List<OfficeProvenanceEvidence> existing = report.Evidence.Where(item => item.Carrier == OfficeProvenanceCarrierKind.C2paManifest &&
+            (!isPackage || item.Store != null) && (!isJpeg || C2paCarrier.IsInFirstPicture(item))).ToList();
         if (existing.Count > 0) {
             C2paCarrier? carrier = C2paCarrier.Find(data, report, new C2paFindings());
             CheckExisting(carrier == null ? null : C2paStore.TryRead(carrier.Store, budget), parent);
             // Removal only takes a credential out of the TIFF directory. One at the end of the file can go completely.
             bool isTiff = report.Format == OfficeProvenanceAssetFormat.Tiff, cut = isTiff && carrier!.Offset + carrier.Length == data.Length;
-            if (!isPackage) data = (isTiff ? C2paCarrierWriter.RemoveTiffDirectory(data) : null) ?? RemoveExisting(data, input);
+            if (isJpeg) data = C2paCarrierWriter.RemoveJpegSegments(data, carrier!.Offset, carrier.Length);
+            else if (!isPackage) data = (isTiff ? C2paCarrierWriter.RemoveTiffDirectory(data) : null) ?? RemoveExisting(data, input);
             if (cut) Array.Resize(ref data, carrier!.Offset);
         }
-        File.WriteAllBytes(staging, isPackage ? SignPackage(data, writer, budget) : SignPicture(data, report.Format, writer, budget));
+        byte[] signed = isPackage ? SignPackage(data, writer, budget) : SignPicture(data, report.Format, writer, budget);
+        using FileStream output = CreateStaging(staging);
+        output.Write(signed, 0, signed.Length);
+    }
+
+    /// <summary>Lists the labels of the signed file. Media files can be larger than the default limit, and are read as a stream.</summary>
+    private static OfficeProvenanceReport Describe(string path, OfficeProvenanceAssetFormat format, CancellationToken cancellationToken) {
+        var limits = new OfficeProvenanceOptions { CancellationToken = cancellationToken };
+        using FileStream stream = File.OpenRead(path);
+        return format == OfficeProvenanceAssetFormat.Mp4 ? OfficeProvenanceInspector.InspectMedia(stream, limits) : OfficeProvenanceInspector.Inspect(stream, path, limits);
     }
 
     /// <summary>A credential in the input is replaced only when it is the one that the parent keeps.</summary>
@@ -173,6 +184,9 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
         if (result.After.HasC2paManifest) throw new NotSupportedException("The Content Credentials in the file are damaged and cannot be replaced.");
         return result.ToBytes();
     }
+
+    /// <summary>Until it is finished, only the current user can read the file.</summary>
+    private static FileStream CreateStaging(string path) => OfficeTemporaryFile.CreateAtPath(path, 81920, FileOptions.None);
 
     private static byte[] SignPicture(byte[] data, OfficeProvenanceAssetFormat format, C2paManifestWriter writer, C2paWorkBudget budget) {
         const string label = "c2pa.hash.data";
@@ -206,7 +220,7 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
     private static void WriteMedia(Stream source, string staging, C2paManifestWriter writer, C2paWorkBudget budget) {
         const string label = "c2pa.hash.bmff.v3";
         int length = writer.Create(label, C2paMediaWriter.CreateBinding(new byte[32]), sign: false).Length;
-        using var output = new FileStream(staging, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using FileStream output = CreateStaging(staging);
         long start = new C2paMediaWriter(source, budget.CancellationToken).Write(output, length);
         output.Flush();
         byte[] hash = new C2paMediaBinding(output, budget).Hash(C2paMediaWriter.CreateBinding(new byte[32]), C2paManifestWriter.HashAlgorithm);

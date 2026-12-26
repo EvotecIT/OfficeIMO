@@ -89,7 +89,7 @@ internal static class C2paPackageWriter {
         if (types.Root!.Elements().Any(item => item.Name.LocalName == "Default" &&
             string.Equals((string?)item.Attribute("Extension"), "c2pa", StringComparison.OrdinalIgnoreCase))) return null;
         return C2paCarrierWriter.Replace(xml, position, position,
-            Encoding.ASCII.GetBytes("<" + prefix + "Default Extension=\"c2pa\" ContentType=\"" + MediaType + "\"/>"));
+            Encoding.UTF8.GetBytes("<" + prefix + "Default Extension=\"c2pa\" ContentType=\"" + MediaType + "\"/>"));
     }
 
     private static void WriteLocal(MemoryStream output, string name, byte[] content) {
