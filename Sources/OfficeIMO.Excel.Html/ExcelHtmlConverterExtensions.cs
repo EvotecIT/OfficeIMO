@@ -267,7 +267,9 @@ public static partial class ExcelHtmlConverterExtensions {
                     ReportCssBorderFidelity(cellStyle.Border, cellRow, cellColumn, fidelityDiagnostics);
                     ReportCssFillFidelity(cellStyle, cellRow, cellColumn, fidelityDiagnostics);
                 }
-                IReadOnlyList<ExcelRichTextRun> richTextRuns = sheet.GetDisplayRichText(cellRow, cellColumn, cellStyle);
+                IReadOnlyList<ExcelRichTextRun> richTextRuns = sheet.GetRichText(cellRow, cellColumn);
+                // What a run leaves out is compared with the cell's own font, not with the font of a table header.
+                if (richTextRuns.Count > 0) richTextRuns = sheet.GetDisplayRichText(cellRow, cellColumn, sheet.Cell(cellRow, cellColumn).GetStyle());
                 body.Append('<').Append(tag)
                     .Append(" data-officeimo-cell=\"")
                     .Append(OfficeHtmlText.EscapeAttribute(ExcelA1.CellReference(cellRow, cellColumn)))

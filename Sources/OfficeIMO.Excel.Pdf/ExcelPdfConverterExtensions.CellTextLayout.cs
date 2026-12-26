@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             public double Measure(string text, ExcelCellStyleInfo? style) {
                 if (string.IsNullOrEmpty(text)) return 0D;
-                double size = GetFontSize(style);
+                double size = PdfCore.PdfWriter.EffectiveRichFontSize(GetFontSize(style), MapExcelPdfBaseline(style?.Baseline));
                 string? family = string.IsNullOrWhiteSpace(style?.FontFamily) ? _defaultFamily : style!.FontFamily;
                 OfficeFontStyle fontStyle = (style?.Bold == true ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
                     | (style?.Italic == true ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);

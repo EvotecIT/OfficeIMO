@@ -1532,11 +1532,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             LegacyXlsWorkbook workbook,
             LegacyXlsComment comment,
             out IReadOnlyList<ExcelRichTextRun> richTextRuns) {
-            return TryCreateRichTextRuns(
-                workbook,
-                comment.Text,
-                comment.FormattingRuns.Select(run => new LegacyXlsTextFormattingRun(run.StartCharacter, run.FontIndex)),
-                out richTextRuns);
+            List<LegacyXlsTextFormattingRun> runs = comment.FormattingRuns
+                .Select(run => new LegacyXlsTextFormattingRun(run.StartCharacter, run.FontIndex)).ToList();
+            // A comment has no cell font: text before its first run is in the default font.
+            if (runs.Count > 0 && runs.All(run => run.StartCharacter != 0)) runs.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
+            return TryCreateRichTextRuns(workbook, comment.Text, runs, out richTextRuns);
         }
 
         private static bool TryCreateCellRichTextRuns(

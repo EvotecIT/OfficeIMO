@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
     private static double MeasureRichText(string text, PdfStandardFont font, PdfNamedFontFace? namedFont, double fontSize, PdfCreateOptions? options = null) =>
         EstimateSimpleTextWidthForOptions(text, font, namedFont, fontSize, options);
 
-    private static double EffectiveRichFontSize(double fontSize, OfficeTextBaseline baseline) {
+    internal static double EffectiveRichFontSize(double fontSize, OfficeTextBaseline baseline) {
         if (baseline == OfficeTextBaseline.Normal) {
             return fontSize;
         }
