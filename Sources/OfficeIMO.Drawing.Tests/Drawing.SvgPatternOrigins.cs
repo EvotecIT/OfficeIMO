@@ -60,6 +60,8 @@ public sealed class DrawingSvgPatternOriginsTests {
     [InlineData("<path d='M0,20H40' stroke='url(#outer)' stroke-width='40'/>", 0)]
     [InlineData("<rect width='1000' height='1000' fill='url(#masked)'/>", 1)]
     [InlineData("<rect width='1000' height='1000' fill='url(#deep)'/>", 1)]
+    // 6 tiles of 100 tiles of 100 tiles, 60,606 in total, so the inner ones must not count twice.
+    [InlineData("<rect width='180' height='280' fill='url(#deep)'/>", 0)]
     public void NestedPatternsMultiplyTheirTiles(string shape, int expectedUnsupported) {
         Assert.True(OfficeSvgDrawingReader.TryRead(NestedPatternSvg(shape), null, out _, out int unsupported));
         Assert.Equal(expectedUnsupported, unsupported);
@@ -67,15 +69,25 @@ public sealed class DrawingSvgPatternOriginsTests {
 
     [Fact]
     public void NestedPatternsShareOneTileBudgetPerDocument() {
-        // Each shape alone is painted, so only their total can refuse the last ones.
+        // Each shape alone is painted, so only their total can refuse the last ones. The drawing is low enough
+        // to stay below the limit on intermediate surfaces.
         string shapes = string.Concat(Enumerable.Range(0, 24).Select(index => $"<rect x='{index * 41}' width='40' height='40' fill='url(#outer)'/>"));
-        Assert.True(OfficeSvgDrawingReader.TryRead(NestedPatternSvg(shapes), null, out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(NestedPatternSvg(shapes, height: 100), null, out var drawing, out int unsupported));
         Assert.InRange(unsupported, 1, 23);
         Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 20));
     }
 
-    private static byte[] NestedPatternSvg(string shapes) => Encoding.UTF8.GetBytes(
-        "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'><defs>"
+    [Fact]
+    public void DiscardedNestedPatternsLeaveTheTileBudgetToLaterShapes() {
+        // The tile of "deep" holds painted patterns that are dropped with it, over and over.
+        string refused = string.Concat(Enumerable.Repeat("<rect width='1000' height='1000' fill='url(#deep)'/>", 8));
+        Assert.True(OfficeSvgDrawingReader.TryRead(NestedPatternSvg(refused + "<rect width='200' height='40' fill='url(#outer)'/>"), null, out var drawing, out int unsupported));
+        Assert.Equal(8, unsupported);
+        Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 20));
+    }
+
+    private static byte[] NestedPatternSvg(string shapes, int height = 1000) => Encoding.UTF8.GetBytes(
+        $"<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='{height}'><defs>"
         + "<pattern id='inner' patternUnits='userSpaceOnUse' width='1' height='1'><rect width='1' height='1' fill='red'/></pattern>"
         + "<pattern id='outer' patternUnits='userSpaceOnUse' width='20' height='20'><g><rect width='20' height='20' fill='url(#inner)'/></g></pattern>"
         + "<mask id='mask' maskUnits='userSpaceOnUse' width='20' height='20'><rect width='20' height='20' fill='url(#inner)'/></mask>"

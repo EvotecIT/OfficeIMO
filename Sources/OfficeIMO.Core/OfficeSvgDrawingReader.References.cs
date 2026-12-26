@@ -134,12 +134,17 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
-        /// <summary>Charges the tiles that a pattern with other patterns inside its tile paints to one budget for the document.</summary>
-        internal bool TryChargeNestedPatternTiles(long tiles, long nestedTiles) {
+        internal long NestedPatternTiles => _nestedPatternTiles;
+
+        /// <summary>
+        /// Charges the tiles that a pattern with other patterns inside its tile paints to one budget for the document.
+        /// They include those charged since <paramref name="chargedBefore"/> for the patterns inside the tile.
+        /// </summary>
+        internal bool TryChargeNestedPatternTiles(long chargedBefore, long tiles, long nestedTiles) {
             // A tile only holds nested patterns that were charged themselves, or a flat one, so neither factor is large.
             long painted = tiles * (1L + nestedTiles);
-            if (painted > MaximumNestedPatternTiles - _nestedPatternTiles) return false;
-            _nestedPatternTiles += painted;
+            if (painted > MaximumNestedPatternTiles - chargedBefore) return false;
+            _nestedPatternTiles = chargedBefore + painted;
             return true;
         }
 
@@ -279,12 +284,13 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
-        internal (double IntermediatePixels, double MarkerPixels) CaptureSurfaceBudget() =>
-            (_intermediateSurfacePixels, _markerScenePixels);
+        internal (double IntermediatePixels, double MarkerPixels, long NestedPatternTiles) CaptureSurfaceBudget() =>
+            (_intermediateSurfacePixels, _markerScenePixels, _nestedPatternTiles);
 
-        internal void RestoreSurfaceBudget((double IntermediatePixels, double MarkerPixels) budget) {
+        internal void RestoreSurfaceBudget((double IntermediatePixels, double MarkerPixels, long NestedPatternTiles) budget) {
             _intermediateSurfacePixels = budget.IntermediatePixels;
             _markerScenePixels = budget.MarkerPixels;
+            _nestedPatternTiles = budget.NestedPatternTiles;
         }
 
         internal bool TryEnter(XElement use, out string id, out XElement? target) {

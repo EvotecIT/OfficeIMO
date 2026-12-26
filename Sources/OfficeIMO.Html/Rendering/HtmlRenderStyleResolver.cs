@@ -19,17 +19,21 @@ internal sealed partial class HtmlRenderStyleResolver {
     private double _activeContainerWidth = double.NaN;
     private double _activeContainerHeight = double.NaN;
     private readonly Func<HtmlRenderBoxStyle, double> _measureCharacterAdvance;
+    // Changes whenever a font is registered, because ch lengths are measured with the registered fonts.
+    private readonly Func<object>? _fontGeneration;
     private double _activeCharacterAdvance = double.NaN;
     private bool _activeUprightVerticalText;
 
     internal HtmlRenderStyleResolver(HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics,
         Func<HtmlRenderBoxStyle, double> measureCharacterAdvance,
-        System.Threading.CancellationToken cancellationToken = default, HtmlRenderOperationBudget? operationBudget = null) {
+        System.Threading.CancellationToken cancellationToken = default, HtmlRenderOperationBudget? operationBudget = null,
+        Func<object>? fontGeneration = null) {
         _computedStyles = computedStyles;
         _options = options;
         _fontDefaults = computedStyles.FontDefaults ?? HtmlRenderingFontDefaults.ForRendering(options);
         _diagnostics = diagnostics;
         _measureCharacterAdvance = measureCharacterAdvance;
+        _fontGeneration = fontGeneration;
         _cancellationToken = cancellationToken;
         _operationBudget = operationBudget ?? new HtmlRenderOperationBudget();
         _viewportWidth = options.Mode == HtmlRenderMode.Paged ? options.PageWidth : options.ViewportWidth;
@@ -105,10 +109,11 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     /// <summary>
     /// Leaves the length context that repeating a resolve with the same inputs would leave, or returns false
-    /// when the viewport has changed since and the style must be resolved again.
+    /// when the viewport or the registered fonts have changed since and the style must be resolved again.
     /// </summary>
     internal bool TryRestoreResolution(WidthIndependentResolution resolution) {
-        if (!resolution.ViewportWidth.Equals(_viewportWidth) || !resolution.ViewportHeight.Equals(_viewportHeight)) return false;
+        if (!resolution.ViewportWidth.Equals(_viewportWidth) || !resolution.ViewportHeight.Equals(_viewportHeight)
+            || !ReferenceEquals(resolution.FontGeneration, _fontGeneration?.Invoke())) return false;
         _activeContainerWidth = resolution.ContainerWidth;
         _activeContainerHeight = resolution.ContainerHeight;
         _activeCharacterAdvance = resolution.CharacterAdvance;
@@ -118,13 +123,14 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     internal sealed class WidthIndependentResolution {
         internal WidthIndependentResolution(double viewportWidth, double viewportHeight,
-            double containerWidth, double containerHeight, double characterAdvance, bool uprightVerticalText) {
+            double containerWidth, double containerHeight, double characterAdvance, bool uprightVerticalText, object? fontGeneration) {
             ViewportWidth = viewportWidth;
             ViewportHeight = viewportHeight;
             ContainerWidth = containerWidth;
             ContainerHeight = containerHeight;
             CharacterAdvance = characterAdvance;
             UprightVerticalText = uprightVerticalText;
+            FontGeneration = fontGeneration;
         }
 
         internal double ViewportWidth { get; }
@@ -133,6 +139,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         internal double ContainerHeight { get; }
         internal double CharacterAdvance { get; }
         internal bool UprightVerticalText { get; }
+        internal object? FontGeneration { get; }
     }
 
     internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, double fontSize, HtmlPseudoElementKind? kind = null) {

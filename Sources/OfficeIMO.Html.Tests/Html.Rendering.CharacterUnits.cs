@@ -44,6 +44,17 @@ public sealed class HtmlCharacterUnitTests {
         Assert.Equal(Find(text, "0").TextAdvanceWidth!.Value * 2D, Find(text, "Child").Font.Size, 3);
     }
 
+    [Fact]
+    public void CharacterUnitAfterAFrameThatRegistersFontsMatchesTheRenderedZero() {
+        string font = Convert.ToBase64String(ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('0', 'A'));
+        string frame = System.Net.WebUtility.HtmlEncode("<style>@font-face{font-family:Late;src:url(data:font/ttf;base64," + font + ")}</style><p style='font-family:Late'>A</p>");
+        var text = Render("<div style='font-family:Late,Arial;font-size:20px'><iframe style='width:50px;height:20px;border:0' srcdoc=\"" + frame
+            + "\"></iframe><span style='padding-left:4ch'>0</span><span style='padding-left:4ch'>00</span></div>");
+        var zero = Find(text, "0");
+        Assert.Equal(zero.X + zero.TextAdvanceWidth!.Value * 5D, Find(text, "00").X, 3);
+        Assert.Equal(50D + zero.TextAdvanceWidth!.Value * 4D, zero.X, 3);
+    }
+
     [Theory]
     [InlineData("<div style='font-size:0;width:10ch'>Hidden</div><p>Visible</p>")]
     [InlineData("<style>:root{--measure:20ch}</style><div style='font-size:0'>Hidden<span style='font-size:16px'>Visible</span></div>")]

@@ -44,6 +44,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeTransform contentTransform = objectBoundingBoxContent
             ? OfficeTransform.Scale(shape.Shape.Width, shape.Shape.Height)
             : OfficeTransform.Identity;
+        long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
@@ -65,7 +66,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeTransform repeatTransform = patternTransform;
         try {
             AddPatternTiles(repeated, tile, ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
-                repeatTransform, localOriginX, localOriginY, references);
+                repeatTransform, localOriginX, localOriginY, references, chargedTiles);
         } catch (ArgumentException) {
             unsupported++;
             ClearShapeFill(shape.Shape);
@@ -99,14 +100,14 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static void AddPatternTiles(OfficeDrawing repeated, OfficeDrawing tile, OfficeImagePlacement area,
-        OfficeTransform transform, double originX, double originY, SvgElementReferenceRegistry references) {
+        OfficeTransform transform, double originX, double originY, SvgElementReferenceRegistry references, long chargedTiles) {
         repeated.AddTilingPattern(tile, area, tile.Width, tile.Height,
             repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
         // Every tile paints the patterns inside it again, so the tiles of nested patterns multiply.
         long nested = CountPatternTiles(tile);
         if (nested == 0L) return;
         int tiles = ((OfficeDrawingTilingPattern)repeated.Elements[repeated.Elements.Count - 1]).TileCount;
-        if (!references.TryChargeNestedPatternTiles(tiles, nested)) {
+        if (!references.TryChargeNestedPatternTiles(chargedTiles, tiles, nested)) {
             throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maxTileCount",
                 SvgElementReferenceRegistry.MaximumNestedPatternTiles, message: "Nested SVG patterns exceed the tile-count limit.");
         }
