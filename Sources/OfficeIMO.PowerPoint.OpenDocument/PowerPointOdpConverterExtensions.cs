@@ -385,7 +385,8 @@ public static partial class PowerPointOdpConverterExtensions {
         CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
         CopyOdpMetadata(source, target, report);
         int unsupportedMeasurements = 0;
-        if (source.PageWidthValue.TryToPoints(out double pageWidth) && source.PageHeightValue.TryToPoints(out double pageHeight)) {
+        if (source.PageWidthValue.TryToPoints(out double pageWidth) && source.PageHeightValue.TryToPoints(out double pageHeight)
+            && pageWidth > 0D && pageHeight > 0D) {
             target.SlideSize.Size(OfficeIMO.OfficeLength.Points(pageWidth),OfficeIMO.OfficeLength.Points(pageHeight));
         } else {
             unsupportedMeasurements++;

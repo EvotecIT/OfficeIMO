@@ -37,6 +37,24 @@ public sealed class WordOdtAppearanceConversionTests {
     }
 
     [Fact]
+    public void AStyleThatTurnsOffStrikeAndCapitalsConvertsOnEmptyParagraphsAndLinks() {
+        OdtDocument source = OdtDocument.Create();
+        source.AddParagraph("Text");
+        source.AddParagraph("");
+        source.AddParagraph("").AddHyperlink("Link", "https://example.com/");
+        OdfStyle plain = source.Styles.CreateAutomatic(OdfStyleFamily.Paragraph);
+        plain.Element.Add(new XElement(Style + "text-properties", new XAttribute(Style + "text-line-through-style", "none"),
+            new XAttribute(Fo + "text-transform", "none"), new XAttribute(Fo + "font-variant", "normal")));
+        foreach (XElement paragraph in source.GetXml("content.xml").Descendants(Text + "p")) paragraph.SetAttributeValue(Text + "style-name", plain.Name);
+        source.Package.MarkXmlDirty("content.xml");
+
+        using WordDocument word = source.ConvertToWordWithEvidence().Value;
+
+        Assert.Empty(word.ValidateDocument());
+        Assert.Equal(new[] { "Text", "Link" }, word.Paragraphs.Select(paragraph => paragraph.Text).Where(text => text.Length > 0));
+    }
+
+    [Fact]
     public void APageBreakStaysOnItsOwnParagraphWhenOthersLookTheSame() {
         using WordDocument source = WordDocument.Create();
         for (int index = 0; index < 3; index++) {

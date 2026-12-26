@@ -8,7 +8,7 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class SpreadsheetCellLayoutConversionTests {
     [Fact]
-    public void RowPaddingStaysMaterializedWhenItsStyleInheritsAFamilyDefaultFill() {
+    public void PaintedRowPaddingBecomesTheFormatOfTheRow() {
         OdsDocument source = OdsDocument.Create();
         XElement styles = source.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!;
         styles.Add(new XElement(OdfNamespaces.Style + "default-style",
@@ -21,16 +21,156 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             new XAttribute(OdfNamespaces.Fo + "color", "#FF0000")));
         OdsSheet sheet = source.AddSheet("Data");
         sheet.Cell(0, 0).Text("Value");
-        sheet.Cell(0, 1).StyleName = fontOnly.Name;
+        sheet.Cell(0, 2).StyleName = fontOnly.Name;
         XElement padding = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").Last();
-        padding.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 1023);
+        padding.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 1022);
         source.Package.MarkXmlDirty("content.xml");
 
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument output = result.Value;
 
-        Assert.Equal(1024, output.Inspect().Worksheets.Single().Cells.Count(cell => cell.Row == 1));
+        ExcelRowInfo row = Assert.Single(output.Sheets.Single().GetRowDefinitions(), item => item.Index == 1);
+        Assert.True(row.CustomFormat);
+        // The unstyled cell between the value and the padding has a cell of its own, so it does not take the format of the row.
+        Assert.Equal(new[] { 1, 2 }, output.Inspect().Worksheets.Single().Cells.Where(cell => cell.Row == 1).Select(cell => cell.Column));
+        Assert.Empty(output.ValidateDocument());
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "blank-cell-tail-styles");
+    }
+
+    [Fact]
+    public void UnstyledCellsBeforePaintedPaddingDoNotTakeItsFill() {
+        using ExcelDocument output = PaintedPaddingAfterUnstyledCells(1).ConvertToExcelWithEvidence().Value;
+        using var saved = new MemoryStream();
+        output.Save(saved);
+        saved.Position = 0;
+        using ExcelDocument reopened = ExcelDocument.Load(saved);
+
+        ExcelSheet sheet = reopened.Sheets.Single();
+        Assert.True(Assert.Single(sheet.GetRowDefinitions(), item => item.Index == 1).CustomFormat);
+        Assert.Null(sheet.GetCellStyle(1, 1).FillColorArgb);
+        Assert.Null(sheet.GetCellStyle(1, 2).FillColorArgb);
+    }
+
+    [Fact]
+    public void EmptyCellsBeforePaintedPaddingCountTowardsTheCellLimit() {
+        OdfConversionResult<ExcelDocument> result = PaintedPaddingAfterUnstyledCells(3).ConvertToExcelWithEvidence(
+            new OdsExcelExportOptions { MaxCells = 4 });
+        using ExcelDocument output = result.Value;
+
+        Assert.InRange(output.Inspect().Worksheets.Single().Cells.Count, 1, 4);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Fact]
+    public void ACellRemovedForTheRowFormatDoesNotCountTowardsTheCellLimit() {
+        OdfConversionResult<ExcelDocument> result = PaintedPaddingAfterUnstyledCells(2).ConvertToExcelWithEvidence(
+            new OdsExcelExportOptions { MaxCells = 5 });
+        using ExcelDocument output = result.Value;
+
+        // Each row keeps the text in A and an empty B. The padding cell needs room only while its row is written.
+        Assert.Equal(4, output.Inspect().Worksheets.Single().Cells.Count);
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData("merge")]
+    [InlineData("print range")]
+    public void PaintedPaddingKeepsItsCellsAcrossTheUsedColumns(string user) {
+        OdsDocument source = PaintedPaddingAfterUnstyledCells(1);
+        OdsSheet data = source.Sheets.Single();
+        if (user == "text") data.Cell(1, 3).Text("D2");
+        else if (user == "merge") { data.Cell(1, 0).Text("A2:D2"); data.MergeCells(1, 0, 1, 4); }
+        else data.PrintRanges = "Data.D1:Data.A1";
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        // The PDF of the workbook shows the fill of cells, so C1 and D1 keep theirs when column D is used.
+        Assert.Equal(new[] { 1, 2, 3, 4 }, output.Inspect().Worksheets.Single().Cells.Where(cell => cell.Row == 1).Select(cell => cell.Column));
+        Assert.NotNull(output.Sheets.Single().GetCellStyle(1, 4).FillColorArgb);
+    }
+
+    [Fact]
+    public void ASinglePaintedCellFarToTheRightStaysACell() {
+        OdsDocument source = OdsDocument.Create();
+        OdfStyle red = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
+        red.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties",
+            new XAttribute(OdfNamespaces.Fo + "background-color", "#FF0000")));
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("Value");
+        sheet.Cell(0, 1023).StyleName = red.Name;
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.Equal(new[] { 1, 1024 }, output.Inspect().Worksheets.Single().Cells.Select(cell => cell.Column));
+        Assert.DoesNotContain(output.Sheets.Single().GetRowDefinitions(), row => row.CustomFormat);
+    }
+
+    [Fact]
+    public void PaintedBlankRowsBetweenDataKeepTheirFormatFarDownTheSheet() {
+        OdsDocument source = PaintedPaddingAfterUnstyledCells(4);
+        XElement[] rows = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").ToArray();
+        rows[0].SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 31_998);
+        rows[0].Elements().Skip(1).Remove();
+        foreach (XElement blank in new[] { rows[1], rows[3] }) {
+            blank.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 2);
+            blank.Elements().First().ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell"));
+        }
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        // Rows 31,999 and 32,000 are followed by text in row 32,001. The two rows below that text are padding.
+        Assert.Equal(new[] { 31_999, 32_000, 32_001 }, output.Sheets.Single().GetRowDefinitions().Where(row => row.CustomFormat).Select(row => row.Index));
+        Assert.Equal(2, Assert.Single(result.Report.Mappings, mapping => mapping.Feature == "blank-row-tail-styles").Count);
+    }
+
+    [Fact]
+    public void PaintedBlankRowsInsideAPrintRangeKeepTheirCells() {
+        OdsDocument source = PaintedPaddingAfterUnstyledCells(2);
+        XElement padding = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").Last();
+        padding.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1_048_575);
+        padding.Elements().First().ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell"));
+        source.Package.MarkXmlDirty("content.xml");
+        source.Sheets.Single().PrintRanges = "Data.A1:Data.D3";
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        Assert.NotNull(output.Sheets.Single().GetCellStyle(3, 4).FillColorArgb);
+        Assert.Equal(3, output.Inspect().Worksheets.Single().Cells.Max(cell => cell.Row));
+        Assert.Equal(1_048_573, Assert.Single(result.Report.Mappings, mapping => mapping.Feature == "blank-row-tail-styles").Count);
+    }
+
+    // A1 has text, B1 is blank without a style, and a red fill runs from C1 to the sheet edge.
+    private static OdsDocument PaintedPaddingAfterUnstyledCells(int rows) {
+        OdsDocument source = OdsDocument.Create();
+        OdfStyle red = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
+        red.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties",
+            new XAttribute(OdfNamespaces.Fo + "background-color", "#FF0000")));
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int row = 0; row < rows; row++) {
+            sheet.Cell(row, 0).Text("Value");
+            sheet.Cell(row, 2).StyleName = red.Name;
+        }
+        foreach (XElement row in source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row"))
+            row.Elements(OdfNamespaces.Table + "table-cell").Last().SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 16382);
+        source.Package.MarkXmlDirty("content.xml");
+        return source;
+    }
+
+    [Fact]
+    public void TablesThatShareANameBecomeSeparateSheets() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Scenario1").Cell(0, 0).Text("First");
+        source.AddSheet("Other").Cell(0, 0).Text("Second");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Last().SetAttributeValue(OdfNamespaces.Table + "name", "Scenario1");
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.Equal(new object?[] { "First", "Second" }, output.Inspect().Worksheets.Select(sheet => sheet.Cells.Single().Value));
     }
 
     [Theory]
