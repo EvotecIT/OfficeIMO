@@ -11,18 +11,21 @@ internal sealed class C2paContentBinding {
     private readonly int _storeOffset;
     private readonly int _storeLength;
     private readonly C2paWorkBudget _budget;
+    private readonly Stream? _media;
 
-    /// <param name="asset">The complete file.</param>
+    /// <param name="asset">The complete file. Empty for audio and video, which is only read as a stream.</param>
     /// <param name="format">Its container format.</param>
     /// <param name="storeOffset">First byte of the carrier that holds the credential.</param>
     /// <param name="storeLength">Length of that carrier.</param>
     /// <param name="budget">Work limits.</param>
-    internal C2paContentBinding(byte[] asset, OfficeProvenanceAssetFormat format, int storeOffset, int storeLength, C2paWorkBudget budget) {
+    /// <param name="media">The file as a stream when it is an ISO media file.</param>
+    internal C2paContentBinding(byte[] asset, OfficeProvenanceAssetFormat format, int storeOffset, int storeLength, C2paWorkBudget budget, Stream? media) {
         _asset = asset;
         _format = format;
         _storeOffset = storeOffset;
         _storeLength = storeLength;
         _budget = budget;
+        _media = media;
     }
 
     internal void Validate(C2paAssertion assertion, string? claimAlgorithm, bool followedUpdate, bool hasPartHashes, C2paFindings findings) {
@@ -32,7 +35,8 @@ internal sealed class C2paContentBinding {
             case "c2pa.hash.boxes": ValidateBoxes(assertion.Value, claimAlgorithm, result); break;
             case "c2pa.hash.collection.data": ValidateCollection(assertion.Value, claimAlgorithm, result); break;
             default:
-                result.Unverified("assertion.bmffHash.unsupported", "This verifier does not check the content binding of ISO media files (HEIC, AVIF, MP4).");
+                if (_media != null) new C2paMediaBinding(_media, _budget).Validate(assertion, claimAlgorithm, result);
+                else result.Failure("assertion.bmffHash.mismatch", "The credential belongs to a HEIC, AVIF or MP4 file, and this is another format.");
                 break;
         }
         // A file can also be described part by part. That alternative is not implemented, so a mismatch is then not final.
@@ -89,7 +93,7 @@ internal sealed class C2paContentBinding {
             return;
         }
         if (followedUpdate) ranges = MoveForUpdate(ranges);
-        if (_storeLength == 0) {
+        if (_storeLength == 0 || _asset.Length == 0) {
             findings.Unverified("assertion.dataHash.unsupported", "This verifier cannot tell which bytes of this file hold the credential.");
             return;
         }

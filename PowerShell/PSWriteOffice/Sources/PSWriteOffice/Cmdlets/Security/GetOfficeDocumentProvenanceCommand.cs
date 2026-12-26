@@ -9,6 +9,7 @@ namespace PSWriteOffice.Cmdlets.Security;
 
 /// <summary>Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.</summary>
 /// <para>The built-in verifier runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</para>
+/// <para>Besides documents and pictures, MP4, MOV and M4A files can be checked. Their credentials are verified but cannot be removed.</para>
 /// <para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</para>
 /// <example>
 ///   <summary>Verify Content Credentials against the certificate authorities you trust.</summary>

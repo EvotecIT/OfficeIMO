@@ -360,10 +360,10 @@ public sealed class ProvenanceHeifContracts {
     }
 
     [Fact]
-    public void OtherMediaInTheSameContainerIsNotTreatedAsAPicture() {
+    public void OtherMediaInTheSameContainerIsVideo() {
         byte[] video = Join(Box("ftyp", Encoding.ASCII.GetBytes("isom\0\0\0\0isommp42")), Box("moov", new byte[8]));
 
-        Assert.Equal(OfficeProvenanceAssetFormat.Unknown, OfficeProvenanceInspector.Inspect(video, "clip.mp4").Format);
+        Assert.Equal(OfficeProvenanceAssetFormat.Mp4, OfficeProvenanceInspector.Inspect(video, "clip.mp4").Format);
     }
 
     private static byte[] CreateAvif(string? description = null) {

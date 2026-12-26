@@ -166,6 +166,9 @@ public static partial class OfficeProvenanceWorkflowCatalog {
                 Format(".tiff", OfficeProvenanceAssetFormat.Tiff),
                 Format(".webp", OfficeProvenanceAssetFormat.Webp, memoryOnly: true, browser: true)
             ], "File contents must match the registered image format; unrelated media containers are not inferred from signatures.", "JPEG / PNG / WebP / AVIF / HEIC", 0),
+            new OfficeProvenanceWorkflowCapability("core-media", "Audio and video provenance", OfficeProvenanceWorkflowAdapter.ProvenanceOwner.Core,
+                Formats([".m4a", ".m4v", ".mov", ".mp4"], OfficeProvenanceAssetFormat.Mp4), canInspect: true, canAssess: true, canRemove: false,
+                "Content Credentials are found and verified without decoding the audio or video. They are not removed."),
             Capability("core-text", "Structured text", OfficeProvenanceWorkflowAdapter.ProvenanceOwner.Core, TextFormats([".adoc", ".asciidoc", ".bat", ".c", ".cjs", ".cmd", ".cpp", ".cs", ".css", ".go", ".h", ".hpp", ".ini", ".java", ".js", ".json", ".lua", ".mjs", ".ps1", ".py", ".rb", ".rs", ".sh", ".sql", ".tex", ".toml", ".ts", ".txt", ".vb", ".xml", ".yaml", ".yml"]), "Only standards-defined structured or wrapped text carriers are changed.")
         });
 
