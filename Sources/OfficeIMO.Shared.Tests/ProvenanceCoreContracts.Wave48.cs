@@ -65,4 +65,48 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
     }
+
+    [Theory]
+    [InlineData("last", true)]
+    [InlineData("middle", false)]
+    [InlineData("shared", false)]
+    [InlineData("twice", false)]
+    public void TiffCredentialsCountOnlyAloneInTheLastDirectory(string place, bool accepted) {
+        byte[] manifest = CreateManifestStore(), page = CreateLittleEndianTiff(manifest);
+        const int firstNext = 70, storeOffset = 74;
+        if (place != "twice") {
+            // The first page keeps its picture and loses the credential entry.
+            page[8] = 4;
+            Array.Clear(page, 58, 12);
+        }
+        // Two more directories: a second page without a picture of its own, and the one with the credential.
+        int start = page.Length + page.Length % 2, entries = place == "shared" ? 2 : 1, credential = start + 18, last = credential + 2 + entries * 12;
+        byte[] tiff = new byte[last + 4 + (place == "middle" ? 18 : 0)];
+        page.CopyTo(tiff, 0);
+        BitConverter.GetBytes(start).CopyTo(tiff, place == "twice" ? firstNext : firstNext - 12);
+        tiff[start] = 1;
+        WriteLittleEndianEntry(tiff, start + 2, 256, 4, 1, 1);
+        BitConverter.GetBytes(credential).CopyTo(tiff, start + 14);
+        tiff[credential] = (byte)entries;
+        if (entries == 2) WriteLittleEndianEntry(tiff, credential + 2, 256, 4, 1, 1);
+        WriteLittleEndianEntry(tiff, last - 12, 0xCD41, 7, manifest.Length, storeOffset);
+        if (place == "middle") {
+            BitConverter.GetBytes(last + 4).CopyTo(tiff, last);
+            tiff[last + 4] = 1;
+            WriteLittleEndianEntry(tiff, last + 6, 256, 4, 1, 1);
+        }
+
+        OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(tiff, "fixture.tif");
+
+        Assert.All(result.Before.Evidence, evidence => Assert.Equal(accepted, evidence.IsStructurallyValid));
+        Assert.Equal(place == "twice" ? 2 : 1, result.Before.Evidence.Count);
+        Assert.Equal(accepted, result.WasChanged);
+        if (!accepted) return;
+        Assert.Empty(result.After.Evidence);
+        // The second page is the last one now, and nothing else about the pages changed.
+        byte[] cleaned = result.ToBytes();
+        Assert.Equal(0, BitConverter.ToInt32(cleaned, start + 14));
+        Assert.Equal(tiff.Take(storeOffset), cleaned.Take(storeOffset));
+        Assert.Equal(tiff.Skip(start).Take(14), cleaned.Skip(start).Take(14));
+    }
 }

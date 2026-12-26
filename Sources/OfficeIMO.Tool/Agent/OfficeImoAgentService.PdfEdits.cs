@@ -43,11 +43,11 @@ internal sealed partial class OfficeImoAgentService {
         PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CertificateValidationOptions? timestampTrust = null,
         CancellationToken cancellationToken = default) {
         signing.Validate();
-        PdfTimestampServer? timestamps = null;
+        TimestampServer? timestamps = null;
         if (signing.TimestampServer is not null) {
-            Uri address = PdfTimestampServer.ParseAddress(signing.TimestampServer);
+            Uri address = TimestampServer.ParseAddress(signing.TimestampServer);
             if (!_pdfTimestampServers.Contains(address)) throw new AgentUsageException("The timestamp server is not admitted by this host.");
-            timestamps = new PdfTimestampServer(address, timestampTrust, cancellationToken);
+            timestamps = new TimestampServer(address, timestampTrust, cancellationToken);
         }
         string certificatePath = _pathPolicy.ResolveInput(signing.Certificate);
         if (!File.Exists(certificatePath)) throw new AgentUsageException("Select one local certificate file (.pfx or .p12).");
@@ -133,7 +133,7 @@ internal sealed partial class OfficeImoAgentService {
                 ? "This PDF has damage that can't be repaired safely. Nothing was written." : null);
     }
 
-    private static X509Certificate2Collection LoadCertificates(string path, string? password) {
+    internal static X509Certificate2Collection LoadCertificates(string path, string? password) {
         // The key stays out of the key stores. macOS has no ephemeral keys and uses a temporary keychain instead.
         X509KeyStorageFlags storage = OperatingSystem.IsMacOS() ? X509KeyStorageFlags.Exportable : X509KeyStorageFlags.EphemeralKeySet;
         try { return X509CertificateLoader.LoadPkcs12CollectionFromFile(path, password, storage); }
@@ -142,7 +142,7 @@ internal sealed partial class OfficeImoAgentService {
         }
     }
 
-    private static X509Certificate2 SigningCertificate(X509Certificate2Collection certificates) {
+    internal static X509Certificate2 SigningCertificate(X509Certificate2Collection certificates) {
         X509Certificate2[] withKey = certificates.Where(static item => item.HasPrivateKey).ToArray();
         if (withKey.Length != 1) throw new AgentUsageException("The certificate file must hold exactly one certificate with a private key.");
         DateTime now = DateTime.Now;
