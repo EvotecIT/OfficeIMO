@@ -49,7 +49,8 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat.Jpeg => JpegMinimumDpi,
         OfficeImageExportFormat.Tiff => TiffMinimumDpi,
         OfficeImageExportFormat.Webp => WebpMinimumDpi,
-        OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif or OfficeImageExportFormat.Avif => PngMinimumDpi,
+        OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif => PngMinimumDpi,
+        OfficeImageExportFormat.Avif => 0D, // no density is written
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not encode raster density.", nameof(format)),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };

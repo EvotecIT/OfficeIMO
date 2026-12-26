@@ -93,6 +93,26 @@ public partial class DrawingRasterTests {
         Assert.Throws<OperationCanceledException>(() => source.ToBytes(OfficeImageExportFormat.Avif, cancellationToken: cancellation.Token));
     }
 
+    [Theory]
+    [InlineData(4000, true)]
+    [InlineData(9000, false)] // needs a level above 5.1
+    public void AvifClaimsTheBaselineProfileOnlyWithinItsLevel(int width, bool baseline) {
+        byte[] bytes = new OfficeRasterImage(width, 1, OfficeColor.White).ToBytes(OfficeImageExportFormat.Avif);
+
+        Assert.Equal(baseline, bytes.AsSpan(0, bytes[3]).IndexOf("MA1B"u8) >= 0);
+        Assert.Equal(width, OfficeRasterImage.Load(bytes).Width);
+    }
+
+    [Fact]
+    public void AvifExportHasNoDensityFloor() {
+        var options = new OfficeImageExportOptions { Scale = 0.0001D };
+
+        OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(10000D, 10000D, OfficeImageExportFormat.Avif, options);
+
+        Assert.Equal(1L, plan.Limit.PixelCount);
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterExportPlanner.Resolve(10000D, 10000D, OfficeImageExportFormat.Png, options));
+    }
+
     private static double AverageError(OfficeRasterImage expected, OfficeRasterImage actual) {
         long total = 0;
         for (int y = 0; y < expected.Height; y++)

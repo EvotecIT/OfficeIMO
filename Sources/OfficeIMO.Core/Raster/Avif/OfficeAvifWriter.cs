@@ -7,6 +7,9 @@ internal static class OfficeAvifWriter {
     // AV1 allows 65536, but common readers such as libavif refuse larger sides than this.
     internal const int MaximumDimension = 32768;
 
+    // Level 5.1, the highest that the AVIF baseline profile brand allows.
+    private const int MaximumBaselineLevel = 13;
+
     // Source, planes, reconstruction and block state take about ten bytes per pixel of the 256 MiB working memory.
     internal const long MaximumPixels = 24_000_000L;
 
@@ -119,7 +122,8 @@ internal static class OfficeAvifWriter {
         file.Box("ftyp", () => {
             file.Text("avif");
             file.Integer(0, 4);
-            file.Text("avifmif1miafMA1B");
+            file.Text("avifmif1miaf");
+            if (level <= MaximumBaselineLevel) file.Text("MA1B");
         });
         file.FullBox("meta", 0, 0, () => {
             file.FullBox("hdlr", 0, 0, () => {
