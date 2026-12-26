@@ -254,17 +254,20 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // The border below a cell paragraph takes its space and width from the row, and stands below the last of neighbours that share it.
-    // A border without a size is a hairline that takes no width.
+    // A border without a size is a hairline that takes no width. A table further down in the cell changes nothing.
     [Theory]
     [InlineData("", 1, 2D)]
     [InlineData("LINE", 1, 2D)]
     [InlineData("LINE", 2, 2D)]
     [InlineData("LINE", 1, 0D)]
-    public void SaveAsPdf_BottomBorderOfACellParagraphIsDrawnBelowItsLine(string text, int count, double size) {
+    [InlineData("LINE", 1, 2D, true)]
+    [InlineData("LINE", 2, 2D, true)]
+    public void SaveAsPdf_BottomBorderOfACellParagraphIsDrawnBelowItsLine(string text, int count, double size, bool holdsTable = false) {
+        const string nested = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"1000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl><w:p/>";
         PdfPigDocument RenderCell(string borders) {
             string middle = "<w:p><w:pPr>" + borders + "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" + (text.Length == 0 ? "" : "<w:r><w:t>" + text + "</w:t></w:r>") + "</w:p>";
             return Render("<w:tbl><w:tblPr><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" +
-                Paragraph("TOP", 240) + string.Concat(Enumerable.Repeat(middle, count)) + Paragraph("END", 240) + "</w:tc></w:tr></w:tbl><w:p/>");
+                Paragraph("TOP", 240) + string.Concat(Enumerable.Repeat(middle, count)) + Paragraph("END", 240) + (holdsTable ? nested : "") + "</w:tc></w:tr></w:tbl><w:p/>");
         }
         using PdfPigDocument plain = RenderCell("");
         using PdfPigDocument bordered = RenderCell("<w:pBdr><w:bottom w:val=\"single\"" + (size > 0D ? " w:sz=\"16\"" : "") + " w:space=\"6\" w:color=\"FF0000\"/></w:pBdr>");

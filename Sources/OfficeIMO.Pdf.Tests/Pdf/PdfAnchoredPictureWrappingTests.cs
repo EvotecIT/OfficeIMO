@@ -218,6 +218,26 @@ public sealed class PdfAnchoredPictureWrappingTests {
         AssertTokensOnce(nonePage.GetWords(), Tokens);
     }
 
+    // The room left of the picture is 114 points wide. A table of 70 points fits there with an indent of 30 and goes below the
+    // picture with one of 60, where the page has no room for it. The group then has to move whole.
+    [Theory]
+    [InlineData(30D, 1)]
+    [InlineData(60D, 2)]
+    public void KeptGroupCountsTheIndentOfATableBesideAPicture(double indent, int expectedPage) {
+        var style = new PdfTableStyle {
+            HeaderRowCount = 0, IndentStart = OfficeLength.Points(indent), MinRowHeight = OfficeLength.Points(20D),
+            ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(70D) }, FontSize = OfficeLength.Points(8D),
+            SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+        };
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Spacer(60D)
+            .Paragraph(p => p.AddText("ANCHOR"), style: PictureStyle(PdfImageTextWrapKind.Square))
+            .Flow(flow => flow.Paragraph(p => p.AddText("GROUP"), style: TextStyle())
+                .Table(new[] { new[] { new PdfTableCell("CELL") } }, new PdfTableOptions { Style = style }), new PdfFlowOptions { KeepTogether = true }).ToBytes());
+
+        foreach (string token in new[] { "GROUP", "CELL" })
+            Assert.Equal(expectedPage, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == token)).Number);
+    }
+
     [Fact]
     public void PageContinuationReflowsWithoutOldPageFragmentGeometry() {
         string[] tokens = Enumerable.Range(1, 60).Select(index => "T" + index.ToString("00")).ToArray();

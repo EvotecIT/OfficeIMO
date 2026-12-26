@@ -267,6 +267,68 @@ public class PdfNestedTableCellFlowTests {
             Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), word => word.Text == token);
     }
 
+    // The header rows are 40 and 90 points tall in a text area of 150 points.
+    [Theory]
+    [InlineData(2, 0D, true)]
+    [InlineData(1, 0D, true)]
+    [InlineData(2, 12D, false)]
+    public void RepeatedHeaderShowsItsMergedCellsUnlessItsSpacingLeavesNoRoom(int repeatedRows, double cellSpacing, bool repeats) {
+        var style = Style();
+        style.HeaderRowCount = 2;
+        style.RepeatHeaderRowCount = repeatedRows;
+        style.FitRowsToPage = true;
+        style.CellSpacing = OfficeLength.Points(cellSpacing);
+        style.RowMinHeights = new List<OfficeLength?> { OfficeLength.Points(40D), OfficeLength.Points(90D) };
+        style.CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(0, 0)] = OfficeColor.Yellow };
+        var rows = new List<PdfTableCell[]> {
+            new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, blocks: new IPdfBlock[] { Paragraph("MERGED") }), new PdfTableCell("UPPER") },
+            new[] { new PdfTableCell("LOWER") }
+        };
+        rows.AddRange(Enumerable.Range(0, 5).Select(index => new[] { Cell(Paragraph("BODY" + index)), new PdfTableCell("PEER") }));
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(rows, style: style).ToBytes());
+        Assert.InRange(pdf.NumberOfPages, 2, 6);
+        foreach (var page in pdf.GetPages()) {
+            int expected = page.Number == 1 || repeats ? 1 : 0;
+            Assert.Equal(expected, page.GetWords().Count(word => word.Text == "MERGED"));
+            Assert.Equal(expected, page.GetWords().Count(word => word.Text == "UPPER"));
+            Assert.Equal(expected, page.Paths.Count(path => path.IsFilled && path.FillColor!.ToRGBValues() is { r: 1, g: 1, b: 0 }));
+            Assert.All(page.Letters, letter => Assert.True(letter.BoundingBox.Bottom >= 19.99D));
+        }
+        Assert.Equal(5, pdf.GetPages().SelectMany(page => page.GetWords()).Count(word => word.Text.StartsWith("BODY", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void TableThatFloatsInACellIgnoresTheSpacingOfTheTextFlow() {
+        (double Inner, double After) Render(double spacing) {
+            var floating = Style();
+            floating.SpacingBefore = floating.SpacingAfter = OfficeLength.Points(spacing);
+            floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Flow);
+            var nested = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating);
+            var document = PdfDocument.Create(Options()).Table(new[] { new[] { Cell(nested) } }, style: Style());
+            document.Content.Paragraph("AFTER", style: ParagraphStyle());
+            using var pdf = PdfPigDocument.Open(document.ToBytes());
+            double Y(string text) => Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+            return (Y("INNER"), Y("AFTER"));
+        }
+
+        Assert.Equal(Render(0D), Render(10D));
+    }
+
+    [Fact]
+    public void FloatingTableOfOrderedCellsChangesSidesWhereItContinuesOnAnEvenPage() {
+        var style = Style();
+        style.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(80D) };
+        style.Position = new PdfTablePosition(mirrorHorizontalOnEvenPages: true);
+        var rows = Enumerable.Range(0, 20).Select(index => new[] { Cell(Paragraph("ROW" + index)) }).ToArray();
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(rows, style: style).ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        // The text area is 280 points wide, which leaves 200 beside the table.
+        Assert.All(pdf.GetPage(1).GetWords(), word => Assert.Equal(22D, word.Letters[0].StartBaseLine.X, 1));
+        Assert.All(pdf.GetPage(2).GetWords(), word => Assert.Equal(222D, word.Letters[0].StartBaseLine.X, 1));
+    }
+
     [Fact]
     public void PageNoteNestedTableContinuesThroughTheSameCellAndTableOwner() {
         var document = PdfDocument.Create(Options(190D));

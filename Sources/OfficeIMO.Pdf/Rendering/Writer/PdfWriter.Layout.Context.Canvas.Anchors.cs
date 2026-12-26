@@ -23,7 +23,8 @@ internal static partial class PdfWriter {
             foreach (TableCellParagraphRange range in ranges) {
                 int lastLine = range.StartLine + range.LineCount - 1;
                 if (range.Paragraph.BottomRule is { } rule && lastLine >= startLine && lastLine < startLine + Math.Max(1, lineCount))
-                    RenderTableCellParagraphRule(range.Paragraph, rule, left, width, LineTop(lastLine) - lines.LineBoxHeights[lastLine]);
+                    RenderTableCellParagraphRule(rule, left + range.Paragraph.LeftIndent.ToPoints() + Math.Min(0D, range.Paragraph.FirstLineIndent.ToPoints()),
+                        left + width - range.Paragraph.RightIndent.ToPoints(), LineTop(lastLine) - lines.LineBoxHeights[lastLine]);
                 if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
                 double? previous = paragraphCanvasLeft;
                 paragraphCanvasLeft = left;
@@ -32,14 +33,13 @@ internal static partial class PdfWriter {
             }
         }
 
-        private void RenderTableCellParagraphRule(PdfTableCellParagraph paragraph, PdfTableCellParagraphRule rule, double left, double width, double textBottom) {
-            double x = left + paragraph.LeftIndent.ToPoints() + Math.Min(0D, paragraph.FirstLineIndent.ToPoints());
-            double right = left + width - paragraph.RightIndent.ToPoints(), y = textBottom - rule.Space;
-            if (right <= x) return;
+        private void RenderTableCellParagraphRule(PdfTableCellParagraphRule rule, double left, double right, double textBottom) {
+            double y = textBottom - rule.Space;
+            if (right <= left) return;
             for (int index = 0; index < rule.Strokes.Count; index++) {
                 double stroke = rule.Strokes[index];
                 // Every second one is the gap between two strokes.
-                if (index % 2 == 0) DrawHLine(sb, rule.Color, stroke, x, right, y - stroke / 2D, emitGeneratedStructure);
+                if (index % 2 == 0) DrawHLine(sb, rule.Color, stroke, left, right, y - stroke / 2D, emitGeneratedStructure);
                 y -= stroke;
             }
         }

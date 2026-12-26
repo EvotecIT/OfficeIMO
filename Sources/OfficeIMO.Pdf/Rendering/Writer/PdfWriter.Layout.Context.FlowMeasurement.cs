@@ -59,7 +59,7 @@ internal static partial class PdfWriter {
                         continue;
                     }
                     RecordPictureDisplacement(block, frameX, frameWidth, fontSize);
-                    if (block is TableBlock table) ClearMeasuredTableOfPictures(table, frameWidth);
+                    if (block is TableBlock table) ClearMeasuredTableOfPictures(table, frameX, frameWidth);
                     double? height = block is RichParagraphBlock paragraph &&
                         (floatingTables.Count > savedFloats.Length || HasPictureExclusions || HasParagraphPictures(EffectiveParagraphStyle(paragraph)))
                         ? MeasurePictureParagraph(paragraph, frameX, frameWidth, fontSize)

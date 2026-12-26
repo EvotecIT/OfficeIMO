@@ -7,7 +7,7 @@ internal static partial class PdfWriter {
             TableRowSlice slice, double xOrigin, double top, int? tableStructureElementIndex,
             ref StringBuilder? pairedBorders, PageStructElement? existingRowStructureElement = null,
             int bodyRowOffset = 0, bool logicalTopBoundary = true, bool logicalBottomBoundary = true,
-            CollapsedTableBorders? collapsedBorders = null) {
+            CollapsedTableBorders? collapsedBorders = null, bool admitsSpans = false) {
             TableBlock tb = geometry.Table;
             PdfTableStyle style = geometry.Style;
             PreparedFlowTableRows preparedRows = geometry.Rows;
@@ -40,7 +40,7 @@ internal static partial class PdfWriter {
             double rowPadBottom = GetTableRowMaxPaddingBottom(tb, style, rowIndex, cols);
             double rowHeight = slice.Height;
             double rowBottom = y - rowHeight;
-            if (!suppressCellObjects) spanFlow.AdmitRow(rowIndex, y, rowBottom, rowGapPx);
+            if (!suppressCellObjects || admitsSpans) spanFlow.AdmitRow(rowIndex, y, rowBottom, rowGapPx);
             if (currentOpts.Debug?.ShowTableRowBoxes == true) { pageDirty = true; DrawRowRect(sb, global::OfficeIMO.OfficeColor.FromNormalizedRgb(1, 0, 1), 0.6, xOrigin, rowBottom, tableWidth, rowHeight); }
             int bodyRowIndex = bodyRowOffset + rowIndex - headerRowCount;
             bool stripeBodyRow = bodyRowIndex >= 0 && bodyRowIndex % 2 == 1;
@@ -192,7 +192,7 @@ internal static partial class PdfWriter {
                     rowStructureElement = currentPage!.StructElements[rowStructureElementIndex.Value];
                 }
             }
-            if (!suppressCellObjects) spanFlow.BindStructureRow(currentPage, rowStructureElement);
+            if (!suppressCellObjects || admitsSpans) spanFlow.BindStructureRow(currentPage, rowStructureElement);
             for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
                 TableCellLayout cell = cells[cellIndex];
                 if (spanFlow.Contains(rowIndex, cell.Column)) continue;

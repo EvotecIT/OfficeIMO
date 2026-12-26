@@ -77,15 +77,18 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Lowers the measured flow position by as much as wrapped pictures move the table's rows.</summary>
-        private void ClearMeasuredTableOfPictures(TableBlock table, double frameWidth) {
+        private void ClearMeasuredTableOfPictures(TableBlock table, double frameX, double frameWidth) {
             PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
             if (table.Rows.Count == 0 || style.Position != null || !HasPictureExclusions) return;
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             double[] heights = geometry.Rows.Heights;
             var outsets = MeasureTableCellBorderFlowOutsets(table);
+            // The room beside a picture has to hold the indent too, as when the table is drawn.
+            double indent = table.Alignment != OfficeAlignment.Left ? 0D : ResolveTableX(table.Alignment, geometry.Style, frameX, frameWidth, geometry.Width) -
+                (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints();
             double passed = 0D;
             for (int row = 0; row < heights.Length && y > FootnoteBodyBottom; row++) {
-                ClearTableRowsOfPictures(0D, geometry.Width, heights, outsets, geometry.Gap, row, 0D, heights[row], FootnoteBodyBottom, 0D,
+                ClearTableRowsOfPictures(0D, geometry.Width, heights, outsets, geometry.Gap, row, 0D, heights[row], FootnoteBodyBottom, indent,
                     startsFragment: row == 0, _ => 0D);
                 double height = heights[row] + GetTableRowGapAfter(row, heights.Length, geometry.Gap);
                 y -= height;
