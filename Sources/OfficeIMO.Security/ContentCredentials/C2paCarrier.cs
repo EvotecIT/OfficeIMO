@@ -1,5 +1,5 @@
-using System.IO.Compression;
 using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Provenance;
 
 namespace OfficeIMO.Security;
@@ -134,14 +134,15 @@ internal sealed class C2paCarrier {
     /// having none, so the name is looked up on its own, also in the compressed object streams of newer files.
     /// </summary>
     private static void ExplainMissingPdfStore(byte[] data, C2paFindings findings) {
-        byte[] relationship = Encoding.ASCII.GetBytes("/C2PA_Manifest"), objects = Encoding.ASCII.GetBytes("/ObjStm"), keyword = Encoding.ASCII.GetBytes("stream");
-        bool named = IndexOf(data, relationship, 0) >= 0;
+        const string relationship = "/AFRelationship", manifest = "/C2PA_Manifest";
+        byte[] keyword = Encoding.ASCII.GetBytes("stream"), closing = Encoding.ASCII.GetBytes("endstream");
+        bool named = FindEntry(data, relationship, manifest, 0) >= 0;
         byte[] header = Encoding.ASCII.GetBytes(" obj"), filter = Encoding.ASCII.GetBytes("/Filter");
         bool encrypted = IndexOf(data, Encoding.ASCII.GetBytes("/Encrypt"), 0) >= 0;
         int remaining = MaximumExpandedBytes;
         // Every search goes on from where the last one ended, so repeated markers in a crafted file cost no extra time.
         int start = 0;
-        for (int found = IndexOf(data, objects, 0); found >= 0 && !named; found = IndexOf(data, objects, start)) {
+        for (int found = FindEntry(data, "/Type", "/ObjStm", 0); found >= 0 && !named; found = FindEntry(data, "/Type", "/ObjStm", start)) {
             int previous = start;
             start = IndexOf(data, keyword, found);
             if (start < 0) break;
@@ -154,32 +155,44 @@ internal sealed class C2paCarrier {
             if (!encrypted && !filtered) continue;
             if (start < data.Length && data[start] == '\r') start++;
             if (start < data.Length && data[start] == '\n') start++;
-            byte[]? expanded = TryInflate(data, start, ref remaining);
+            int end = IndexOf(data, closing, start);
+            byte[]? expanded = end < 0 ? null : TryInflate(data, start, end, ref remaining);
             if (expanded == null) {
                 findings.Unverified("manifest.unsupported", "Parts of this PDF are encrypted, damaged or stored in a way this verifier does not read, so it cannot tell whether the file has a credential.");
                 return;
             }
-            named = IndexOf(expanded, relationship, 0) >= 0;
+            named = FindEntry(expanded, relationship, manifest, 0) >= 0;
         }
         if (named) findings.Unverified("manifest.unsupported", "The PDF refers to a credential that is damaged or stored in a way this verifier does not read.");
     }
 
-    /// <summary>Expands zlib data, or returns null when it is something else.</summary>
-    private static byte[]? TryInflate(byte[] data, int offset, ref int remaining) {
-        if (data.Length - offset < 2 || (data[offset] & 0x0F) != 8 || (data[offset] << 8 | data[offset + 1]) % 31 != 0) return null;
-        using var output = new MemoryStream();
-        using var inflater = new DeflateStream(new MemoryStream(data, offset + 2, data.Length - offset - 2, writable: false), CompressionMode.Decompress);
-        var buffer = new byte[16 * 1024];
-        try {
-            for (int read = inflater.Read(buffer, 0, buffer.Length); read > 0; read = inflater.Read(buffer, 0, buffer.Length)) {
-                remaining -= read;
-                if (remaining < 0) throw new C2paLimitException("The compressed objects of this PDF are too large to search for a credential.");
-                output.Write(buffer, 0, read);
+    /// <summary>Expands a complete zlib stream, or returns null when it is cut off, damaged or something else.</summary>
+    private static byte[]? TryInflate(byte[] data, int start, int end, ref int remaining) {
+        // The line end in front of the closing keyword is not part of the stream, but not every program writes one.
+        for (int trimmed = 0; trimmed <= 2 && end - trimmed > start; trimmed++) {
+            if (trimmed > 0 && data[end - trimmed] is not ((byte)'\r' or (byte)'\n')) break;
+            try {
+                byte[] expanded = OfficeZlibCodec.Decompress(OfficeC2paStoreLocation.Copy(data, start, end - trimmed - start), remaining);
+                remaining -= expanded.Length;
+                return expanded;
+            } catch (OfficeDecompressionSizeLimitException) {
+                throw new C2paLimitException("The compressed objects of this PDF are too large to search for a credential.");
+            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException) {
+                // Tried again without the line end.
             }
-        } catch (InvalidDataException) {
-            return null;
         }
-        return output.ToArray();
+        return null;
+    }
+
+    /// <summary>Finds a dictionary entry with this name as its value, rather than the same word in other text.</summary>
+    private static int FindEntry(byte[] data, string key, string value, int offset) {
+        byte[] name = Encoding.ASCII.GetBytes(key), expected = Encoding.ASCII.GetBytes(value);
+        for (int found = IndexOf(data, expected, offset); found >= 0; found = IndexOf(data, expected, found + 1)) {
+            int before = found, after = found + expected.Length;
+            while (before > offset && data[before - 1] <= ' ') before--;
+            if (Matches(data, name, before - name.Length) && (after == data.Length || data[after] is <= (byte)' ' or (byte)'/' or (byte)'>')) return found;
+        }
+        return -1;
     }
 
     /// <summary>Finds the Base64 text of <c>manifest</c> elements in the raw bytes of an SVG file, since the binding uses byte offsets.</summary>

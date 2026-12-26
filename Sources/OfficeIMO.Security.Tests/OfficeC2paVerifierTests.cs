@@ -229,16 +229,16 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
     [InlineData(false)]
     [InlineData(true)]
     public void Verify_PdfWithUnreadableCredential_IsNotReportedAsAbsent(bool compressedObjects) {
-        byte[] Pdf(string specification) {
+        byte[] Pdf(string specification, bool cut = false) {
             byte[] content = Encoding.ASCII.GetBytes("1 0 << /Type /Filespec " + specification + " >>");
             if (!compressedObjects) return Join(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n"), content, Encoding.ASCII.GetBytes("\nendobj\n2 0 obj\n<< /Length 8 >>\nstream\ndamaged!\nendstream\nendobj\n%%EOF"));
-            using var packed = new MemoryStream();
-            using (var deflate = new DeflateStream(packed, CompressionMode.Compress, leaveOpen: true)) deflate.Write(content, 0, content.Length);
-            return Join(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /Filter /FlateDecode >>\nstream\n"), new byte[] { 0x78, 0x9C }, packed.ToArray(), Encoding.ASCII.GetBytes("\nendstream\nendobj\n%%EOF"));
+            byte[] packed = OfficeIMO.Core.Internal.OfficeZlibCodec.Compress(content);
+            return Join(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /Filter /FlateDecode >>\nstream\n"), cut ? packed.Take(packed.Length / 2).ToArray() : packed, Encoding.ASCII.GetBytes("\nendstream\nendobj\n%%EOF"));
         }
 
         AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.unsupported", Verify(Pdf("/AFRelationship /C2PA_Manifest"), Authority, ".pdf"));
-        Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, Verify(Pdf("/AFRelationship /Data"), Authority, ".pdf").Status);
+        Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, Verify(Pdf("/AFRelationship /Data /Desc (/C2PA_Manifest)"), Authority, ".pdf").Status);
+        if (compressedObjects) Assert.Equal(OfficeProvenanceVerificationStatus.Indeterminate, Verify(Pdf("/AFRelationship /Data", cut: true), Authority, ".pdf").Status);
     }
 
     [Fact]
