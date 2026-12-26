@@ -181,6 +181,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         // Directory catalogs remain lazy: pin each selected file at its first projection.
         if (file.SourceGuard == null) file.SourceGuard = new EmailStoreSourceGuard(input, file.Length,
             _options.MaxInputBytes, _resources.Dispose, cancellationToken);
+        // Each file is a source of its own, so a bulk read compares its content before and after it is read.
+        else if (_bulkReads > 0) file.SourceGuard.ValidateComplete(input, cancellationToken);
         else file.SourceGuard.Validate(input, cancellationToken);
     }
 
@@ -198,7 +200,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         FileStream input = OpenRegularMailboxFile(files[0].Path);
         try {
             ValidateFileSource(files[0], input, cancellationToken);
-            return new EmailStoreValidatedReadStream(input, files[0].SourceGuard!, cancellationToken);
+            return new EmailStoreValidatedReadStream(input, stream => ValidateFileSource(files[0], stream, cancellationToken), cancellationToken);
         }
         catch { input.Dispose(); throw; }
     }

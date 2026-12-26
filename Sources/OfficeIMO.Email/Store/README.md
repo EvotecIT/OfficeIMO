@@ -260,11 +260,12 @@ the session opens, one record at a time, and keeps the summaries; query, validat
 An open mbox, OLM, EMLX, DBX or directory session throws `InvalidDataException` when a file changed after it was
 indexed. Reading one item with `ReadItem` or `TryReadOriginalMessage` compares the length and last write
 time of the file. If only the time is different, the content decides. A change that keeps both is not noticed there.
-`ReadAll`, exports and conversions also compare the complete content when they start and end, and `GetDurableSourceFingerprint`
-lets you do that yourself. A stream that is not a `FileStream` has no write time, and a file written in the last few
-seconds can keep its time when it is written again, so there every item read compares the complete content. Use a file
-path or `OpenSnapshot` to read many single items of a large store. PST, OST and NSF files are read in place, and
-reading one item does not check them.
+`ReadAll`, exports and conversions also compare the complete content of a store file when they start and end, and of each
+single message file in a directory, and of each separate attachment file, before and after they read it.
+`GetDurableSourceFingerprint` lets you do that yourself. A stream that is not a `FileStream` has no write time, and a
+file written in the last few seconds can keep its time when it is written again, so there every item read compares the
+complete content. Use a file path or `OpenSnapshot` to read many single items of a large store. PST, OST and NSF files
+are read in place, and reading one item does not check them.
 
 ## Inspect, validate, and recover
 

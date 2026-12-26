@@ -8,7 +8,10 @@ public sealed class EmailStoreSourceCheckTests : IDisposable {
     private static readonly DateTime Written = new DateTime(2026, 1, 5, 9, 30, 0, DateTimeKind.Utc);
     private readonly string _path = Path.Combine(Path.GetTempPath(), "officeimo-source-check-" + Guid.NewGuid().ToString("N"));
 
-    public void Dispose() => File.Delete(_path);
+    public void Dispose() {
+        if (Directory.Exists(_path)) Directory.Delete(_path, recursive: true);
+        else File.Delete(_path);
+    }
 
     [Theory]
     [InlineData("mbox", 1)]
@@ -81,22 +84,61 @@ public sealed class EmailStoreSourceCheckTests : IDisposable {
     }
 
     [Theory]
-    [InlineData("mbox")]
-    [InlineData("olm")]
-    [InlineData("dbx")]
-    [InlineData("emlx")]
-    public void ReadingEverythingComparesTheContentOfAFileThatKeptItsTime(string format) {
-        using CountingFile file = Create(format, Written);
-        using EmailStore session = EmailStore.Open(file, "mail." + format);
+    [InlineData("mbox", "mail.mbox")]
+    [InlineData("olm", "mail.olm")]
+    [InlineData("dbx", "mail.dbx")]
+    [InlineData("emlx", "mail.emlx")]
+    [InlineData("eml", "cur/1.host")]
+    [InlineData("emlx-directory", "Inbox.mbox/Messages/1.emlx")]
+    [InlineData("mbox-directory", "archive.mbox/mbox")]
+    [InlineData("dbx-catalog", "Inbox.dbx")]
+    [InlineData("attachment-file", "Inbox.mbox/Attachments/1/2/part.bin")]
+    public void OnlyReadingEverythingFindsAChangeThatKeptTheLengthAndTheTime(string store, string changed) {
+        string root = Path.Combine(_path, "store"), file = Path.Combine(root, changed);
+        foreach (string operation in new[] { "item", "all", "export" }) {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, store == "attachment-file" ? new byte[100_000] : Content(store.Split('-')[0]));
+            File.SetLastWriteTimeUtc(file, Written);
+            if (store == "attachment-file") WriteMessageWithSeparateAttachment(root);
+            if (store == "dbx-catalog") File.WriteAllBytes(Path.Combine(root, "Folders.dbx"), DbxStoreReaderTests.CreateFolderCatalog(changed));
+            using (CountingFile? source = store.Contains('-') || store == "eml" ? null : new CountingFile(file))
+            using (EmailStore session = source != null ? EmailStore.Open(source, changed)
+                : EmailStore.Open(store == "dbx-catalog" ? Path.Combine(root, "Folders.dbx") : root)) {
+                EmailStoreItemReference item = session.EnumerateItems().First();
+                // Files of a directory are known from their first read.
+                Assert.NotNull(session.ReadItem(item));
 
-        ChangeOneByte();
-        File.SetLastWriteTimeUtc(_path, Written);
+                ChangeOneByte(file);
+                File.SetLastWriteTimeUtc(file, Written);
 
-        Assert.Throws<InvalidDataException>(() => session.ReadAll());
+                if (operation == "item") Assert.NotNull(session.ReadItem(item));
+                else if (operation == "all") Assert.Throws<InvalidDataException>(() => session.ReadAll());
+                else Assert.True(ExportFails(session), "The export did not report the change.");
+            }
+            Directory.Delete(_path, recursive: true);
+        }
+
+        // An export can name a message that failed in its report.
+        bool ExportFails(EmailStore session) {
+            try { return session.SaveAsMessages(Path.Combine(_path, "export")).HasLoss; }
+            catch (InvalidDataException) { return true; }
+        }
     }
 
-    private void ChangeOneByte() {
-        using var output = new FileStream(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+    private void WriteMessageWithSeparateAttachment(string root) {
+        string message = "Subject: Message\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain\n\nBody\n" +
+            "--b\nContent-Type: application/octet-stream; name=part.bin\nContent-Disposition: attachment; filename=part.bin\n" +
+            "Content-Transfer-Encoding: base64\nX-Apple-Content-Length: 100000\n\n\n--b--\n";
+        string path = Path.Combine(root, "Inbox.mbox/Messages/1.partial.emlx");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, message.Length + "\n" + message);
+        File.SetLastWriteTimeUtc(path, Written);
+    }
+
+    private void ChangeOneByte() => ChangeOneByte(_path);
+
+    private static void ChangeOneByte(string path) {
+        using var output = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
         output.Position = output.Length - 20;
         int value = output.ReadByte();
         output.Position = output.Length - 20;
@@ -116,6 +158,8 @@ public sealed class EmailStoreSourceCheckTests : IDisposable {
             case "mbox":
                 return Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, messageCount).Select(index =>
                     "From a@example.com Mon Jan  5 09:30:00 2026\nSubject: Message " + index + "\n\n" + text + "\n")));
+            case "eml":
+                return Encoding.ASCII.GetBytes("Subject: Message\n\n" + text);
             case "emlx":
                 string message = "Subject: Message\n\n" + text;
                 return Encoding.ASCII.GetBytes(message.Length + "\n" + message);
