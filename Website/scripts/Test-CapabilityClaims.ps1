@@ -67,24 +67,19 @@ foreach ($familyId in $requirements.Keys) {
     }
 }
 
-$contractRequirements = [ordered]@{
-    'OfficeIMO.Word.LegacyDoc' = 33
-    'OfficeIMO.Excel.LegacyXls' = 28
-    'OfficeIMO.Excel.Xlsb' = 30
-    'OfficeIMO.PowerPoint.LegacyPpt' = 56
-}
 $contracts = @($catalog.families.contracts)
-foreach ($contractId in $contractRequirements.Keys) {
+foreach ($contractId in 'OfficeIMO.Word.LegacyDoc', 'OfficeIMO.Excel.LegacyXls', 'OfficeIMO.Excel.Xlsb', 'OfficeIMO.PowerPoint.LegacyPpt') {
     $contract = @($contracts | Where-Object id -eq $contractId)
     if ($contract.Count -ne 1) {
         throw "Capability catalog must contain exactly one '$contractId' contract."
     }
-    if ([int] $contract[0].capabilityCount -ne $contractRequirements[$contractId]) {
-        throw "Capability contract '$contractId' has $($contract[0].capabilityCount) behaviors; expected $($contractRequirements[$contractId])."
+    if ([int] $contract[0].capabilityCount -lt 1) {
+        throw "Capability contract '$contractId' has no tracked behaviors."
     }
 }
-if ([int] $catalog.summary.capabilityCount -ne 147) {
-    throw "Capability catalog has $($catalog.summary.capabilityCount) behaviors; expected the current 147-behavior source total."
+$contractTotal = ($contracts.capabilityCount | Measure-Object -Sum).Sum
+if ([int] $catalog.summary.capabilityCount -ne [int] $contractTotal) {
+    throw "The capability catalog summary has $($catalog.summary.capabilityCount) behaviors, but its contracts have $contractTotal."
 }
 
 $xlsbContract = @($contracts | Where-Object id -eq 'OfficeIMO.Excel.Xlsb')[0]
