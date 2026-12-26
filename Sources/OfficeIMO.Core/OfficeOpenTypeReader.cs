@@ -156,7 +156,13 @@ internal sealed class OfficeOpenTypeReader {
     internal bool HasGlyphs(string text) => OfficeOpenTypeCmap.HasGlyphs(
         text,
         MapGlyph,
-        MapVariationGlyph);
+        MapVariationGlyph,
+        scalar => PaintedNotdefScalars.Contains(scalar));
+
+    private HashSet<int>? _paintedNotdefScalars;
+    private HashSet<int> PaintedNotdefScalars => _paintedNotdefScalars ??=
+        TryGetTable(OfficeOpenTypeCmap.PaintedNotdefTable, out int offset, out int length)
+            ? OfficeOpenTypeCmap.ReadPaintedNotdefScalars(_data, offset, length) : new HashSet<int>();
 
     internal int ReadMappedGlyph(string text, ref int index, out int scalar) =>
         OfficeOpenTypeCmap.ReadMappedGlyph(text, ref index, MapGlyph, MapVariationGlyph, out scalar);

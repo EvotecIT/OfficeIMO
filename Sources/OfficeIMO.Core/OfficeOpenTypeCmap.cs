@@ -23,6 +23,21 @@ internal static class OfficeOpenTypeCmap {
         return score;
     }
 
+    /// <summary>Table of a rebuilt PDF font that lists the characters whose painted glyph is .notdef.</summary>
+    internal const string PaintedNotdefTable = "pG00";
+
+    internal static HashSet<int> ReadPaintedNotdefScalars(byte[] data, int offset, int length) {
+        var scalars = new HashSet<int>();
+        if (length < 4) return scalars;
+        uint count = ReadUInt32(data, offset);
+        if (count > MaximumFormat12Groups || count > (uint)((length - 4) / 4)) return scalars;
+        for (int index = 0; index < count; index++) {
+            uint scalar = ReadUInt32(data, offset + 4 + index * 4);
+            if (scalar <= 0x10FFFF && !(scalar >= 0xD800 && scalar <= 0xDFFF)) scalars.Add((int)scalar);
+        }
+        return scalars;
+    }
+
     internal static bool HasGlyphs(
         string text,
         Func<int, int> mapGlyph,

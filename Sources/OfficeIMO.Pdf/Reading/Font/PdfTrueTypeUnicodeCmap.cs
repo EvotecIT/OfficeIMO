@@ -16,7 +16,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfTrueTypeUnicodeCmap {
     // Private provenance for inked glyph zero aliases. Ordinary font cmaps can map a missing
     // character to glyph zero too; only PDF-selected aliases may paint that outline.
-    private const string PaintedNotdefTable = "pG00";
+    private const string PaintedNotdefTable = OfficeOpenTypeCmap.PaintedNotdefTable;
     private const uint ChecksumMagic = 0xB1B0AFBA;
     private const int SymbolicFlag = 1 << 2;
 

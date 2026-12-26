@@ -297,7 +297,15 @@ public sealed partial class PdfReadPage {
                 registered.DrawingProgram is not PdfDrawingFontProgram program) continue;
             byte[] code = glyphBytes[0];
             int glyph = program.GlyphForCodeBytes(code);
-            if (glyph == 0 && program.IsEmptyGlyph(0)) continue;
+            if (glyph == 0 && program.IsEmptyGlyph(0)) {
+                // Neither a character nor a glyph is known, and the font leaves a gap here.
+                if (span.Text == "\uFFFD") {
+                    PdfTextSpan gap = span.WithVisualText(" ");
+                    gap.SetLogicalDrawingText(span.Text);
+                    elements[index] = PdfPageDrawingElement.FromText(gap, element.Sequence).WithEffect(element.Effect);
+                }
+                continue;
+            }
             var key = PaintedFontKey(span);
             if (!maps.TryGetValue(key, out PaintedGlyphMap? map)) {
                 maps.Add(key, map = new PaintedGlyphMap(program));
