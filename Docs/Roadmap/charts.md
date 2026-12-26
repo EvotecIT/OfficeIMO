@@ -13,8 +13,8 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 - **Chart fills**: Draw path gradients, gradient markers, picture fills, inverted patterns and gradients, and more pattern fills as Office does. They are approximated or skipped with a reported reason today.
 - **Area point styles**: Confirm in native Office files what fill and outline of single area chart points mean, then draw them. They are reported today; the [LibreOffice reference](../../Sources/OfficeIMO.TestAssets/Documents/Charts/LibreOffice/PROVENANCE.md#area-point-paint) stores point fills but paints one series area.
 
-## Axes, labels and frame
+## Axes, labels and automatic look
 
-- **Labels and axis steps**: Place pie labels where Office does, also beside the bar of a bar-of-pie chart, draw radar value labels over filled series, and count value axis steps from the stored minimum. Check steps in small plots against Office exports.
-- **Default chart frame**: Match Office's title size, text, gridline and axis colors, legend markers and the legend order of clustered bars, compared with the [automatic-color](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/PROVENANCE.md) and [plot-detail](../../Sources/OfficeIMO.TestAssets/Documents/Charts/PlotDetails/PROVENANCE.md) exports.
+- **Labels and axis steps**: Place pie labels where Office does, also beside the bar of a bar-of-pie chart, draw radar value labels over filled series, and count value axis steps from the stored minimum. Compare with the [automatic-color](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/PROVENANCE.md) and [plot-detail](../../Sources/OfficeIMO.TestAssets/Documents/Charts/PlotDetails/PROVENANCE.md) exports, and add Office exports of small plots.
+- **Remaining automatic appearance**: Match Office's white negative columns, smoothed lines without a stored setting, black trendlines and the series outlines of the classic styles, compared with the [chart-frame exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ChartFrame/PROVENANCE.md).
 - **Logarithmic axes**: Confirm how Office draws 100% stacks, stacks with negative values or totals below 1, and bubble series on a logarithmic axis, then draw them. They are rejected today.

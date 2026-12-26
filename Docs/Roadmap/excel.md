@@ -30,7 +30,8 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **Extended data validation**: Read and write the validation rules that Excel 2010 and later store in `BrtDVal14` records.
 - **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
 - **`LET`, `LAMBDA` and rich values**: Write these functions, names local to another worksheet, linked data types and pictures in cells.
-- **Edits to loaded XLSB workbooks**: Save edits that are still refused, covering rich text, cell styles, sheet views, page layout, protection, workbook properties, new comment fonts, AutoFilter ranges, table columns, notes beside other VML objects, and removed or reordered external link entries.
+- **Edits to loaded XLSB workbooks**: Save the edits that are still refused: new named cell styles, workbook properties, protection with a modern password hash, new printer settings, added, removed or reordered table columns, notes beside other drawing objects, and removed or reordered external link entries.
+- **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export
 
