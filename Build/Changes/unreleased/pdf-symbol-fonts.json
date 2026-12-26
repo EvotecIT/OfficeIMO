@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 4902,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Text in the Symbol, Wingdings and Webdings fonts keeps its symbols when Word, Excel and PowerPoint documents are saved as PDF, and can be searched and copied: a check mark typed as `ü` in Wingdings becomes `✔`. Before, typed codes became plain letters and symbols inserted in Word from Wingdings or Webdings were left out. PDFs that use Symbol, ZapfDingbats, Wingdings or Webdings without embedding them are read with the right characters and positions, and page images show ®, ©, × and similar symbols correctly."
+}

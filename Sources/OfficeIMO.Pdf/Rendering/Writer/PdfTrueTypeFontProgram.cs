@@ -33,7 +33,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private readonly PdfShortTextCache<PdfMeasuredText> _shortMeasurements;
     private readonly ScalarCoverageProofs _scalarCoverageProofs;
 
-    private PdfTrueTypeFontProgram(byte[] data, Dictionary<string, TableRecord> tables, string fontName, int unitsPerEm, int xMin, int yMin, int xMax, int yMax, int ascent, int descent, int capHeight, double italicAngle, int flags, int stemV, int[] advanceWidths1000, Dictionary<int, int> cmap) {
+    private PdfTrueTypeFontProgram(byte[] data, Dictionary<string, TableRecord> tables, string fontName, int unitsPerEm, int xMin, int yMin, int xMax, int yMax, int ascent, int descent, int capHeight, double italicAngle, int flags, int stemV, int[] advanceWidths1000, Dictionary<int, int> cmap, bool symbolCmap, string? symbolEncoding) {
         _data = data.ToArray();
         _shortMeasurements = new();
         _shortGlyphRuns = new();
@@ -56,8 +56,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
         StemV = stemV;
         _advanceWidths1000 = advanceWidths1000;
         _cmap = cmap;
-        _glyphLookup = AddTypographicAliases(cmap);
-        _canonicalGlyphText = new PdfCanonicalGlyphText(_cmap, this);
+        UsesSymbolCodes = symbolCmap;
+        _glyphLookup = AddTypographicAliases(symbolCmap ? AddSymbolCodes(cmap) : cmap);
+        _canonicalGlyphText = new PdfCanonicalGlyphText(_cmap, this, symbolEncoding);
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = new LazySubsetFontFingerprint(_data);
         SharedIdentity = new object();
@@ -83,6 +84,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         _advanceWidths1000 = source._advanceWidths1000;
         _cmap = source._cmap;
         _glyphLookup = source._glyphLookup;
+        UsesSymbolCodes = source.UsesSymbolCodes;
         _canonicalGlyphText = source._canonicalGlyphText;
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = source._subsetFontFingerprint;
@@ -566,14 +568,16 @@ internal sealed partial class PdfTrueTypeFontProgram {
         }
 
         int[] widths = ReadAdvanceWidths1000(data, hmtx, numberOfHMetrics, glyphCount, unitsPerEm);
-        Dictionary<int, int> charMap = ReadUnicodeCMap(data, cmap);
+        Dictionary<int, int> charMap = ReadUnicodeCMap(data, cmap, out bool symbolCmap);
         string fontName = SanitizePdfName(string.IsNullOrWhiteSpace(fontNameOverride) ? ReadPostScriptName(data, name) : fontNameOverride!);
+        string? symbolEncoding = symbolCmap
+            ? PdfSymbolicFontEncoding.ForFontName(ReadPostScriptName(data, name)) ?? PdfSymbolicFontEncoding.ForFontName(fontName) : null;
         int flags = 32;
         if (fixedPitch) flags |= 1;
         if ((macStyle & 0x02) != 0 || Math.Abs(italicAngle) > 0.01D) flags |= 64;
         int stemV = Math.Max(50, Math.Min(220, 80 + ((weightClass - 400) / 10)));
 
-        return new PdfTrueTypeFontProgram(data, tables, fontName, unitsPerEm, xMin, yMin, xMax, yMax, ascent, descent, capHeight, italicAngle, flags, stemV, widths, charMap) {
+        return new PdfTrueTypeFontProgram(data, tables, fontName, unitsPerEm, xMin, yMin, xMax, yMax, ascent, descent, capHeight, italicAngle, flags, stemV, widths, charMap, symbolCmap, symbolEncoding) {
             SubsettingForbidden = permissions.NoSubsetting,
             _instanceSource = instanceSource
         };
@@ -642,12 +646,13 @@ internal sealed partial class PdfTrueTypeFontProgram {
         return widths;
     }
 
-    private static Dictionary<int, int> ReadUnicodeCMap(byte[] data, TableRecord cmapTable) {
+    private static Dictionary<int, int> ReadUnicodeCMap(byte[] data, TableRecord cmapTable, out bool symbolCmap) {
         int tableStart = cmapTable.Offset;
         int numTables = ReadUInt16(data, tableStart + 2);
         int selectedFormat12Offset = -1;
         int selectedOffset = -1;
         int fallbackOffset = -1;
+        bool selectedSymbol = false;
         for (int i = 0; i < numTables; i++) {
             int record = tableStart + 4 + i * 8;
             EnsureRange(data, record, 8);
@@ -663,6 +668,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
             if (format == 4 && platformId == 3 && (encodingId == 1 || encodingId == 0) && selectedOffset < 0) {
                 selectedOffset = subtableOffset;
+                selectedSymbol = encodingId == 0;
                 continue;
             }
 
@@ -677,6 +683,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         if (offset < 0) {
             throw new NotSupportedException("TrueType font does not contain a supported Unicode cmap subtable.");
         }
+        symbolCmap = selectedSymbol && offset == selectedOffset;
 
         int selectedFormat = ReadUInt16(data, offset);
         return selectedFormat == 12 ? ReadFormat12CMap(data, offset) : selectedFormat == 4 ? ReadFormat4CMap(data, offset) : ReadFormat0CMap(data, offset);

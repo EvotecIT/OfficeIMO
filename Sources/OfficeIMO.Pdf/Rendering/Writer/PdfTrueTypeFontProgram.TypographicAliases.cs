@@ -12,6 +12,19 @@ internal sealed partial class PdfTrueTypeFontProgram {
         (0x2007, new[] { 0x00A0, 0x0020 }),
     };
 
+    /// <summary>Whether the font lists its glyphs by character code, as Symbol and Wingdings do, and not by Unicode character.</summary>
+    internal bool UsesSymbolCodes { get; }
+
+    // Such a font keeps code c at U+F000 plus c. Office documents store its text as either, so both find the glyph,
+    // except that U+00A0 stays the space it is in every other font.
+    private static Dictionary<int, int> AddSymbolCodes(Dictionary<int, int> cmap) {
+        var result = new Dictionary<int, int>(cmap);
+        for (int code = 0x20; code <= 0xFF; code++) {
+            if (code != 0xA0 && !result.ContainsKey(code) && cmap.TryGetValue(0xF000 + code, out int glyphId)) result[code] = glyphId;
+        }
+        return result;
+    }
+
     private static Dictionary<int, int> AddTypographicAliases(Dictionary<int, int> cmap) {
         Dictionary<int, int>? aliased = null;
         foreach ((int scalar, int[] substitutes) in TypographicAliases) {

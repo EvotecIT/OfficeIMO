@@ -71,21 +71,33 @@ public partial class Word {
         Assert.True(report.HasLoss);
     }
 
-    [Fact]
-    public void SaveAsPdf_DrawsSymbolFontCharactersAsUnicode() {
+    [Theory]
+    [InlineData("Symbol", "F061", "α")]
+    [InlineData("Wingdings", "F09F", "•")]
+    [InlineData("Wingdings", "9F", "•")]
+    public void SaveAsPdf_DrawsSymbolFontCharactersAsUnicode(string font, string code, string expected) {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Angle </w:t></w:r>" +
-            "<w:r><w:sym w:font=\"Symbol\" w:char=\"F061\"/></w:r><w:r><w:t xml:space=\"preserve\"> end</w:t></w:r></w:p>";
+            "<w:r><w:sym w:font=\"" + font + "\" w:char=\"" + code + "\"/></w:r><w:r><w:t xml:space=\"preserve\"> end</w:t></w:r></w:p>";
 
         string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
-        Assert.Contains("Angleαend", text, StringComparison.Ordinal);
+        Assert.Contains("Angle" + expected + "end", text, StringComparison.Ordinal);
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-omitted");
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsSymbolOfARunInTheSymbolFontOnce() {
+        // The character is code B7 of Wingdings too, a clock.
+        string body = "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Wingdings\" w:hAnsi=\"Wingdings\"/></w:rPr>" +
+            "<w:sym w:font=\"Wingdings\" w:char=\"F09E\"/></w:r></w:p>";
+
+        Assert.Equal("\u00B7", ConvertSilentOmissionDocument(body, out _).Trim());
     }
 
     [Fact]
     public void SaveAsPdf_ReportsSymbolsWithoutUnicodeEquivalent() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
-            "<w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/></w:r></w:p>";
+            "<w:r><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
@@ -95,7 +107,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_DoesNotReportSymbolsInHiddenText() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
-            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/></w:r></w:p>";
+            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 

@@ -241,7 +241,7 @@ internal static partial class PdfTextDiagnostics {
                     AnalyzeResolvedRuns(part);
                     int length = PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
                     // Findings give the position in the run as written, not in its part, where a mathematical letter is shorter.
-                    int unit = part.SourceText == null && length != part.Text.Length ? 2 : 1;
+                    int unit = part.SourceText == null && length > part.Text.Length ? 2 : 1;
                     for (int index = first; index < (diagnostics?.Count ?? 0); index++)
                         diagnostics![index] = diagnostics[index].WithIndex(offset + diagnostics[index].Index * unit);
                     offset += length;

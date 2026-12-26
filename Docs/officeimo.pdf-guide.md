@@ -673,6 +673,12 @@ Set `PdfCreateOptions.EmbedDefaultFonts = false` to write the non-embedded stand
 
 Each embedded font follows the licence in its OS/2 `fsType` field. When a font sets more than one of Restricted License, Preview & Print and Editable, the least restrictive permission applies, so a Restricted font that also allows Preview & Print is embedded. A font that allows no embedding, or only bitmap embedding, is never embedded: writing a document that uses it as a registered font family throws `NotSupportedException` with the reason, and an installed fallback face like that is skipped for the next candidate. A font that forbids subsetting is embedded whole and without a subset tag. A font with no OS/2 table declares no restriction. PDF/A conversion applies the same rule to supplied and installed substitutes and reports a refused one as `FontNotEmbeddable`.
 
+#### Symbol, Wingdings and Webdings
+
+Office documents store text in these fonts as character codes: a check mark in Wingdings is the letter `ü`, or the private-use character U+F0FC. A run with `FontFamily = "Wingdings"` accepts both. With the font registered, the PDF paints its glyph and copies and searches as `✔`. Without it, the run is written as `✔` in a font that has the character. Text in Wingdings 2 and Wingdings 3 is painted when the font is available and keeps the codes as its text.
+
+Reading a PDF gives the same characters for text in Symbol, ZapfDingbats, Wingdings and Webdings when the file doesn't map it to Unicode itself.
+
 #### Embedded-font Latin ligatures
 
 Generated PDFs use `PdfTextShapingMode.OpenTypeLigatures` by default for embedded TrueType and OpenType/CFF fonts. Measurement and painting use the same glyph run; Unicode mappings retain the source text for extraction, search, and redaction.

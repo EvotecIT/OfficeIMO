@@ -77,7 +77,8 @@ internal static partial class ResourceResolver {
                     if (font.Differences.TryGetValue(code, out string? value) && value.Length == 0)
                         throw new PdfUnsupportedTextMappingException(font);
             }
-            bool supportedEncoding = font.HasBuiltinEncoding || font.Encoding is "StandardEncoding" or "MacRomanEncoding" or "SymbolEncoding" or "ZapfDingbatsEncoding" ||
+            bool supportedEncoding = font.HasBuiltinEncoding || font.Encoding is "StandardEncoding" or "MacRomanEncoding" ||
+                PdfSymbolicFontEncoding.IsSymbolicEncoding(font.Encoding) ||
                 font.HasDeclaredEncoding && font.Encoding == "WinAnsiEncoding";
             if (!useWinAnsiFallback && !supportedEncoding) {
                 var text = new StringBuilder();
@@ -184,7 +185,7 @@ internal static partial class ResourceResolver {
             value = difference;
         } else if (font.HasBuiltinEncoding) {
             value = GetBuiltinEncodingValues(font)[code];
-        } else if (font.Encoding is "StandardEncoding" or "MacRomanEncoding" or "SymbolEncoding" or "ZapfDingbatsEncoding" ||
+        } else if (font.Encoding is "StandardEncoding" or "MacRomanEncoding" || PdfSymbolicFontEncoding.IsSymbolicEncoding(font.Encoding) ||
             font.HasDeclaredEncoding && font.Encoding == "WinAnsiEncoding") {
             value = BuildBudgetedBaseEncodingDecoder(font.Encoding)(new[] { code }, 8);
         } else {

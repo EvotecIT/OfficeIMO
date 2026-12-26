@@ -50,6 +50,8 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         // Joining forms pinned for visual lines must not change how subsequent
         // mixed or tagged lines use ActualText, even with the same font.
         if (!_canonical.TryGet(glyphId, out string canonical)) return false;
+        // The source text of a symbol font is a character code; the glyph's own character says what is painted.
+        if (_canonical.IsSymbol(glyphId)) return true;
         if (_pins.TryGetValue(glyphId, out string? published) && string.Equals(published, unicodeText, StringComparison.Ordinal)) return true;
         lock (_lock) {
             if (!_pins.TryGetValue(glyphId, out string? pinned)) {
@@ -143,12 +145,15 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
 internal sealed class PdfCanonicalGlyphText {
     private readonly Dictionary<int, int> _cmap;
     private Dictionary<int, string>? _texts;
+    private readonly string? _symbolEncoding;
+    private readonly HashSet<int> _symbols = new();
     private readonly object _lock = new();
 
     private readonly Lazy<Dictionary<int, string>>? _joiningForms;
 
-    internal PdfCanonicalGlyphText(Dictionary<int, int> cmap, PdfTrueTypeFontProgram? font = null) {
+    internal PdfCanonicalGlyphText(Dictionary<int, int> cmap, PdfTrueTypeFontProgram? font = null, string? symbolEncoding = null) {
         _cmap = cmap ?? throw new ArgumentNullException(nameof(cmap));
+        _symbolEncoding = symbolEncoding;
         if (font != null) _joiningForms = new Lazy<Dictionary<int, string>>(() => BuildJoiningForms(font));
     }
 
@@ -181,6 +186,9 @@ internal sealed class PdfCanonicalGlyphText {
     internal bool IsNominalGlyph(int scalar, int glyphId) =>
         _cmap.TryGetValue(scalar, out int mapped) && mapped == glyphId;
 
+    /// <summary>Whether the glyph's text comes from the built-in encoding of a symbol font. Valid after <see cref="TryGet"/>.</summary>
+    internal bool IsSymbol(int glyphId) => _symbols.Contains(glyphId);
+
     internal bool TryGet(int glyphId, out string text) {
         Dictionary<int, string> texts = _texts ?? Build();
         if (texts.TryGetValue(glyphId, out string? value)) {
@@ -201,6 +209,15 @@ internal sealed class PdfCanonicalGlyphText {
             }
             var texts = new Dictionary<int, string>(lowest.Count);
             foreach (KeyValuePair<int, int> entry in lowest) texts.Add(entry.Key, ToSourceText(entry.Value));
+            if (_symbolEncoding != null) {
+                for (int code = 0xFF; code >= 0x20; code--) {
+                    if (!_cmap.TryGetValue(0xF000 + code, out int glyphId) && !_cmap.TryGetValue(code, out glyphId) || glyphId <= 0) continue;
+                    string symbol = PdfSymbolicFontEncoding.GetCharacter(_symbolEncoding, code);
+                    if (symbol.Length == 0) continue;
+                    texts[glyphId] = symbol;
+                    _symbols.Add(glyphId);
+                }
+            }
             _texts = texts;
             return texts;
         }
