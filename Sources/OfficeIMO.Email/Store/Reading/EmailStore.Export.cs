@@ -251,7 +251,7 @@ public sealed partial class EmailStore {
     private static EmailStoreExportReport AcceptDirectoryExport(EmailStoreExportReport report, OfficeLossPolicy lossPolicy) {
         if (lossPolicy != OfficeLossPolicy.Fail || !report.HasLoss) return report;
         throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(report.SucceededCount, report.Entries.Count,
-            report.Entries.SelectMany(static entry => entry.Diagnostics).Concat(report.NativeDiagnostics)), report);
+            report.Entries.SelectMany(static entry => entry.Diagnostics).Concat(report.SessionDiagnostics)), report);
     }
 
     private void ThrowIfStoreSourceDestination(string destinationPath, string operation) {
@@ -293,6 +293,7 @@ public sealed partial class EmailStore {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
+            if (format == EmailFileFormat.Eml) KeepSignedOriginal(reference, item.Document, writer.Options, cancellationToken);
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, format);
@@ -345,6 +346,7 @@ public sealed partial class EmailStore {
             // travels in its own header instead.
             MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
+            KeepSignedOriginal(reference, item.Document, writer.Options.MessageOptions, cancellationToken);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailSaveReport result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);

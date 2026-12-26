@@ -17,12 +17,12 @@ public sealed class EmailPgpTests {
 
     private static byte[] Key(string name) => Convert.FromBase64String(Fixtures.Value.RootElement.GetProperty("keys").GetProperty(name).GetString()!);
 
-    private static byte[] MessageBytes(string name) =>
+    internal static byte[] MessageBytes(string name) =>
         Convert.FromBase64String(Fixtures.Value.RootElement.GetProperty("messages").GetProperty(name).GetString()!);
 
     private static EmailDocument Message(string name) => EmailDocument.Load(MessageBytes(name));
 
-    private static OfficeOpenPgpKeySet PublicKeys(params string[] names) => new(names.Select(Key));
+    internal static OfficeOpenPgpKeySet PublicKeys(params string[] names) => new(names.Select(Key));
 
     private static OfficeOpenPgpKeySet BobSecret(params string[] publicKeys) => new(publicKeys.Select(Key), new[] { Key("bobSecret") });
 

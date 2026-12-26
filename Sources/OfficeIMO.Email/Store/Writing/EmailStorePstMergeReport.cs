@@ -17,10 +17,9 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
         DuplicateItems = duplicateItems;
         SkippedItems = skippedItems;
         RetryCount = retryCount;
-        NativeDiagnostics = diagnostics;
         DiagnosticsTruncated = diagnosticsTruncated;
         Verification = verification;
-        var aggregate = new List<OfficeDiagnostic>();
+        var aggregate = new List<EmailDiagnostic>();
         if (duplicateItems > 0) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
                 DuplicatesOmitted,
@@ -56,11 +55,12 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
                 OfficeConversionLossKind.Failure,
                 writeReport.DestinationPath));
         }
-        IReadOnlyList<OfficeDiagnostic> projected =
-            EmailStoreFidelityProjection.AppendMissing(
-                EmailStoreFidelityProjection.Project(diagnostics),
-                writeReport.Diagnostics);
-        _fidelityDiagnostics = EmailStoreFidelityProjection.Append(projected, aggregate.ToArray());
+        NativeDiagnostics = EmailStoreFidelityProjection.Append(
+            EmailStoreFidelityProjection.AppendMissing(diagnostics, writeReport.NativeDiagnostics), aggregate.ToArray());
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
+        // The omission of duplicates that the merge policy asked for is a loss, but not an issue.
+        HasIssues = diagnosticsTruncated || verification?.IsSuccessful == false ||
+            diagnostics.Any(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information);
     }
 
     /// <summary>Committed destination PST report.</summary>
@@ -84,14 +84,12 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     public int SkippedItems { get; }
     /// <summary>Total transient source I/O retries consumed.</summary>
     public int RetryCount { get; }
-    /// <summary>Bounded merge and writer diagnostics.</summary>
+    /// <summary>Every retained finding of the merge and the PST writer, and the summary of what was left out.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Whether additional detailed diagnostics were omitted.</summary>
     public bool DiagnosticsTruncated { get; }
-    /// <summary>Whether any warning or error was reported.</summary>
-    public bool HasIssues => DiagnosticsTruncated || Verification?.IsSuccessful == false ||
-        NativeDiagnostics.Any(diagnostic =>
-        diagnostic.Severity != OfficeDiagnosticSeverity.Information);
+    /// <summary>Whether a source, the writer or the verification reported a warning or error.</summary>
+    public bool HasIssues { get; }
 
     /// <summary>Category-preserving merge, omission, completion, and writer diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

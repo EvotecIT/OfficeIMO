@@ -325,22 +325,14 @@ internal sealed partial class EmailDocumentReader {
                     "The compound artifact is not an Outlook MSG item.", OfficeDiagnosticSeverity.Error));
             }
             ApplySourceFormat(document, sourceName);
-            if (_options.PreserveRawSource || document.Protection.IsProtected) {
-                diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
-                    "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
-                    OfficeDiagnosticSeverity.Warning));
-            }
+            ReportSourceNotRetained(document, diagnostics);
             return new EmailReadResult(document, diagnostics.AsReadOnly(), length, workspace, budget.Snapshot());
         }
         if (signatureRead >= TnefSignature.Length && StartsWith(signature, TnefSignature)) {
             var diagnostics = new List<EmailDiagnostic>();
             EmailDocument document = TnefStreamingParser.Parse(stream, _options, diagnostics,
                 cancellationToken, workspace, budget);
-            if (_options.PreserveRawSource || document.Protection.IsProtected) {
-                diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
-                    "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
-                    OfficeDiagnosticSeverity.Warning));
-            }
+            ReportSourceNotRetained(document, diagnostics);
             return new EmailReadResult(document, diagnostics.AsReadOnly(), length, workspace, budget.Snapshot());
         }
 
@@ -360,11 +352,7 @@ internal sealed partial class EmailDocumentReader {
             var diagnostics = new List<EmailDiagnostic>();
             EmailDocument document = MimeStreamingParser.Parse(stream, _options, diagnostics,
                 cancellationToken, workspace, budget);
-            if (_options.PreserveRawSource || document.Protection.IsProtected) {
-                diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
-                    "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
-                    OfficeDiagnosticSeverity.Warning));
-            }
+            ReportSourceNotRetained(document, diagnostics);
             return new EmailReadResult(document, diagnostics.AsReadOnly(), length, workspace, budget.Snapshot());
         }
 
@@ -441,6 +429,13 @@ internal sealed partial class EmailDocumentReader {
         if (string.Equals(extension, ".oft", StringComparison.OrdinalIgnoreCase)) {
             document.Format = EmailFileFormat.OutlookTemplate;
         }
+    }
+
+    private void ReportSourceNotRetained(EmailDocument document, List<EmailDiagnostic> diagnostics) {
+        if (_options.SourceStaysInStore || !_options.PreserveRawSource && !document.Protection.IsProtected) return;
+        diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
+            "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
+            OfficeDiagnosticSeverity.Warning));
     }
 
     private static void PreserveRawSource(EmailDocument document, byte[] data, bool ownsData) {

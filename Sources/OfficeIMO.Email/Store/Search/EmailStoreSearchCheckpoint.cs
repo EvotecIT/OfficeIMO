@@ -55,7 +55,7 @@ public sealed class EmailStoreSearchCheckpoint : IEquatable<EmailStoreSearchChec
     }
 
     /// <summary>Reads a saved checkpoint, or returns false when <see cref="Parse"/> would throw.</summary>
-    public static bool TryParse(string? value, out EmailStoreSearchCheckpoint? checkpoint) {
+    public static bool TryParse(string? value, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out EmailStoreSearchCheckpoint? checkpoint) {
         try {
             checkpoint = value == null ? null : Parse(value);
             return checkpoint != null;

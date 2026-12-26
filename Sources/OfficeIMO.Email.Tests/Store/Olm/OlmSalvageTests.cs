@@ -47,7 +47,7 @@ public sealed class OlmSalvageTests {
             writable: false);
         source.Position = 7;
         DbxStoreReaderTests.WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStore.Salvage(source, destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { SourceName = "Outlook.olm" } });
+            EmailStoreSalvageReport report = EmailStore.Salvage(source, destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { SourceName = "Outlook.olm" } });
 
             Assert.Equal(7, source.Position);
             Assert.Equal(EmailStoreFormat.Olm, report.SourceFormat);
@@ -163,7 +163,7 @@ public sealed class OlmSalvageTests {
     [Fact]
     public void KeepsTheRecordsThatFitTheReaderItemBound() {
         DbxStoreReaderTests.WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStore.Salvage(Path.Combine(DbxStoreReaderTests.CorpusRoot, "native-apple-20261003", "outlook", "native-outlook.olm"), destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxItems = 1 } });
+            EmailStoreSalvageReport report = EmailStore.Salvage(Path.Combine(DbxStoreReaderTests.CorpusRoot, "native-apple-20261003", "outlook", "native-outlook.olm"), destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxItems = 1 } });
 
             EmailStoreSalvageEntry contact = Assert.Single(report.Entries);
             Assert.Equal(OutlookItemKind.Contact, contact.Kind);
@@ -190,7 +190,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions {
+                    ReaderOptions = new EmailStoreReaderOptions {
                     MaxItems = 2,
                     MaxArchiveDecodedBytes = Encoding.UTF8.GetByteCount(contacts) + Encoding.UTF8.GetByteCount(mail)
                 }
@@ -219,7 +219,7 @@ public sealed class OlmSalvageTests {
         }
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxInputBytes = archive.Length } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxInputBytes = archive.Length } });
 
             Assert.Collection(report.Entries,
                 unreadable => {
@@ -248,7 +248,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions {
+                    ReaderOptions = new EmailStoreReaderOptions {
                     MaxItems = 1,
                     MaxArchiveDecodedBytes = Encoding.UTF8.GetByteCount(TwoContacts)
                 }
@@ -274,7 +274,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions {
+                    ReaderOptions = new EmailStoreReaderOptions {
                     MaxArchiveEntryBytes = Encoding.UTF8.GetByteCount(source)
                 }
                 });
@@ -300,7 +300,7 @@ public sealed class OlmSalvageTests {
         long budget = 2L * Encoding.UTF8.GetByteCount(broken) + Encoding.UTF8.GetByteCount(TwoContacts) + 1;
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxArchiveDecodedBytes = budget } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxArchiveDecodedBytes = budget } });
 
             Assert.DoesNotContain(report.Entries, entry => entry.Kind == OutlookItemKind.Contact);
             Assert.Contains(report.NativeDiagnostics, diagnostic =>
@@ -358,7 +358,7 @@ public sealed class OlmSalvageTests {
         }
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 } });
 
             Assert.Collection(report.Entries,
                 first => Assert.Equal(EmailStoreSalvageStatus.Recovered, first.Status),
@@ -407,7 +407,7 @@ public sealed class OlmSalvageTests {
         }
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxArchiveEntryBytes = 256 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxArchiveEntryBytes = 256 } });
 
             Assert.Equal(3, report.Entries.Count);
             EmailStoreSalvageEntry skipped = report.Entries[2];
@@ -433,7 +433,7 @@ public sealed class OlmSalvageTests {
         }
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxXmlCharactersPerItem = 20_000 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxXmlCharactersPerItem = 20_000 } });
 
             EmailStoreSalvageEntry contact = Assert.Single(report.Entries);
             Assert.Equal(EmailStoreSalvageStatus.Partial, contact.Status);
@@ -469,7 +469,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 },
+                    ReaderOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 },
                     MaxRecoveredItems = 20_000
                 });
 
@@ -493,7 +493,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions {
+                    ReaderOptions = new EmailStoreReaderOptions {
                     MaxXmlCharactersPerItem = source.Length
                 }
                 });
@@ -579,7 +579,7 @@ public sealed class OlmSalvageTests {
             using var input = new MemoryStream(output.ToArray(), writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination);
 
-            Assert.Single(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_SALVAGE_READ_LIMIT");
+            Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_SALVAGE_READ_LIMIT");
             Assert.True(report.StoppedAtLimit);
         });
     }
@@ -646,7 +646,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination,
-                new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 10 } });
+                new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 10 } });
 
             Assert.Equal(Enumerable.Range(0, 5).Select(index => "Local/Contacts/Contacts.xml#" + index),
                 report.Entries.Select(entry => entry.SourceLocation));
@@ -672,7 +672,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination,
-                new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 } });
+                new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 } });
 
             Assert.Equal(kind == "deep" ? 2 : 3, report.Entries.Count(entry => entry.Status != EmailStoreSalvageStatus.NotRecovered));
             EmailStoreSalvageEntry lost = Assert.Single(report.Entries, entry => entry.Status == EmailStoreSalvageStatus.NotRecovered);
@@ -768,7 +768,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions {
+                    ReaderOptions = new EmailStoreReaderOptions {
                     MaxAttachments = 1,
                     MaxTotalAttachmentBytes = 8
                 }
@@ -851,7 +851,7 @@ public sealed class OlmSalvageTests {
         DbxStoreReaderTests.WithDestination(destination => {
             using var input = new MemoryStream(archive, writable: false);
             EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination, new EmailStoreSalvageOptions {
-                    LoadOptions = new EmailStoreReaderOptions {
+                    ReaderOptions = new EmailStoreReaderOptions {
                     MaxArchiveDecodedBytes = Encoding.UTF8.GetByteCount(contacts) + 32
                 }
                 });

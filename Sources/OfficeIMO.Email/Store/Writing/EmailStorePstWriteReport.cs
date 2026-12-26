@@ -11,10 +11,10 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
         FolderCount = folderCount;
         ItemCount = itemCount;
         BytesWritten = bytesWritten;
-        NativeDiagnostics = diagnostics;
+        WriterDiagnostics = diagnostics;
         DiagnosticsTruncated = diagnosticsTruncated;
-        _fidelityDiagnostics = EmailStoreFidelityProjection.ProjectWrite(
-            diagnostics, diagnosticsTruncated, destinationPath);
+        NativeDiagnostics = EmailStoreFidelityProjection.CollectWrite(diagnostics, diagnosticsTruncated, destinationPath);
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Committed destination path.</summary>
@@ -32,6 +32,9 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     /// <summary>Preservation and compatibility diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
+    /// <summary>The retained findings without the one that says that more existed.</summary>
+    internal IReadOnlyList<EmailDiagnostic> WriterDiagnostics { get; }
+
     /// <summary>True when additional diagnostics existed beyond the configured retention limit.</summary>
     public bool DiagnosticsTruncated { get; }
 
@@ -42,9 +45,9 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;
 
-    internal EmailStorePstWriteReport WithDestination(string destinationPath) =>
-        new EmailStorePstWriteReport(destinationPath, FolderCount, ItemCount, BytesWritten,
-            NativeDiagnostics, DiagnosticsTruncated);
+    internal EmailStorePstWriteReport WithDestination(string destinationPath, long? bytesWritten = null) =>
+        new EmailStorePstWriteReport(destinationPath, FolderCount, ItemCount, bytesWritten ?? BytesWritten,
+            WriterDiagnostics, DiagnosticsTruncated);
 
     /// <summary>True when the write approximated, omitted, or failed to preserve source content.</summary>
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>

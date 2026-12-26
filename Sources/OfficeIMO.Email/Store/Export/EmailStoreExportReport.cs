@@ -11,9 +11,9 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
         WasTruncated = wasTruncated;
         ManifestPath = manifestPath;
         Entries = entries;
-        NativeDiagnostics = diagnostics;
+        SessionDiagnostics = diagnostics;
         int failedCount = entries.Count(static entry => !entry.Succeeded);
-        _fidelityDiagnostics = EmailStoreFidelityProjection.ProjectExport(
+        NativeDiagnostics = EmailStoreFidelityProjection.CollectExport(
             diagnostics,
             entries.Select(static entry => entry.Diagnostics),
             wasTruncated,
@@ -25,6 +25,7 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
             failedCount + (isMbox ? " selected source item(s) were not appended to the mbox artifact."
                 : " selected source item(s) did not produce a destination artifact."),
             destinationPath);
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Absolute path of the written directory or mbox file, or null when nothing was published.</summary>
@@ -39,8 +40,11 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
     /// <summary>Per-item export outcomes.</summary>
     public IReadOnlyList<EmailStoreExportEntry> Entries { get; }
 
-    /// <summary>Session-level and manifest diagnostics.</summary>
+    /// <summary>Every finding: of the session, the manifest and each message, and the summary of what was left out.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
+
+    /// <summary>Only the findings that belong to no single message.</summary>
+    internal IReadOnlyList<EmailDiagnostic> SessionDiagnostics { get; }
 
     /// <summary>Number of successfully written artifacts.</summary>
     public int SucceededCount => Entries.Count(item => item.Succeeded);

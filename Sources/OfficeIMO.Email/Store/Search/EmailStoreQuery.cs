@@ -44,7 +44,10 @@ public sealed class EmailStoreQuery {
     /// <summary>Condition built from <see cref="EmailStoreFields"/>, for anything the other properties cannot express.</summary>
     public EmailStoreFilter? Filter { get; set; }
 
-    /// <summary>Up to 32 words or phrases to find in <see cref="TextFields"/>, ignoring case. Empty searches no text.</summary>
+    /// <summary>
+    /// Up to 32 words or phrases to find in <see cref="TextFields"/>, ignoring case. Empty searches no text.
+    /// <c>query.Terms(words)</c> adds a whole list.
+    /// </summary>
     public IList<string> Terms { get; } = new List<string>();
 
     /// <summary>Fields in which <see cref="Terms"/> are looked up.</summary>
@@ -97,20 +100,27 @@ public sealed class EmailStoreQuery {
     public EmailStoreSearchCheckpoint? ContinueFrom { get; set; }
 
     /// <summary>
-    /// Whether the report carries a <see cref="EmailStoreSearchReport.NextCheckpoint"/>. Creating one reads the complete source
-    /// to identify it, so turn this off for a large store when no further page is needed.
+    /// Whether the report carries a <see cref="EmailStoreSearchReport.NextCheckpoint"/>. Off by default, because a checkpoint
+    /// identifies the source by reading and hashing all of it, which takes far longer than most searches of a large store.
     /// </summary>
     /// <remarks>
-    /// A search with <see cref="Terms"/>, <see cref="Sort"/> or <see cref="ContinueFrom"/> also compares the source before and
-    /// after, and throws if it changed. That check is skipped too when this is off and <see cref="ContinueFrom"/> is null.
+    /// <para>A page that ends at a limit while this is off has the information
+    /// <c>EMAIL_STORE_SEARCH_NOT_RESUMABLE</c> in <see cref="EmailStoreSearchReport.Diagnostics"/>. A query with
+    /// <see cref="ContinueFrom"/> is always resumable.</para>
+    /// <para>A resumable search with <see cref="Terms"/>, <see cref="Sort"/> or <see cref="ContinueFrom"/> also compares the
+    /// source before and after, and throws if it changed.</para>
     /// </remarks>
-    public bool Resumable { get; set; } = true;
+    public bool Resumable { get; set; }
 
     /// <summary>
     /// Whether <see cref="EmailStore.Search"/> reports an item it cannot read and goes on. When false it throws, as
     /// <see cref="EmailStore.EnumerateMatches"/> always does because it has no report.
     /// </summary>
     public bool ContinueOnError { get; set; } = true;
+
+    /// <summary>Checks the query as a search does before it reads anything, without needing a store.</summary>
+    /// <exception cref="ArgumentException">The conditions contradict each other or a value is not usable. The message names it.</exception>
+    public void Validate() => _ = new EmailStoreSearchPlan(this);
 
     /// <summary>Creates an independent copy.</summary>
     public EmailStoreQuery Clone() {

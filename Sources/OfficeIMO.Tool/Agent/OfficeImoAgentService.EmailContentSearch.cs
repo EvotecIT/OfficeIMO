@@ -44,7 +44,7 @@ internal sealed partial class OfficeImoAgentService {
                 SubjectContains = subject, SenderContains = sender, Since = since, Before = before,
                 HasAttachments = hasAttachments, IsRead = isRead, MaxItemsScanned = maxItemsScanned, MaxResults = take,
                 MaxDecodedPropertyBytes = maxDecodedBytes, MaxSearchableCharactersPerItem = maxSearchableCharacters,
-                ContinueFrom = resume,
+                ContinueFrom = resume, Resumable = true,
                 BodyTextProjector = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable, safety.Include)
             }, cancellationToken: cancellationToken);
         } catch (ArgumentException exception) {
