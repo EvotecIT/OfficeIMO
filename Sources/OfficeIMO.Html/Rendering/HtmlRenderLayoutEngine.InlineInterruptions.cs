@@ -24,13 +24,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // The enclosing inline scopes were prepared before the block split.
             // A later chunk can contain a closing boundary without its opening.
             HtmlInlineLayout inline = LayoutInlineRuns(pending, width, blocks.Count == 0 ? paragraphStyle : WithoutTextIndent(paragraphStyle),
-                formattingContainer, paintCapture: vertical ? null : capture, inlineEdgesPrepared: true);
+                formattingContainer, paintCapture: capture, inlineEdgesPrepared: true);
             pending.Clear();
             if (inline.Visuals.Count == 0 && inline.HasInFlowLineBoxes != true) return;
             hasInlineLineBoxes |= inline.HasInFlowLineBoxes == true;
-            if (vertical) {
-                if (formattingContainer != null) inline = TransformSidewaysVerticalInlineLayout(inline, paragraphStyle, formattingContainer, width);
-                capture.Visuals.AddRange(inline.Visuals);
+            if (vertical && formattingContainer != null) {
+                capture = TurnInlineCapture(capture, inline, paragraphStyle, formattingContainer, width);
+                inline = TransformSidewaysVerticalInlineLayout(inline, paragraphStyle, formattingContainer, width);
             }
             captures.Add(capture);
             blockRuns.Add(null);

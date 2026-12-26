@@ -8,6 +8,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, double> _verticalContentWidths = new();
     // The margin-box width of a block that stands beside its siblings in a vertical box.
     private readonly Dictionary<IElement, double> _verticalFlowWidths = new();
+    // Each box is laid out to measure it and again to paint it; without this, nested boxes would double that work per level.
+    private readonly Dictionary<(IElement Element, bool Atomic, bool Lines, double Available, double? Height, double Insets), double> _verticalMeasurements = new();
     private readonly HashSet<string> _verticalTextSources = new(StringComparer.Ordinal);
     // Above zero while the length of vertical lines is measured instead of the width of their box.
     private int _verticalLineMeasurements;
@@ -70,10 +72,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double lines = MeasureVerticalLines(ResolveInFlowIntrinsicTextRuns(new FlexItem(element, style, 0), available, depth, includeDescendantInsets: true));
             return ConstrainVerticalLineLength(lines, style) + style.VerticalInsets + style.MarginTop + style.MarginBottom;
         }
+        var key = (element, atomic, true, available, style.ExplicitHeight, style.VerticalInsets);
+        if (_verticalMeasurements.TryGetValue(key, out double known)) return known;
         int measurements = _verticalLineMeasurements;
         _verticalLineMeasurements = 0;
         try {
-            return LayoutVerticalAtomic(element, available, atomic ? BlockifyFlexItemStyle(style) : style, parentStyle, depth, atomic).Height;
+            return _verticalMeasurements[key] = LayoutVerticalAtomic(element, available, atomic ? BlockifyFlexItemStyle(style) : style, parentStyle, depth, atomic).Height;
         } finally {
             _verticalLineMeasurements = measurements;
         }
@@ -92,10 +96,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Measures the content width of a vertical box from its laid out lines.</summary>
     private double MeasureVerticalContentWidth(IElement element, HtmlRenderBoxStyle style, double available, int depth) {
+        var key = (element, true, false, available, style.ExplicitHeight, style.VerticalInsets);
+        if (_verticalMeasurements.TryGetValue(key, out double measured)) return measured;
         HtmlRenderBoxStyle parentStyle = element.ParentElement != null
             && _layoutStyles.TryGetValue(element.ParentElement, out HtmlRenderBoxStyle? known) ? known : new HtmlRenderBoxStyle();
         LayoutVerticalAtomic(element, Math.Max(1D, available), BlockifyFlexItemStyle(style.Clone()), parentStyle, depth);
-        return _verticalContentWidths.TryGetValue(element, out double width) ? width : 0D;
+        return _verticalMeasurements[key] = _verticalContentWidths.TryGetValue(element, out double width) ? width : 0D;
     }
 
     /// <summary>Gives a vertical box with an automatic width the width of its lines.</summary>

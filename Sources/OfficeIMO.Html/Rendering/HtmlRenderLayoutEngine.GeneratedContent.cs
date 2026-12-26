@@ -64,7 +64,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inheritedPaintOffsetX + offsetX,
             inheritedPaintOffsetY + offsetY,
             runs,
-            retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind), edgesPaintedAround: edges != null);
+            retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind), edgesPaintedAround: edges != null,
+            lineWritingMode: parentStyle.WritingMode);
         if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, false, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
     }
 
@@ -123,24 +124,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool paintsBlockBox = style.Display is "block" or "flow-root" or "list-item" or "flex" or "grid";
         var runs = new List<HtmlInlineRun>();
         AddGeneratedInlineFragments(content, element, style, link, source, contentWidth, 0D, 0D, runs,
-            insideGeneratedBox: paintsBlockBox, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind));
+            insideGeneratedBox: paintsBlockBox, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind),
+            lineWritingMode: style.WritingMode);
         runs = ApplyScopedFontFallbacks(runs);
         bool vertical = IsVerticalWritingMode(style.WritingMode);
-        double lineLength = !vertical ? contentWidth : IsVerticalWritingMode(parentStyle.WritingMode)
-            ? Math.Max(1D, containingWidth - style.MarginTop - style.MarginBottom - style.VerticalInsets)
+        bool fillsLines = IsVerticalWritingMode(parentStyle.WritingMode) && !style.ExplicitHeight.HasValue;
+        double linesOffset = 0D;
+        double lineLength = !vertical ? contentWidth : fillsLines
+            ? ConstrainVerticalLineLength(containingWidth - style.MarginTop - style.MarginBottom - style.VerticalInsets, style)
             : ResolveVerticalInlineExtent(style, parentStyle, contentWidth);
         HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, lineLength, style, element, out double itemOffset);
         if (vertical) {
-            if (!IsVerticalWritingMode(parentStyle.WritingMode) && !style.ExplicitHeight.HasValue)
-                lineLength = MaximumVerticalSourceRight(inline.Visuals);
-            if (!style.ExplicitWidth.HasValue) boxWidth = inline.Height + style.HorizontalInsets;
+            if (!fillsLines && !style.ExplicitHeight.HasValue)
+                lineLength = ConstrainVerticalLineLength(MaximumVerticalSourceRight(inline.Visuals), style);
+            if (!style.ExplicitWidth.HasValue) boxWidth = ResolveBoxWidth(availableWidth, ApplyVerticalContentWidth(style, inline.Height), allowZeroWidth: true);
+            if (StartsVerticalBlocksAtRight(style.WritingMode)) linesOffset = boxWidth - style.HorizontalInsets - inline.Height;
             inline = TransformSidewaysVerticalInlineLayout(inline, style, element, lineLength);
         }
         double boxHeight = ResolveBoxHeight(inline.Height, boxWidth, style);
         double outerHeight = Math.Max(0.01D, style.MarginTop + boxHeight + style.MarginBottom);
         var visuals = new List<HtmlRenderVisual>();
         if (paintsBlockBox) AddGeneratedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element, source);
-        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + itemOffset;
+        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + itemOffset + linesOffset;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveGeneratedFlexCrossOffset(style, boxHeight - style.VerticalInsets - inline.Height);
         foreach (HtmlRenderVisual visual in inline.Visuals) {
@@ -258,7 +263,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ICollection<HtmlInlineRun> runs,
         bool insideGeneratedBox = false,
         bool edgesPaintedAround = false,
-        bool retainCasingContext = false, int? semanticSourceOrder = null) {
+        bool retainCasingContext = false, int? semanticSourceOrder = null,
+        string? lineWritingMode = null) {
         // The outer box owns the originating element's inline paint and hit area.
         // Its anonymous contents must not capture those ancestors a second time.
         IElement? runOwner = insideGeneratedBox ? null : element;
@@ -336,6 +342,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             double imageWidth = ResolveFloatingImageOuterWidth(imageElement, imageStyle);
             HtmlRenderFlowBlock image = LayoutImage(imageElement, imageWidth, imageStyle, link);
+            if (lineWritingMode != null) image = OrientAtomicInVerticalLine(image, imageWidth, lineWritingMode, fragmentSource);
             runs.Add(new HtmlInlineRun(
                 image,
                 imageStyle,

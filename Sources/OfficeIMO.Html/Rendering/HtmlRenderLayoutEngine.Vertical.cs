@@ -65,7 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             childPageName = child.PageName;
             if (child.BreakBefore != HtmlPageBreakTarget.None) forcedBreaks.Add(new HtmlRenderForcedBreak(0D, child.BreakBefore));
-            foreach (HtmlRenderForcedBreak forcedBreak in child.ForcedBreaks) forcedBreaks.Add(forcedBreak);
+            foreach (HtmlRenderForcedBreak forcedBreak in child.ForcedBreaks) forcedBreaks.Add(forcedBreak.Translate(childY));
             if (childIndex > 0 && child.OwnerElement != null) {
                 continuationBreakProgress.Add(new HtmlInlineBreakProgress(0D, 0, child.OwnerElement));
             }
@@ -73,11 +73,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             paintLayers.Add(new FlowPaintLayer(child, childX, childY, paintLayers.Count));
             contentHeight = Math.Max(contentHeight, childY + child.Height);
             if (child.BreakAfter != HtmlPageBreakTarget.None) forcedBreaks.Add(new HtmlRenderForcedBreak(contentHeight, child.BreakAfter));
-            foreach (double offset in child.BreakOffsets) breakOffsets.Add(offset);
-            foreach (HtmlRenderLineBreakGroup group in child.LineBreakGroups) lineBreakGroups.Add(group);
-            foreach (HtmlRenderContinuationGroup group in child.ContinuationGroups) continuationGroups.Add(group.Translate(childX, 0D));
-            foreach (HtmlRenderTrailingGroup group in child.TrailingGroups) trailingGroups.Add(group.Translate(childX, 0D));
-            foreach (HtmlCssRunningStringAssignment assignment in child.RunningStringAssignments) runningStringAssignments.Add(assignment);
+            foreach (double offset in child.BreakOffsets) breakOffsets.Add(childY + offset);
+            foreach (HtmlRenderLineBreakGroup group in child.LineBreakGroups) lineBreakGroups.Add(group.Translate(childY));
+            foreach (HtmlRenderContinuationGroup group in child.ContinuationGroups) continuationGroups.Add(group.Translate(childX, childY));
+            foreach (HtmlRenderTrailingGroup group in child.TrailingGroups) trailingGroups.Add(group.Translate(childX, childY));
+            foreach (HtmlCssRunningStringAssignment assignment in child.RunningStringAssignments) runningStringAssignments.Add(assignment.Translate(childY));
             foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) continuationBreakProgress.Add(progress);
         }
         if (contentHeight > 0D) breakOffsets.Add(contentHeight);

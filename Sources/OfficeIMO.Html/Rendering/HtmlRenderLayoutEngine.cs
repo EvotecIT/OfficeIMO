@@ -261,7 +261,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderDocument RenderOnCurrentStack() {
         HtmlRenderDocument rendered = RenderCore();
         // A replacement engine has already finalized its authoritative result.
-        return _fontLayoutRebuilt ? rendered : ReportEstimatedTextMetrics(rendered);
+        return _fontLayoutRebuilt ? rendered : ReportEstimatedTextMetrics(ReportVerticalTextOutsidePages(rendered));
     }
 
     private HtmlRenderDocument RenderCore() {
@@ -593,6 +593,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ResetLayoutPassState() {
         _verticalContentWidths.Clear();
+        _verticalMeasurements.Clear();
         _verticalFlowWidths.Clear();
         _verticalTextSources.Clear();
         _rowsWithLostFragmentation.Clear();

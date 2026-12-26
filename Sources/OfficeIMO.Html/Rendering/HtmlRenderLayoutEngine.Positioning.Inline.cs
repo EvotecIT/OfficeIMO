@@ -309,6 +309,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (decorationFragment) IncludeFragment(x, y, width, height, relativePaintOffsetY);
         }
 
+        /// <summary>The bounds after their horizontal lines were turned into vertical ones.</summary>
+        internal InlineContainingBounds Turn(string writingMode, double linesHeight, double lineLength) {
+            var turned = new InlineContainingBounds(_owner);
+            if (_right < _left) return turned;
+            turned.Include(StartsVerticalBlocksAtRight(writingMode) ? linesHeight - _bottom : _top,
+                writingMode == "sideways-lr" ? lineLength - _right : _left, _bottom - _top, _right - _left);
+            return turned;
+        }
+
         internal void Merge(InlineContainingBounds other, double offsetX, double offsetY) {
             _owner.CheckCancellation();
             _owner.ChargeLayoutOperations(other._fragments.Count, "inline paint capture fragments");

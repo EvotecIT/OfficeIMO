@@ -78,6 +78,65 @@ public sealed class HtmlVerticalTextTests {
         Assert.Equal(reported, rendered.Diagnostics.Any(diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TextInkOutsideCanvas));
     }
 
+    [Fact]
+    public void HtmlRender_VerticalGeneratedBoxKeepsItsOwnSize() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>#a::before{content:'one two three';display:block;height:40px;min-width:200px;background:red}</style>"
+            + "<div id='a' style='writing-mode:vertical-rl;height:200px'>after</div>"));
+        List<Painted> painted = Paint(rendered);
+        OfficeRectangle box = Assert.Single(painted, item => item.Visual is HtmlRenderShape shape
+            && shape.Shape.FillColor == OfficeColor.Red).Bounds;
+
+        Assert.Equal(200D, box.Width, 1);
+        Assert.Equal(40D, box.Height, 1);
+        foreach (string word in new[] { "one", "two", "three" }) Assert.InRange(TextBounds(painted, word).Bottom, box.Top, box.Bottom + 0.5D);
+        Assert.InRange(TextBounds(painted, "one").Right, box.Right - 40D, box.Right + 0.5D);
+    }
+
+    [Theory]
+    [InlineData("<p><img style='writing-mode:vertical-rl;width:40px;height:20px' src='{0}'></p>")]
+    [InlineData("<p style='writing-mode:vertical-rl'><img style='width:40px;height:20px' src='{0}'></p>")]
+    [InlineData("<style>p::before{{content:url({0});display:block;writing-mode:vertical-rl}}</style><p>text</p>")]
+    [InlineData("<style>p::before{{content:url({0})}}</style><p style='writing-mode:vertical-rl'>text</p>")]
+    public void HtmlRender_ImagesStayUprightInEveryWritingMode(string html) {
+        const string Image = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0MCcgaGVpZ2h0PScyMCc+PHJlY3Qgd2lkdGg9JzQwJyBoZWlnaHQ9JzIwJyBmaWxsPSdyZWQnLz48L3N2Zz4=";
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(string.Format(html, Image)));
+        OfficeRectangle image = Assert.Single(Paint(rendered), item => item.Visual is HtmlRenderImage or HtmlRenderDrawing).Bounds;
+
+        Assert.Equal(40D, image.Width, 1);
+        Assert.Equal(20D, image.Height, 1);
+    }
+
+    [Fact]
+    public void HtmlRender_PositionedContentOfAnInterruptedVerticalLineIsPaintedOnce() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='writing-mode:vertical-rl;height:200px'><span style='position:relative'>before"
+            + "<b style='position:absolute;top:0;left:0'>Note</b><div>block</div>after</span></div>"));
+
+        Assert.Equal("Note", string.Concat(Paint(rendered).Where(item => item.Word == "Note").Select(item => (item.Visual as HtmlRenderText)?.Text)));
+    }
+
+    [Fact]
+    public void HtmlRender_NestedVerticalInlineBlocksAreNotMeasuredAgainPerLevel() {
+        const int Levels = 14;
+        string html = string.Concat(Enumerable.Repeat("<div style='display:inline-block;writing-mode:vertical-rl'>", Levels))
+            + "Text" + string.Concat(Enumerable.Repeat("</div>", Levels));
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
+            new HtmlRenderOptions { MaxLayoutOperations = 20000 });
+
+        TextBounds(Paint(rendered), "Text");
+    }
+
+    [Fact]
+    public void HtmlRender_VerticalTextBesideThePageIsReportedOnceWhenPagesAreLaidOutAgain() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>a::after{content:target-counter(attr(href),page)}</style><a href='#end'>see </a>"
+            + "<div style='writing-mode:vertical-rl;height:60px;width:20px'><p>One</p><p>Two</p><p>Three</p><p>Four</p></div>"
+            + "<h2 id='end' style='break-before:page'>End</h2>"), new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        Assert.Single(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TextInkOutsideCanvas);
+    }
+
     private static OfficeRectangle TextBounds(IEnumerable<Painted> painted, string word) {
         OfficeRectangle[] parts = painted.Where(item => item.Visual is HtmlRenderText text
             && item.Word.Contains(word) && word.Contains(text.Text)).Select(item => item.Bounds).ToArray();

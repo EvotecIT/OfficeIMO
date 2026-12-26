@@ -9,10 +9,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string? link,
         double paintOffsetX,
         double paintOffsetY,
-        ICollection<HtmlInlineRun> runs) {
+        ICollection<HtmlInlineRun> runs,
+        string lineWritingMode) {
         double outerWidth = ResolveFloatingImageOuterWidth(element, style);
         HtmlRenderFlowBlock atomic = OrientAtomicInVerticalLine(LayoutImage(element, outerWidth, style, link), outerWidth,
-            style.WritingMode, HtmlRenderStyleResolver.DescribeSource(element));
+            lineWritingMode, HtmlRenderStyleResolver.DescribeSource(element));
         runs.Add(new HtmlInlineRun(
             atomic,
             style,
