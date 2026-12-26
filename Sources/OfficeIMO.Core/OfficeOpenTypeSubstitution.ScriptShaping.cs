@@ -9,6 +9,9 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     private static readonly string[] MyanmarFeatureStages = {
         "locl", "ccmp", "rphf", "pref", "blwf", "pstf", "pres", "abvs", "blws", "psts", "clig", "liga"
     };
+    private static readonly string[] SinhalaFeatureStages = {
+        "locl", "ccmp", "rphf", "akhn", "blwf", "pstf", "vatu", "pres", "abvs", "blws", "psts", "calt", "clig", "liga"
+    };
     private static readonly string[] IndicFeatureStages = {
         "locl", "ccmp", "nukt", "akhn", "rphf", "rkrf", "pref", "blwf", "half", "pstf", "vatu", "cjct",
         "init", "pres", "abvs", "blws", "psts", "haln", "calt"
@@ -167,7 +170,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" => "IWR ",
             "yi" => "JII ", "tr" => "TRK ", "az" => "AZE ", "lt" => "LTH ",
             "nl" => "NLD ", "de" => "DEU ", "en" => "ENG ",
-            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", "si" => "SNH ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
         };
     }
 

@@ -476,7 +476,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return;
         }
 
-        sequence.Text(normalized);
+        sequence.AddRaw(MarkdownTextRun.CreateLiteral(normalized));
     }
 
     internal static string CollapseHtmlInlineWhitespace(string text) {

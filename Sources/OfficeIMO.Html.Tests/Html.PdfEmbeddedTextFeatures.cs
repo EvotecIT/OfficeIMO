@@ -12,6 +12,24 @@ namespace OfficeIMO.Html.Tests;
 
 public sealed class HtmlPdfEmbeddedTextFeatureTests {
     [Theory]
+    [InlineData("Khmer", "ខ្មែរ ស្រឡាញ់")]
+    [InlineData("Myanmar", "မင်္ဂလာပါ")]
+    public void SynthesizedStylesKeepComplexScriptsShaped(string script, string text) {
+        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests",
+            "TestAssets", "KhmerMyanmar", "NotoSans" + script + "-Regular.ttf"));
+        string html = "<style>@font-face{font-family:Script;src:url('data:font/ttf;base64," + Convert.ToBase64String(font)
+            + "')}p{margin:0;font:24px Script}</style><p>" + text + "</p><p><b>" + text + "</b></p><p><i>" + text + "</i></p>";
+
+        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(
+            new HtmlPdfExportOptions { SystemFontFallback = false });
+
+        Assert.False(result.Report.HasLoss);
+        string[] lines = PdfCore.PdfDocument.Load(result.ToBytes()).ExtractText()
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(new[] { text, text, text }, lines.Select(line => line.Trim()));
+    }
+
+    [Theory]
     [InlineData(false, "font-kerning:none")]
     [InlineData(false, "font-feature-settings:'liga' 1")]
     [InlineData(false, "font-variant-numeric:tabular-nums")]

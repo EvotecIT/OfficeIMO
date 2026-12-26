@@ -85,7 +85,8 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
         }
 
         if (ChildBlocks.Count == 1 && ChildBlocks[0] is ParagraphBlock paragraph) {
-            return paragraph.Inlines.RenderMarkdown();
+            string markdown = paragraph.Inlines.RenderMarkdown();
+            return StartsWithLiteralText(paragraph) ? MarkdownEscaper.EscapeParagraphStart(markdown) : markdown;
         }
 
         var sb = new StringBuilder();
@@ -105,8 +106,12 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
         return sb.ToString();
     }
 
+    // Cells may hold blocks, so converted text that looks like one is escaped.
+    private static bool StartsWithLiteralText(ParagraphBlock paragraph) =>
+        paragraph.Inlines.NodeCount > 0 && paragraph.Inlines.NodeAt(0) is MarkdownTextRun { IsLiteral: true };
+
     internal void AppendMarkdown(StringBuilder sb) {
-        if (ChildBlocks.Count == 1 && ChildBlocks[0] is ParagraphBlock paragraph) {
+        if (ChildBlocks.Count == 1 && ChildBlocks[0] is ParagraphBlock paragraph && !StartsWithLiteralText(paragraph)) {
             paragraph.Inlines.AppendMarkdown(sb);
         } else {
             sb.Append(RenderMarkdown());

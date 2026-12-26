@@ -16,4 +16,14 @@ public sealed class OutlookReminder {
     public bool? PlaySound { get; set; }
     /// <summary>Optional sound-file parameter retained from Outlook.</summary>
     public string? SoundFile { get; set; }
+
+    internal void CopyTo(OutlookReminder target) {
+        target.IsSet = IsSet;
+        target.DeltaMinutes = DeltaMinutes;
+        target.Time = Time;
+        target.SignalTime = SignalTime;
+        target.Override = Override;
+        target.PlaySound = PlaySound;
+        target.SoundFile = SoundFile;
+    }
 }

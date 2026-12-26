@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var reparsedOffice = OfficeIMO.Markdown.MarkdownDocument.Parse(written, MarkdownLoadOptions.CreateCommonMarkProfile()).ToHtml(CreatePlainHtmlOptions());
             var markdig = MarkdigMarkdown.ToHtml(md);
 
-            Assert.Equal("foo\nbar\n===", paragraph.Inlines.RenderMarkdown().Replace("\r\n", "\n"));
+            Assert.Equal("foo\nbar\n\\===", paragraph.Inlines.RenderMarkdown().Replace("\r\n", "\n"));
             Assert.DoesNotContain(quote.ChildBlocks, child => child is HeadingBlock);
             Assert.DoesNotContain(quoteSyntax.Descendants(), node => node.Kind == MarkdownSyntaxKind.Heading);
             Assert.Equal(MarkdownSyntaxKind.Paragraph, paragraphSyntax.Kind);

@@ -418,14 +418,9 @@ public sealed partial class OfficeFontFaceCollection {
                 selectedFace = currentFace;
             } else {
                 if (!selection.Elements.TryGetValue(element, out var resolved)) {
-                    OfficeFontFace? face = null;
-                    for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
-                        OfficeFontFace candidate = candidates[candidateIndex];
-                        bool explicitlySelected = explicitlySelectedFaces.Contains(candidate.ResourceFamilyName);
-                        if (!(explicitlySelected ? candidate.HasGlyphs(element) : candidate.Covers(element))) continue;
-                        face = candidate;
-                        break;
-                    }
+                    OfficeFontFace? face = FindCoveringFace(element, selection);
+                    if (face == null && OfficeTextElements.RemoveVariationSelectors(element) is { Length: > 0 } character
+                        && character.Length != element.Length) face = FindCoveringFace(character, selection);
                     bool mappedFace = face != null;
                     if (face == null && OfficeMissingSpaceMetrics.ContainsEmSpace(element))
                         face = ResolveSynthesizedSpaceFace(element, currentFace, candidates, explicitlySelectedFaces);
@@ -529,6 +524,14 @@ public sealed partial class OfficeFontFaceCollection {
         return face != null;
     }
 
+    private static OfficeFontFace? FindCoveringFace(string element, FallbackSelection selection) {
+        foreach (OfficeFontFace candidate in selection.Candidates) {
+            bool explicitlySelected = selection.ExplicitlySelectedFaces.Contains(candidate.ResourceFamilyName);
+            if (explicitlySelected ? candidate.HasGlyphs(element) : candidate.Covers(element)) return candidate;
+        }
+        return null;
+    }
+
     private static OfficeFontFace? SelectFaceForText(string text, FallbackSelection selection) {
         IReadOnlyList<OfficeFontFace> candidates = selection.Candidates;
         HashSet<string> explicitlySelectedFaces = selection.ExplicitlySelectedFaces;
@@ -542,7 +545,8 @@ public sealed partial class OfficeFontFaceCollection {
                 if (CoversPlannedText(candidate, text, requireUnicodeRange: !explicitlySelected, allowSpaceSynthesis: true)) return candidate;
             }
         }
-        return null;
+        string characters = OfficeTextElements.RemoveVariationSelectors(text);
+        return characters.Length != 0 && characters.Length != text.Length ? SelectFaceForText(characters, selection) : null;
     }
 
     internal IOfficeFontProgram? ResolveForText(string text, string? familyNames, OfficeFontStyle style, out OfficeFontStyle resolvedStyle) {
@@ -600,7 +604,8 @@ public sealed partial class OfficeFontFaceCollection {
                 }
             }
         }
-        return null;
+        string characters = OfficeTextElements.RemoveVariationSelectors(text);
+        return characters.Length != 0 && characters.Length != text.Length ? ResolveStyledFaceForText(characters, familyNames, style) : null;
     }
 
     /// <summary>Matches an authored family or resolved resource name, including the shared mathematical generic.</summary>

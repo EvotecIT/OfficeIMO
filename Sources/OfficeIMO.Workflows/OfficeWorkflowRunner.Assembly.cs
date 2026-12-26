@@ -536,11 +536,7 @@ public sealed partial class OfficeWorkflowRunner {
                 try {
                     return ArchiveReader.Open(archiveStream, new ArchiveReaderOptions {
                         MaxInputBytes = request.Limits.MaxInputBytes, MaxEntryCount = preflightLimit,
-                        ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
-                        DeferSevenZipEntrySizeLimitUntilRead = true,
-                        DeferTarEntrySizeLimitUntilRead = true,
-                        DeferRar5EntrySizeLimitUntilRead = true,
-                        DeferRarLegacyEntrySizeLimitUntilRead = discovered && request.Options.IgnoreDiscoveredUnsupportedFiles,
+                        ZipLegacyCodePage = 65001, DeferSizeLimitsUntilRead = true,
                         MaxEntryBytes = request.Options.MaxArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);

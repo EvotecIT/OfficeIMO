@@ -92,7 +92,7 @@ public sealed class BinaryCpioTests {
         source[0] = 0xc7;
         source[1] = 0x71;
         using var input = new MemoryStream(source);
-        using var archive = ArchiveReader.Open(input, new() { MaxSevenZipPrefixBytes = 4096 });
+        using var archive = ArchiveReader.Open(input, new() { MaxPrefixBytes = 4096 });
         Assert.Equal(format, archive.Format);
         var member = Assert.Single(archive.Entries, entry => entry.RawName == name);
         var proof = Assert.Single(archive.Verify(new[] { member.Ordinal }).Members);

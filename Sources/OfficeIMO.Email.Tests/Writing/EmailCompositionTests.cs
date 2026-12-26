@@ -139,6 +139,22 @@ public sealed class EmailCompositionTests {
     }
 
     [Theory]
+    [InlineData("\r\n", true)]
+    [InlineData("\n", false)]
+    public void ReplacedContentOfAForwardedMessageIsNoticedAlsoWhenItIsForwardedAgainOrWasNotRetained(string lineEnd, bool again) {
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage("From: carl@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n".Replace("\r\n", lineEnd)));
+        var options = new EmailCompositionOptions { IncludeAttachments = true };
+        var me = new EmailAddress("me@example.test");
+        EmailDocument forward = EmailComposer.Forward(source, me, "See below", options).Document;
+        Assert.Equal("Inner", Assert.Single(EmailDocument.Load(forward.ToBytes()).Attachments).EmbeddedDocument!.Subject);
+
+        forward.Attachments[0].Content = Encoding.ASCII.GetBytes("From: carl@example.test\r\nSubject: Other\r\n\r\nOther text\r\n");
+        if (again) forward = EmailComposer.Forward(forward, me, "Once more", options).Document;
+
+        Assert.Contains("EMAIL_ATTACHED_MESSAGE_CONTENT_CONFLICT", Assert.Throws<OfficeConversionException>(() => forward.ToBytes()).Message);
+    }
+
+    [Theory]
     [InlineData("replaced")]
     [InlineData("edited in place")]
     [InlineData("both edited")]

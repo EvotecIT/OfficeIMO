@@ -103,6 +103,14 @@ internal sealed partial class OfficeOpenTypeKerning {
             AddPosition(index, 0, delta, 0, 0);
         }
 
+        private void RejectVariation(int anchor, int offset) {
+            if (offset == 0) return;
+            int table = checked(anchor + offset);
+            Ensure(table, 6);
+            if (U16(table + 4) is not (1 or 2 or 3))
+                throw new InvalidDataException("GPOS variable cursive anchors require a positioned-outline provider.");
+        }
+
         private void SetYPlacement(int index, int y) => AddPosition(index, 0, 0, checked(y - _positions[index].YPlacement), 0);
 
         // Design-unit anchors; hinting points and device deltas do not apply to unhinted outlines.
@@ -111,8 +119,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             if (format == 2) Ensure(anchor, 8);
             else if (format == 3) {
                 Ensure(anchor, 10);
-                if (U16(anchor + 6) != 0 || U16(anchor + 8) != 0)
-                    throw new InvalidDataException("GPOS device or variable cursive anchors require a positioned-outline provider.");
+                RejectVariation(anchor, U16(anchor + 6)); RejectVariation(anchor, U16(anchor + 8));
             } else if (format != 1) throw new InvalidDataException("Unsupported GPOS anchor format.");
             return (unchecked((short)U16(anchor + 2)), unchecked((short)U16(anchor + 4)));
         }

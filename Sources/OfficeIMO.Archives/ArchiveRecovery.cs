@@ -203,7 +203,7 @@ public static partial class ArchiveRecovery {
             data.Position = 0;
             // A compressed stream reports its wrapper; whether it holds a TAR is decided once it is decoded. The work
             // allowance lets detection tell LZ4 from Zstandard after a leading skippable frame.
-            return ArchiveExtractor.Detect(data, token, work, limits.SevenZipPrefix, limits.ZipPrefix);
+            return ArchiveExtractor.Detect(data, token, work, limits.Prefix);
         } catch (NotSupportedException) {
             throw new NotSupportedException("The input matches no supported archive format; name the format to recover it.");
         } finally {

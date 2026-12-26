@@ -35,6 +35,10 @@ internal static partial class MarkdownReader {
         bool inQuotedFence = false;
         char quotedFenceChar = '\0';
         int quotedFenceLen = 0;
+        // Where the details elements around the current line end, the innermost on top.
+        Dictionary<int, int>? allDetailsEnds = null;
+        Stack<int>? detailsEnds = null;
+        int summaryEnd = -1;
 
         for (int idx = 0; idx < lines.Length; idx++) {
             // Lines are checked in place; only quote, fence and definition candidates become strings.
@@ -74,12 +78,34 @@ internal static partial class MarkdownReader {
             if (leading - lineStart >= 4) continue;
             if (leading < lineEnd && lineText[leading] == '\t') continue;
 
-            // The content of an HTML block is literal, except for a details element, whose body is Markdown.
+            // The content of an HTML block is literal, except for a details element, whose body is Markdown
+            // and may follow its summary directly.
+            bool isDetailsTag = options.HtmlBlocks && first == '<' && StartsAt("<details")
+                && (leading + "<details".Length == lineEnd || lineText[leading + "<details".Length] is ' ' or '\t' or '\r' or '>' or '/');
+            if (isDetailsTag) {
+                allDetailsEnds ??= HtmlBlockParser.FindDetailsEnds(lines);
+                if (allDetailsEnds.TryGetValue(idx, out int end)) (detailsEnds ??= new Stack<int>()).Push(end);
+            }
+
+            while (detailsEnds is { Count: > 0 } && detailsEnds.Peek() < idx) detailsEnds.Pop();
+            bool inDetails = detailsEnds is { Count: > 0 } && (isDetailsTag || detailsEnds.Peek() > idx);
+            int detailsEnd = inDetails ? detailsEnds!.Peek() : int.MaxValue;
+            if ((isDetailsTag ? lines.LineContains(idx, "<summary") : inDetails && first == '<' && StartsAt("<summary"))) {
+                // The search continues where the last one stopped, so all of them read the lines once.
+                if (summaryEnd < idx) summaryEnd = FindLine("</summary>");
+                if (summaryEnd < lines.Length && summaryEnd <= detailsEnd) {
+                    idx = summaryEnd;
+                    openParagraph.Clear();
+                    continue;
+                }
+            }
+
             if (first == '<'
                 && (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[idx], options)
                     || (HtmlBlockParser.IsHtmlBlockStart(lines[idx], options) && !openParagraph.IsOpen()))
-                && string.Compare(lineText, leading, "<details", 0, "<details".Length, StringComparison.OrdinalIgnoreCase) != 0
-                && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount)) {
+                && !isDetailsTag
+                // The end of the element also ends HTML inside it.
+                && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount, detailsEnd)) {
                 idx += htmlLineCount - 1;
                 openParagraph.Clear();
                 continue;
@@ -165,6 +191,15 @@ internal static partial class MarkdownReader {
             }
 
             openParagraph.DecideAt(idx);
+
+            bool StartsAt(string tag) =>
+                string.Compare(lineText, leading, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0;
+
+            int FindLine(string tag) {
+                int line = idx;
+                while (line < lines.Length && !lines.LineContains(line, tag)) line++;
+                return line;
+            }
         }
     }
 

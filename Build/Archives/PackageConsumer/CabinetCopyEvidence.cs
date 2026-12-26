@@ -85,7 +85,7 @@ namespace OfficeIMO.Archives.Qualification {
                 if (Directory.GetDirectories(Path.GetTempPath(), "officeimo-archive-*").Except(before).Any())
                     throw new InvalidDataException("Private copy spool leaked.");
                 results.Add(new { operation, allocatedBytes = allocated, sha256 = digest, selectedBytes = sink.Bytes,
-                    decodedBytes = inspection.ReadBytes, workBytes = inspection.DecompressionWorkBytes,
+                    decodedBytes = inspection.ResourceUsage.ExpandedBytes, workBytes = inspection.ResourceUsage.DecompressionWorkBytes,
                     liveSpoolBytes = sink.LiveSpoolBytes, cleanedUp = true });
             }
             using var input = File.OpenRead(inputPath);

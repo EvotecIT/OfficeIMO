@@ -69,7 +69,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         Ensure(parentArray + 2, checked(parents * (type == 5 ? 2 : classCount * 2)));
         int markAnchor = Optional(markArray, U16(record + 2), 6);
         // Validate the selected mark anchor before considering a missing parent;
-        // unsupported device/variation anchors cannot masquerade as a no-op.
+        // unsupported variation anchors cannot masquerade as a no-op.
         (int markX, int markY) = markAnchor == 0 ? (0, 0) : Anchor(markAnchor);
         if (interpretedMarks != null) interpretedMarks[index] = true;
         if (markAnchor == 0) return false;
@@ -147,10 +147,15 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         if (format == 2) Ensure(anchor, 8); // Unhinted outlines use the supplied design coordinates.
         else if (format == 3) {
             Ensure(anchor, 10);
-            if (U16(anchor + 6) != 0 || U16(anchor + 8) != 0)
-                throw new InvalidDataException("GPOS device or variable mark anchors require a positioned-outline provider.");
+            RejectVariation(anchor, U16(anchor + 6)); RejectVariation(anchor, U16(anchor + 8));
         } else if (format != 1) throw new InvalidDataException("Unsupported GPOS anchor format.");
         return (S16(anchor + 2), S16(anchor + 4));
+    }
+
+    // Device tables adjust hinted pixel sizes, which unhinted outlines do not have. Variation deltas move the anchor.
+    private void RejectVariation(int anchor, int offset) {
+        if (offset != 0 && U16(Relative(anchor, (uint)offset, 6) + 4) is not (1 or 2 or 3))
+            throw new InvalidDataException("GPOS variable mark anchors require a positioned-outline provider.");
     }
 
     private int Coverage(int table, int glyph) {

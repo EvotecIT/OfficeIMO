@@ -73,7 +73,7 @@ public sealed partial class Rar5ArchiveTests {
         using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions {
             MaxEntryBytes = 3,
             MaxExpandedBytes = 11,
-            DeferRar5EntrySizeLimitUntilRead = true,
+            DeferSizeLimitsUntilRead = true,
             OperationBudget = budget
         });
         Assert.Equal(8, inspection.Entries[0].Length);

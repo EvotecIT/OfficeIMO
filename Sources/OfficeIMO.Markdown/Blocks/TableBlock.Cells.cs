@@ -190,7 +190,9 @@ public sealed partial class TableBlock {
                     break;
                 case '\\':
                     builder ??= AllocateCellBuilder(value, i);
-                    if (preserveMarkdownEscapes && i + 1 < value.Length && IsMarkdownBackslashEscapable(value[i + 1])) {
+                    // A backslash before the line end is the hard break that the tag replaces.
+                    if (preserveMarkdownEscapes && i + 1 < value.Length && value[i + 1] is '\r' or '\n') break;
+                    if (preserveMarkdownEscapes && i + 1 < value.Length && MarkdownReader.IsBackslashEscapable(value[i + 1])) {
                         builder.Append('\\').Append(value[++i]);
                     } else if (!preserveMarkdownEscapes && i + 1 < value.Length && IsMarkdownBackslashEscapable(value[i + 1])) {
                         builder.Append("\\\\").Append('\\').Append(value[++i]);
