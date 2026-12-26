@@ -463,7 +463,18 @@ internal static partial class PdfWriter {
             static bool HasContent(RichSeg segment) => segment.Text.Length > 0 || segment.InlineElement != null;
         }
 
+        // The run whose optional hyphen ends the line draws the hyphen, also when the word goes on in another run.
+        void ShowOptionalHyphen(List<RichSeg> line) {
+            if (options?.UseFontUnitTextLayout != true || line.Count == 0) return;
+            RichSeg last = line[line.Count - 1];
+            if (last.EndsWithHardBreak || last.EndsWithTextSeparator || last.InlineElement != null || last.Text.Length == 0 ||
+                last.Text[last.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen) return;
+            line[line.Count - 1] = last.WithBidiPaintSlice(last.Text + "-", first: true, last: true, options);
+            line[line.Count - 1].EndsWithAddedHyphen = true;
+        }
+
         void StartNewLine(bool forceRow = false) {
+            ShowOptionalHyphen(lines[lines.Count - 1]);
             bool sameRow = rowComposition?.TryContinue(lines.Count, forceRow) == true;
             if ((rowComposition?.RowIndex ?? lines.Count) >= MaximumTextLayoutLines)
                 throw new System.IO.InvalidDataException("PDF paragraph layout exceeds the 100,000-line limit.");
@@ -1705,8 +1716,13 @@ internal static partial class PdfWriter {
             int start = unfinished.Length, end = word.Length;
             if (!StartsAtLineEndBreak(unfinished, token, options, PrecedingBreakRules(), currentRunBreakRules, cancellationToken)) return false;
             PdfTextLineBreakRules rules = GetDefaultLineBreakRules(options);
-            foreach (int position in GetLineEndBreakPositions(word, "", dashBreaksOnly: true, ideographicBreaks: true, rules, cancellationToken, RulesAt).Keys)
-                if (position > start) { end = position; break; }
+            double hyphen = 0D;
+            foreach (KeyValuePair<int, bool> candidate in GetLineEndBreakPositions(word, "", dashBreaksOnly: true, ideographicBreaks: true, rules, cancellationToken, RulesAt))
+                if (candidate.Key > start) {
+                    end = candidate.Key;
+                    if (candidate.Value && end < word.Length) hyphen = measure("-");
+                    break;
+                }
             // Wide spaces hang past the end of the line.
             while (end > start && PdfTextLineBreakRules.IsWideSpace(word[end - 1])) end--;
             if (end == start) return false;
@@ -1720,8 +1736,8 @@ internal static partial class PdfWriter {
                 while (index >= parts![part].Text.Length) index -= parts[part++].Text.Length;
                 return parts[part].LineBreakRules ?? rules;
             }
-            if (end - start < token.Length) return measure(token.Substring(0, end - start)) > available;
-            double width = tokenWidth;
+            if (end - start < token.Length) return measure(token.Substring(0, end - start)) + hyphen > available;
+            double width = tokenWidth + hyphen;
             int next = start + token.Length;
             for (int index = 0; index < 8 && next < end; index++) {
                 RichSeg part = parts![index];

@@ -205,7 +205,8 @@ internal static partial class PdfWriter {
         /// What readers extract where it differs from the painted glyphs; null when they are the same. An added hyphen reads as a soft
         /// hyphen, which PDF gives to division at a line end, so search and copied text put the word back together.
         /// </summary>
-        internal string? ReplacementText => SourceText ?? (EndsWithAddedHyphen ? AuthoredText + "\u00AD" : null);
+        internal string? ReplacementText => SourceText ?? (!EndsWithAddedHyphen ? null
+            : AuthoredText.Length > 0 && AuthoredText[AuthoredText.Length - 1] == PdfTextLineBreakRules.OptionalHyphen ? AuthoredText : AuthoredText + PdfTextLineBreakRules.OptionalHyphen);
 
         public double MeasuredWidth { get; internal set; }
 
