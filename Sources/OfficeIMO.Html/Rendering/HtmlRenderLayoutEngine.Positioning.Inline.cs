@@ -282,6 +282,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly Dictionary<long, List<int>> _fragmentsByLine = new Dictionary<long, List<int>>();
         private InlineContainingBounds? _fontDecorationBounds;
         private bool _retainDecorationFallback;
+        // Vertical lines start at the same height, so looking for touching fragments would compare every line with all others.
+        private bool _hasTurnedFragments;
 
         internal InlineContainingBounds(HtmlRenderLayoutEngine owner) => _owner = owner;
 
@@ -313,12 +315,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal InlineContainingBounds Turn(string writingMode, HtmlInlineLayout lines, double lineLength) {
             _owner.CheckCancellation();
             _owner.ChargeLayoutOperations(_fragments.Count, "vertical inline paint fragments");
-            var turned = new InlineContainingBounds(_owner) { _retainDecorationFallback = _retainDecorationFallback };
+            var turned = new InlineContainingBounds(_owner) { _retainDecorationFallback = _retainDecorationFallback, _hasTurnedFragments = true };
             foreach (InlineFragmentRect fragment in _fragments) {
                 double x = StartsVerticalBlocksAtRight(writingMode) ? lines.Height - fragment.Bottom
                     : writingMode == "vertical-lr" ? ResolveVerticalLineShift(fragment.Y, fragment.Height, lines.LineBreakOffsets) - fragment.Bottom
                     : fragment.Y;
-                turned.Include(x, writingMode == "sideways-lr" ? lineLength - fragment.Right : fragment.X, fragment.Height, fragment.Width);
+                double y = writingMode == "sideways-lr" ? lineLength - fragment.Right : fragment.X;
+                turned.Include(x, y, fragment.Height, fragment.Width, decorationFragment: false);
+                turned._fragments.Add(new InlineFragmentRect(x, y, fragment.Height, fragment.Width));
             }
             turned._fontDecorationBounds = _fontDecorationBounds?.Turn(writingMode, lines, lineLength);
             return turned;
@@ -331,9 +335,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 Include(other._left + offsetX, other._top + offsetY, other._right - other._left,
                     other._bottom - other._top, decorationFragment: false);
             }
+            _hasTurnedFragments |= other._hasTurnedFragments;
             foreach (InlineFragmentRect fragment in other._fragments) {
                 _owner.CheckCancellation();
-                IncludeFragment(fragment.X + offsetX, fragment.Y + offsetY, fragment.Width, fragment.Height, fragment.RelativePaintOffsetY);
+                if (_hasTurnedFragments) _fragments.Add(new InlineFragmentRect(fragment.X + offsetX, fragment.Y + offsetY, fragment.Width, fragment.Height));
+                else IncludeFragment(fragment.X + offsetX, fragment.Y + offsetY, fragment.Width, fragment.Height, fragment.RelativePaintOffsetY);
             }
             if (other._retainDecorationFallback) RetainDecorationFallback();
             else if (!_retainDecorationFallback && other._fontDecorationBounds != null) {

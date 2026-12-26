@@ -132,7 +132,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double linesOffset = 0D;
         double lineLength = !vertical ? contentWidth : fillsLines
             ? ConstrainVerticalLineLength(containingWidth - style.MarginTop - style.MarginBottom - style.VerticalInsets, style)
-            : ResolveVerticalInlineExtent(style, parentStyle, contentWidth);
+            : ResolveVerticalInlineExtent(style, parentStyle);
         HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, lineLength, style, element, out double itemOffset);
         if (vertical) {
             if (!fillsLines && !style.ExplicitHeight.HasValue)

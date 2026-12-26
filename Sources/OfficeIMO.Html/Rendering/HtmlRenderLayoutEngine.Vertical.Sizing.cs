@@ -10,7 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, double> _verticalFlowWidths = new();
     // Each box is laid out to measure it and again to paint it; without this, nested boxes would double that work per level.
     private readonly Dictionary<VerticalMeasurement, double> _verticalMeasurements = new();
-    private readonly Dictionary<(VerticalMeasurement Cell, INode? FirstNode), double> _verticalCellWidths = new();
+    private readonly Dictionary<(VerticalMeasurement Cell, INode? FirstNode, bool GeneratedBefore, bool GeneratedAfter), double> _verticalCellWidths = new();
     private readonly HashSet<string> _verticalTextSources = new(StringComparer.Ordinal);
     // Above zero while the length of vertical lines is measured instead of the width of their box.
     private int _verticalLineMeasurements;
@@ -45,7 +45,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (flowChild && !style.ExplicitHeight.HasValue) {
             return ConstrainVerticalLineLength(containingWidth - style.MarginTop - style.MarginBottom - style.VerticalInsets, style);
         }
-        double available = ResolveVerticalInlineExtent(style, parentStyle, contentWidth);
+        double available = ResolveVerticalInlineExtent(style, parentStyle);
         if (style.ExplicitHeight.HasValue || IsDocumentRootBox(element)) return available;
         available = Math.Max(1D, available - style.MarginTop - style.MarginBottom);
         return ConstrainVerticalLineLength(Math.Min(available,
@@ -152,19 +152,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Measures the width that the lines of a vertical table cell need. It follows from the surface, not from the column.</summary>
     private double MeasureVerticalCellWidth(TableFormattingCell cell, double containingWidth, HtmlRenderBoxStyle style, int depth) {
-        var key = (DescribeVerticalMeasurement(cell.Element, style, null, ResolveVerticalCellSurface(containingWidth, style), atomic: false, lines: false),
-            cell.Nodes?.FirstOrDefault());
+        var key = (DescribeVerticalMeasurement(cell.Element, style, null, ResolveVerticalCellSurface(style), atomic: false, lines: false),
+            cell.Nodes?.FirstOrDefault(), cell.GeneratedBefore, cell.GeneratedAfter);
         if (_verticalCellWidths.TryGetValue(key, out double known)) return known;
         return _verticalCellWidths[key] = LayoutTableCellContent(cell, containingWidth, style, depth).VerticalContentWidth ?? 0D;
     }
 
-    private double ResolveVerticalCellSurface(double contentWidth, HtmlRenderBoxStyle style) =>
-        ResolveVerticalInlineExtent(new HtmlRenderBoxStyle(), new HtmlRenderBoxStyle(), contentWidth) - style.VerticalInsets;
+    private double ResolveVerticalCellSurface(HtmlRenderBoxStyle style) =>
+        ResolveVerticalInlineExtent(new HtmlRenderBoxStyle(), new HtmlRenderBoxStyle()) - style.VerticalInsets;
 
     /// <summary>Lays out the content of a vertical table cell or caption.</summary>
     private HtmlInlineLayout LayoutVerticalTableBoxContent(IElement element, double contentWidth, HtmlRenderBoxStyle style, int depth,
         IReadOnlyList<INode>? sourceNodes, bool includeGeneratedBefore, bool includeGeneratedAfter) {
-        double surface = ResolveVerticalCellSurface(contentWidth, style);
+        double surface = ResolveVerticalCellSurface(style);
         IReadOnlyList<IntrinsicTextRun> runs;
         _verticalLineMeasurements++;
         try {

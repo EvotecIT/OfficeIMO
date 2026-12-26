@@ -10,8 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ResolveVerticalInlineExtent(
         HtmlRenderBoxStyle style,
-        HtmlRenderBoxStyle parentStyle,
-        double fallback) {
+        HtmlRenderBoxStyle parentStyle) {
         double extent;
         if (style.ExplicitHeight.HasValue) {
             double height = style.ExplicitHeight.Value;
@@ -25,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : ResolveContainingBlockHeight(parentStyle);
             double surfaceHeight = containingHeight ?? (_options.Mode == HtmlRenderMode.Paged
                 ? _activePageGeometry.ContentHeight
-                : (_options.ViewportHeight ?? fallback) - _options.Margins.Top - _options.Margins.Bottom);
+                : CssViewportHeight - _options.Margins.Top - _options.Margins.Bottom);
             extent = surfaceHeight - style.VerticalInsets;
         }
         if (style.MaxHeight.HasValue) {
@@ -269,6 +268,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
+            HtmlRenderVisual turned = visual;
+            if (lineBottoms != null && ReverseVerticalLines(visual, lineBottoms, out double shift) is { } reversed) {
+                turned = reversed;
+                lineTransform = OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(shift, 0D));
+            }
             result.Add(new HtmlRenderEffectGroup(
                 0D,
                 0D,
@@ -276,7 +280,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 destinationHeight,
                 lineTransform,
                 1D,
-                new[] { visual },
+                new[] { turned },
                 result.Count,
                 source));
         }
@@ -365,6 +369,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 destination.Count,
                 source));
         }
+    }
+
+    /// <summary>
+    /// Reverses the lines inside a group, such as a translucent span, so that they advance to the right after the group
+    /// is turned as a whole around the middle of its lines. Returns null when the group stands in one line.
+    /// </summary>
+    private HtmlRenderVisual? ReverseVerticalLines(HtmlRenderVisual visual, IReadOnlyList<double> lineBottoms, out double shift) {
+        shift = 0D;
+        if (GetGroupChildren(visual) is not { } children
+            || visual is HtmlRenderEffectGroup effect && !effect.Transform.Equals(OfficeTransform.Identity)) return null;
+        double first = -1D, last = 0D, top = 0D;
+        foreach (double bottom in lineBottoms) {
+            if (first < 0D && visual.Y < bottom - 0.01D) first = top;
+            if (visual.Y + visual.Height > top + 0.01D) last = bottom;
+            top = bottom;
+        }
+        if (first < 0D) return null;
+        shift = first + last;
+        if (Math.Abs(shift - ResolveVerticalLineShift(visual.Y, visual.Height, lineBottoms)) <= 0.01D
+            && !lineBottoms.Any(bottom => bottom > first + 0.01D && bottom < last - 0.01D)) return null;
+        CheckCancellation();
+        ChargeLayoutOperations(children.Count, "vertical lines of an inline group");
+        var moved = new List<HtmlRenderVisual>(children.Count);
+        foreach (HtmlRenderVisual child in children) {
+            HtmlRenderVisual inner = ReverseVerticalLines(child, lineBottoms, out double innerShift) ?? child;
+            if (ReferenceEquals(inner, child)) innerShift = ResolveVerticalLineShift(child.Y, child.Height, lineBottoms);
+            moved.Add(inner.Translate(0D, shift - innerShift, child.PaintOrder));
+        }
+        return CloneGroupWithChildren(visual, moved);
     }
 
     /// <summary>Turns the line of a visual where it stands when lines advance to the right.</summary>

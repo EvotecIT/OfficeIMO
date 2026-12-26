@@ -161,6 +161,69 @@ public sealed class HtmlVerticalTextTests {
     }
 
     [Fact]
+    public void HtmlRender_GeneratedVerticalCellsOfARowAreMeasuredSeparately() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>table{background:red}tr{writing-mode:vertical-rl;white-space:pre}"
+            + "tr::before{content:'a'}tr::after{content:'b\\A c\\A d'}</style><table><tr><td>x</td></tr></table>"));
+        List<Painted> painted = Paint(rendered);
+        OfficeRectangle Letter(string letter) => Assert.Single(painted, item => (item.Visual as HtmlRenderText)?.Text == letter).Bounds;
+
+        // The lines of the last cell advance to the left, so a cell that is too narrow puts them over its neighbour.
+        Assert.True(Letter("a").Right <= Letter("x").Left + 0.5D);
+        Assert.True(Letter("x").Right <= Letter("d").Left + 0.5D);
+        Assert.True(Letter("d").Right <= Letter("b").Left + 0.5D);
+    }
+
+    [Fact]
+    public void HtmlRender_ManyLinesOfAnInterruptedVerticalSpanStayWithinTheOperationLimit() {
+        string html = "<div style='writing-mode:vertical-rl;height:300px'><span style='background:red'>"
+            + string.Concat(Enumerable.Repeat("x<br>", 1600)) + "<div>block</div></span></div>";
+
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous });
+
+        Assert.Equal(1600, Paint(rendered).Count(item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red));
+    }
+
+    [Fact]
+    public void HtmlRender_LinesOfATranslucentSpanKeepTheirOrder() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='writing-mode:vertical-lr;height:300px'>x<br><span style='opacity:0.5'>first<br><b>second</b><br>third</span></div>"));
+        List<Painted> painted = Paint(rendered);
+        double[] lines = new[] { "x", "first", "second", "third" }
+            .Select(word => painted.Single(item => (item.Visual as HtmlRenderText)?.Text == word).Bounds.Left).ToArray();
+
+        Assert.Equal(lines.OrderBy(left => left), lines);
+        for (int index = 1; index < lines.Length; index++) Assert.InRange(lines[index] - lines[index - 1], 10D, 30D);
+    }
+
+    [Theory]
+    [InlineData("<table><tr><td style='writing-mode:vertical-rl'>{0}</td><td>after</td></tr></table>")]
+    [InlineData("<div style='display:flex'><div style='writing-mode:vertical-rl'>{0}</div><p>after</p></div>")]
+    [InlineData("<div style='display:grid;grid-template-columns:auto 1fr'><div style='writing-mode:vertical-rl'>{0}</div><p>after</p></div>")]
+    [InlineData("<div style='float:left;writing-mode:vertical-rl'>{0}</div>")]
+    public void HtmlRender_VerticalLinesDoNotDependOnTheWidthOfTheirBox(string html) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(string.Format(html, "one two three")),
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous });
+        double[] lines = Paint(rendered).Where(item => item.Visual is HtmlRenderText { Text: not " " } && item.Word.StartsWith("one", StringComparison.Ordinal))
+            .Select(item => Math.Round(item.Bounds.Left)).Distinct().ToArray();
+
+        Assert.Single(lines);
+    }
+
+    [Theory]
+    [InlineData("0 auto", 0.5D)]
+    [InlineData("0 0 0 auto", 1D)]
+    public void HtmlRender_AutomaticMarginsUseTheWidthOfTheLines(string margin, double share) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='width:400px;background:blue'><div style='writing-mode:vertical-rl;height:100px;margin:" + margin + ";background:red'>Text</div></div>"));
+        List<Painted> painted = Paint(rendered);
+        OfficeRectangle Box(OfficeColor color) => painted.Single(item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == color).Bounds;
+        OfficeRectangle outer = Box(OfficeColor.Blue), inner = Box(OfficeColor.Red);
+
+        Assert.Equal(outer.Left + (400D - inner.Width) * share, inner.Left, 1);
+    }
+
+    [Fact]
     public void HtmlRender_VerticalBoxIsMeasuredForThePageItMovesTo() {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
             "<style>@page{size:600px 800px;margin:0}@page low{size:600px 200px;margin:0}body{margin:0}</style><p>first</p>"
@@ -169,6 +232,7 @@ public sealed class HtmlVerticalTextTests {
         List<Painted> painted = Paint(rendered, 1);
         OfficeRectangle box = Assert.Single(painted, item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red).Bounds;
 
+        Assert.Contains(painted, item => item.Visual is HtmlRenderText);
         Assert.All(painted.Where(item => item.Visual is HtmlRenderText), item => {
             Assert.InRange(item.Bounds.Left, box.Left - 0.5D, box.Right);
             Assert.InRange(item.Bounds.Bottom, box.Top, 200.5D);

@@ -255,6 +255,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 style = ApplyVerticalContentWidth(style, linesWidth);
                 boxWidth = ResolveBoxWidth(availableWidth, style, allowZeroWidth: true);
                 contentWidth = Math.Max(0D, boxWidth - style.HorizontalInsets);
+                // Automatic margins were resolved before the lines decided how much space is left beside the box.
+                if (!verticalFlowChild && style.FloatSide == "none" && style.Position is not ("absolute" or "fixed")
+                    && !IsFlexOrGridDisplay(parentStyle.Display) && !ReferenceEquals(element, _verticalAtomicElement))
+                    style = ResolveNormalFlowHorizontalAutoMargins(element, style, containingWidth);
             }
         }
         if (verticalFlowChild) _verticalFlowWidths[element] = Math.Max(0D, style.MarginLeft + boxWidth + style.MarginRight);
