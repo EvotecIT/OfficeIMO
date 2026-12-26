@@ -26,6 +26,8 @@ does not silently discover keys or enable network revocation.
 
 ## Use with format packages
 
+The [security capability matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.security-capabilities.md) shows what each format package does on its own and what needs this provider.
+
 Pass the same provider to the format API that owns the document structure:
 
 ```csharp
@@ -55,7 +57,7 @@ foreach (CmsSignerVerificationResult signer in result.Signers) {
 }
 ```
 
-Signing uses platform `RSA` or `ECDsa` handles and does not export private keys. `CmsSigningOptions.UsePadesBaseline` creates detached baseline CMS with a SHA-256 signing-certificate-v2 binding and omits CMS signing-time. Verification supports RSA and ECDSA
+`SignCmsEncapsulated` creates a CMS message that contains the content. Signing uses platform `RSA` or `ECDsa` handles, including CNG and hardware-backed keys, and does not export private keys. `CmsSigningOptions.UsePadesBaseline` creates detached baseline CMS with a SHA-256 signing-certificate-v2 binding and omits CMS signing-time. Verification supports RSA and ECDSA
 signers and keeps mathematical signature, message digest, certificate trust, revocation, and timestamp outcomes
 separate. `CreateCmsVerificationSession(...)` shares operation-wide timestamp limits across related CMS containers.
 

@@ -79,6 +79,8 @@ using (imported.Document) {
 
 An observed revision is required for an existing presentation. A stale revision fails before mutation. `OverwriteLatest` is an explicit last-writer-wins escape hatch and intentionally omits the Slides write guard.
 
+`GoogleSlidesDiffPlanner` compares a presentation with its Google copy before you replace it, optionally against a checkpoint from an earlier sync.
+
 Set `TemplatePresentationId` to copy a template before authoring. Template copy, target folder placement, shared-drive options, and metadata are handled through the Drive client in `OfficeIMO.GoogleWorkspace`.
 
 ## Import modes
@@ -94,9 +96,11 @@ The core package has no dependency on the Google client SDK. Supply any `IGoogle
 
 Authoring uses `GoogleWorkspaceScopeCatalog.SlidesAuthoring` (`drive.file` and `presentations`). Native read uses `presentations.readonly`; Drive-export import also needs Drive read access appropriate to the file.
 
-## Targets and license
+## Targets and dependencies
 
 - Targets: `netstandard2.0`, `net10.0`, plus `net472` on Windows.
+- OfficeIMO dependencies: `OfficeIMO.PowerPoint`, `OfficeIMO.GoogleWorkspace` and `OfficeIMO.Core`.
+- External dependencies: `System.Text.Json` on `netstandard2.0` and .NET Framework 4.7.2.
 - License: MIT.
 - Repository: [EvotecIT/OfficeIMO](https://github.com/EvotecIT/OfficeIMO)
 

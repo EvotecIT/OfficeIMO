@@ -219,7 +219,7 @@ using var doc = MarkdownDocument.Parse("# Report\n\nBody").ToWord(options);
 ## Dependency footprint
 
 - **External:** None beyond the dependencies of its OfficeIMO format packages.
-- **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Markdown`, `OfficeIMO.Markdown.Html`, `OfficeIMO.Word.Html`, and `OfficeIMO.Core`.
+- **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Markdown`, and `OfficeIMO.Core`.
 
 See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 

@@ -101,3 +101,9 @@ A snapshot approved on one machine passes on another only when both machines wri
 The structure file lists the embedded fonts, so this case fails with a font diff and an explanation rather than as unexplained pixel changes. When a PDF uses fonts that are not embedded at all, `Verify` fails with their names. Set `AllowHostFonts = true` only when the tests always run on the same machine image.
 
 The structure file follows OfficeIMO's reader. A newer OfficeIMO version can read text slightly differently; review those changes like any other snapshot update.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Pdf`.
+- External dependencies: none; no test framework or image comparison library.
+- License: MIT.

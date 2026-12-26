@@ -12,7 +12,8 @@ Email body, text attachment, iCalendar, and vCard chunks retain complete Unicode
 Text attachments use the shared email charset decoder before projection or delegation to a registered text handler.
 Decoding recovery warnings appear in the document diagnostics and attachment chunk warnings.
 
-Each ordinary attachment reports a Reader extraction outcome: succeeded, unsupported, content unavailable,
+Attachments are read only by handlers registered on the same reader, or as plain text. Each ordinary attachment
+reports a Reader extraction outcome: succeeded, unsupported, content unavailable,
 empty, or failed. Unsupported payloads are skipped before opening their content stream. Outcomes carry
 the logical attachment path in document diagnostics and `ReaderEmailStoreItemResult.ItemDiagnostics`;
 skip, empty and failure details also appear on attachment chunks. Document metadata includes attempted,
@@ -48,6 +49,10 @@ Direct message, mailbox, iCalendar, and vCard handlers expose native asynchronou
 `ReadDocumentAsync` uses their owning libraries' async I/O and Reader.Core's asynchronous source hashing.
 Source hashes are computed once by Reader.Core when `ComputeHashes` is enabled, and caller streams remain open
 with their original position restored.
+
+Stores and address books are read in part: options select the folders, address lists, queries and item limits, and
+shortened entries carry a warning. A hash of the whole source file needs an extra pass, so set `ComputeSourceHash`
+on `ReaderEmailStoreOptions` or `ReaderEmailAddressBookOptions` to get one.
 
 - EML, MSG/OFT, TNEF, Mbox/MBX, iCalendar, and vCard artifacts
 - MHT/MHTML web archives with embedded MIME resources projected through `OfficeIMO.Reader.Html`

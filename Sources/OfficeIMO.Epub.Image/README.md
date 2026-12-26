@@ -29,6 +29,8 @@ imageOptions1.PageSelector = OfficePageSelector.Parse("1-3"); // chapters 1 to 3
 IReadOnlyList<OfficeImageExportResult> pages = (await book.ToImagesAsync(imageOptions1)).Value;
 ```
 
+`Mode` is `HtmlRenderMode.Continuous` by default, which gives one image per chapter; `Paged` splits chapters into pages. `Format` can be PNG, JPEG, TIFF, lossless WebP or SVG. Results, diagnostics, saving, cancellation and batch limits work as in the other OfficeIMO image exports.
+
 When raw HTML or resource bytes were not retained, export remains available through a diagnosed plain-text or missing-resource fallback.
 
 Package resources use case-sensitive container paths. Chapter count, text-budget,
@@ -164,6 +166,12 @@ or pixel visibility within clipped contours or element rectangles. SVG spine ins
 order require separate qualification. A clean report does not certify a publication.
 
 `SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, chapter selection (`PageSelector`), parallelism (`MaxDegreeOfParallelism` chapters at once), deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Core`, `OfficeIMO.Epub`, `OfficeIMO.Html` and `OfficeIMO.Html.Pdf`.
+- External dependencies: none beyond those packages; no browser.
+- License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

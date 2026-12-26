@@ -2,7 +2,7 @@
 
 Apple system raster decoding for OfficeIMO.Drawing, including HEIC/HEIF still-image tiles. The package calls ImageIO, CoreGraphics and CoreFoundation directly and adds no third-party runtime decoder or native binary.
 
-Registration is always the .NET caller's job. The package does not register itself, and the Workflows library does not register it on the application's behalf. Call `OfficeImageIOCodec.Register()` explicitly or set `ImageCodec` on a decode request.
+Registration is always the .NET caller's job. The package does not register itself, and neither the Workflows library nor PSWriteOffice, the `officeimo` tool or Studio registers it for you. A registered codec serves both image conversion and pictures inserted into documents. Call `OfficeImageIOCodec.Register()` explicitly or set `ImageCodec` on a decode request.
 
 The `net10.0` assemblies use the same framework imports on macOS and iOS. Building this library needs no Apple workload. Running it requires macOS 10.13+, iOS 11+, or Mac Catalyst 13.1+; the device and installed OS determine which HEVC profiles decode. iOS execution needs qualification in the consuming app.
 
@@ -62,3 +62,10 @@ MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
 `Sources/OfficeIMO.Drawing.ImageIO.Tests/AppleImageIOReference.cs` is a test-only file that can be linked into verification programs. `DecodeFullFile` uses the native primary image with orientation/HEIF transforms and an sRGB destination, independently of Core composition and this codec. It forces decoding from the original image rather than an embedded preview. `DescribeStoredImage` records the native source space, depth and bitmap layout before drawing. `CreateColorfulHeic` encodes an original 32×24 pattern through `CGImageDestination`; `WriteColorfulHeic(path)` writes it without overwriting an existing file. Generated originals contain no camera metadata and may be retained as MIT fixtures; encoded bytes can vary across OS versions. The helper uses only Apple frameworks and is excluded from the production package.
 
 `RealPhotoPickupMatchesNativeFullFileReferenceWhenProvided` reads `.heic`, `.heif` and `.hif` photos from `OFFICEIMO_HEIC_REAL_PHOTOS` or `Sources/OfficeIMO.TestAssets/Images/Heic/RealPhotos`. It skips when there are no photos. Provide originals with identifying metadata removed. The bounded native reference accepts up to 32 MiB encoded input and 16 MP per photo; larger inputs report a budget failure. Comparisons require matching dimensions, mean opaque RGB and mean premultiplied RGB errors of at most 3/255, and mean alpha error of at most 1/255. Output includes maximum errors and coordinates of RGB differences above 16/255; passing mean tolerances does not imply a per-pixel match.
+
+## Targets and dependencies
+
+- Targets: `net10.0`.
+- OfficeIMO dependencies: `OfficeIMO.Core`.
+- External dependencies: none; it calls the ImageIO, CoreGraphics and CoreFoundation frameworks installed with the system.
+- License: MIT.

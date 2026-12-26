@@ -69,7 +69,7 @@ preserves horizontal or vertical measure placement. A source column named
 grouping field are reported as unsupported, because the request model cannot
 preserve that measure nesting.
 - Uses values batching for value-heavy writes and structural batches for formats and objects.
-- Supports range/field-mask native import, version evidence, and pre-apply diff planning.
+- Supports range/field-mask native import, version evidence, and pre-apply diff planning with `GoogleSheetsDiffPlanner`, optionally against a checkpoint from an earlier sync.
 - Uses session-level default Drive and folder placement.
 - Refuses charts, pivot tables and print layout it cannot carry natively by default (`LossPolicy = OfficeLossPolicy.Fail`); set `LossPolicy = OfficeLossPolicy.Report` to skip them with a warning instead.
 - Preserves retry, warning, and failure detail through `TranslationReport`.

@@ -106,22 +106,6 @@
     },
     {
       "task": "exec",
-      "id": "build-capability-overview",
-      "dependsOn": [
-        "build-capability-catalog",
-        "sync-pswriteoffice-content"
-      ],
-      "command": "pwsh",
-      "argsList": [
-        "-NoLogo",
-        "-NoProfile",
-        "-File",
-        "./scripts/Build-CapabilityOverview.ps1"
-      ],
-      "workingDirectory": "."
-    },
-    {
-      "task": "exec",
       "id": "update-cli-catalog",
       "timeoutSeconds": 1800,
       "command": "pwsh",
@@ -130,6 +114,23 @@
         "-NoProfile",
         "-File",
         "./scripts/Update-CliCatalog.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
+      "task": "exec",
+      "id": "build-capability-overview",
+      "dependsOn": [
+        "build-capability-catalog",
+        "update-cli-catalog",
+        "sync-pswriteoffice-content"
+      ],
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Build-CapabilityOverview.ps1"
       ],
       "workingDirectory": "."
     },

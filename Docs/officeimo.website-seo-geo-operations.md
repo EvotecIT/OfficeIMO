@@ -114,8 +114,8 @@ Do not publish mass-generated comparison articles, reciprocal-link pages, fake r
 ## Evidence ownership
 
 - `Website/data/comparison_evidence.json` owns comparison sources, review dates, and OfficeIMO proof routes.
-- `Website/data/documentation_catalog.json` owns the generated package and documentation inventory.
-- `Website/static/data/office_capabilities.json` owns generated capability claims.
+- The project files own the package and documentation inventory; `Website/scripts/Build-DocumentationCatalog.ps1` builds it.
+- `Docs/Compatibility/generated` owns the capability claims; `Website/scripts/Build-CapabilityCatalog.ps1` turns them into the website data.
 - `Website/data/code_examples.json` owns curated example surfaces.
 - `Website/scripts/Test-DiscoveryEvidence.ps1` enforces crawler policy, sitemap dates, comparison metadata, source links, and decision-page structure.
 
