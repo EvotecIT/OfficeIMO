@@ -30,7 +30,8 @@ public static partial class OfficeWorkflow {
                 if (Id == "rtf-markdown") {
                     RtfMarkdownExportOptions conversion = settings.RtfMarkdown ?? new();
                     if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
-                    return await RetainSourceAsync(source, () => document.SaveAsMarkdownAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
+                    return await RetainSourceAsync(source, () => RtfMarkdownConverterExtensions.SaveAsMarkdownWithPicturesAsync(document, output,
+                        options.TargetPath, OfficeConverter.WithTargetConflict(conversion, options), token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 RtfWordExportOptions word = settings.RtfWord ?? new();
                 if (options.LossPolicy == OfficeLossPolicy.Fail) word.LossPolicy = OfficeLossPolicy.Fail;

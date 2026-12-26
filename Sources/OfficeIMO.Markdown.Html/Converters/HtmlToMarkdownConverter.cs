@@ -40,6 +40,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         internal bool HasDiagnostics => _diagnosticsList != null;
         private List<HtmlDiagnostic>? _diagnosticsList;
         public int SavedBase64ImageCount { get; set; }
+        /// <summary>The elements whose broken picture data is reported; an element can be read more than once.</summary>
+        internal HashSet<IElement> ReportedBrokenImages => _reportedBrokenImages ??= new HashSet<IElement>();
+        private HashSet<IElement>? _reportedBrokenImages;
         public int DefinitionListEntryExpansionCount { get; set; }
         public Dictionary<string, string> SavedBase64ImagesBySource => _savedBase64ImagesBySource ??= new Dictionary<string, string>(StringComparer.Ordinal);
         private Dictionary<string, string>? _savedBase64ImagesBySource;

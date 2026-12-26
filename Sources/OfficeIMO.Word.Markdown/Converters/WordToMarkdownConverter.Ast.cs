@@ -1442,7 +1442,7 @@ namespace OfficeIMO.Word.Markdown {
             OfficeConversionAssets.WriteFile(targetPath, output => output.Write(svgBytes, 0, svgBytes.Length));
 
             string prefix = NormalizeMarkdownPath(options.VisualFallbackPathPrefix);
-            return string.IsNullOrEmpty(prefix) ? EncodeLinkPath(fileName) : prefix + "/" + EncodeLinkPath(fileName);
+            return string.IsNullOrEmpty(prefix) ? OfficeMarkdownLinkPath.Encode(fileName) : prefix + "/" + OfficeMarkdownLinkPath.Encode(fileName);
         }
 
         private static string CreateResourceSlug(string value) {
@@ -1756,40 +1756,34 @@ namespace OfficeIMO.Word.Markdown {
 
             if (options.ImageExportMode == OfficeImageExportMode.Files) {
                 string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
-                    string fileExtension = Path.GetExtension(image.FilePath);
-                if (string.IsNullOrEmpty(fileExtension)) {
-                    fileExtension = ".png";
-                }
-
-                string fileName = BuildSafeImageFileName(image.FileName, fileExtension, options.ImageFileNamePrefix);
+                using Stream content = image.OpenRead();
+                OfficeImageInfo info = IdentifyImage(image, content);
+                string fileName = BuildSafeImageFileName(image.FileName, OfficeImageInfo.GetDefaultExtension(info.Format), options.ImageFileNamePrefix);
 
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
-                using Stream content = image.OpenRead();
-                ReportChangedImage(image, content, options);
+                ReportChangedImage(image, info, options);
 
                 return BuildImageLink(fileName, options);
             }
 
             byte[] bytes = ReadEmbeddedImageBytes(image, options);
-            ReportChangedImage(image, new MemoryStream(bytes, writable: false), options);
-            string imageExtension = Path.GetExtension(image.FilePath);
-            string mime = imageExtension switch {
-                ".jpg" => "image/jpeg",
-                ".jpeg" => "image/jpeg",
-                ".gif" => "image/gif",
-                ".bmp" => "image/bmp",
-                _ => "image/png"
-            };
+            OfficeImageInfo embedded = IdentifyImage(image, new MemoryStream(bytes, writable: false));
+            ReportChangedImage(image, embedded, options);
             string base64 = System.Convert.ToBase64String(bytes);
-            return $"data:{mime};base64,{base64}";
+            return $"data:{OfficeImageInfo.GetContentType(embedded.Format)};base64,{base64}";
         }
 
+        /// <summary>The type and own size of an embedded picture. When its content isn't recognized, the document states the type.</summary>
+        private static OfficeImageInfo IdentifyImage(WordImage image, Stream content) =>
+            OfficeImageReader.TryIdentifyByContent(content, null, out OfficeImageInfo info) && info.Format != OfficeImageFormat.Unknown
+                ? info : new OfficeImageInfo(OfficeImageInfo.FromContentType(image.ContentType), 0, 0);
+
         /// <summary>Reports a picture that Markdown shows uncropped or in another size, since a picture in text has no size there.</summary>
-        private static void ReportChangedImage(WordImage image, Stream content, WordMarkdownExportOptions options) {
+        private static void ReportChangedImage(WordImage image, OfficeImageInfo info, WordMarkdownExportOptions options) {
             if (ReportCrop(image, options)) return;
 
-            if (OfficeImageReader.TryIdentifyByContent(content, null, out OfficeImageInfo info) && OfficePictureSize.Differs(info, image.Width, image.Height)) {
+            if (OfficePictureSize.Differs(info, image.Width, image.Height)) {
                 options.Warn($"Markdown shows the image '{image.FileName}' in its own size instead of the size the document gives it.");
             }
         }

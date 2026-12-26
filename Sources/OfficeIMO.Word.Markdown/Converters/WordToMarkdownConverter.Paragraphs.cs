@@ -226,8 +226,12 @@ namespace OfficeIMO.Word.Markdown {
                 fileName = Guid.NewGuid().ToString("N");
             }
 
+            // A name can come from the document's text, so its extension may be missing or that of another picture type.
+            OfficeImageFormat named = OfficeImageReader.FromExtension(Path.GetExtension(fileName));
             if (string.IsNullOrEmpty(Path.GetExtension(fileName))) {
                 fileName += extension;
+            } else if (named != OfficeImageFormat.Unknown && named != OfficeImageReader.FromExtension(extension)) {
+                fileName = Path.ChangeExtension(fileName, extension);
             }
 
             fileName = prefix + fileName;
@@ -278,20 +282,7 @@ namespace OfficeIMO.Word.Markdown {
 
         private static string BuildImageLink(string fileName, WordMarkdownExportOptions options) {
             string prefix = NormalizeMarkdownPath(options.ImagePathPrefix);
-            return string.IsNullOrEmpty(prefix) ? EncodeLinkPath(fileName) : prefix + "/" + EncodeLinkPath(fileName);
-        }
-
-        /// <summary>Encodes the characters of a file path that would end or change a Markdown link.</summary>
-        internal static string EncodeLinkPath(string path) {
-            var encoded = new StringBuilder(path.Length);
-            foreach (char character in path) {
-                if (character <= ' ' || "%()<>[]#?\"".IndexOf(character) >= 0) {
-                    encoded.Append('%').Append(((int)character).ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-                } else {
-                    encoded.Append(character);
-                }
-            }
-            return encoded.ToString();
+            return string.IsNullOrEmpty(prefix) ? OfficeMarkdownLinkPath.Encode(fileName) : prefix + "/" + OfficeMarkdownLinkPath.Encode(fileName);
         }
 
         private static void WriteImageFile(WordImage image, string targetPath) {
