@@ -1,0 +1,172 @@
+using OfficeIMO.Email.Tests;
+using OfficeIMO.Security;
+
+namespace OfficeIMO.Email.Store.Tests;
+
+public sealed class EmailStoreSignedExportTests {
+    private const string Bcc = "hidden@example.com";
+    private static readonly string[] Outputs = { "messages", "maildir", "emlx", "mboxo", "mboxrd", "mboxcl", "mboxcl2", "mboxtree", "maildirtree", "zimbra" };
+
+    [Theory]
+    [InlineData("mbox")]
+    [InlineData("maildir")]
+    [InlineData("emlx")]
+    public void PgpSignaturesVerifyAfterEveryExport(string source) => WithFolder(root => {
+        byte[] message = WithHeaders(EmailPgpTests.MessageBytes("signed_ed25519_sha512"));
+        using EmailStore store = CreateStore(root, source, message);
+
+        foreach (string output in Outputs) {
+            byte[] exported = Export(store, output, Path.Combine(root, output));
+
+            EmailDocument document = EmailDocument.Load(exported);
+            Assert.True(document.Security.Verify(OfficeSecurityProvider.Default, EmailPgpTests.PublicKeys("bobPublic")).IsValid, output);
+            Assert.Equal(source != "maildir", document.MessageMetadata.IsRead == true);
+            bool includesBcc = output is "mboxtree" or "maildirtree" or "zimbra";
+            Assert.Equal(includesBcc, Encoding.ASCII.GetString(exported).Contains(Bcc));
+        }
+    });
+
+#if NET8_0_OR_GREATER
+    [Theory]
+    [InlineData("mbox")]
+    [InlineData("maildir")]
+    [InlineData("emlx")]
+    public void SmimeSignaturesVerifyAfterEveryExportThatCanKeepTheirLines(string source) => WithFolder(root => {
+        using var certificate = EmailSmimeTests.CreateCertificate("OfficeIMO Export Signer");
+        byte[] entity = Encoding.ASCII.GetBytes("Content-Type: text/plain\r\n\r\nFrom the start\r\n>From a quotation\r\n");
+        byte[] message = WithHeaders(EmailSmimeTests.CreateClearSignedMessage(entity,
+            OfficeSecurityProvider.Default.SignCmsDetached(entity, certificate)));
+        using EmailStore store = CreateStore(root, source, message);
+
+        foreach (string output in Outputs) {
+            string destination = Path.Combine(root, output);
+            if (output is "mboxo" or "mboxcl") {
+                OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => Export(store, output, destination));
+                Assert.Contains(EmailDiagnosticCodes.ProtectedContentRewrite, refused.Message, StringComparison.Ordinal);
+                continue;
+            }
+
+            EmailDocument document = EmailDocument.Load(Export(store, output, destination));
+            Assert.True(document.Security.Verify(OfficeSecurityProvider.Default, EmailSmimeTests.TrustSelfSigned()).IsValid, output);
+        }
+    });
+#endif
+
+    [Fact]
+    public void AskingForBccKeepsEveryStoredByte() => WithFolder(root => {
+        byte[] message = Encoding.ASCII.GetBytes("Status: RO\r\n" + Encoding.ASCII.GetString(WithHeaders(EmailPgpTests.MessageBytes("signed_rsa_sha256"))));
+        CreateStore(root, "maildir", message).Dispose();
+        // The setting keeps attachments out of memory. An export has them either way.
+        using EmailStore store = EmailStore.Open(Path.Combine(root, "source"), new EmailStoreReaderOptions { RetainAttachmentContent = false });
+
+        EmailStoreExportReport report = store.SaveAsMessages(Path.Combine(root, "out"),
+            new EmailStoreExportOptions { MessageOptions = { IncludeBccHeader = true } });
+
+        Assert.Equal(message, File.ReadAllBytes(Assert.Single(report.Entries).DestinationPath!));
+    });
+
+    [Fact]
+    public void ASignedMessageWithBccInAnEmbeddedMessageIsRebuiltInsteadOfShowingIt() => WithFolder(root => {
+        byte[] message = Encoding.ASCII.GetBytes(SignedMultipart("Content-Type: message/rfc822\r\n\r\n" +
+            "From: c@example.com\r\nTo: d@example.com\r\nBcc: " + Bcc + "\r\nSubject: Inner\r\n\r\nText\r\n"));
+        using EmailStore store = CreateStore(root, "mbox", message);
+
+        EmailStoreExportReport report = store.SaveAsMessages(Path.Combine(root, "out"),
+            new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == EmailDiagnosticCodes.ProtectedContentRewrite);
+        Assert.DoesNotContain(Bcc, File.ReadAllText(Assert.Single(report.Entries).DestinationPath!), StringComparison.Ordinal);
+    });
+
+    [Fact]
+    public void PstExportOfASignedMessageNamesTheSignatureAsTheReason() => WithFolder(root => {
+        using EmailStore store = CreateStore(root, "mbox", EmailPgpTests.MessageBytes("signed_rsa_sha256"));
+
+        InvalidOperationException refused = Assert.ThrowsAny<InvalidOperationException>(() => store.SaveAsPst(Path.Combine(root, "refused.pst")));
+        EmailStorePstExportReport report = store.SaveAsPst(Path.Combine(root, "mail.pst"),
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        Assert.Contains(EmailDiagnosticCodes.ProtectedContentRewrite, refused.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(report.NativeDiagnostics, diagnostic =>
+            diagnostic.Code == EmailDiagnosticCodes.ProtectedContentRewrite).LossKind);
+    });
+
+    [Theory]
+    [InlineData("Subject: a\r\nBcc: x@example.com,\r\n y@example.com\r\nTo: b@example.com\r\n\r\nBcc: body\r\n", "Subject: a\r\nTo: b@example.com\r\nStatus: O\r\n\r\nBcc: body\r\n")]
+    [InlineData("\u00ef\u00bb\u00bfbcc : x@example.com\nSTATUS: RO\nTo: b@example.com\n\nText", "\u00ef\u00bb\u00bfTo: b@example.com\nStatus: O\n\nText")]
+    [InlineData("Subject: a\rBcc: x@example.com\r\n\r\nText", null)]
+    [InlineData("Subject: a\r\nBcc: x@example.com", null)]
+    public void HeaderEditChangesOnlyTheNamedFields(string message, string? expected) {
+        byte[]? edited = MimeHeaderEdit.Apply(Latin1(message), new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Bcc", "Status" },
+            new[] { new EmailHeader("Status", "O") });
+
+        Assert.Equal(expected == null ? null : Latin1(expected), edited);
+
+        static byte[] Latin1(string text) => text.Select(static character => (byte)character).ToArray();
+    }
+
+    private static string SignedMultipart(string entity) =>
+        "From: a@example.com\r\nTo: b@example.com\r\nSubject: Signed\r\nMIME-Version: 1.0\r\n" +
+        "Content-Type: multipart/signed; protocol=\"application/pgp-signature\"; micalg=pgp-sha256; boundary=sig\r\n\r\n--sig\r\n" + entity +
+        "\r\n--sig\r\nContent-Type: application/pgp-signature\r\n\r\n-----BEGIN PGP SIGNATURE-----\r\n\r\nAAAA\r\n-----END PGP SIGNATURE-----\r\n--sig--\r\n";
+
+    private static byte[] WithHeaders(byte[] message) => Encoding.ASCII.GetBytes("Bcc: Someone <" + Bcc + ">\r\nX-Odd:   kept\r\n").Concat(message).ToArray();
+
+    /// <summary>Puts one read message in a store.</summary>
+    private static EmailStore CreateStore(string root, string format, byte[] message) {
+        string directory = Path.Combine(root, "source");
+        Directory.CreateDirectory(directory);
+        if (format == "mbox") {
+            string path = Path.Combine(directory, "mail.mbox");
+            string text = Encoding.ASCII.GetString(message).Replace("\r\n", "\n").Replace("\n>From ", "\n>>From ").Replace("\nFrom ", "\n>From ");
+            File.WriteAllText(path, "From a@example.com Mon Mar  2 10:00:00 2026\nStatus: RO\nX-Status: A\n" + text);
+            return EmailStore.Open(path);
+        }
+        if (format == "emlx") {
+            string path = Path.Combine(directory, "1.emlx");
+            File.WriteAllBytes(path, Encoding.ASCII.GetBytes(message.Length + "\n").Concat(message).Concat(Encoding.ASCII.GetBytes(
+                "<plist version=\"1.0\"><dict><key>flags</key><integer>1</integer></dict></plist>")).ToArray());
+            return EmailStore.Open(path);
+        }
+        foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(directory, name));
+        string stored = Path.Combine(directory, "cur", "1.host");
+        File.WriteAllBytes(stored, message);
+        File.SetLastWriteTimeUtc(stored, new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc));
+        return EmailStore.Open(directory);
+    }
+
+    /// <summary>Exports the only message and returns its bytes as the new store holds them.</summary>
+    private static byte[] Export(EmailStore store, string output, string destination) {
+        var folders = new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        switch (output) {
+            case "messages": store.SaveAsMessages(destination, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Fail }); break;
+            case "maildir": store.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions { LossPolicy = OfficeLossPolicy.Fail }); break;
+            case "emlx": store.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Emlx, LossPolicy = OfficeLossPolicy.Fail }); break;
+            case "mboxtree": store.SaveAsMboxTree(destination, folders); break;
+            case "maildirtree": store.SaveAsMaildirTree(destination, folders); break;
+            case "zimbra": store.SaveAsZimbraArchive(destination += ".tgz"); break;
+            default:
+                store.SaveAsMbox(destination += ".mbox", new EmailStoreMboxExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
+                    MboxVariant = (MboxVariant)Enum.Parse(typeof(MboxVariant), output, ignoreCase: true)
+                });
+                break;
+        }
+        var options = new EmailStoreReaderOptions();
+        if (output.StartsWith("mbox", StringComparison.Ordinal) && output != "mboxtree")
+            options.MboxVariant = (MboxVariant)Enum.Parse(typeof(MboxVariant), output, ignoreCase: true);
+        using EmailStore exported = EmailStore.Open(destination, options);
+        Assert.True(exported.TryReadOriginalMessage(Assert.Single(exported.EnumerateItems()), out byte[]? message));
+        return message;
+    }
+
+    private static void WithFolder(Action<string> test) {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-signed-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            test(root);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

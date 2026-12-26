@@ -41,25 +41,27 @@ internal static class EmailStoreFidelityProjection {
             "OfficeIMO.Email.Store",
             diagnostic.LossKind)).ToArray());
 
-    internal static OfficeDiagnostic Create(
+    /// <summary>Creates the summary finding of a report, such as the number of items that were left out.</summary>
+    internal static EmailDiagnostic Create(
         string code,
         string message,
         OfficeConversionLossKind lossKind,
         string? location = null) =>
-        new global::OfficeIMO.OfficeDiagnostic(code, lossKind == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning, message, location, "OfficeIMO.Email.Store", lossKind);
+        EmailDiagnostic.ForStore(code, message, lossKind == OfficeConversionLossKind.None
+            ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, location, lossKind);
 
-    internal static IReadOnlyList<OfficeDiagnostic> Append(
-        IReadOnlyList<OfficeDiagnostic> diagnostics,
-        params OfficeDiagnostic[] additional) =>
+    internal static IReadOnlyList<EmailDiagnostic> Append(
+        IReadOnlyList<EmailDiagnostic> diagnostics,
+        params EmailDiagnostic[] additional) =>
         additional.Length == 0
             ? diagnostics
             : Array.AsReadOnly(diagnostics.Concat(additional).ToArray());
 
-    internal static IReadOnlyList<OfficeDiagnostic> AppendMissing(
-        IReadOnlyList<OfficeDiagnostic> diagnostics,
-        IEnumerable<OfficeDiagnostic> supplemental) {
-        var aggregate = new List<OfficeDiagnostic>(diagnostics);
-        foreach (OfficeDiagnostic candidate in supplemental) {
+    internal static IReadOnlyList<EmailDiagnostic> AppendMissing(
+        IReadOnlyList<EmailDiagnostic> diagnostics,
+        IEnumerable<EmailDiagnostic> supplemental) {
+        var aggregate = new List<EmailDiagnostic>(diagnostics);
+        foreach (EmailDiagnostic candidate in supplemental) {
             if (aggregate.Any(existing => SameDiagnostic(existing, candidate))) continue;
             aggregate.Add(candidate);
         }
@@ -68,21 +70,19 @@ internal static class EmailStoreFidelityProjection {
             : Array.AsReadOnly(aggregate.ToArray());
     }
 
-    internal static IReadOnlyList<OfficeDiagnostic> ProjectWrite(
+    internal static IReadOnlyList<EmailDiagnostic> CollectWrite(
         IReadOnlyList<EmailDiagnostic> diagnostics,
         bool diagnosticsTruncated,
-        string destinationPath) {
-        IReadOnlyList<OfficeDiagnostic> projected = Project(diagnostics);
-        return diagnosticsTruncated
-            ? Append(projected, Create(
+        string destinationPath) =>
+        diagnosticsTruncated
+            ? Append(diagnostics, Create(
                 "EMAIL_STORE_PST_WRITE_DIAGNOSTICS_TRUNCATED",
                 "Additional PST writer diagnostics exceeded the configured retention bound, so preservation cannot be proven.",
                 OfficeConversionLossKind.Failure,
                 destinationPath))
-            : projected;
-    }
+            : diagnostics;
 
-    internal static IReadOnlyList<OfficeDiagnostic> ProjectExport(
+    internal static IReadOnlyList<EmailDiagnostic> CollectExport(
         IEnumerable<EmailDiagnostic> reportDiagnostics,
         IEnumerable<IEnumerable<EmailDiagnostic>> entryDiagnostics,
         bool wasTruncated,
@@ -92,28 +92,25 @@ internal static class EmailStoreFidelityProjection {
         string omissionCode,
         string omissionMessage,
         string? location) {
-        IReadOnlyList<OfficeDiagnostic> projected =
-            Project(reportDiagnostics.Concat(entryDiagnostics.SelectMany(static item => item)));
-        var aggregate = new List<OfficeDiagnostic>(2);
+        var all = new List<EmailDiagnostic>(reportDiagnostics.Concat(entryDiagnostics.SelectMany(static item => item)));
         if (wasTruncated) {
-            aggregate.Add(Create(truncationCode, truncationMessage,
+            all.Add(Create(truncationCode, truncationMessage,
                 OfficeConversionLossKind.Omission, location));
         }
         if (omittedItems > 0) {
-            aggregate.Add(Create(omissionCode, omissionMessage,
+            all.Add(Create(omissionCode, omissionMessage,
                 OfficeConversionLossKind.Omission, location));
         }
-        return Append(projected, aggregate.ToArray());
+        return all.AsReadOnly();
     }
 
     internal static bool HasLoss(EmailDiagnostic diagnostic) => diagnostic.LossKind != OfficeConversionLossKind.None;
 
     private static bool SameDiagnostic(
-        OfficeDiagnostic left,
-        OfficeDiagnostic right) =>
+        EmailDiagnostic left,
+        EmailDiagnostic right) =>
         left.LossKind == right.LossKind
         && string.Equals(left.Code, right.Code, StringComparison.Ordinal)
         && string.Equals(left.Message, right.Message, StringComparison.Ordinal)
-        && string.Equals(left.Format, right.Format, StringComparison.Ordinal)
         && string.Equals(left.Location, right.Location, StringComparison.Ordinal);
 }

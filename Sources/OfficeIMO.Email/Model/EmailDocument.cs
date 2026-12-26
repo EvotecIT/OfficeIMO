@@ -129,6 +129,12 @@ public sealed partial class EmailDocument {
     /// <summary>Original artifact bytes when raw preservation was requested.</summary>
     public byte[]? RawSource { get; internal set; }
 
+    /// <summary>
+    /// Bytes a store export writes instead of a rebuilt message. Set only on a document that the export read itself and
+    /// writes next, so unlike <see cref="RawSource"/> they need no check for changes.
+    /// </summary>
+    internal byte[]? StoredSource { get; set; }
+
     internal byte[]? RawSourceModelFingerprint { get; set; }
 
     internal MimeSubjectEditSource? MimeSubjectEditSource { get; set; }

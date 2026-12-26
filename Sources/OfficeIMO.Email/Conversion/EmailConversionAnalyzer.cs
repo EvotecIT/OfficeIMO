@@ -8,7 +8,10 @@ internal static class EmailConversionAnalyzer {
 
         var diagnostics = new List<EmailDiagnostic>();
         // Both source-byte paths keep the MIME content, including any embedded messages.
-        if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
+        if (document.StoredSource != null && targetFormat == EmailFileFormat.Eml) {
+            // The state a store keeps outside the message, and the Bcc recipients, are still missing from the EML.
+            diagnostics.AddRange(EmlSourceMetadata.Analyze(document, options, preservesAppleMailMetadata));
+        } else if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
             AnalyzeDocumentTree(document, targetFormat, options, preservesAppleMailMetadata, diagnostics);
         }

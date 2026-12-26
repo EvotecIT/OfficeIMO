@@ -235,7 +235,7 @@ public sealed partial class EmailStore {
                     "A planned split part did not contain any writable selected items.");
                 writeReport = writer.Complete(cancellationToken);
                 state.PartWritten(writeReport.BytesWritten);
-                diagnostics.AddRange(writeReport.NativeDiagnostics);
+                diagnostics.AddRange(writeReport.WriterDiagnostics);
                 verification = VerifyPstConversion(writeReport, mappings,
                     conversionOptions, diagnostics, manifestStagingPath: null, cancellationToken);
             }
@@ -332,7 +332,7 @@ public sealed partial class EmailStore {
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_OVERSIZED_ITEM",
                 "One selected item alone exceeds the configured estimated part target; it remains isolated in its own part.",
-                OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Information,
                 destination));
         }
         return true;
@@ -394,13 +394,7 @@ public sealed partial class EmailStore {
         internal int SkippedItems { get; }
         internal IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
         internal EmailStorePstSplitPartReport ToCommittedReport() {
-            var report = new EmailStorePstWriteReport(
-                Plan.DestinationPath,
-                WriteReport.FolderCount,
-                WriteReport.ItemCount,
-                new FileInfo(Plan.DestinationPath).Length,
-                WriteReport.NativeDiagnostics,
-                WriteReport.DiagnosticsTruncated);
+            EmailStorePstWriteReport report = WriteReport.WithDestination(Plan.DestinationPath, new FileInfo(Plan.DestinationPath).Length);
             return new EmailStorePstSplitPartReport(Plan, report, Verification,
                 SkippedItems, Diagnostics);
         }

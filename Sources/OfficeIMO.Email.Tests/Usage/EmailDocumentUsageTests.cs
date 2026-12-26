@@ -130,12 +130,14 @@ public sealed class EmailDocumentUsageTests {
                 Length = 10
             });
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => document.Save(outputPath));
-            Assert.Throws<InvalidDataException>(() => document.Save(existingOutputPath));
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(outputPath));
+            Assert.Throws<OfficeConversionException>(() => document.Save(existingOutputPath));
             EmailSaveReport diagnosticResult = new EmailDocumentWriter().Write(
                 document, diagnosticOutputPath, EmailFileFormat.Eml);
 
             Assert.Contains("EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE", exception.Message, StringComparison.Ordinal);
+            Assert.Contains(Assert.IsType<EmailSaveReport>(exception.Report).NativeDiagnostics,
+                diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
             Assert.False(File.Exists(outputPath));
             Assert.Equal(existingContent, File.ReadAllBytes(existingOutputPath));
             Assert.True(diagnosticResult.HasErrors);
@@ -161,8 +163,8 @@ public sealed class EmailDocumentUsageTests {
         asynchronous.Write(existingContent, 0, existingContent.Length);
         asynchronous.Position = 5;
 
-        Assert.Throws<InvalidDataException>(() => document.Save(synchronous));
-        await Assert.ThrowsAsync<InvalidDataException>(() => document.SaveAsync(asynchronous));
+        Assert.Throws<OfficeConversionException>(() => document.Save(synchronous));
+        await Assert.ThrowsAsync<OfficeConversionException>(() => document.SaveAsync(asynchronous));
 
         Assert.Equal(existingContent, synchronous.ToArray());
         Assert.Equal(3, synchronous.Position);

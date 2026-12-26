@@ -54,7 +54,7 @@ What you do with a message is a method on it. The HTML package adds its part as 
 
 ### Messages, mailboxes and unknown files
 
-Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences.
+Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences. `EmailMailbox.ReadMessages` leaves `EnvelopeDate` empty when the date of an mbox separator is incomplete or can mean two days, instead of completing it from the current date.
 
 | Before | After |
 | --- | --- |
@@ -63,11 +63,41 @@ Loading returns the model, and the report of a load goes to `OnReport`. An mbox 
 | `new EmailMailboxWriter(...).WriteEntries(entries, path)` | `EmailMailbox.WriteMessages(entries, path, options)` |
 | `EmailMailboxLoadOptions.MessageOptions` | `EmailMailboxLoadOptions.LoadOptions` |
 | `EmailMailboxLoadOptions.Variant` | `EmailMailboxLoadOptions.MboxVariant` |
-| `EmailDataInspector.Open(path)` | `EmailDataArtifact.Open(path)` |
-| `EmailDataOpenResult` | `EmailDataArtifact` |
 | `EmailDataInspector.Inspect(path)` | `EmailDataArtifact.Open(path).Inspect()` |
 | `EmailHtmlDataInspector.Inspect(path)` | `EmailDataArtifact.Open(path).InspectHtml()` |
 | `EmailDataInspectionDiagnostic` | `EmailDiagnostic` |
+
+### Opening a file of unknown type
+
+`EmailDataArtifact.Open` returns an `EmailDataArtifact`. **Check every use of `Email`: the name stayed and its meaning changed.** It was the read result with the document inside, and it is the document itself now. C# code that used the read result no longer compiles; PowerShell and other late-bound code gets an empty value from `Email.Document` or `Email.Diagnostics` without an error.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `EmailDataOpenResult` | `EmailDataArtifact` |  |
+| `opened.EmailDocument` | `opened.Email` |  |
+| `opened.Email.Document` | `opened.Email` |  |
+| `opened.Email.Diagnostics, opened.Email.HasErrors` | `opened.EmailReport.NativeDiagnostics, opened.EmailReport.HasErrors` | Null for a file that is not a message. |
+| `EmailDataOpenOptions.UseStreamingEmailReader = true` | `EmailDataOpenOptions.Email.ContentStorage = EmailReadContentStorage.TemporaryFiles` |  |
+
+```csharp
+// Before
+using EmailDataOpenResult opened = EmailDataArtifact.Open("unknown.dat");
+string? subject = opened.EmailDocument?.Subject;
+int findings = opened.Email?.Diagnostics.Count ?? 0;
+
+// After
+using EmailDataArtifact opened = EmailDataArtifact.Open("unknown.dat");
+string? subject = opened.Email?.Subject;
+int findings = opened.EmailReport?.NativeDiagnostics.Count ?? 0;
+```
+
+### Outlook messages convert to EML by default
+
+An ordinary Outlook message now converts to EML under the default `LossPolicy.Fail`, which refused almost all of them before. Code that expects an `OfficeConversionException` for every MSG or PST message gets a file instead. The conversion still stops for what EML has no place for: follow-up flags, votes, the reply or forward icon and Bcc recipients that `IncludeBccHeader` does not ask for. The report names them.
+
+### Failed saves carry their report
+
+Saving a message or a mailbox that cannot be written, such as one with an attachment whose content was not loaded, throws `OfficeConversionException` instead of `InvalidDataException`. Its `Report` lists every finding, as it already did when the loss policy refused a save. Catch `OfficeConversionException` for both.
 
 ### Reading MAPI properties
 
@@ -113,7 +143,7 @@ foreach (EmailStoreItemReference item in store.EnumerateItems().Take(100)) { }
 
 ### Searching a mail store
 
-One query and one report replace three pairs. `EmailStoreQuery` has settable properties: `Terms` searches the text, `Filter` and `Sort` do what the table query did, and `ContinueFrom` takes the checkpoint of the previous report. Without `Sort`, results come in store order; the table query sorted by received time. Matches always carry the whole summary, so there are no projections. `EmailStoreSort` takes the direction and null order as booleans.
+One query and one report replace three pairs. `EmailStoreQuery` has settable properties: `Terms` searches the text, `Filter` and `Sort` do what the table query did, and `ContinueFrom` takes the checkpoint of the previous report. To add a list of terms, call `query.Terms(words)`. `Validate` checks a query without a store. Without `Sort`, results come in store order; the table query sorted by received time. Matches always carry the whole summary, so there are no projections. `EmailStoreSort` takes the direction and null order as booleans.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -152,13 +182,17 @@ Every search now leaves out an item that cannot be read, counts it in `ItemsSkip
 
 `MaxDirectoryDepth` (64 by default) now also applies to the folders of an OLM archive, as it already did for Zimbra exports. An archive with deeper folders is refused with `OfficeLimitExceededException`. Raise the option to open it.
 
+### Search checkpoints are created on request
+
+Set `EmailStoreQuery.Resumable = true` to page through results. A checkpoint identifies the source by reading and hashing all of it, so a query no longer creates one unless it is asked to. Without it `NextCheckpoint` is null even when more results exist; `IsComplete` is false then and `Diagnostics` has `EMAIL_STORE_SEARCH_NOT_RESUMABLE`.
+
 ### Saved checkpoints from 4.0
 
 Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work.
 
 ### Exporting and converting a mail store
 
-Conversions are methods of the open store named after what they write. `SaveAsMailDirectory` still writes one file at a time and keeps what it wrote; the `Tree` and `Archive` methods publish everything or nothing.
+Conversions are methods of the open store named after what they write. `SaveAsMailDirectory` still writes one file at a time and keeps what it wrote; the `Tree` and `Archive` methods publish everything or nothing. To copy a message unchanged, for example to upload it into another mailbox, use `store.TryReadOriginalMessage(reference, out byte[] message)`.
 
 | Before | After |
 | --- | --- |
@@ -192,7 +226,7 @@ EmailStorePstExportReport report = store.SaveAsPst("mail.pst");
 
 ### Export and verification reports
 
-Reports that repeated each other are one type. `HasLoss` tells what `Disposition` told. To get the size a compaction saved, subtract `WriteReport.BytesWritten` from `SourceBytes`.
+Reports that repeated each other are one type. `HasLoss` tells what `Disposition` told. To get the size a compaction saved, subtract `WriteReport.BytesWritten` from `SourceBytes`. `NativeDiagnostics` of a report now has every finding, also those of single messages and folders, so it no longer needs to be joined with the lists of the entries.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -313,12 +347,11 @@ A limit or setting has the same name everywhere, and the defaults did not change
 | `EmailAttachmentExtractionOptions.MaxDepth` | `EmailAttachmentExtractionOptions.MaxNestedMessageDepth` |  |
 | `EmailAttachmentExtractionOptions.MaxTotalBytes` | `EmailAttachmentExtractionOptions.MaxOutputBytes` |  |
 | `EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth` | `EmailSemanticComparisonOptions.MaxNestedMessageDepth` |  |
-| `EmailStoreMergeSource.ReaderOptions, EmailStoreSalvageOptions.ReaderOptions` | `LoadOptions` |  |
 | `EmailStoreSalvageOptions.WriterOptions` | `EmailStoreSalvageOptions.MessageOptions` |  |
 | `EmailStorePstMutationOptions.OverwriteBackup` | `EmailStorePstMutationOptions.BackupFileConflict` |  |
 | `EmailStorePstWriterOptions.RetainCheckpointOnDispose` | `EmailStorePstWriterOptions.KeepCheckpoint` |  |
 | `MaxIndexRecordsInMemory, MaxCachedBTreePages` | `(removed)` | Fixed at the old default. |
-| `UnknownItemEstimateBytes, PerItemOverheadBytes, FixedPstOverheadBytes` | `(removed)` | Fixed at the old default. |
+| `UnknownItemEstimateBytes, PerItemOverheadBytes, FixedPstOverheadBytes` | `(removed)` | Fixed at the old defaults: 1 MiB, 16 KiB and 1 MiB. |
 | `CheckpointIntervalItems` | `CheckpointInterval` |  |
 | `ContinueOnItemError, ContinueOnEntryError` | `ContinueOnError` |  |
 | `StopOnError = true` | `ContinueOnError = false` |  |

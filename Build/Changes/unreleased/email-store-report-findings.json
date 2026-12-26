@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`NativeDiagnostics` of a mail store report has every finding, also those of single messages and the summary of what was left out, so it is never empty when `HasLoss` is true."
+}

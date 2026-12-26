@@ -130,7 +130,7 @@ public sealed class PstMergeTests {
             CreateSource(source, "source", item);
 
             EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
-                new EmailStoreMergeSource(source, loadOptions: new EmailStoreReaderOptions { MaxNestedMessageDepth = depth })
+                new EmailStoreMergeSource(source, readerOptions: new EmailStoreReaderOptions { MaxNestedMessageDepth = depth })
             }, destination, new EmailStorePstMergeOptions { Deduplicate = false, MaxNestedMessageDepth = depth });
 
             Assert.Equal(1, report.WrittenItems);

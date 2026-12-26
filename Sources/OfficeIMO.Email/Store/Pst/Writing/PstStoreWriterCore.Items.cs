@@ -17,6 +17,13 @@ internal sealed partial class PstStoreWriterCore {
         var emailDiagnostics = new List<EmailDiagnostic>();
         bool trailerRepresented = PstMailboxMetadata.IsAppleMailTrailerRepresented(document);
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
+        // An item from Outlook keeps its S/MIME payload as an attachment. The MIME structure that other signatures cover has no place here.
+        if (document.Protection.IsProtected && document.Format is EmailFileFormat.Eml or EmailFileFormat.Emlx) {
+            emailDiagnostics.Add(EmailConversionAnalyzer.CreateLossDiagnostic(OfficeLossPolicy.Report,
+                EmailDiagnosticCodes.ProtectedContentRewrite,
+                "A PST keeps the text and the attachments of a signed or encrypted internet message, but not its original bytes, " +
+                "so the signature can no longer be verified and encrypted content can no longer be decrypted from the item.", "protection"));
+        }
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeUndecodedContent(document, writesMime: false,
             OfficeLossPolicy.Report));
         // In a store report every warning stands for a loss, so a note about a value that is kept becomes information.

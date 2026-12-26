@@ -217,6 +217,17 @@ internal sealed class EmailMailboxWriter {
         }
         if (messageResult.HasErrors && eml.Length == 0) return Array.Empty<byte>();
 
+        if (messageResult.UsedPreservedSource && entry.Document.Protection.IsProtected && ChangesProtectedContent(eml, _options.MboxVariant)) {
+            EmailDiagnostic changed = EmailConversionAnalyzer.CreateLossDiagnostic(_options.MessageOptions.LossPolicy,
+                EmailDiagnosticCodes.ProtectedContentRewrite,
+                "This mbox variant cannot give back every line of the signed or encrypted message as it was, so the signature fails " +
+                "verification afterwards. A message with ordinary line endings keeps it in Mboxrd and Mboxcl2.",
+                string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/protection"));
+            diagnostics.Add(changed);
+            if (changed.Severity == OfficeDiagnosticSeverity.Error) return Array.Empty<byte>();
+            hasAcceptedLoss = true;
+        }
+
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
         byte[] escaped = Escape(NormalizeLineEndings(eml), _options.MboxVariant);
         bool declaresLength = MboxFraming.RequiresLength(_options.MboxVariant);
@@ -263,6 +274,18 @@ internal sealed class EmailMailboxWriter {
         output.Write(field, 0, field.Length);
         output.Write(message, bodyStart, length);
         return output.ToArray();
+    }
+
+    // mbox stores a lone carriage return as a line feed. Mboxo and Mboxcl escape "From " but not ">From ", so a reader cannot
+    // tell which of the two a stored ">From " was.
+    private static bool ChangesProtectedContent(byte[] message, MboxVariant variant) {
+        bool ambiguous = variant is MboxVariant.Mboxo or MboxVariant.Mboxcl;
+        for (int index = 0; index < message.Length; index++) {
+            if (message[index] == '\r' && (index + 1 == message.Length || message[index + 1] != '\n')) return true;
+            if (ambiguous && message[index] == '>' && (index == 0 || message[index - 1] == '\n') &&
+                StartsWith(message, index + 1, "From ")) return true;
+        }
+        return false;
     }
 
     private static byte[] Escape(byte[] message, MboxVariant variant) {

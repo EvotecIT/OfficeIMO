@@ -136,12 +136,13 @@ internal sealed class EmailDocumentWriter {
         }
 
         List<EmailDiagnostic> diagnostics = new List<EmailDiagnostic>();
-        byte[]? reusableSource = EmailConversionAnalyzer.FindReusableSource(document, format, _options);
+        byte[]? storedSource = format == EmailFileFormat.Eml ? document.StoredSource : null;
+        byte[]? reusableSource = storedSource == null ? EmailConversionAnalyzer.FindReusableSource(document, format, _options) : null;
         if (reusableSource != null) {
             EnsureOutputLimit(reusableSource.LongLength);
             return new WritePreparation(document, format, diagnostics, reusableSource);
         }
-        if (_options.PreserveRawSource && document.Format == format && document.RawSource != null) {
+        if (storedSource == null && _options.PreserveRawSource && document.Format == format && document.RawSource != null) {
             MimeSubjectEditSource? subjectSource = MimeSubjectEditSource.FindEligible(document, format, _options);
             if (subjectSource != null) {
                 MimeSubjectEdit subjectEdit = subjectSource.CreateEdit(document);
@@ -160,8 +161,9 @@ internal sealed class EmailDocumentWriter {
                 hasPotentialDataLoss: conversion.HasLoss, canWrite: false);
         }
 
-        EmailOutputPreflight.EnsurePayloadsFit(document, format, _options.MaxOutputBytes);
-        return new WritePreparation(document, format, diagnostics, preservedSource: null,
+        if (storedSource != null) EnsureOutputLimit(storedSource.LongLength);
+        else EmailOutputPreflight.EnsurePayloadsFit(document, format, _options.MaxOutputBytes);
+        return new WritePreparation(document, format, diagnostics, storedSource,
             hasPotentialDataLoss: conversion.HasLoss);
     }
 

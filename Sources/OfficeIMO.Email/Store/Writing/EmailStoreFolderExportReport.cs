@@ -58,8 +58,8 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
         WasTruncated = wasTruncated;
         LossPolicy = lossPolicy;
         Folders = folders;
-        NativeDiagnostics = diagnostics;
-        _fidelityDiagnostics = Project(diagnostics, folders, wasTruncated, destinationPath);
+        NativeDiagnostics = Collect(diagnostics, folders, wasTruncated, destinationPath);
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Format of the source store.</summary>
@@ -80,7 +80,7 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
     /// <summary>Per-folder outcomes in source folder order.</summary>
     public IReadOnlyList<EmailStoreExportFolder> Folders { get; }
 
-    /// <summary>Session, staging and commit diagnostics.</summary>
+    /// <summary>Every finding: of the session, staging, commit and each folder, and the summary of what was left out.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Messages written across all folders.</summary>
@@ -94,8 +94,7 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
 
     /// <summary>Whether the output was not committed or any message or folder failed.</summary>
     public bool HasErrors => !Committed || FailedCount > 0 ||
-        NativeDiagnostics.Any(static item => item.Severity == OfficeDiagnosticSeverity.Error) ||
-        Folders.Any(static folder => folder.Diagnostics.Any(static item => item.Severity == OfficeDiagnosticSeverity.Error));
+        NativeDiagnostics.Any(static item => item.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Category-preserving session, message, truncation and publication diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => _fidelityDiagnostics;
@@ -104,10 +103,10 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
 
-    internal static IReadOnlyList<OfficeDiagnostic> Project(IReadOnlyList<EmailDiagnostic> diagnostics,
+    internal static IReadOnlyList<EmailDiagnostic> Collect(IReadOnlyList<EmailDiagnostic> diagnostics,
         IReadOnlyList<EmailStoreExportFolder> folders, bool wasTruncated, string destinationPath) {
         int failed = folders.Sum(static folder => folder.FailedCount);
-        return EmailStoreFidelityProjection.ProjectExport(
+        return EmailStoreFidelityProjection.CollectExport(
             diagnostics,
             folders.Select(static folder => (IEnumerable<EmailDiagnostic>)folder.Diagnostics),
             wasTruncated,

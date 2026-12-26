@@ -364,7 +364,7 @@ public sealed class EmailSmimeTests {
         }
     }
 
-    private static byte[] CreateClearSignedMessage(byte[] signedEntity, byte[] signature) {
+    internal static byte[] CreateClearSignedMessage(byte[] signedEntity, byte[] signature) {
         byte[] prefix = Encoding.ASCII.GetBytes(
             "From: sender@example.test\r\n" +
             "To: recipient@example.test\r\n" +
@@ -420,13 +420,13 @@ public sealed class EmailSmimeTests {
         return result;
     }
 
-    private static CmsVerificationOptions TrustSelfSigned() {
+    internal static CmsVerificationOptions TrustSelfSigned() {
         var options = new CmsVerificationOptions();
         options.CertificateValidation.ChainEvaluator = static (_, _) => true;
         return options;
     }
 
-    private static X509Certificate2 CreateCertificate(
+    internal static X509Certificate2 CreateCertificate(
         string commonName,
         string enhancedKeyUsageOid = "1.3.6.1.5.5.7.3.4") {
         using RSA rsa = RSA.Create(2048);

@@ -28,6 +28,9 @@ public sealed class EmailStoreFidelityReportTests {
         IReadOnlyList<OfficeDiagnostic> flattened =
             OfficeConversionFidelityDiagnostics.Flatten(reports);
 
+        AssertSameFindings(directory, directory.NativeDiagnostics);
+        AssertSameFindings(mbox, mbox.NativeDiagnostics);
+        AssertSameFindings(recovery, recovery.NativeDiagnostics);
         Assert.All(reports, report => {
             Assert.True(report.HasLoss);
             Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);
@@ -192,6 +195,11 @@ public sealed class EmailStoreFidelityReportTests {
             diagnostics: new[] { retained },
             diagnosticsTruncated: true);
 
+        AssertSameFindings(write, write.NativeDiagnostics);
+        AssertSameFindings(conversion, conversion.NativeDiagnostics);
+        AssertSameFindings(mutation, mutation.NativeDiagnostics);
+        AssertSameFindings(split, split.NativeDiagnostics);
+        AssertSameFindings(merge, merge.NativeDiagnostics);
         foreach (OfficeConversionReport report in new OfficeConversionReport[] {
             write, conversion, mutation, split, merge
         }) {
@@ -297,11 +305,20 @@ public sealed class EmailStoreFidelityReportTests {
             operationResults: Array.Empty<EmailStorePstMutationOperationResult>(),
             diagnostics: Array.Empty<EmailDiagnostic>());
 
+        AssertSameFindings(conversion, conversion.NativeDiagnostics);
+        AssertSameFindings(mutation, mutation.NativeDiagnostics);
         foreach (OfficeConversionReport report in new OfficeConversionReport[] { conversion, mutation }) {
             Assert.True(report.HasLoss);
             Assert.Contains(report.Diagnostics,
                 diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
             Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);
         }
+    }
+
+    // Both lists tell the same story, so the typed one alone explains HasLoss.
+    private static void AssertSameFindings(OfficeConversionReport report, IReadOnlyList<EmailDiagnostic> native) {
+        Assert.Equal(report.Diagnostics.Select(static finding => (finding.Code, finding.Location, finding.LossKind)),
+            native.Select(static finding => (finding.Code, finding.Location, finding.LossKind)));
+        Assert.Equal(report.HasLoss, native.Any(static finding => finding.LossKind != OfficeConversionLossKind.None));
     }
 }
