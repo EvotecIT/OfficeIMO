@@ -75,7 +75,7 @@ internal static partial class PdfWriter {
                     double flowTop = -lineDepth - completed;
                     double top = clearance == PdfFloatClearance.None ? flowTop : ClearTextRowOfFloats(left, width, flowTop, height, clearance, regions);
                     RichTextRowFrame free = IndentFirstRow(ResolveTextRowFrame(left, width, top, height,
-                        minimumWidth > 0D ? minimumWidth + indent : MinimumWrappedLineWidth, regions), indent);
+                        minimumWidth > 0D ? minimumWidth : MinimumWrappedLineWidth, regions, minimumWidth > 0D ? indent : 0D), indent);
                     return new RichTextRowFrame(free.Intervals.Select(slot => new RichTextInterval(slot.X - frame.X, slot.Width)).ToArray(), free.Gap + flowTop - top);
                 };
         }

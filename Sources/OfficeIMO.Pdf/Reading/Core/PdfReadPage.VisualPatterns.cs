@@ -166,7 +166,7 @@ public sealed partial class PdfReadPage {
         double padding = strokeHalf;
         OfficeStrokeLineJoin join = primitive.StrokeLineJoin ?? OfficeStrokeLineJoin.Miter;
         if (join == OfficeStrokeLineJoin.Miter) {
-            padding = strokeHalf * 10D;
+            padding = strokeHalf * Math.Max(Math.Sqrt(2D), primitive.StrokeMiterLimit);
         } else if (join == OfficeStrokeLineJoin.Bevel) {
             padding = strokeHalf * Math.Sqrt(2D);
         }
@@ -541,7 +541,9 @@ public sealed partial class PdfReadPage {
             patternTextClippingBudget: patternTextClippingBudget,
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
-            initialRenderingIntent: renderingIntent);
+            initialRenderingIntent: renderingIntent,
+            scaleStrokeWidthWithTransform: true,
+            outlineStrokes: true);
         for (int i = 0; i < primitives.Count; i++) elements.Add(PdfPageDrawingElement.FromPrimitive(primitives[i], elements.Count));
 
         var spans = new List<PdfTextSpan>();

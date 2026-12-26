@@ -77,5 +77,16 @@ internal sealed class OfficeRasterTransformedTextBudget {
         IntermediatePixels += pixels;
     }
 
+    private long _remainingReducedSourcePixels = 4L * OfficeRasterReducedDecoder.MaximumSourcePixels;
+
+    /// <summary>
+    /// A large image is read again for every placement, so the source pixels of all of them share one limit.
+    /// </summary>
+    internal bool TryChargeReducedSource(long pixels) {
+        if (pixels > _remainingReducedSourcePixels) return false;
+        _remainingReducedSourcePixels -= pixels;
+        return true;
+    }
+
     internal void ReleaseIntermediateSurfacePixels(long pixels) => IntermediatePixels -= pixels;
 }

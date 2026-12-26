@@ -1107,6 +1107,7 @@ namespace OfficeIMO.Word.Pdf {
                 AxisNumberFormat = axisNumberFormat,
                 CategoryAxisTitle = categoryAxisTitle,
                 ValueAxisTitle = valueAxisTitle,
+                CategoryAxisNumberFormat = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCategoryDetails.ReadPrimaryNumberFormat(plotArea),
                 HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
                 VerticalAxisNumberFormat = verticalAxisNumberFormat,
                 ConnectScatterPoints = connectScatterPoints,
@@ -1315,8 +1316,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? GetNativeWordChartAxisNumberFormat(OfficeXmlNode axis) {
-            string? format = GetNativeWordChartChild(axis, "numFmt").Attr("formatCode");
-            return string.IsNullOrWhiteSpace(format) ? null : format;
+            if (axis.IsNone) return null;
+            return OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis) ?? "General";
         }
 
         private static string? GetNativeWordChartValueAxisNumberFormat(OfficeXmlNode chartElement, OfficeXmlNode plotArea) {
@@ -1408,8 +1409,9 @@ namespace OfficeIMO.Word.Pdf {
             GetNativeWordChartMarkerSymbol(seriesElement) == "none";
 
         private static string? GetNativeWordChartDataLabelNumberFormat(OfficeXmlNode labels) {
-            string? formatCode = GetNativeWordChartChild(labels, "numFmt").Attr("formatCode");
-            return string.IsNullOrWhiteSpace(formatCode) ? null : formatCode;
+            // Labels linked to their cells have no format of their own.
+            return labels.IsNone || OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSourceFormats.FollowsCells(labels) ? null
+                : OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(labels, "data label") ?? "General";
         }
 
         private static OfficeChartDataLabelPosition GetNativeWordChartDataLabelPosition(OfficeXmlNode labels) =>

@@ -14,11 +14,13 @@ internal static partial class PdfPageXObjectInvocationParser {
                     if (_args.Count == 1 &&
                         _args[0] is string fillColorSpaceName &&
                         TryReadColorSpace(fillColorSpaceName, out PdfPageColorSpace fillColorSpace)) {
-                        _fillColorSelection = null;
+                        bool hasInitialFill = PdfPaintColorSelection.TryCreateInitial(fillColorSpace.WithDeviceDefault(_colorSpaces), _renderingIntent,
+                            _outputIntentColorTransform, out _fillColorSelection, out OfficeColor initialFill);
                         _fillColorSpaceResourceName = IsNamedColorSpaceResource(fillColorSpaceName)
                             ? fillColorSpaceName
                             : VisibleDefaultName(fillColorSpace);
                         _state = _state.WithFillColorSpace(fillColorSpace);
+                        if (hasInitialFill) _state = _state.WithFillColor(initialFill, fillColorSpace);
                         _patternState = _patternState.WithFill(
                             null,
                             ReadPatternBaseColorSpace(fillColorSpaceName, fillColorSpace));
@@ -31,11 +33,13 @@ internal static partial class PdfPageXObjectInvocationParser {
                     if (_args.Count == 1 &&
                         _args[0] is string strokeColorSpaceName &&
                         TryReadColorSpace(strokeColorSpaceName, out PdfPageColorSpace strokeColorSpace)) {
-                        _strokeColorSelection = null;
+                        bool hasInitialStroke = PdfPaintColorSelection.TryCreateInitial(strokeColorSpace.WithDeviceDefault(_colorSpaces), _renderingIntent,
+                            _outputIntentColorTransform, out _strokeColorSelection, out OfficeColor initialStroke);
                         _strokeColorSpaceResourceName = IsNamedColorSpaceResource(strokeColorSpaceName)
                             ? strokeColorSpaceName
                             : VisibleDefaultName(strokeColorSpace);
                         _state = _state.WithStrokeColorSpace(strokeColorSpace);
+                        if (hasInitialStroke) _state = _state.WithStrokeColor(initialStroke, strokeColorSpace);
                         _patternState = _patternState.WithStroke(
                             null,
                             ReadPatternBaseColorSpace(strokeColorSpaceName, strokeColorSpace));
@@ -58,7 +62,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                                 _patternState.FillBaseColorSpace,
                                 null,
                                 null,
-                                _state.Transform,
+                                _baseTransform,
                                 componentCount: -1,
                                 renderingIntent: _renderingIntent),
                             _patternState.FillBaseColorSpace,
@@ -79,7 +83,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                                     _patternState.FillBaseColorSpace,
                                     tilingPattern,
                                     shadingPattern,
-                                    _state.Transform,
+                                    _baseTransform,
                                     CountPatternComponents(),
                                     _renderingIntent),
                                 _patternState.FillBaseColorSpace,
@@ -111,7 +115,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                                 _patternState.StrokeBaseColorSpace,
                                 null,
                                 null,
-                                _state.Transform,
+                                _baseTransform,
                                 componentCount: -1,
                                 renderingIntent: _renderingIntent),
                             _patternState.StrokeBaseColorSpace,
@@ -132,7 +136,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                                     _patternState.StrokeBaseColorSpace,
                                     tilingPattern,
                                     shadingPattern,
-                                    _state.Transform,
+                                    _baseTransform,
                                     CountPatternComponents(),
                                     _renderingIntent),
                                 _patternState.StrokeBaseColorSpace,

@@ -28,6 +28,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             internal IReadOnlyList<string> Categories { get; }
             internal IReadOnlyList<Series> Series { get; }
+            internal OfficeOpenXmlChartSourceFormats.CellReader? VisibleFormats { get; init; }
             internal OfficeChartData ToData() => new OfficeChartData(Categories, Series.Select(item => item.Data));
         }
 
@@ -70,6 +71,8 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!keepMissingValues && populated.Any(item => item.Values.Count < maximumLength &&
                     SourceVisibility.Filters(visibility, item.Element.Child(NsC, "val")))) return null;
             if (categories.Count < maximumLength) {
+                // A point without a category has no place on a date axis.
+                categoriesShortened |= !forDataUpdate && OfficeOpenXmlChartCategoryDetails.HasDateAxis(elements[0].Parent.Parent, SourceVisibility.Formats(visibility));
                 // Office labels the positions past a category range shortened by hidden cells with nothing.
                 categories = Enumerable.Range(0, maximumLength).Select(index => index < categories.Count ? categories[index] :
                     categoriesShortened ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture)).ToArray();
@@ -269,7 +272,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 "a series fill, line or effect");
             Reject(showMarkers && (markerProperties.Child(NsA, "gradFill").Exists || !IsSupportedSeriesShape(markerProperties, scheme, true)),
                 "a marker fill or effect");
-            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element);
+            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility));
             bool ribbonHasFill = ribbon && properties.Child(NsA, "noFill").IsNone;
             OfficeColor? seriesColor = ribbon ? ribbonHasFill ? fill : stroke :
                 filled ? fill : !connectLine && showMarkers ? markerFill ?? stroke ?? fill : stroke ?? fill;

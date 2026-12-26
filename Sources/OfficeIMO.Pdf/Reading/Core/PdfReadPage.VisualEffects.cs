@@ -417,7 +417,8 @@ public sealed partial class PdfReadPage {
             initialStrokePattern: initialState?.StrokePattern,
             textClippingBudget: textClippingBudget,
             inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
-            operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
+            operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
+            contentTransform: baseTransform);
         if (!supported) return false;
         var validationDiagnostics = new BoundedRenderDiagnostics(1, 1, suppressRetention: true);
         var validationDiagnosticKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -956,7 +957,7 @@ public sealed partial class PdfReadPage {
                     initialFillOpacity: invocation.FillOpacity,
                     initialStrokeColor: invocation.StrokeColor,
                     initialStrokeColorSpace: invocation.StrokeColorSpace,
-                    initialStrokeOpacity: invocation.StrokeOpacity,
+                    initialStrokeOpacity: GetFormStrokeOpacity(dictionary, invocation.FillOpacity, invocation.StrokeOpacity),
                     initialStrokeWidth: invocation.StrokeWidth,
                     initialStrokeDashStyle: invocation.StrokeDashStyle,
                     initialStrokeDashPattern: invocation.StrokeDashPattern,
@@ -1141,7 +1142,9 @@ public sealed partial class PdfReadPage {
             patternTextClippingBudget: patternTextClippingBudget,
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
-            initialRenderingIntent: renderingIntent);
+            initialRenderingIntent: renderingIntent,
+            scaleStrokeWidthWithTransform: true,
+            outlineStrokes: true);
         for (int i = 0; i < primitives.Count; i++) elements.Add(PdfPageDrawingElement.FromPrimitive(primitives[i], elements.Count));
 
         var spans = new List<PdfTextSpan>();

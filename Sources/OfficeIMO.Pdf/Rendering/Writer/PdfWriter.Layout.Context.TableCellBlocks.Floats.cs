@@ -60,6 +60,13 @@ internal static partial class PdfWriter {
             double depth = 0D;
             int start = 0;
             while (start < unit && depth + units[start].Height <= top + .001D) depth += units[start++].Height;
+            if (start == unit) {
+                // Its place can also be beside text after its anchor.
+                int later = unit;
+                double below = depth;
+                while (later < units.Count - 1 && below + units[later].Height <= top + .001D) below += units[later++].Height;
+                if (below > depth) (start, depth) = (later, below);
+            }
             units[unit].FloatStart = start;
             int end = start;
             while (end < units.Count && (end == start || depth < bottom - .001D)) depth += units[end++].Height;

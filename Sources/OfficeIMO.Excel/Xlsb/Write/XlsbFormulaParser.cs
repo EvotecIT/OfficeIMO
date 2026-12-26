@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// </summary>
     internal sealed class XlsbFormulaParser {
         private const byte Intersection = 0x0F, Union = 0x10, Range = 0x11, Parenthesis = 0x15, MissingArgument = 0x16;
-        private const string FutureFunctionPrefix = "_xlfn.", LambdaParameterPrefix = "_xlpm.";
+        private const string FutureFunctionPrefix = "_xlfn.";
         private const ushort IfErrorFunction = 0x01E0, UserDefinedFunction = 0x00FF;
 
         private readonly string _text;
@@ -25,6 +25,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly List<byte> _extra = new();
         // Reference expressions that call a function, such as A1:INDEX(B:B,5), with the depth of the call they are an argument of.
         private readonly List<(int Start, int End, int Depth)> _computedReferences = new();
+        // Where the formula refers to a name of LET or LAMBDA.
+        private readonly Dictionary<int, string> _lambdaNames = new();
         private int _position;
         private int _callDepth;
         private bool _joinsUnions; // a comma joins references here instead of separating arguments
@@ -393,31 +395,30 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             SkipWhitespace();
             _position++; // the opening parenthesis
             bool stored = XlsbFunctions.TryGetFunction(name, out ushort functionId, out bool isFixed);
+            string canonical = string.Empty;
             if (!stored) {
-                string storedName = XlsbFunctions.ToStoredName(name);
-                if (!storedName.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase)) return Fail($"Function '{name}' is not supported by native XLSB formula generation.");
-                if (!XlsbFutureFunctions.TryGetName(storedName, out string canonical) || !XlsbFutureFunctions.IsEncodable(canonical)) {
-                    return Fail(_text.IndexOf(LambdaParameterPrefix, StringComparison.OrdinalIgnoreCase) >= 0
-                        ? "LAMBDA parameter names are not supported by native XLSB formula generation."
-                        : $"Future function '{name}' is not supported by native XLSB formula generation.");
-                }
-                uint? nameIndex = _futureFunctions?.Invoke(canonical);
-                if (!nameIndex.HasValue) return Fail($"Native XLSB writing cannot add the defined name that future function '{canonical}' requires here.");
-                // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): PtgName to the future-function BrtName,
-                // then the arguments, then PtgFuncVar counting the name as its first parameter.
-                _tokens.Add(0x23);
-                AddUInt32(_tokens, nameIndex.Value);
                 functionId = UserDefinedFunction;
+                if (!TryAddCalledName(name, out canonical)) return false;
             }
+            var arguments = new List<int>();
             bool joinsUnions = _joinsUnions;
             _joinsUnions = false;
             _callDepth++;
-            bool parsed = TryParseArguments(out int count);
+            bool parsed = TryParseArguments(arguments);
             _callDepth--;
             _joinsUnions = joinsUnions;
             _calls++;
             if (!parsed) return false;
+            int count = arguments.Count;
             if (!stored) {
+                if (!DeclaresNames(canonical, arguments)) return Fail($"The names in the {name} call can't be stored in a native XLSB formula.");
+                // How Excel stores a lambda that is called where it is written, as in LAMBDA(x,x)(1), is not documented.
+                if (canonical.Length == 0 || canonical == "_xlfn.LAMBDA") {
+                    int end = _position;
+                    SkipWhitespace();
+                    if (Current == '(') return Unsupported();
+                    _position = end;
+                }
                 if (++count > byte.MaxValue) return Fail($"Function '{name}' has more than 254 arguments.");
             } else if (!XlsbFunctions.IsSupportedArgumentCount(functionId, count)) {
                 return Fail($"Formula function {name.ToUpperInvariant()} does not accept {count} arguments.");
@@ -433,8 +434,52 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private bool TryParseArguments(out int count) {
-            count = 0;
+        /// <summary>Adds the PtgName that a call by name starts with: a future function, a parameter or a defined name that holds a lambda.</summary>
+        private bool TryAddCalledName(string name, out string canonical) {
+            // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): PtgName to the BrtName, then the arguments,
+            // then PtgFuncVar counting the name as its first parameter.
+            canonical = string.Empty;
+            string storedName = XlsbFunctions.ToStoredName(name);
+            if (!storedName.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase)) {
+                if (name.StartsWith(XlsbFutureFunctions.ParameterPrefix, StringComparison.OrdinalIgnoreCase)) return TryAddLambdaName(name);
+                return _names.TryGetNameIndex(name, _sheetIndex, out uint defined)
+                    ? TryAddName(defined, name)
+                    : Fail($"Function '{name}' is not supported by native XLSB formula generation.");
+            }
+            if (!XlsbFutureFunctions.TryGetName(storedName, out canonical) || !XlsbFutureFunctions.IsEncodable(canonical))
+                return Fail($"Future function '{name}' is not supported by native XLSB formula generation.");
+            uint? nameIndex = _futureFunctions?.Invoke(canonical);
+            return nameIndex.HasValue
+                ? TryAddName(nameIndex.Value, canonical)
+                : Fail($"Native XLSB writing cannot add the defined name that future function '{canonical}' requires here.");
+        }
+
+        private bool TryAddLambdaName(string name) {
+            if (!XlsbFutureFunctions.IsLambdaName(name)) return Fail($"'{name}' is not a name that LET and LAMBDA can use.");
+            bool declared = _names.TryGetNameIndex(name, -1, out uint known);
+            if (_names.TryGetNameIndex(name, _sheetIndex, out uint visible) && (!declared || visible != known))
+                return Fail($"The worksheet has its own name '{name}', which hides the one that the formula declares.");
+            uint? nameIndex = declared ? known : _futureFunctions?.Invoke(name);
+            if (!nameIndex.HasValue) return Fail($"Native XLSB writing cannot add the name '{name}' here.");
+            _lambdaNames[_tokens.Count] = name;
+            return TryAddName(nameIndex.Value, name);
+        }
+
+        /// <summary>Whether LET and LAMBDA have a plain name wherever they declare one (let-params and lambda-params, 2.5.98.10).</summary>
+        private bool DeclaresNames(string function, List<int> arguments) {
+            bool let = function == "_xlfn.LET";
+            if (!let && function != "_xlfn.LAMBDA") return true;
+            if (arguments.Count == 0 || let && (arguments.Count < 3 || arguments.Count % 2 == 0)) return false;
+            for (int index = 0; index < arguments.Count - 1; index += let ? 2 : 1) {
+                if (arguments[index + 1] - arguments[index] != 5 || !_lambdaNames.TryGetValue(arguments[index], out string? name)
+                    || !name.StartsWith(XlsbFutureFunctions.ParameterPrefix, StringComparison.OrdinalIgnoreCase)
+                        && (let || !name.StartsWith(XlsbFutureFunctions.OptionalParameterPrefix, StringComparison.OrdinalIgnoreCase))) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Parses the arguments of a call and collects where the tokens of each one start.</summary>
+        private bool TryParseArguments(List<int> starts) {
             SkipWhitespace();
             if (Current == ')') {
                 _position++;
@@ -442,9 +487,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             while (true) {
                 SkipWhitespace();
+                starts.Add(_tokens.Count);
                 if (Current is ',' or ')') _tokens.Add(MissingArgument);
                 else if (!TryParseBinary(0)) return false;
-                count++;
                 char separator = Current;
                 if (separator is not (',' or ')')) return Unsupported();
                 _position++;
@@ -598,14 +643,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (name.Equals("TRUE", StringComparison.OrdinalIgnoreCase) || name.Equals("FALSE", StringComparison.OrdinalIgnoreCase)) {
                 _tokens.Add(0x1D);
                 _tokens.Add(name.Length == 4 ? (byte)1 : (byte)0);
+            } else if (name.StartsWith(XlsbFutureFunctions.ParameterPrefix, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith(XlsbFutureFunctions.OptionalParameterPrefix, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith(XlsbFutureFunctions.FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase)) {
+                if (!TryAddLambdaName(name)) return false;
             } else if (_names.TryGetNameIndex(name, _sheetIndex, out uint nameIndex)) {
                 if (!TryAddName(nameIndex, name)) return false;
             } else if (_tables != null && _tables.TryGet(name, out var table)) {
                 // A bare table name stands for the data rows of every column.
                 if (!XlsbStructuredReferences.TryEncode(null, table, _names, _mapExternal, out byte[] token, out string? problem)) return Fail(problem!);
                 _tokens.AddRange(token);
-            } else if (name.StartsWith(LambdaParameterPrefix, StringComparison.OrdinalIgnoreCase)) {
-                return Fail("LAMBDA parameter names are not supported by native XLSB formula generation.");
             } else {
                 return Fail($"The formula refers to '{name}', which this workbook does not define.");
             }

@@ -105,8 +105,14 @@ namespace OfficeIMO.Excel {
         /// <see cref="SelectVisiblePoints(ExcelPartRef, ExcelSheet, ExcelChartData, out bool[])"/> keeps their values.</summary>
         internal static Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>> CreateVisibleNodeAmountSelector(
             ExcelSheet contextSheet) {
+            Func<OfficeXmlNode, int, int[]?> offsets = CreateVisibleOffsetReader(contextSheet);
+            return (source, amounts) => Select(amounts, offsets(source, amounts.Count));
+        }
+
+        /// <summary>Finds the visible cells of a source range with the given number of cells; null when none is hidden.</summary>
+        internal static Func<OfficeXmlNode, int, int[]?> CreateVisibleOffsetReader(ExcelSheet contextSheet) {
             var hiddenCellsBySheet = new Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells>();
-            return (source, amounts) => Select(amounts, GetVisibleOffsets(source, amounts.Count, contextSheet, hiddenCellsBySheet));
+            return (source, count) => GetVisibleOffsets(source, count, contextSheet, hiddenCellsBySheet);
         }
 
         // The visible cells of a source range, as offsets into its cached points; null when the range does not map one

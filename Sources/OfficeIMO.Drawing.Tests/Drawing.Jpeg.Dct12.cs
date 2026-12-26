@@ -26,6 +26,19 @@ public sealed class JpegDct12Tests {
         }
     }
 
+    [Fact]
+    public void ConversionAndOptimizationReportTheSourceDepth() {
+        byte[] jpeg = File.ReadAllBytes(Path.Combine(Corpus, "c0-q1-p0-s0-r0.jpg"));
+        Assert.True(OfficeImagePngConverter.TryConvertToPng(jpeg, null, out _, out OfficeRasterDecodeInfo info));
+        Assert.Equal(12, info.ReducedFromBits);
+        var resized = OfficeImageOptimizer.Optimize(jpeg, new OfficeImageOptimizationRequest(9, 5) { KeepOriginalWhenNotSmaller = false });
+        Assert.Contains(resized.Metadata.Diagnostics, item => item.Code == "content-approximated" && item.Message.Contains("12 bits"));
+
+        byte[] jpegXr = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "JpegXr", "extended-f32-3c-spatial-q0-alpha0.jxr"));
+        Assert.True(OfficeImagePngConverter.TryConvertToPng(jpegXr, null, out _, out info));
+        Assert.Equal(32, info.ReducedFromBits);
+    }
+
     [Theory]
     [InlineData(0xC0, 12)]
     [InlineData(0xC1, 9)]

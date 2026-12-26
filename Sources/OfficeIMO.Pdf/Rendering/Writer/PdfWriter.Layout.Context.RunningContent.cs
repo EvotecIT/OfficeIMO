@@ -105,14 +105,10 @@ internal static partial class PdfWriter {
             double bottom = GetRunningContentExclusion(footer, footerHeight, source.MarginBottom.ToPoints());
             // Imported stories take the room they need. The body keeps at least its next line, beyond the bottom margin or
             // over the footer when need be.
-            double half = source.PageHeight.ToPoints() / 2D;
-            bool tall = source.MaximumRunningContentShare.HasValue &&
-                (headerHeight > half || footerHeight > half || source.PageHeight.ToPoints() - top - bottom <= .001D);
-            double line = !tall ? 0D : Math.Max(source.DefaultFontSize.ToPoints() * RunningContentLineRoom,
-                runningFirstBodyHeight ?? MeasureRunningContentFirstBodyHeight(source, out _, out _));
+            double line = MeasureRunningContentLineReserve(source, headerHeight, footerHeight, top, bottom);
             void LeaveRoomForLine() {
                 bottom = GetRunningContentExclusion(footer, footerHeight, source.MarginBottom.ToPoints());
-                if (tall) bottom = Math.Max(0D, Math.Min(bottom, source.PageHeight.ToPoints() - top - line));
+                if (line > 0D) bottom = Math.Max(0D, Math.Min(bottom, source.PageHeight.ToPoints() - top - line));
             }
             LeaveRoomForLine();
             // A next line taller than the room below a header of nearly a whole page still needs a place.
@@ -264,6 +260,13 @@ internal static partial class PdfWriter {
 
         // The room for a line of body text, as a multiple of its font size.
         private const double RunningContentLineRoom = 1.5D;
+
+        /// <summary>The room imported headers and footers of more than half a page, or without any room between them, leave for body text; otherwise 0.</summary>
+        private double MeasureRunningContentLineReserve(PdfCreateOptions source, double headerHeight, double footerHeight, double top, double bottom) {
+            double page = source.PageHeight.ToPoints();
+            return !source.MaximumRunningContentShare.HasValue || headerHeight <= page / 2D && footerHeight <= page / 2D && page - top - bottom > .001D ? 0D
+                : Math.Max(source.DefaultFontSize.ToPoints() * RunningContentLineRoom, runningFirstBodyHeight ?? MeasureRunningContentFirstBodyHeight(source, out _, out _));
+        }
 
         /// <summary>Measures a header or footer. What an imported one holds beyond its share of the page is left out of its blocks.</summary>
         private double? MeasureRunningContent(PdfCreateOptions source, PdfRunningContent definition, ref IReadOnlyList<IPdfBlock> blocks,

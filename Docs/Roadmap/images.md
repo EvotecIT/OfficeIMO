@@ -4,7 +4,7 @@ Reading, editing, drawing and saving raster and SVG images in `OfficeIMO.Core`. 
 
 ## Image formats
 
-- **Sixteen-bit images**: Keep sixteen-bit samples through decoding, editing and saving. `OfficeRasterImage` holds eight bits per channel today, so deeper sources lose precision; change the image model and document image preparation together.
+- **Sixteen-bit images**: Keep sixteen-bit samples through editing, resizing and image export. PDF 1.5 and later already keep them for PNG, TIFF and AVIF; `OfficeRasterImage` still holds eight bits per channel.
 - **AVIF output**: Extend [AVIF output](../officeimo.image-export-capability-matrix.md#avif-still-image-output) with palette coding for text and flat graphics, exact lossless 4:4:4 images, ten-bit samples and ICC profiles. The decoder has to accept each addition too.
 - **AVIF input**: Open 4:4:4 and twelve-bit files in the [managed AVIF decoder](../officeimo.core-guide.md), which most HDR sample files need.
 - **HDR photos in HEIC**: Apply HDR gain maps in the [optional HEIC path](../officeimo.image-export-capability-matrix.md#heicheif-still-images-with-an-opt-in-codec). Keep pixel decoding in licensed system codecs.

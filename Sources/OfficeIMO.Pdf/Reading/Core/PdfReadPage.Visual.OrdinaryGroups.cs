@@ -30,6 +30,22 @@ public sealed partial class PdfReadPage {
         return true;
     }
 
+    // A page's content is an isolated group that the white paper shows through afterwards (ISO 32000-1, 11.4.7).
+    // For the other blend modes, painting straight onto white gives the same color.
+    private static bool BlendsWithPaper(OfficeBlendMode mode) =>
+        mode is not (OfficeBlendMode.Normal or OfficeBlendMode.Multiply or OfficeBlendMode.Darken);
+
+    private static bool BlendsWithPaper(OfficeDrawing group) => group.Elements.Any(static element =>
+        element is OfficeDrawingEffectGroup effect && (BlendsWithPaper(effect.BlendMode) ||
+            effect.InnerDrawing.CompositesOverBackdrop && BlendsWithPaper(effect.InnerDrawing)));
+
+    /// <summary>
+    /// The stroke opacity a form's content starts with. <c>Do</c> composites a transparency group with the nonstroking
+    /// opacity, and the group's own content starts opaque (ISO 32000-1, 11.6.6), so the caller's stroke opacity never enters it.
+    /// </summary>
+    private double? GetFormStrokeOpacity(PdfDictionary form, double? fillOpacity, double? strokeOpacity) =>
+        strokeOpacity != fillOpacity && IsTransparencyGroup(form) ? fillOpacity : strokeOpacity;
+
     private bool IsType3Font(PdfObject value) => ResolveEffectObject(value) is PdfDictionary font &&
         ResolveEffectObject(font.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is PdfName { Name: "Type3" };
 
@@ -119,6 +135,7 @@ public sealed partial class PdfReadPage {
             invocationTextClippingBudget: invocationClipping, patternTextClippingBudget: patternClipping,
             contentOrderPrefix: orderPrefix, initialRenderingIntent: invocation.RenderingIntent,
             initialFillColorSelection: invocation.FillColorSelection, initialStrokeColorSelection: invocation.StrokeColorSelection,
+            scaleStrokeWidthWithTransform: true, outlineStrokes: true, initialStrokeMiterLimit: invocation.StrokeMiterLimit,
             initialTextState: textState, inheritedFontResources: fonts);
 
         var spans = new List<PdfTextSpan>();

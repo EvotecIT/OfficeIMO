@@ -299,7 +299,7 @@ public sealed partial class OfficeShape {
         double? canvasWidth, double? canvasHeight) {
         ArgumentNullException.ThrowIfNull(commands);
 
-        var source = new List<OfficePathCommand>();
+        var source = new List<OfficePathCommand>(commands is IReadOnlyCollection<OfficePathCommand> known ? known.Count : 0);
         double minX = 0;
         double minY = 0;
         double maxX = 0;

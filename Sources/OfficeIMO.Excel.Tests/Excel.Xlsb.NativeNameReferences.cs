@@ -72,7 +72,7 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
         data.Cell(1, 2).Formula("Alias+Last");
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         Assert.True(loaded.RemoveNamedRange("BaseRate"));
-        loaded.SetNamedFormula("Alias", "LET(x,1,x+4)", save: false);
+        loaded.SetNamedFormula("Alias", "LAMBDA(x,x+4)(1)", save: false);
         loaded.SetNamedFormula("Bonus", "BaseRate*3", save: false);
         loaded["Data"].Cell(2, 2).Formula("Last+Bonus");
 

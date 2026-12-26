@@ -93,6 +93,12 @@ internal static partial class PdfPageXObjectInvocationParser {
                     }
 
                     break;
+                case "M":
+                    if (_args.Count >= 1 && NumberAt(_args.Count - 1) >= 1D && !double.IsInfinity(NumberAt(_args.Count - 1))) {
+                        _state = _state with { StrokeMiterLimit = NumberAt(_args.Count - 1) };
+                    }
+
+                    break;
                 case "d":
                     if (_args.Count >= 2 &&
                         TryGetNumberArray(_args[_args.Count - 2], out double[] dashArray) &&

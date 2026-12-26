@@ -304,7 +304,7 @@ internal static partial class PdfWriter {
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : IndentFirstRow(ResolveFlowRowFrame(left, available, rowTop, required,
-                        minimumWidth > 0D ? minimumWidth + indent : minimumWidth, exclusions, column), indent);
+                        minimumWidth, exclusions, column, indent), indent);
                 // Up to Word 2010's layout a hanging first line keeps its distance from the margin beside a float: the room's
                 // edge stands for the margin. Later layouts start it at the edge.
                 if (row == 0 && currentOpts.UsesWord2010PictureLayout && textFrame.FirstLineX < textFrame.X - .001D &&

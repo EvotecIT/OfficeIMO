@@ -156,7 +156,8 @@ public sealed partial class PdfReadPage {
                 retainPrimitiveData: false,
                 inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
                 operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
-                textClippingBudget: pageContentBudget.AnalysisClippingBudget);
+                textClippingBudget: pageContentBudget.AnalysisClippingBudget,
+                contentTransform: formTransform);
 
             Dictionary<string, PdfFontResource> fonts = _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, pageContentBudget.CancellationToken);
             Dictionary<string, Func<byte[], double>> widthProviders = ResourceResolver.GetFontWidthProvidersForResources(resources, _objects);

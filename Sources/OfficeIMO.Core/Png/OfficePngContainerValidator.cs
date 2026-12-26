@@ -32,7 +32,8 @@ internal static class OfficePngContainerValidator {
     /// Validates the container while inflating at most <paramref name="maximumInflatedTextBytes"/> of compressed text in total.
     /// <paramref name="inflatedTextBytes"/> reports the bytes inflated, or a value above <paramref name="maximumInflatedTextBytes"/>
     /// when compressed text did not fit; it is never inflated past the remaining allowance. Uncompressed text is not counted,
-    /// because it does not expand the input.
+    /// because it does not expand the input. <paramref name="limitPayload"/> is false only for the reduced decoder, which reads
+    /// files above the encoded size limit without holding them decoded.
     /// </summary>
     internal static bool TryValidate(
         byte[]? bytes,
@@ -42,9 +43,10 @@ internal static class OfficePngContainerValidator {
         out int frameCount,
         out string? failureReason,
         out long inflatedTextBytes,
-        long retainedManagedBytes = 0L) {
+        long retainedManagedBytes = 0L,
+        bool limitPayload = true) {
         var textBudget = new PngTextBudget(maximumInflatedTextBytes, retainedManagedBytes);
-        bool valid = TryValidateCore(bytes, cancellationToken, maximumChunks, textBudget, out frameCount, out failureReason);
+        bool valid = TryValidateCore(bytes, cancellationToken, maximumChunks, textBudget, limitPayload, out frameCount, out failureReason);
         inflatedTextBytes = textBudget.InflationExceeded ? textBudget.MaximumInflatedBytes + 1L : textBudget.InflatedBytes;
         return valid;
     }
@@ -54,6 +56,7 @@ internal static class OfficePngContainerValidator {
         CancellationToken cancellationToken,
         int maximumChunks,
         PngTextBudget textBudget,
+        bool limitPayload,
         out int frameCount,
         out string? failureReason) {
         frameCount = 0;
@@ -64,7 +67,7 @@ internal static class OfficePngContainerValidator {
         }
 
         try {
-            OfficeRasterGuards.EnsurePayloadWithinLimits(bytes.Length, "PNG payload exceeds size limits.");
+            if (limitPayload) OfficeRasterGuards.EnsurePayloadWithinLimits(bytes.Length, "PNG payload exceeds size limits.");
             bool seenHeader = false;
             bool seenImageData = false;
             bool imageDataEnded = false;

@@ -22,6 +22,8 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
                 formulaText = XlsbFutureFunctions.NameFormulaText;
                 return true;
             }
+            // SpreadsheetML spells the names of LET and LAMBDA in the formulas alone, so the workbook gets no defined name.
+            if (XlsbFutureFunctions.IsLambdaNameRecord(definedName)) return true;
             if (definedName.FormulaTokens.Length == 0) {
                 reason = "defined names without a formula";
                 return false;

@@ -1,6 +1,7 @@
 """Reproduce the date-axis, multi-level category and data-table cohort using the existing chart package writer."""
 import datetime
 import importlib.util
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -217,7 +218,40 @@ def with_levels(cells):
     return read
 
 
-g.worksheet_cells = with_levels(g.worksheet_cells)
+def with_dates(sheet_xml):
+    """Gives cells of cached dates the short date format, which Excel reads from the cells rather than from the chart."""
+    def write(cells, strings):
+        dated = {cell for cell, (kind, value) in cells.items() if kind == 'date'}
+        xml = sheet_xml(cells, strings)
+        for row, column in dated:
+            xml = xml.replace('<c r="%s%d">' % (column, row), '<c r="%s%d" s="1">' % (column, row))
+        return xml
+    return write
+
+
+def mark_dates(cells):
+    def read(chart):
+        result = cells(chart)
+        for match in g.CELL_REFERENCE.finditer(chart):
+            if re.search('<c:formatCode>[^<]*y', match.group(6)):
+                for (row, column), (kind, value) in list(result.items()):
+                    if column == match.group(1) and int(match.group(2)) <= row <= int(match.group(4) or match.group(2)):
+                        result[(row, column)] = ('date', value)
+        return result
+    return read
+
+
+def with_date_style(write):
+    def styled(package, name, text):
+        plain = '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>'
+        write(package, name, text if name != 'xl/styles.xml' else text.replace(plain, plain.replace('count="1"', 'count="2"').replace(
+            '</cellXfs>', '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>')))
+    return styled
+
+
+g.worksheet_cells = with_levels(mark_dates(g.worksheet_cells))
+g.sheet_xml = with_dates(g.sheet_xml)
+g.write = with_date_style(g.write)
 g.build_presentation(HERE / 'category-axes.pptx')
 g.build_document(HERE / 'category-axes.docx')
 g.build_workbook(HERE / 'category-axes.xlsx')

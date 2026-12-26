@@ -93,11 +93,11 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private uint? ResolveFutureFunction(string name) {
         for (int index = 0; index < _source.DefinedNames.Count; index++) {
             XlsbDefinedName definedName = _source.DefinedNames[index];
-            if (XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens)
+            if ((XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens) || XlsbFutureFunctions.IsLambdaNameRecord(definedName))
                 && string.Equals(definedName.Name, name, StringComparison.OrdinalIgnoreCase)
                 && _structure.References.Names.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
         }
-        int added = _addedFutureFunctions.IndexOf(name);
+        int added = _addedFutureFunctions.FindIndex(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase));
         if (added < 0) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);

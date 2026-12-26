@@ -16,13 +16,14 @@ internal static partial class Jbig2Decoder {
     // that refer to large symbol dictionaries.
     private const long BaseWork = 64L * 1024 * 1024;
     private const long WorkPerPixel = 128;
+    private const long WorkPerEncodedByte = 1024;
 
     /// <summary>Decodes page 1 to packed 1-bit rows where 0 is black, the PDF JBIG2Decode convention.</summary>
     internal static byte[] Decode(byte[] data, byte[]? globals, int width, int height, int maximumBytes, CancellationToken cancellationToken) {
         if (width <= 0 || height <= 0) throw new InvalidDataException("JBIG2 images require positive dimensions.");
         long stride = ((long)width + 7) / 8;
         if (stride * height > maximumBytes || (long)width * height > MaximumBitmapPixels) throw new InvalidDataException("JBIG2 image exceeds the decoded byte limit.");
-        var context = new DecodingContext(width, height, maximumBytes, cancellationToken);
+        var context = new DecodingContext(width, height, (long)data.Length + (globals?.Length ?? 0), maximumBytes, cancellationToken);
         if (globals != null && globals.Length > 0) context.ProcessSegments(globals);
         context.ProcessSegments(data);
         Bitmap page = context.Page ?? context.CreateBitmap(width, height);
@@ -112,10 +113,11 @@ internal static partial class Jbig2Decoder {
             return new List<Bitmap>(count);
         }
 
-        internal DecodingContext(int width, int height, int maximumBytes, CancellationToken cancellationToken) {
+        internal DecodingContext(int width, int height, long encodedLength, int maximumBytes, CancellationToken cancellationToken) {
             _maximumBytes = maximumBytes;
-            // Work follows the image size, so many small images in one file can't each use the largest budget.
-            long imageWork = BaseWork + (long)width * height * WorkPerPixel;
+            // Work follows the image size and the data that describes it, so many small images in one file can't each use the
+            // largest budget, while a small image with thousands of symbols of its own still decodes.
+            long imageWork = BaseWork + (long)width * height * WorkPerPixel + encodedLength * WorkPerEncodedByte;
             _maximumWork = Math.Min(Math.Min(MaximumBitmapPixels * 4, imageWork), Math.Max(1_000_000L, maximumBytes * 32L));
             _width = width;
             _height = height;

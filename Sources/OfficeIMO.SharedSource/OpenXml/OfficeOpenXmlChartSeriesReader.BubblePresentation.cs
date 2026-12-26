@@ -40,7 +40,6 @@ namespace OfficeIMO.OpenXml.Internal {
                  !axis.Child(NsC, "minorUnit").IsNone ||
                  !axis.Child(NsC, "dispUnits").IsNone ||
                  !axis.Child(NsC, "crossesAt").IsNone ||
-                 OfficeOpenXmlChartSecondaryAxis.IsWorkbookLinked(axis) ||
                  (axis.Child(NsC, "tickLblPos") is { IsNone: false } tickLabelPosition &&
                   tickLabelPosition.Val() != "nextTo") ||
                  (axis.Child(NsC, "crosses") is { IsNone: false } crosses &&
@@ -165,8 +164,5 @@ namespace OfficeIMO.OpenXml.Internal {
                     (delete.IsNone || delete.BoolVal() == false);
             });
 
-
-        internal static bool HasUnsupportedSharedAxisNumberFormat(OfficeXmlNode axis) =>
-            OfficeOpenXmlChartSecondaryAxis.HasUnsupportedSharedAxisNumberFormat(axis);
     }
 }

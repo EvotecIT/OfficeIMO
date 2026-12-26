@@ -31,6 +31,9 @@ internal static partial class OfficeAvifColorConverter {
         double kg = 1 - kr - kb, yRange = color.FullRange ? maximumSample : 219*rangeScale, uvRange = color.FullRange ? maximumSample : 224*rangeScale;
         int biasY = color.FullRange ? 0 : 16*rangeScale;
         byte[] rgba = new byte[checked(pixels * 4)];
+        if (options.DeepSamples != null) options.DeepSamples.SourceBits = frame.BitDepth;
+        ushort[]? deep = OfficeDeepSamples.Allocate(options.DeepSamples, frame.Width, frame.Height,
+            options.RetainedManagedBytes + rgba.LongLength, storage - rgba.LongLength);
         // Other SDR code points keep their samples: BT.709 and unspecified pictures are shown as sRGB.
         // HDR with primaries that have no conversion is still tone-mapped, with its primaries taken as BT.709: a slightly
         // wrong hue, reported as an approximation, serves a document better than a missing picture.
@@ -52,16 +55,23 @@ internal static partial class OfficeAvifColorConverter {
                     double b = luma + 2 * (1 - kb) * cb;
                     byte opacity = alpha == null ? (byte)255 : (byte)((alpha.Value(0, x, y) * 255 + maximumSample / 2) / maximumSample);
                     if (pass == 0) {
-                        if (opacity > 0) converter!.Measure(r, g, b);
+                        if (deep == null ? opacity > 0 : alpha == null || alpha.Value(0, x, y) > 0) converter!.Measure(r, g, b);
                         continue;
                     }
-                    if (converter != null) converter.Convert(Unit(r), Unit(g), Unit(b), rgba, index);
-                    else { rgba[index] = Channel(r); rgba[index + 1] = Channel(g); rgba[index + 2] = Channel(b); }
+                    if (converter != null) {
+                        r = Unit(r); g = Unit(g); b = Unit(b);
+                        converter.Convert(ref r, ref g, ref b);
+                    }
+                    rgba[index] = (byte)Channel(r, 255); rgba[index + 1] = (byte)Channel(g, 255); rgba[index + 2] = (byte)Channel(b, 255);
                     rgba[index + 3] = opacity;
+                    if (deep == null) continue;
+                    deep[index] = (ushort)Channel(r, 65535); deep[index + 1] = (ushort)Channel(g, 65535); deep[index + 2] = (ushort)Channel(b, 65535);
+                    deep[index + 3] = alpha == null ? (ushort)65535 : (ushort)((alpha.Value(0, x, y) * 65535 + maximumSample / 2) / maximumSample);
                 }
             }
         }
         options.CancellationToken.ThrowIfCancellationRequested();
+        if (options.DeepSamples != null) options.DeepSamples.Rgba = deep;
         return OfficeRasterImage.FromOwnedRgba32(frame.Width, frame.Height, rgba);
     }
 
@@ -75,5 +85,5 @@ internal static partial class OfficeAvifColorConverter {
 
     private static double Unit(double value) => Math.Max(0, Math.Min(1, value));
 
-    private static byte Channel(double value) => (byte)Math.Max(0, Math.Min(255, Math.Floor(value * 255 + .5)));
+    private static double Channel(double value, int scale) => Math.Max(0, Math.Min(scale, Math.Floor(value * scale + .5)));
 }

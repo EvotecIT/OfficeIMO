@@ -110,7 +110,8 @@ public sealed partial class PdfDocument {
             if (source is null) throw new ArgumentException("Image sources cannot contain null entries.", nameof(images));
             PdfImageInput.EnsureWithinLimit(source.EncodedByteLength, effective.MaxEncodedImageBytes);
             byte[] sourceBytes = source.ToBytes(cancellationToken);
-            PreparedImage prepared = PrepareImageDocumentSource(sourceBytes, cancellationToken);
+            PreparedImage prepared = PrepareImageBytes(sourceBytes,
+                keepDeepSamples: document._options.FileVersion >= PdfFileVersion.Pdf15, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             OfficePageSize pageSize = ResolveImagePageSize(prepared.Info, effective);
             double frameWidth = pageSize.Width.ToPoints() - effective.Margin.ToPoints() * 2D;

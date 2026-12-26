@@ -73,6 +73,9 @@ internal sealed partial class OfficeHeifImageComposer {
             Require(decoded!.Width == layout.StoredWidth && decoded.Height == layout.StoredHeight,
                 "The operating-system codec returned unexpected HEIC tile dimensions.");
             image = decoded;
+            // bitDepthLumaMinus8 of the hvcC record; the system codec returns eight bits.
+            if (_options.DeepSamples != null && layout.Item.CodecConfigurationBytes.Count > 17)
+                _options.DeepSamples.SourceBits = Math.Max(_options.DeepSamples.SourceBits, 8 + (layout.Item.CodecConfigurationBytes[17] & 7));
         } else if (layout.Item.ItemType is "iden" or "tmap") {
             image = Decode(ReadLayout(layout.Tiles[0], new HashSet<uint>(), depth + 1), codec, depth + 1);
         } else {

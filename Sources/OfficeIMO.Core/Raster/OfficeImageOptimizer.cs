@@ -227,7 +227,8 @@ public static class OfficeImageOptimizer {
         var decodeOptions = new OfficeRasterDecodeOptions {
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
             CancellationToken = cancellationToken,
-            RetainedManagedBytes = appendedDataRemoved ? encodedBytes.LongLength : 0L
+            RetainedManagedBytes = appendedDataRemoved ? encodedBytes.LongLength : 0L,
+            DeepSamples = new OfficeDeepSamples()
         };
         if (!OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out OfficeRasterImage? decoded, out _) && removesMetadata && !appendedDataRemoved &&
             OfficeImageMetadataInspector.TryRemoveAppendedData(encodedBytes, original.Format, cancellationToken, out picture)) {
@@ -265,8 +266,12 @@ public static class OfficeImageOptimizer {
         bool metadataRewriteRequired = (metadata.Kinds & ~requestedMetadata) != OfficeImageMetadataKinds.None;
         bool explicitResolutionRewrite = request.OutputDpiX.HasValue || request.OutputDpiY.HasValue;
         bool rewriteRequired = metadataRewriteRequired || explicitResolutionRewrite || appendedDataRemoved;
+        int sourceBits = original.Format == OfficeImageFormat.Png ? picture[24]
+            : original.Format == OfficeImageFormat.Jpeg ? original.JpegSampleBits : decodeOptions.DeepSamples.SourceBits;
+        // New files have eight bits per channel, so a deeper picture is only written again when something else has to change.
+        bool keepsDepth = sourceBits > 8 && request.OutputFormat == null;
         bool recompressJpeg = request.Mode != OfficeImageOptimizationMode.Downsample && outputFormat == OfficeImageFormat.Jpeg;
-        if (width == decoded.Width && height == decoded.Height && outputFormat == original.Format && !rewriteRequired && !recompressJpeg) {
+        if (width == decoded.Width && height == decoded.Height && (outputFormat == original.Format || keepsDepth) && !rewriteRequired && !recompressJpeg) {
             return Result(encodedBytes, OfficeImageOptimizationStatus.AlreadySuitable, original, original,
                 MetadataReport(request, metadata.Kinds, requestedMetadata, metadata.Kinds, OfficeImageMetadataKinds.None),
                 retainedManagedBytes: decoded.PixelBuffer.LongLength + 24L + GetRetainedMetadataBytes(metadata));
@@ -276,8 +281,12 @@ public static class OfficeImageOptimizer {
             orientationApplied: original.Format is OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff || appliedOrientation != OfficeImageOrientation.Normal,
             out OfficeJpegMetadata jpegMetadata, out OfficeImageMetadataKinds preservedMetadata,
             out OfficeImageMetadataKinds normalizedMetadata);
-        List<OfficeDiagnostic>? notes = removesMetadata ? new List<OfficeDiagnostic>() : null;
-        if (notes != null) {
+        var notes = new List<OfficeDiagnostic>();
+        if (sourceBits > 8) {
+            notes.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentApproximated, OfficeDiagnosticSeverity.Warning,
+                OfficeDeepSamples.ReducedMessage(sourceBits), format: "OfficeIMO.Drawing"));
+        }
+        if (removesMetadata) {
             int pictureEnd = OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken, out _);
             if (pictureEnd < encodedBytes.Length) {
                 notes.Add(new OfficeDiagnostic("IMAGE_APPENDED_DATA_REMOVED", OfficeDiagnosticSeverity.Information,

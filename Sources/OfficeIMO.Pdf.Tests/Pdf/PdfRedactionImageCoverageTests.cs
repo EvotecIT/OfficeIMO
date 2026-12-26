@@ -192,7 +192,7 @@ public class PdfRedactionImageCoverageTests {
 
         byte[] pixels = DecodePrimaryImage(redacted, out byte[] alpha);
         Assert.Equal(4, CountBlackPixels(pixels));
-        Assert.Equal(new byte[] { 255, 255, 255, 255, 255, 255, 0, 255 }, alpha);
+        Assert.Equal(new byte[] { 255, 255, 0, 0, 255, 255, 255, 0 }, alpha);
     }
 
     [Fact]

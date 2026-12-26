@@ -109,6 +109,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode definedName = source.Node;
             string openXmlName = source.Name;
             uint localSheetIndex = source.Scope;
+            if (localSheetIndex == uint.MaxValue && IsLambdaPlaceholder(definedName)) {
+                return XlsbDefinedNameRecord.FutureFunction(openXmlName);
+            }
             ThrowIfUnsupportedAttribute(XlsbDefinedNameProjector.UnsupportedAttribute(definedName));
             if (definedName.FirstChild.Exists) {
                 throw new NotSupportedException("Native XLSB generation does not support child content in defined names.");
@@ -150,6 +153,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 | (builtIn ? 0x00000020U : 0U);
             return new XlsbDefinedNameRecord(flags, localSheetIndex, recordName, formulaTokens!, formulaExtra, comment);
         }
+
+        /// <summary>
+        /// Whether a name only declares a parameter, the way Excel writes it: hidden="1" xlm="1" and the formula #NAME?.
+        /// Any other name with such a spelling is an ordinary one.
+        /// </summary>
+        private static bool IsLambdaPlaceholder(OfficeXmlNode name) =>
+            name.Attribute("name") is string text && XlsbFutureFunctions.IsLambdaName(text)
+            && XlsbWorkbookMarkup.UnsupportedAttribute(name, PlaceholderAttributes) == null
+            && XlsbWorkbookMarkup.ReadBoolean(name, "hidden") == true && XlsbWorkbookMarkup.ReadBoolean(name, "xlm") == true
+            && !name.FirstChild.Exists && string.Equals(name.InnerText.Trim(), XlsbFutureFunctions.NameFormulaText, StringComparison.Ordinal);
+
+        private static readonly string[] PlaceholderAttributes = { "name", "hidden", "xlm" };
 
         internal static bool IsFilterDatabaseName(string? name) =>
             string.Equals(name, "_FilterDatabase", StringComparison.OrdinalIgnoreCase)
@@ -525,9 +540,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 Comment = comment;
             }
 
-            /// <summary>A future-function name (2.4.718): hidden XLM function name whose formula is a single #NAME? error.</summary>
+            /// <summary>A future-function name (2.4.718), or a name of LET and LAMBDA: hidden XLM function name whose formula is a single #NAME? error.</summary>
             internal static XlsbDefinedNameRecord FutureFunction(string name) =>
-                new XlsbDefinedNameRecord(XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
+                new XlsbDefinedNameRecord(XlsbFutureFunctions.IsLambdaName(name) ? XlsbFutureFunctions.LambdaNameFlags : XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
 
             internal uint Flags { get; }
             internal uint LocalSheetIndex { get; }

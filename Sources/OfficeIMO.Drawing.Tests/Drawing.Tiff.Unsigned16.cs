@@ -122,4 +122,22 @@ public sealed class DrawingTiffUnsigned16Tests {
         int target = BitConverter.ToInt32(bytes, entry + 4) * 2 <= 4 ? entry + 8 : BitConverter.ToInt32(bytes, entry + 8);
         bytes[target] = (byte)value; bytes[target + 1] = (byte)(value >> 8);
     }
+
+    [Fact]
+    public void OptimizationKeepsSixteenBitsUnlessAskedToWriteTheFileAgain() {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(Corpus, "rgb-extra-1-none-strip-chunky-le.tif"));
+        foreach (OfficeImageOptimizationMode mode in new[] { OfficeImageOptimizationMode.Downsample, OfficeImageOptimizationMode.Recompress }) {
+            var kept = OfficeImageOptimizer.Optimize(bytes, new OfficeImageOptimizationRequest(19, 13) { Mode = mode, KeepOriginalWhenNotSmaller = false });
+            Assert.Equal(OfficeImageOptimizationStatus.AlreadySuitable, kept.Status);
+            Assert.Equal(bytes, kept.Bytes);
+        }
+        foreach (var request in new[] {
+            new OfficeImageOptimizationRequest(9, 6) { KeepOriginalWhenNotSmaller = false },
+            new OfficeImageOptimizationRequest(19, 13) { OutputFormat = OfficeImageFormat.Png, KeepOriginalWhenNotSmaller = false }
+        }) {
+            var changed = OfficeImageOptimizer.Optimize(bytes, request);
+            Assert.True(changed.Changed);
+            Assert.Contains(changed.Metadata.Diagnostics, item => item.Code == "content-approximated" && item.Message.Contains("16 bits"));
+        }
+    }
 }

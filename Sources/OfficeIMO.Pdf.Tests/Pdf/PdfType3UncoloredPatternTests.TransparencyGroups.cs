@@ -277,7 +277,7 @@ public partial class PdfType3UncoloredPatternTests {
             glyphContent: "500 0 d0 " + NonConvexSuccessiveClipContent + " q 500 0 0 700 0 0 cm /Im Do Q",
             glyphResources: "<< /XObject << /Im 8 0 R >> >>",
             extraObjects: new[] {
-                StreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [1 0]", "x")
+                StreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [0 1]", "x")
             });
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
@@ -508,7 +508,7 @@ public partial class PdfType3UncoloredPatternTests {
             glyphContent: "500 0 d0 /Group Do",
             glyphResources: "<< /XObject << /Group 9 0 R >> >>",
             extraObjects: new[] {
-                StreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [1 0] /Interpolate true", "x"),
+                StreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [0 1] /Interpolate true", "x"),
                 StreamObject(9, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /I true /CS /DeviceRGB >> /Resources << /XObject << /Im1 8 0 R >> >>", "q 500 0 0 700 0 0 cm /Im1 Do Q")
             });
 
@@ -1080,7 +1080,7 @@ public partial class PdfType3UncoloredPatternTests {
                 StreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /I true /CS /DeviceRGB >> /Resources << /Properties << /Hidden 9 0 R >> /Pattern << /P2 10 0 R >> /XObject << /Mask 11 0 R >> >>", "q /OC /Hidden BDC /Pattern cs /P2 scn EMC 1 0 0 1 1000 1000 cm /Mask Do Q"),
                 "9 0 obj\n<< /Type /OCG /Name (Hidden) >>\nendobj",
                 StreamObject(10, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 5 5] /XStep 5 /YStep 5 /Resources << >>", "0 1 0 rg 0 0 5 5 re f"),
-                StreamObject(11, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [1 0]", "x")
+                StreamObject(11, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [0 1]", "x")
             });
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));

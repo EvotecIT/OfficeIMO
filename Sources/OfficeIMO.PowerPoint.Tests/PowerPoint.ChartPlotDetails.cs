@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -6,7 +7,7 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes and ChartFrame.</summary>
+/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame and SourceFormats.</summary>
 public sealed class PowerPointChartPlotDetailsTests {
     private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts");
 
@@ -72,6 +73,41 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.Contains(expected, svg, StringComparison.Ordinal);
         if (unexpected != null) Assert.DoesNotContain(unexpected, svg, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    // Which axes PowerPoint turns into date axes, and whose format each label shows, in the order the texts are drawn.
+    [Theory]
+    [InlineData(1, "|3/3/2024|3/4/2024|3/5/2024|3/6/2024|")] // Dates in between are named.
+    [InlineData(5, "|3/3/2024|3/6/2024|")] // auto is 0.
+    [InlineData(12, "|45352|45353|45354|45357|")] // The cells are plain numbers although the axis stores a date format.
+    [InlineData(28, "|2024|2024|")]
+    [InlineData(41, "|3/1/2024|45353|45354|45357|")]
+    [InlineData(48, "|3/2/2024|3/3/2024|3/4/2024|")]
+    [InlineData(59, "|3/1/2024|3/3/2024|3/5/2024|")] // A stored label step counts days.
+    [InlineData(79, "|60%|50%|40%|")]
+    [InlineData(83, "|25%|50%|38%|")]
+    [InlineData(97, "|25%|0.50|0.375|60%|")]
+    [InlineData(101, "|25%|0.400|50%|0.100|38%|0.300|60%|")]
+    [InlineData(104, "|0.400|25%|0.100|50%|0.300|38%|60%|")]
+    [InlineData(107, "|0.300|100%|90%|")]
+    [InlineData(119, "|3/1/2024; 4.0|3/2/2024; 9.0|3/3/2024; 2.0|10.0|")]
+    [InlineData(124, "|1,250.00; 19%|3,400.00; 50%|2,100.50; 31%|")]
+    [InlineData(126, "|18.5%|50.4%|31.1%|")]
+    [InlineData(136, "|1|0.9|0.8|")]
+    [InlineData(142, "|3/1/2024|3/2/2024|3/3/2024|")]
+    [InlineData(144, "|25%|0.50|0.375|")]
+    public void AutomaticDateAxesAndSourceFormatsAreDrawnInStrictMode(int number, string expected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SourceFormats", "source-formats");
+
+        Assert.Contains(expected, "|" + string.Join("|", Regex.Matches(svg, "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value)) + "|", StringComparison.Ordinal);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void DatesOutsideTheCalendarAreReported() {
+        Render(55, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SourceFormats", "source-formats");
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("outside the calendar"));
     }
 
     // Days in a row agree with the ordinary axis beside the date axis, however many there are.

@@ -107,7 +107,7 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        loaded["Data"].Cell(3, 1).Formula("LET(x,1,x+1)");
+        loaded["Data"].Cell(3, 1).Formula("LAMBDA(x,x+1)(1)");
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
@@ -195,7 +195,7 @@ public class ExcelBinaryWriteLossTests {
     }
 
     [Theory]
-    [InlineData("LET(x,A1,x+4)")]
+    [InlineData("LAMBDA(x,x+4)(A1)")]
     [InlineData("'[Book'!A1")]
     public void Formulas_the_format_cannot_hold_keep_their_cached_value_and_local_formulas_still_encode(string formula) {
         using ExcelDocument document = ExcelDocument.Create();

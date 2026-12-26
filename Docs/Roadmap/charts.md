@@ -6,6 +6,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 - **3-D charts and surfaces**: Draw true 3-D depth and perspective, and surface bands with their color scale. These charts are flattened and reported as `chart-flattened` today.
 - **Bubble charts**: Widen axis scales for the bubble size, draw bubbles as large as Office does and show negative sizes when requested, compared with the [series-paint fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/SeriesPaint).
+- **Bubble chart labels**: Draw the data labels of bubble charts as Office does. Bubble charts with data labels are refused today.
 - **Radar chart size**: Measure category labels in a radar chart with a manual outer plot area, so its web has the same size as in Excel. Fixed-size label boxes reserve the room today.
 
 ## Fills and point styles
@@ -17,4 +18,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 - **Labels and axis steps**: Place pie labels where Office does, also beside the bar of a bar-of-pie chart, draw radar value labels over filled series, and count value axis steps from the stored minimum. Compare with the [automatic-color](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/PROVENANCE.md) and [plot-detail](../../Sources/OfficeIMO.TestAssets/Documents/Charts/PlotDetails/PROVENANCE.md) exports, and add Office exports of small plots.
 - **Remaining automatic appearance**: Match Office's white negative columns, smoothed lines without a stored setting, black trendlines and the series outlines of the classic styles, compared with Office exports.
+- **Automatic value axes**: Start the axis near the lowest value where Office does, as for columns whose values lie close together. It starts at zero today. Compare with charts 91 and 132 of the [source-format fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/SourceFormats/PROVENANCE.md).
+- **Large numbers on value axes**: Write General axis labels from 1000000000 on in scientific notation, as Office does. They are written in full up to 100000000000 today.
+- **Dates below zero**: Give them their place before the first calendar day on a date axis, as in chart 55 of the source-format fixtures. They are placed side by side with a warning today.
 - **Logarithmic axes**: Confirm how Office draws 100% stacks, stacks with negative values or totals below 1, and bubble series on a logarithmic axis, then draw them. They are rejected today.

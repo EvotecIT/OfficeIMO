@@ -340,46 +340,24 @@ internal static partial class ResourceResolver {
         if (bitsPerComponent is not (0 or 1)) {
             return false;
         }
-        if (!PdfImageBufferLimits.TryGetScanlineBufferSize(
-                width,
-                height,
-                4,
-                maxDecodedStreamBytes,
-                out int pixelCount,
-                out int scanlineBytes)) {
+        if (width <= 0 || height <= 0 ||
+            !TryDecodeImageStream(stream, objects, out byte[] maskPixels, maxDecodedStreamBytes, cancellationToken)) {
             return false;
         }
+        int stride = (int)((width + 7L) / 8L);
+        if ((long)stride * height > maskPixels.LongLength || (stride + 1L) * height > maxDecodedStreamBytes) return false;
 
-        if (!TryDecodeImageStream(stream, objects, out byte[] maskPixels, maxDecodedStreamBytes, cancellationToken)) {
-            return false;
-        }
-        byte[] scanlines = new byte[scanlineBytes];
-        // A one-bit sample is 0 or 1, so the Decode mapping is resolved for both once instead of for every pixel.
-        byte clearAlpha = DecodeImageMaskAlpha(stream.Dictionary, 0, objects);
-        byte setAlpha = DecodeImageMaskAlpha(stream.Dictionary, 1, objects);
-        for (int sampleIndex = 0; sampleIndex < pixelCount; sampleIndex++) {
-            if ((sampleIndex & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (!TryReadIndexedSample(maskPixels, width, sampleIndex, 1, out int sample)) {
-                return false;
-            }
-
-            int row = sampleIndex / width;
-            int column = sampleIndex - row * width;
-            int outputPixel = row * (1 + width * 4) + 1 + column * 4;
-            scanlines[row * (1 + width * 4)] = 0;
-            scanlines[outputPixel] = imageMaskColor.R;
-            scanlines[outputPixel + 1] = imageMaskColor.G;
-            scanlines[outputPixel + 2] = imageMaskColor.B;
-            scanlines[outputPixel + 3] = sample == 0 ? clearAlpha : setAlpha;
-        }
-
-        pngBytes = OfficePngWriter.EncodeScanlines(
-            width,
-            height,
-            8,
-            6,
-            scanlines,
-            OfficePngCompression.Stored);
+        // The stencil keeps its one-bit samples: they select between two palette entries of the paint color, one for
+        // each sample's opacity. A page-sized stencil expanded to four bytes per pixel would not fit the image limits.
+        pngBytes = OfficePngWriter.EncodeStoredScanlines(width, height, 1, 3,
+            new[] { imageMaskColor.R, imageMaskColor.G, imageMaskColor.B, imageMaskColor.R, imageMaskColor.G, imageMaskColor.B },
+            (scanlines, start) => {
+                for (int row = 0; row < height; row++) {
+                    if ((row & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
+                    Buffer.BlockCopy(maskPixels, row * stride, scanlines, start + row * (stride + 1) + 1, stride);
+                }
+            },
+            new[] { DecodeImageMaskAlpha(stream.Dictionary, 0, objects), DecodeImageMaskAlpha(stream.Dictionary, 1, objects) });
         return true;
     }
 
@@ -714,8 +692,9 @@ internal static partial class ResourceResolver {
             decodeMax = decodeMaxNumber.Value;
         }
 
+        // A stencil sample that decodes to 0 marks the page; one that decodes to 1 leaves it alone (ISO 32000-1, 8.9.6.2).
         double mapped = decodeMin + sample * (decodeMax - decodeMin);
-        return mapped >= 0.5D ? (byte)255 : (byte)0;
+        return mapped >= 0.5D ? (byte)0 : (byte)255;
     }
 
     private static byte ResolveImageAlpha(byte[] samples, int sampleOffset, int componentCount, PdfColorKeyMask? colorKeyMask, byte[]? alphaPixels, int alphaIndex) {

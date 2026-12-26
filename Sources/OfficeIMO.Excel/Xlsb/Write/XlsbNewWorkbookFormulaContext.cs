@@ -84,7 +84,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         for (int index = 0; index < Names.Count; index++) {
             if (Names[index].Scope == uint.MaxValue && string.Equals(Names[index].Name, name, StringComparison.OrdinalIgnoreCase)) return (uint)(index + 1);
         }
-        int added = _addedFutureFunctions.IndexOf(name);
+        int added = _addedFutureFunctions.FindIndex(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase));
         if (added < 0) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);

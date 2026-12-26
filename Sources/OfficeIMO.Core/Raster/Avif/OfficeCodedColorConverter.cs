@@ -38,8 +38,8 @@ internal sealed class OfficeCodedColorConverter {
         _peak = Math.Max(_peak, Math.Max(r, Math.Max(g, b)));
     }
 
-    /// <summary>Writes one sRGB pixel, leaving alpha alone. Samples are nonlinear values from 0 to 1.</summary>
-    internal void Convert(double r, double g, double b, byte[] rgba, int index) {
+    /// <summary>Turns nonlinear samples from 0 to 1 into sRGB samples, which can lie outside that range.</summary>
+    internal void Convert(ref double r, ref double g, ref double b) {
         if (_signalToLight == null) {
             r = SdrToLinear(r); g = SdrToLinear(g); b = SdrToLinear(b);
         } else {
@@ -57,7 +57,7 @@ internal sealed class OfficeCodedColorConverter {
             sg = -.1245504745 * r + 1.1328998971 * g - .0083494226 * b;
             sb = -.0181507634 * r - .1005788980 * g + 1.1187296614 * b;
         }
-        rgba[index] = Srgb(sr); rgba[index + 1] = Srgb(sg); rgba[index + 2] = Srgb(sb);
+        r = Srgb(sr); g = Srgb(sg); b = Srgb(sb);
     }
 
     // Display light in cd/m2.
@@ -121,8 +121,6 @@ internal sealed class OfficeCodedColorConverter {
         ? (v <= .04045 ? v / 12.92 : Math.Pow((v + .055) / 1.055, 2.4))
         : (v < .081 ? v / 4.5 : Math.Pow((v + .099) / 1.099, 1 / .45));
 
-    private static byte Srgb(double linear) {
-        double v = linear <= .0031308 ? 12.92 * linear : 1.055 * Math.Pow(linear, 1 / 2.4) - .055;
-        return (byte)Math.Max(0, Math.Min(255, Math.Floor(v * 255 + .5)));
-    }
+    private static double Srgb(double linear) =>
+        linear <= .0031308 ? 12.92 * linear : 1.055 * Math.Pow(linear, 1 / 2.4) - .055;
 }

@@ -203,7 +203,8 @@ public sealed partial class PdfReadPage {
                     PdfRenderCapabilities.UnsupportedShadingId,
                     "transformed-radial-shading"),
                 textClippingBudget: textClippingBudget,
-                inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array));
+                inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
+                contentTransform: initialTransform ?? Matrix2D.Identity);
         }
         HashSet<string> failedType3Fonts = CollectType3FontFailures(
             content,
@@ -647,7 +648,8 @@ public sealed partial class PdfReadPage {
                 initialFillPattern: initialFillPattern,
                 initialStrokePattern: initialStrokePattern,
                 textClippingBudget: textClippingBudget,
-                inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array));
+                inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
+                contentTransform: programState.Transform);
             if (usesUnsupportedInheritedShadingStroke) {
                 AddRenderDiagnostic(
                     diagnostics,

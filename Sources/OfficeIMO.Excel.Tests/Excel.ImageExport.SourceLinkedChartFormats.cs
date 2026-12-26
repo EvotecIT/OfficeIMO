@@ -108,7 +108,7 @@ public class ExcelSourceLinkedChartFormatTests {
     }
 
     [Fact]
-    public void ChartAxis_ReportsUnresolvedNumericCategorySourceFormats() {
+    public void ChartAxis_ShowsEachNumericCategoryInTheFormatOfItsCell() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Categories");
         sheet.Cell(1, 1).Value("Fraction"); sheet.Cell(1, 2).Value("Count");
@@ -126,7 +126,10 @@ public class ExcelSourceLinkedChartFormatTests {
                     new DocumentFormat.OpenXml.Drawing.Charts.NumericPoint(new DocumentFormat.OpenXml.Drawing.Charts.NumericValue("0.82")) { Index = 1 })));
         });
         var result = edited["Categories"].Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
-        Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        string svg = System.Text.Encoding.UTF8.GetString(result.Bytes);
+        Assert.Contains(">94%<", svg);
+        Assert.Contains(">0.82<", svg);
     }
     [Fact]
     public void ChartAxis_ReportsStylesheetsBeyondTheResolutionWorkBound() {
@@ -144,7 +147,7 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
     [Fact]
-    public void ChartAxis_ReportsMixedSourceNumberFormats() {
+    public void ChartAxis_UsesTheFormatOfTheFirstCell() {
         using var document = ExcelDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx"));
         var sheet = document.AddSheet("Mixed");
         sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
@@ -152,7 +155,8 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.82);
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         var result = sheet.Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
-        Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        Assert.Contains("80%", System.Text.Encoding.UTF8.GetString(result.Bytes));
     }
     [Theory]
     [InlineData(OfficeChartType.ColumnClustered, true)]
@@ -169,6 +173,62 @@ public class ExcelSourceLinkedChartFormatTests {
         var visual = Assert.Single(sheet.Range("A1:J12").CreateVisualSnapshot().Charts).Snapshot;
         string? format = kind == OfficeChartType.BarClustered ? visual.Layout!.HorizontalAxisNumberFormat : visual.Layout!.VerticalAxisNumberFormat;
         Assert.Equal(sourceLinked ? "0%" : "General", format);
+    }
+
+    [Fact]
+    public void ChartLabels_ReportCellsThatCannotBeReadAndFollowTheOthers() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Labels");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
+        sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.5); sheet.Cell(3, 2).NumberFormat("0.000");
+        var chart = sheet.AddChart(OfficeChartType.Pie, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
+        chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true });
+
+        ExcelDocument Edit(Action<DocumentFormat.OpenXml.Drawing.Charts.NumberReference> edit) => SdkPackageSnapshot.EditAndLoad(document, package =>
+            edit(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.Values>().Single().NumberReference!));
+        OfficeImageExportResult Draw(ExcelDocument workbook) => workbook["Labels"].Range("A1:J20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+
+        // The cell was filled after the chart last stored its points.
+        using ExcelDocument filled = Edit(values => values.NumberingCache!.Elements<DocumentFormat.OpenXml.Drawing.Charts.NumericPoint>().Last().Remove());
+        var result = Draw(filled);
+        Assert.Contains(">0.500<", System.Text.Encoding.UTF8.GetString(result.Bytes));
+        Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+
+        using ExcelDocument missing = Edit(values => values.Formula!.Text = "Missing!$B$2:$B$3");
+        Assert.Contains(Draw(missing).Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+    }
+
+    [Fact]
+    public void ChartAxis_TakesFormatsFromTheFirstSeriesThatIsNotHidden() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Hidden");
+        for (int row = 1; row <= 2; row++)
+            for (int column = 1; column <= 4; column++) {
+                sheet.Cell(row, column).Value(row * .25);
+                sheet.Cell(row, column).NumberFormat(column <= 2 ? "0%" : column == 3 ? "0.000" : "0.0000");
+            }
+        sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("First", "A1:A2", "B1:B2"), new ExcelChartSeriesRange("Second", "A1:A2", "D1:D2") }),
+            new ExcelChartOptions { Row = 6, Column = 6 });
+        sheet.ColumnHidden(2, true);
+        using ExcelDocument numeric = SdkPackageSnapshot.EditAndLoad(document, package => {
+            foreach (var series in package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<DocumentFormat.OpenXml.Drawing.Charts.BarChartSeries>()) {
+                var values = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Values>()!;
+                var categories = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.CategoryAxisData>()!;
+                string column = values.NumberReference!.Formula!.Text.Contains("$B$") ? "A" : "C";
+                var reference = (DocumentFormat.OpenXml.Drawing.Charts.NumberReference)values.NumberReference.CloneNode(true);
+                reference.Formula!.Text = "Hidden!$" + column + "$1:$" + column + "$2";
+                categories.RemoveAllChildren();
+                categories.Append(reference);
+            }
+        });
+
+        string svg = System.Text.Encoding.UTF8.GetString(numeric["Hidden"].Range("F1:P28").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Contains(">0.500<", svg);
+        Assert.Contains(">0.5000<", svg);
+        Assert.DoesNotContain("50%", svg);
     }
 
     private static ExcelDocument EditStylesheet(ExcelDocument document, Action<DocumentFormat.OpenXml.Spreadsheet.Stylesheet> edit) =>

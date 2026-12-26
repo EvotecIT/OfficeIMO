@@ -1173,7 +1173,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_UnsupportedMutation_RejectsBeforeWriting() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            document.Sheets[0].Cell(1, 1).Formula("LET(x,1,x+1)");
+            document.Sheets[0].Cell(1, 1).Formula("LAMBDA(x,x+1)(1)");
             using var destination = new MemoryStream();
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>

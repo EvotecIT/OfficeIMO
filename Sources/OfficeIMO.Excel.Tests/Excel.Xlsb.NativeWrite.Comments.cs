@@ -137,7 +137,7 @@ public sealed class ExcelXlsbCommentTests {
         Directory.CreateDirectory(directory);
         try {
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-            loaded["Data"].Cell(2, 1).Formula("LET(x,1,x+1)");
+            loaded["Data"].Cell(2, 1).Formula("LAMBDA(x,x+1)(1)");
 
             OfficeConversionReport first = Save(loaded, toPath, Path.Combine(directory, "first.xlsb"), OfficeLossPolicy.Report, out _);
             Assert.Contains(first.Diagnostics, finding => finding.Code == "xlsb-write-formula");

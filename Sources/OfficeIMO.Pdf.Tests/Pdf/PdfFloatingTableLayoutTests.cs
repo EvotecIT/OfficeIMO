@@ -34,7 +34,8 @@ public class PdfFloatingTableLayoutTests {
         for (int index = 0; index < 300; index++) document.Paragraph(p => p.AddText("x"), style: line);
         var end = Floating(120, 400); end.Position = null;
         using var pdf = PdfPigDocument.Open(document.Table(new[] { new[] { "end" } }, style: end).ToBytes());
-        Assert.Equal(new[] { 2 }, pdf.GetPages().Where(page => page.GetWords().Any(word => word.Text is "table" or "end")).Select(page => page.Number));
+        foreach (string text in new[] { "table", "end" })
+            Assert.Equal(new[] { 2 }, pdf.GetPages().SelectMany(page => page.GetWords().Where(word => word.Text == text).Select(_ => page.Number)));
     }
 
     [Fact]

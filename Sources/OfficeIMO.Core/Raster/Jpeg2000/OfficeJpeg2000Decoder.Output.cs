@@ -147,6 +147,8 @@ internal static partial class OfficeJpeg2000Decoder {
             OutputChannel channel = layout.Ordered[c];
             ComponentPlane plane = channel.Plane;
             if (plane.Bytes == null && plane.Words == null) continue;
+            // Subsampling can leave a component without any sample of its own (B.2).
+            if (plane.Width <= 0 || plane.Height <= 0) throw new Jpeg2000Exception("A JPEG 2000 component has no samples.");
             int dx = codestream.SubsamplingX[Array.IndexOf(planes, plane)], dy = codestream.SubsamplingY[Array.IndexOf(planes, plane)];
             var columns = new int[width];
             for (int x = 0; x < width; x++) columns[x] = Clamp((codestream.XOsiz + x) / dx - plane.OriginX, plane.Width);

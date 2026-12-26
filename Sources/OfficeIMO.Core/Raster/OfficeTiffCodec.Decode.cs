@@ -98,6 +98,9 @@ internal static partial class OfficeTiffCodec {
                     return false;
                 }
 
+                OfficeDeepSamples? deepSamples = effective.DeepSamples;
+                if (deepSamples != null) deepSamples.SourceBits = sampleBits;
+
                 int[]? colorMap = null;
                 if (photometric == 3 &&
                     !TryReadValues(encodedBytes, entries, 320, littleEndian, 3 * (1 << (packedBits == 0 ? 8 : packedBits)), out colorMap)) {
@@ -134,6 +137,10 @@ internal static partial class OfficeTiffCodec {
                     image = OfficeRasterImage.FromOwnedRgba32(width, height, rgba);
                     return true;
                 }
+                // Colors from an ICC profile have eight bits.
+                ushort[]? deep = sampleBytes < 2 || colorProfile != null ? null : OfficeDeepSamples.Allocate(
+                    deepSamples, orientedWidth, orientedHeight, effective.RetainedManagedBytes + encodedBytes.LongLength + rgba.LongLength, source.LongLength);
+                int scale = deep == null ? byte.MaxValue : ushort.MaxValue;
                 for (int y = 0; y < height; y++) {
                     if ((y & 31) == 0) effective.CancellationToken.ThrowIfCancellationRequested();
                     for (int x = 0; x < width; x++) {
@@ -141,29 +148,30 @@ internal static partial class OfficeTiffCodec {
                         int sourcePixel = ((y * width) + x) * samples * sampleBytes;
                         ResolveOrientedPixel(x, y, width, height, orientation, out int targetX, out int targetY);
                         int targetPixel = ((targetY * orientedWidth) + targetX) * 4;
-                        byte red, green, blue, alpha;
+                        int red, green, blue, alpha;
                         if (jpegColor != null) {
                             jpegColor.ConvertPixel(source, sourcePixel, sampleBytes, samples, littleEndian,
-                                alphaIndex, alphaKind, colorComponents, out red, out green, out blue, out alpha);
+                                alphaIndex, alphaKind, colorComponents, scale, out red, out green, out blue, out alpha);
                         } else if (floating) {
                             ConvertFloatingPixel(source, sourcePixel, sampleBytes, littleEndian, photometric,
-                                alphaIndex, alphaKind, colorComponents,
+                                alphaIndex, alphaKind, colorComponents, scale,
                                 out red, out green, out blue, out alpha);
                         } else if (sampleBytes == 2) {
                             ConvertUnsigned16Pixel(source, sourcePixel, littleEndian, photometric, (1 << sampleBits) - 1,
-                                alphaIndex, alphaKind, colorComponents,
+                                alphaIndex, alphaKind, colorComponents, scale,
                                 out red, out green, out blue, out alpha);
                         } else {
                             alpha = alphaIndex >= 0
                                 ? source[sourcePixel + alphaIndex]
-                                : (byte)255;
-                            ConvertPixel(source, sourcePixel, photometric == 6 ? 2 : photometric, alphaKind, alpha, colorMap,
-                                out red, out green, out blue);
+                                : 255;
+                            ConvertPixel(source, sourcePixel, photometric == 6 ? 2 : photometric, alphaKind, (byte)alpha, colorMap,
+                                out byte r, out byte g, out byte b);
+                            red = r; green = g; blue = b;
                             if (colorProfile != null) {
                                 if (photometric == 5) {
                                     for (int channel = 0; channel < 4; channel++) {
                                         byte sample = source[sourcePixel + channel];
-                                        colorComponents![channel] = (alphaKind == 1 ? Unpremultiply(sample, alpha) : sample) / 255D;
+                                        colorComponents![channel] = (alphaKind == 1 ? Unpremultiply(sample, (byte)alpha) : sample) / 255D;
                                     }
                                 } else {
                                     colorComponents![0] = red / 255D;
@@ -175,12 +183,21 @@ internal static partial class OfficeTiffCodec {
                             if (!colorProfile.TryConvert(colorComponents!, renderingIntent, out OfficeColor converted)) return false;
                             red = converted.R; green = converted.G; blue = converted.B;
                         }
-                        rgba[targetPixel] = red;
-                        rgba[targetPixel + 1] = green;
-                        rgba[targetPixel + 2] = blue;
-                        rgba[targetPixel + 3] = alpha;
+                        if (deep != null) {
+                            deep[targetPixel] = (ushort)red;
+                            deep[targetPixel + 1] = (ushort)green;
+                            deep[targetPixel + 2] = (ushort)blue;
+                            deep[targetPixel + 3] = (ushort)alpha;
+                            red = OfficeDeepSamples.ToByte(red); green = OfficeDeepSamples.ToByte(green);
+                            blue = OfficeDeepSamples.ToByte(blue); alpha = OfficeDeepSamples.ToByte(alpha);
+                        }
+                        rgba[targetPixel] = (byte)red;
+                        rgba[targetPixel + 1] = (byte)green;
+                        rgba[targetPixel + 2] = (byte)blue;
+                        rgba[targetPixel + 3] = (byte)alpha;
                     }
                 }
+                if (deepSamples != null) deepSamples.Rgba = deep;
                 image = OfficeRasterImage.FromOwnedRgba32(orientedWidth, orientedHeight, rgba);
                 return true;
             }

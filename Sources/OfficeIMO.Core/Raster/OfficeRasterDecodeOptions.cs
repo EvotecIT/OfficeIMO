@@ -119,6 +119,10 @@ public sealed class OfficeRasterDecodeOptions {
     internal long MaximumInspectionWorkPixels { get; set; } = OfficeRasterGuards.MaxPixels;
     /// <summary>Owned fixed-page adapters use TIFF sample order instead of its optional display orientation.</summary>
     internal bool IgnoreTiffOrientation { get; set; }
+    /// <summary>Receives the source depth and deep samples of the picture being decoded; one object per decode.</summary>
+    internal OfficeDeepSamples? DeepSamples { get; set; }
+    /// <summary>Asks PNG conversion to write 16-bit samples when the source has them.</summary>
+    internal bool KeepDeepSamples { get; set; }
 
     internal OfficeRasterDecodeOptions WithAdditionalRetainedManagedBytes(long bytes) {
         if (bytes < 0L) throw new System.ArgumentOutOfRangeException(nameof(bytes));
@@ -131,6 +135,8 @@ public sealed class OfficeRasterDecodeOptions {
             MaxFrames = MaxFrames,
             MaximumInspectionWorkPixels = MaximumInspectionWorkPixels,
             IgnoreTiffOrientation = IgnoreTiffOrientation,
+            DeepSamples = DeepSamples,
+            KeepDeepSamples = KeepDeepSamples,
             ApplyExifOrientation = ApplyExifOrientation,
             JpegHighQualityChroma = JpegHighQualityChroma,
             JpegAllowTruncatedData = JpegAllowTruncatedData,
@@ -170,6 +176,15 @@ public sealed class OfficeRasterDecodeInfo {
 
     /// <summary>True when a PQ or HLG picture was tone-mapped to sRGB.</summary>
     internal bool HdrToneMapped { get; set; }
+
+    /// <summary>Set by PNG conversion: the bits per channel of the source when they are more than eight, otherwise zero.</summary>
+    internal int DeepSourceBits { get; set; }
+
+    /// <summary>Set by PNG conversion: true when a deeper source was written with 16 bits per channel.</summary>
+    internal bool KeptDeepSamples { get; set; }
+
+    /// <summary>The bits per channel of a deeper source whose samples were reduced to eight bits, otherwise zero.</summary>
+    internal int ReducedFromBits => KeptDeepSamples ? 0 : DeepSourceBits;
 
     /// <summary>The missing platform component when decoding requires a licensed system codec.</summary>
     public OfficeRasterCodecUnavailableReason CodecUnavailableReason { get; internal set; }

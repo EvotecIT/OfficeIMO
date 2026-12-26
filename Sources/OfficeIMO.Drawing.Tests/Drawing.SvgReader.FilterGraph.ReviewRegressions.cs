@@ -100,9 +100,9 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void RasterContourRejectsQuadraticSinglePixelSubdivisionWork() {
-        var points = Enumerable.Range(0, 6000).Select(i =>
-            new OfficePoint(i % 2 == 0 ? 0.1D : 0.9D, 0.1D + 0.8D * i / 6000D)).ToArray();
+    public void RasterContourRejectsExcessiveSinglePixelCrossingWork() {
+        var points = Enumerable.Range(0, 400_000).Select(i =>
+            new OfficePoint(0.1D + 0.8D * i / 400_000D, (i % 2 == 0 ? 0.1D : 0.8D) + i * 1E-7D)).ToArray();
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1));
 
         Assert.Throws<OfficeRasterWorkLimitException>(() => canvas.FillPolygon(points, OfficeColor.Black));

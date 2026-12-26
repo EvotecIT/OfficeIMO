@@ -157,7 +157,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         if (name.LocalSheetIndex != uint.MaxValue && name.LocalSheetIndex != sheetIndex) return false;
                         if (name.LocalSheetIndex == uint.MaxValue && workbook.HasLocalNameShadow(name.Name, sheetIndex)) return false;
                         stack.Push(new FormulaExpression(name.Name, AtomPrecedence,
-                            futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name.Flags, name.FormulaTokens)));
+                            futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name.Flags, name.FormulaTokens),
+                            callable: name.IsSimpleName || XlsbFutureFunctions.IsLambdaNameRecord(name)));
                         break;
                     case 0x3A:
                     case 0x5A:
@@ -339,12 +340,13 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             return ApplyFunction(stack, name!, count);
         }
 
-        // future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function BrtName.
+        // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function
+        // BrtName, or of a name that holds a lambda.
         private static bool ApplyFutureFunction(Stack<FormulaExpression> stack, int count) {
             if (count < 1 || stack.Count < count) return false;
             FormulaExpression[] arguments = new FormulaExpression[count];
             for (int index = count - 1; index >= 0; index--) arguments[index] = stack.Pop();
-            if (!arguments[0].IsFutureFunctionName || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
+            if (!arguments[0].IsFutureFunctionName && !arguments[0].IsCallable || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
             stack.Push(new FormulaExpression(XlsbFunctions.ToSpreadsheetName(arguments[0].Text) + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
                 argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence));
             return true;
@@ -479,12 +481,16 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         private readonly struct FormulaExpression {
-            internal FormulaExpression(string text, int precedence, bool hasUngroupedUnion = false, bool futureFunction = false) {
+            internal FormulaExpression(string text, int precedence, bool hasUngroupedUnion = false, bool futureFunction = false, bool callable = false) {
                 Text = text;
                 Precedence = precedence;
                 HasUngroupedUnion = hasUngroupedUnion;
                 IsFutureFunctionName = futureFunction;
+                IsCallable = callable;
             }
+
+            /// <summary>A defined name or parameter, which holds a lambda when a formula calls it.</summary>
+            internal bool IsCallable { get; }
 
             /// <summary>A future-function name, which is valid only as the first parameter of iftab 0x00FF.</summary>
             internal bool IsFutureFunctionName { get; }

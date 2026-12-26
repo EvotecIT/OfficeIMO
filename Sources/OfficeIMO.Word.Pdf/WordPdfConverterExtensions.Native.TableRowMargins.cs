@@ -142,8 +142,8 @@ namespace OfficeIMO.Word.Pdf {
 
             /// <summary>The cells of a merged cell set rules between its rows. Word hides them and still leaves room for them.</summary>
             private void AddRulesInsideMergedCells(WordTable table, TableLayout layout, NativeTableStyleDefaults defaults) {
-                PdfCore.PdfCellBorderSide? inherited = null;
-                bool hasInherited = false;
+                PdfCore.PdfCellBorderSide? shared = null;
+                bool hasShared = false;
                 for (int row = 0; row < _rows; row++) {
                     int column = GetNativeTableRowStartColumn(layout, row);
                     foreach (WordTableCell cell in layout.Rows[row]) {
@@ -159,17 +159,20 @@ namespace OfficeIMO.Word.Pdf {
                         void Add(PdfCore.PdfCellBorderSide?[,] sides, int rule, NativeBorderEdge edge) {
                             PdfCore.PdfCellBorderSide? side = HasNativeDirectCellBorder(cell.Borders, edge)
                                 ? CreateNativeCellBorderSide(cell.PropertiesNode().WChild("tcBorders").WChild(edge == NativeBorderEdge.Top ? "top" : "bottom"))
-                                : Inherited();
+                                : Inherited(cell);
                             for (int index = column; index < Math.Min(column + span, _columns); index++) sides[rule, index] = side;
                         }
                     }
                 }
 
-                PdfCore.PdfCellBorderSide? Inherited() {
-                    if (hasInherited) return inherited;
-                    hasInherited = true;
+                // A row's own exceptions come before the borders of the table.
+                PdfCore.PdfCellBorderSide? Inherited(WordTableCell cell) {
+                    OfficeXmlNode exception = cell.Node().Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblBorders").WChild("insideH");
+                    if (exception.Exists) return CreateNativeCellBorderSide(exception);
+                    if (hasShared) return shared;
+                    hasShared = true;
                     OfficeXmlNode inside = table.PropertiesNode().WChild("tblBorders").WChild("insideH");
-                    return inherited = CreateNativeCellBorderSide(inside.Exists ? inside : defaults.Borders.WChild("insideH"));
+                    return shared = CreateNativeCellBorderSide(inside.Exists ? inside : defaults.Borders.WChild("insideH"));
                 }
             }
 

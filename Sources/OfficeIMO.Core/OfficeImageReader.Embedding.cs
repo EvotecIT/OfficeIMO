@@ -15,10 +15,10 @@ public static partial class OfficeImageReader {
         CancellationToken cancellationToken = default) =>
         NormalizeForEmbedding(encodedBytes, options, out info, out _, cancellationToken);
 
-    /// <summary>Also tells whether an HDR picture was tone-mapped, for callers that write a report.</summary>
+    /// <summary>Also returns what the conversion of a HEIC picture approximated, for callers that write a report.</summary>
     internal static byte[] NormalizeForEmbedding(byte[] encodedBytes, OfficeRasterDecodeOptions? options, out OfficeImageInfo info,
-        out bool hdrToneMapped, CancellationToken cancellationToken) {
-        hdrToneMapped = false;
+        out OfficeRasterDecodeInfo? conversion, CancellationToken cancellationToken) {
+        conversion = null;
         ArgumentNullException.ThrowIfNull(encodedBytes);
         var effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
         effective.Validate();
@@ -38,7 +38,7 @@ public static partial class OfficeImageReader {
         effective.CancellationToken.ThrowIfCancellationRequested();
         if (!TryIdentifyByContent(png, null, effective.CancellationToken, out info))
             throw new InvalidDataException("The normalized HEIC image is not a valid PNG.");
-        hdrToneMapped = diagnostic.HdrToneMapped;
+        conversion = diagnostic;
         return png;
     }
 }

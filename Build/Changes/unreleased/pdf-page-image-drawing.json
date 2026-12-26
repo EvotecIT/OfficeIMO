@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "pr": 4913,
+  "description": "PDF page images draw shading patterns, several clips in one graphics state, uneven line widths, dots from round caps, vertical writing, text filled with patterns and blend modes the way the PDF specification describes. Large scans and dense paths are drawn instead of left out. Image masks follow the specified polarity, so a mask extracted as PNG is opaque where the PDF paints."
+}

@@ -95,6 +95,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         Action<PdfPageGraphicsStateResource, PdfType3PaintChannels>? graphicsEffectPaintVisitor = null,
         Action<string>? visibleColorSpaceVisitor = null,
         PdfStrokeDashPattern? initialStrokeDashPattern = null,
+        double? initialStrokeMiterLimit = null,
         Func<string, int?>? mcidForProperty = null,
         Action? operationCheck = null,
         PdfTextStateSnapshot? initialTextState = null,
@@ -112,7 +113,7 @@ internal static partial class PdfPageXObjectInvocationParser {
             return Array.Empty<PdfPageXObjectInvocation>();
         }
 
-        var parser = new Parser(content, baseTransform, pageHeight, pageWidth, graphicsStates, colorSpaces, optionalContentVisibility, initialFillColor, initialFillColorSpace, initialFillOpacity, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, maxNestingDepth, maxOperands, fonts, fontWidthProviders, type3TextVisitor, renderedType3PaintOrders, type3GlyphBudgetConsumer, unsupportedTextVisitor, unsupportedGraphicsEffectVisitor, unsupportedPatternVisitor, unsupportedColorVisitor, visibleFontVisitor, patternInvocationVisitor, patternInvocationWithIntentVisitor, authoredPatternInvocationVisitor, graphicsStateVisitor, allowSupportedGraphicsEffects, patternBaseColorSpaces, initialFillPattern, initialFillPatternBaseColorSpace, initialStrokePattern, initialStrokePatternBaseColorSpace, tilingPatterns, shadingPatterns, type3PaintChannelResolver, xObjectPaintChannelResolver, softMaskVisibilityResolver, visibleShadingVisitor, visibleShadingWithIntentVisitor, graphicsEffectPaintVisitor, invalidPatternSelectionVisitor, ordinaryTextPaintVisitor, patternSelectionVisitor, contentOrderPrefix, textClippingBudget, initialBlendMode, initialAuthoredBlendMode, initialHasUnsupportedBlendMode, initialHasUnsupportedPaintState, initialHasUnsupportedImagePaintEffect, initialImagePaintEffectState, initialHasSoftMask, initialHasAuthoredRenderingIntent, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, visibleColorSpaceVisitor, initialStrokeDashPattern, mcidForProperty, operationCheck, maxGraphicsStateDepth) { IsForm = isForm };
+        var parser = new Parser(content, baseTransform, pageHeight, pageWidth, graphicsStates, colorSpaces, optionalContentVisibility, initialFillColor, initialFillColorSpace, initialFillOpacity, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, maxNestingDepth, maxOperands, fonts, fontWidthProviders, type3TextVisitor, renderedType3PaintOrders, type3GlyphBudgetConsumer, unsupportedTextVisitor, unsupportedGraphicsEffectVisitor, unsupportedPatternVisitor, unsupportedColorVisitor, visibleFontVisitor, patternInvocationVisitor, patternInvocationWithIntentVisitor, authoredPatternInvocationVisitor, graphicsStateVisitor, allowSupportedGraphicsEffects, patternBaseColorSpaces, initialFillPattern, initialFillPatternBaseColorSpace, initialStrokePattern, initialStrokePatternBaseColorSpace, tilingPatterns, shadingPatterns, type3PaintChannelResolver, xObjectPaintChannelResolver, softMaskVisibilityResolver, visibleShadingVisitor, visibleShadingWithIntentVisitor, graphicsEffectPaintVisitor, invalidPatternSelectionVisitor, ordinaryTextPaintVisitor, patternSelectionVisitor, contentOrderPrefix, textClippingBudget, initialBlendMode, initialAuthoredBlendMode, initialHasUnsupportedBlendMode, initialHasUnsupportedPaintState, initialHasUnsupportedImagePaintEffect, initialImagePaintEffectState, initialHasSoftMask, initialHasAuthoredRenderingIntent, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, visibleColorSpaceVisitor, initialStrokeDashPattern, initialStrokeMiterLimit, mcidForProperty, operationCheck, maxGraphicsStateDepth) { IsForm = isForm };
         parser.InitializeTextState(initialTextState ?? PdfTextStateSnapshot.Default);
         parser.InitializeResourceDiscovery(initialFillResourceName, initialStrokeResourceName, formColorSpaceVisitor, hiddenXObjectVisitor);
         parser.OperatorVisitor = operatorVisitor;
@@ -324,6 +325,7 @@ internal static partial class PdfPageXObjectInvocationParser {
             Func<PdfArray, int>? inlineImageArrayComponentCount,
             Action<string>? visibleColorSpaceVisitor,
             PdfStrokeDashPattern? initialStrokeDashPattern,
+            double? initialStrokeMiterLimit,
             Func<string, int?>? mcidForProperty,
             Action? operationCheck,
             int maxGraphicsStateDepth) {
@@ -369,6 +371,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 PdfPaintColorSelection.TryCreateDefaultBlack(initialRenderingIntent, outputIntentColorTransform, out initialStrokeColorSelection, out OfficeColor defaultStrokeColor)) {
                 initialState = initialState.WithStrokeColor(defaultStrokeColor, PdfPageColorSpaceKind.DeviceGray);
             }
+            if (initialStrokeMiterLimit is double miterLimit) initialState = initialState with { StrokeMiterLimit = miterLimit };
             _initialState = initialState;
             _initialPatternState = new PatternState(
                 initialFillPattern,
@@ -517,6 +520,7 @@ internal static partial class PdfPageXObjectInvocationParser {
             bool usesType3GlyphProgram = IsActiveType3Font();
             bool isVisible = !HasHiddenContent() && !IsCurrentPaintSuppressedBySoftMask();
             PdfType3PaintChannels ordinaryTextPaintChannels = ResolveTextPaintChannels(_textRenderingMode);
+            if (isVisible && !usesType3GlyphProgram && (ordinaryTextPaintChannels & PdfType3PaintChannels.Fill) != 0) AdvertiseFillPattern();
             List<PdfPageType3GlyphInvocation>? glyphs = CreateType3GlyphBatch(usesType3GlyphProgram, isVisible, bytes.Length);
             (double X, double Y) advance = ProcessShownText(bytes, glyphs);
             bool ordinaryTextAffectsOutput =
@@ -654,6 +658,7 @@ internal static partial class PdfPageXObjectInvocationParser {
             }
             List<PdfPageType3GlyphInvocation>? glyphs = CreateType3GlyphBatch(usesType3GlyphProgram, isVisible, (int)glyphCount);
             PdfType3PaintChannels ordinaryTextPaintChannels = ResolveTextPaintChannels(_textRenderingMode);
+            if (isVisible && !usesType3GlyphProgram && (ordinaryTextPaintChannels & PdfType3PaintChannels.Fill) != 0) AdvertiseFillPattern();
             // Frame visibility only feeds the observers below, and one visible frame decides it for the whole array.
             bool measureOrdinaryText =
                 isVisible &&
@@ -737,17 +742,19 @@ internal static partial class PdfPageXObjectInvocationParser {
             return bytes;
         }
 
+        /// <summary>Names the active fill pattern to callers that prepare the patterns the content paints with.</summary>
+        private void AdvertiseFillPattern() {
+            if (_patternState.Fill is not { } fill) return;
+            _patternInvocationVisitor?.Invoke(fill.Name);
+            _patternInvocationWithIntentVisitor?.Invoke(fill.Name, fill.RenderingIntent);
+            if (fill.RenderingIntent != _renderingIntent) _patternInvocationWithIntentVisitor?.Invoke(fill.Name, _renderingIntent);
+        }
+
         private void AdvertiseInheritedType3Patterns(PdfType3PaintChannels channels) {
             PublishDeferredPatternUse(
                 (channels & PdfType3PaintChannels.Fill) != 0,
                 (channels & PdfType3PaintChannels.Stroke) != 0);
-            if ((channels & PdfType3PaintChannels.Fill) != 0 && _patternState.Fill.HasValue) {
-                _patternInvocationVisitor?.Invoke(_patternState.Fill.Value.Name);
-                _patternInvocationWithIntentVisitor?.Invoke(_patternState.Fill.Value.Name, _patternState.Fill.Value.RenderingIntent);
-                if (_patternState.Fill.Value.RenderingIntent != _renderingIntent) {
-                    _patternInvocationWithIntentVisitor?.Invoke(_patternState.Fill.Value.Name, _renderingIntent);
-                }
-            }
+            if ((channels & PdfType3PaintChannels.Fill) != 0) AdvertiseFillPattern();
             if ((channels & PdfType3PaintChannels.Stroke) != 0 && _patternState.Stroke.HasValue) {
                 _patternInvocationVisitor?.Invoke(_patternState.Stroke.Value.Name);
                 _patternInvocationWithIntentVisitor?.Invoke(_patternState.Stroke.Value.Name, _patternState.Stroke.Value.RenderingIntent);
@@ -1389,13 +1396,12 @@ internal static partial class PdfPageXObjectInvocationParser {
         }
 
         private PdfPageShadingPatternResource? ResolveShadingPattern(
-            string name,
-            Matrix2D? paintTransform = null) {
+            string name) {
             if (_shadingPatterns == null ||
                 !_shadingPatterns.TryGetValue(name, out PdfPageShadingPatternResource pattern)) return null;
             return PdfPageContentVisualParser.IsSupportedShadingTransform(
                     pattern,
-                    paintTransform ?? _state.Transform)
+                    _baseTransform)
                 ? pattern
                 : PdfPageShadingPatternResource.Unsupported;
         }
@@ -1656,7 +1662,7 @@ internal static partial class PdfPageXObjectInvocationParser {
             _patternSelectionVisitor?.Invoke(selection);
             if (!IsValidPatternSelection(
                     ResolveTilingPattern(selection.Name),
-                    ResolveShadingPattern(selection.Name, selection.PaintTransform),
+                    ResolveShadingPattern(selection.Name),
                     selection.BaseColorSpace,
                     selection.Tint,
                     selection.ComponentCount)) {
@@ -1876,6 +1882,8 @@ internal static partial class PdfPageXObjectInvocationParser {
 
         public double StrokeWidth { get; init; }
 
+        public double StrokeMiterLimit { get; init; } = PdfPageContentVisualParser.PdfDefaultMiterLimit;
+
         public OfficeStrokeDashStyle? StrokeDashStyle { get; init; }
 
         public PdfStrokeDashPattern? StrokeDashPattern { get; init; }
@@ -1999,7 +2007,9 @@ internal static partial class PdfPageXObjectInvocationParser {
                     resource.FillOpacity ?? FillOpacity,
                     resource.SoftMaskEnabled ?? HasSoftMask),
                 resource.SoftMaskEnabled ?? HasSoftMask,
-                imagePaintEffectState);
+                imagePaintEffectState) {
+                StrokeMiterLimit = resource.StrokeMiterLimit ?? StrokeMiterLimit
+            };
         }
     }
 
@@ -2298,6 +2308,9 @@ internal sealed class PdfPageXObjectInvocation {
     }
 
     internal PdfTextStateSnapshot TextState { get; }
+
+    /// <summary>Miter limit the invoked form inherits.</summary>
+    internal double StrokeMiterLimit { get; init; } = PdfPageContentVisualParser.PdfDefaultMiterLimit;
 
     public string Name { get; }
 

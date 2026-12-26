@@ -70,7 +70,7 @@ internal static partial class PdfWriter {
             double inset = 0D, fragmentTop = top;
             // The fragment that holds the start of a table's place draws it; of a nested table that spans pages, the part beside it.
             bool StartsHere(FootnoteUnit unit) {
-                if (unit.FloatStart < start) return false;
+                if (unit.FloatStart < start || unit.FloatStart >= end) return false;
                 if (tables == null || !tables.TryGetValue(unit.FloatStart, out var beside)) return unit.FloatStart > start || !continuedTable;
                 double depth = DepthBeside(unit);
                 return (unit.FloatStart > start || !continuedTable || depth >= beside.Start.Drawn - .001D) &&
@@ -79,8 +79,8 @@ internal static partial class PdfWriter {
             // How far below the top of the unit beside it a table starts.
             double DepthBeside(FootnoteUnit floating) => floating.PrefixHeight - floating.Height - floating.Rise -
                 (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height);
-            // Tables of this place in the cell that are anchored to text of a later fragment.
-            var earlyFloats = units.Skip(end).Where(unit => unit.FloatingTable != null && unit.FloatStart < end && StartsHere(unit)).ToList();
+            // Tables of this place in the cell that are anchored to text of another fragment.
+            var otherFloats = units.Take(start).Concat(units.Skip(end)).Where(unit => unit.FloatingTable != null && StartsHere(unit)).ToList();
             for (int index = start; index < end;) {
                 FootnoteUnit unit = units[index];
                 double unitTop = top;
@@ -108,7 +108,7 @@ internal static partial class PdfWriter {
                             paint.TableContentBottom = top + table.After + table.Slices[table.Slices.Count - 1].GapAfter;
                     }
                 } else PaintFootnoteUnit(unit, ref top, originX, structureParent);
-                foreach (FootnoteUnit floating in earlyFloats) {
+                foreach (FootnoteUnit floating in otherFloats) {
                     if (floating.FloatStart >= index && floating.FloatStart < next)
                         PaintFloatingCellTable(floating, unitTop - DepthBeside(floating) + (units[index].PrefixHeight - units[index].Height) -
                             (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height) +

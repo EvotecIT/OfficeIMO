@@ -36,12 +36,14 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         space.GetFirstChild<C.ExternalData>()!.Remove();
         C.NumberingFormat format = space.Descendants<C.ValueAxis>().Single().GetFirstChild<C.NumberingFormat>()!;
         format.SourceLinked = true;
-        format.FormatCode = "0.0";
+        format.FormatCode = "0.00";
+        C.FormatCode cells = space.Descendants<C.Values>().Single().Descendants<C.FormatCode>().Single();
+        cells.Text = "0.0";
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out var drawn));
         Assert.Equal("0.0", drawn.Layout.VerticalAxisNumberFormat);
 
-        format.FormatCode = "0.0\"x";
+        cells.Text = "0.0\"x";
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out var fallback));
         Assert.Null(fallback.Layout.VerticalAxisNumberFormat);

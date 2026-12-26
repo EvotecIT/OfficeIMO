@@ -4,11 +4,33 @@ namespace OfficeIMO;
 
 /// <summary>Native line and marker details of one series that the static renderer draws.</summary>
 internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, bool AutomaticWidth = false) {
-    /// <summary>The number format of the source values, which a data table shows.</summary>
-    internal string? ValueFormat { get; init; }
+    /// <summary>The number formats of the source values, which data labels and data tables show.</summary>
+    internal OfficeChartSourceFormats? ValueFormats { get; init; }
+
+    /// <summary>The number formats of the X values of a scatter or bubble series.</summary>
+    internal OfficeChartSourceFormats? XFormats { get; init; }
 
     /// <summary>The line chart group that holds the series, set when the plot has several.</summary>
     internal int? LineGroup { get; init; }
+}
+
+/// <summary>The number formats of plotted cells: one that most share and those of single points. Null stands for General.</summary>
+internal sealed record OfficeChartSourceFormats(string? Shared, IReadOnlyDictionary<int, string?>? Points = null) {
+    internal string? this[int index] => Points != null && Points.TryGetValue(index, out string? own) ? own : Shared;
+
+    internal static OfficeChartSourceFormats Create(IReadOnlyList<string?> formats) {
+        string? shared = formats.Count == 0 ? null : formats[0];
+        Dictionary<int, string?>? points = null;
+        for (int index = 1; index < formats.Count; index++)
+            if (!string.Equals(formats[index], shared, StringComparison.Ordinal)) (points ??= new Dictionary<int, string?>())[index] = formats[index];
+        return new OfficeChartSourceFormats(shared, points);
+    }
+
+    /// <summary>The formats of the points at the given places, in their order.</summary>
+    internal OfficeChartSourceFormats Select(IReadOnlyList<int> places) => Points == null ? this : Create(places.Select(place => this[place]).ToArray());
+
+    internal IEnumerable<string> Distinct() => (Points?.Values ?? Enumerable.Empty<string?>()).Concat(new[] { Shared })
+        .Where(format => format != null).Select(format => format!).Distinct(StringComparer.Ordinal);
 }
 
 /// <summary>The step of a date axis.</summary>
@@ -106,6 +128,9 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>Whether the serial dates of the chart count from 1904 instead of 1900.</summary>
     internal bool Date1904 { get; init; }
+
+    /// <summary>The number formats of numeric categories, for labels that follow their cells.</summary>
+    internal OfficeChartSourceFormats? CategoryFormats { get; init; }
 
     internal OfficeChartCategoryLevels? CategoryLevels { get; init; }
 
