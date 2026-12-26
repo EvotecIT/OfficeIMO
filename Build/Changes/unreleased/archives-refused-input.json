@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "Opening a self-extracting ZIP without allowing data in front of it now names the setting to use, `ArchiveReaderOptions.MaxPrefixBytes`. An entry that `ArchiveWriter.AddAsync` refuses because its format has no compression per entry no longer stops the writer, as with `Add`."
+}

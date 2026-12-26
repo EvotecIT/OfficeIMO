@@ -192,6 +192,37 @@ public sealed class ArchiveWriterContractTests {
             ArchiveWriteEntry.FromDirectory(source).Select(entry => entry.Path));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEntryRefusedBeforeWritingLeavesTheWriterUsable(bool asynchronous) {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "kept.tar");
+        ArchiveWriteEntry refused = ArchiveWriteEntry.File("b.txt", () => throw new IOException("Nothing may be read."), compression: ArchiveCompression.Deflate);
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Tar)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            if (asynchronous) await Assert.ThrowsAsync<NotSupportedException>(() => writer.AddAsync(refused));
+            else Assert.Throws<NotSupportedException>(() => writer.Add(refused));
+        }
+        using ArchiveReader reader = ArchiveReader.Open(path);
+        Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
+    }
+
+    [Fact]
+    public void AProgressCallbackThatThrowsAfterPublishingKeepsTheArchive() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "kept.zip");
+        var options = new ArchiveWriterOptions { Progress = new SynchronousProgress<OfficeProgress>(progress => {
+            if (progress.Stage == OfficeProgressStage.Completed) throw new InvalidOperationException("The window is gone.");
+        }) };
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip, options)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            Assert.Throws<InvalidOperationException>(() => writer.Complete());
+        }
+        using ArchiveReader reader = ArchiveReader.Open(path);
+        Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
+    }
+
     [Fact]
     public async Task AFailedAsynchronousAddStopsTheArchiveFromBeingFinishedOrPublished() {
         using var fixture = new ArchiveFixtures();

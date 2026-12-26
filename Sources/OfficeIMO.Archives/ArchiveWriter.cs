@@ -78,7 +78,10 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <summary>Starts writing an archive to a new file. The archive is written to a private temporary file beside it and
     /// moved into place when it is finished, so the path never holds a partial archive. Disposing the
     /// writer finishes an archive that was not completed. After an entry or <see cref="Complete"/> failed or was cancelled, it
-    /// leaves no file and keeps an existing one instead. An existing file is replaced unless
+    /// leaves no file and keeps an existing one instead. An entry that is refused before anything of it is written, such as one that asks
+    /// for its own compression in a format other than ZIP, doesn't count as failed: disposal still finishes the archive
+    /// with the entries added before it. A <see cref="OfficeOutputOptions.Progress"/> callback that throws after the finished archive is in place doesn't
+    /// undo it. An existing file is replaced unless
     /// <see cref="OfficeOutputOptions.FileConflict"/> is <see cref="OfficeFileConflictPolicy.Fail"/>. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
     /// finished archive is published as volumes instead, which never replace existing files.</summary>
     /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>
@@ -171,10 +174,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <summary>Adds one file or directory entry.</summary>
     /// <exception cref="NotSupportedException">The entry asks for a member compression the format cannot apply.</exception>
     public void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(entry);
-        ThrowIfClosed();
-        if (entry.Compression.HasValue && Format.Container != ArchiveContainer.Zip)
-            throw new NotSupportedException("Per-entry compression applies to ZIP archives only.");
+        CheckEntry(entry);
         ArchiveWriteEntry written = entry;
         CountingStream? counter = null;
         if (_settings.Progress != null && entry.Kind == ArchiveEntryKind.File && entry.KnownLength == null)
@@ -193,8 +193,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <summary>Adds one entry, reading its content and writing the archive asynchronously.</summary>
     /// <inheritdoc cref="Add(ArchiveWriteEntry, CancellationToken)"/>
     public async Task AddAsync(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(entry);
-        ThrowIfClosed();
+        CheckEntry(entry);
         ArchiveSpillStream? staged = null;
         try {
             ArchiveWriteEntry written = entry;
@@ -324,6 +323,14 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     /// <summary>Stops disposal from finishing an archive whose operation failed or was cancelled.</summary>
     internal void Abandon() => Faulted = true;
+
+    // Refuses an entry before anything of it is read or written, so the writer stays usable.
+    private void CheckEntry(ArchiveWriteEntry entry) {
+        ArgumentNullException.ThrowIfNull(entry);
+        ThrowIfClosed();
+        if (entry.Compression.HasValue && Format.Container != ArchiveContainer.Zip)
+            throw new NotSupportedException("Per-entry compression applies to ZIP archives only.");
+    }
 
     private void ThrowIfClosed() {
         if (_disposed) throw new ObjectDisposedException(GetType().Name);

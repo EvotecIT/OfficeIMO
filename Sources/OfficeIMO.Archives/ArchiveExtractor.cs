@@ -315,6 +315,9 @@ internal static partial class ArchiveExtractor {
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
+            // The end record of a ZIP closes the file, so looking for it reads the last 64 KiB at most.
+            if (prefix == 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token))
+                throw new NotSupportedException("The file is a ZIP archive with other data in front of it, such as a self-extracting program. Set ArchiveReaderOptions.MaxPrefixBytes to the number of bytes that may come before the archive.");
             throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, XAR, TAR, ar, cpio, ISO 9660, WIM, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
