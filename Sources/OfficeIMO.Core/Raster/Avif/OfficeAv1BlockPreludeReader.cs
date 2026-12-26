@@ -14,6 +14,7 @@ internal sealed partial class OfficeAv1BlockPreludeReader {
     private readonly byte[]? _segments;
     private readonly int[] _cdefIndices = { -1, -1, -1, -1 }, _filters = new int[4];
     private readonly int[][] _skipCdfs = { new[] {31671,32768,0}, new[] {16515,32768,0}, new[] {4576,32768,0} };
+    internal int[][] SkipCdfs => _skipCdfs;
     private readonly int[][] _segmentCdfs = {
         new[] {5622,7893,16093,18233,27809,28373,32533,32768,0},
         new[] {14274,18230,22557,24935,29980,30851,32344,32768,0},

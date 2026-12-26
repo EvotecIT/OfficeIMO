@@ -6,7 +6,7 @@ This matrix tracks dependency-free image export across OfficeIMO document packag
 
 | Layer | Owns | Must not own |
 | --- | --- | --- |
-| `OfficeIMO.Core` (`OfficeIMO.Drawing` namespace) | PNG/JPEG/TIFF/SVG/WebP/GIF encoding, animated GIF and WebP output from frame sequences, validated results/options and internal execution/persistence, target DPI and density metadata, deterministic fonts, bounded bidi resolution, host text-shaping contract, managed complex-text fallback, operation deadlines, diagnostic policy, streaming/batch budgets, save conflicts, pre-allocation raster planning, bounded source decoding, SVG formatting/effects, image projection, frame transforms, text layout primitives, reusable border boxes, charts, nested drawing composition, and shared diagnostic codes | Document-specific selection, pagination, or source semantics |
+| `OfficeIMO.Core` (`OfficeIMO.Drawing` namespace) | PNG/JPEG/TIFF/SVG/WebP/GIF/AVIF encoding, animated GIF and WebP output from frame sequences, validated results/options and internal execution/persistence, target DPI and density metadata, deterministic fonts, bounded bidi resolution, host text-shaping contract, managed complex-text fallback, operation deadlines, diagnostic policy, streaming/batch budgets, save conflicts, pre-allocation raster planning, bounded source decoding, SVG formatting/effects, image projection, frame transforms, text layout primitives, reusable border boxes, charts, nested drawing composition, and shared diagnostic codes | Document-specific selection, pagination, or source semantics |
 | `OfficeIMO.Excel` | Worksheet/range selection, cell style and value semantics, conditional formatting evaluation, anchors, page/print policy | Private image encoders or duplicate text/chart/image renderers |
 | `OfficeIMO.PowerPoint` | Slide size, backgrounds, master/layout inheritance, shapes, text boxes, tables, chart snapshots, picture relationships | Duplicate chart renderer, duplicate transform engine, private image encoder |
 | `OfficeIMO.Word` | Section/page policy, estimated pagination, body/header/footer traversal, paragraph/table/image flow, Word-specific diagnostics | Duplicate drawing renderer or claims of Microsoft Word-exact pagination |
@@ -99,6 +99,19 @@ The example is written against Magick.NET 15, where `ToByteArray(PixelMapping.RG
 Return top-to-bottom straight-alpha RGBA at each tile's stored dimensions, in the decoded source RGB encoding, without rotation or display colour matching. Core applies composition and supported colour conversion once afterwards. The application must also bound its decoder's native allocations; Core's managed limits do not impose a quota on third-party decoder internals.
 
 Managed composition tests use fake tile samples; ImageIO platform tests compare composed output with a separate Apple full-file decode. Public fixture hashes and origins are recorded in [the fixture directory](../Sources/OfficeIMO.TestAssets/Images/Heic/README.md). Camera-photo qualification remains separate from those charts.
+
+## AVIF still-image output
+
+`OfficeRasterImage.Save` and `ToBytes` write AVIF with a managed AV1 encoder and no native library.
+
+| | Written |
+| --- | --- |
+| Color | Lossy 8-bit YUV 4:2:0, full range, BT.709 primaries with the sRGB curve; gray images as monochrome |
+| Transparency | Separate lossy alpha image at a higher quality |
+| Size | Up to 32,768 pixels per side and 24 million pixels |
+| Metadata | Exif and XMP; ICC and IPTC profiles are omitted, or rejected with `RequireMetadataPreservation` |
+
+Lossless output, 4:4:4 color, ten-bit samples, HDR, grids and image sequences are not written. Files are checked with the managed decoder, dav1d and Apple ImageIO.
 
 ## Bounded AVIF source decoding
 

@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeAv1CoefficientReader {
     private static readonly byte[,,] BaseOffsets={{{0,1},{1,0},{1,1},{0,2},{2,0}},{{0,1},{1,0},{0,2},{0,3},{0,4}},{{0,1},{1,0},{2,0},{3,0},{4,0}}};
     private static readonly byte[,,] BrOffsets={{{0,1},{1,0},{1,1}},{{0,1},{1,0},{0,2}},{{0,1},{1,0},{2,0}}};
-    private static int BaseContext(int size,int[] values,int w,int h,int pos,int txClass) {
+    internal static int BaseContext(int size,int[] values,int w,int h,int pos,int txClass) {
         int row=pos/w,col=pos%w,mag=0;
         for(int i=0;i<5;i++) {
             int y=row+BaseOffsets[txClass,i,0],x=col+BaseOffsets[txClass,i,1];

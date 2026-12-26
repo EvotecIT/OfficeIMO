@@ -37,17 +37,27 @@ internal sealed partial class OfficeAv1IntraPredictor {
     internal OfficeAv1Prediction Predict(int size,OfficeAv1IntraMode mode,int angleDelta,
         OfficeAv1PredictionEdges edges,bool enableEdgeFilter,bool smoothNeighbors,int filterMode=-1) {
         var dimensions=Dimensions(size);int w=dimensions.Width,h=dimensions.Height;
+        var result=new ushort[w*h];
+        Predict(size,mode,angleDelta,edges,enableEdgeFilter,smoothNeighbors,filterMode,result);
+        return new OfficeAv1Prediction(w,h,result);
+    }
+
+    /// <summary>Predicts into the first width-by-height samples of a reusable buffer.</summary>
+    internal void Predict(int size,OfficeAv1IntraMode mode,int angleDelta,OfficeAv1PredictionEdges edges,
+        bool enableEdgeFilter,bool smoothNeighbors,int filterMode,ushort[] result) {
+        int w=OfficeAv1TransformSize.Width(size),h=OfficeAv1TransformSize.Height(size);
+        ArgumentNullException.ThrowIfNull(result);
+        if(result.Length<w*h) throw new ArgumentException("The AV1 prediction buffer is too small.",nameof(result));
         if((uint)mode>12 || angleDelta< -3 || angleDelta>3 || filterMode< -1 || filterMode>4 ||
            (filterMode>=0 && (mode!=OfficeAv1IntraMode.Dc || w>32 || h>32)) ||
            (angleDelta!=0 && (mode<OfficeAv1IntraMode.Vertical || mode>OfficeAv1IntraMode.Diagonal67)))
             throw new FormatException("Invalid AV1 intra prediction mode or angle.");
         Prepare(edges,w,h);
-        var result=new ushort[w*h];
         if(filterMode>=0) Recursive(result,w,h,filterMode);
         else if(mode>=OfficeAv1IntraMode.Vertical && mode<=OfficeAv1IntraMode.Diagonal67)
             Directional(result,w,h,ModeAngles[(int)mode]+3*angleDelta,edges,enableEdgeFilter,smoothNeighbors);
         else Basic(result,w,h,mode,edges.AboveCount>0,edges.LeftCount>0);
-        _cancellation.ThrowIfCancellationRequested();return new OfficeAv1Prediction(w,h,result);
+        _cancellation.ThrowIfCancellationRequested();
     }
 
     private (int Width,int Height) Dimensions(int size) {
@@ -85,6 +95,10 @@ internal sealed partial class OfficeAv1IntraPredictor {
             if(top) {for(int x=0;x<w;x++) sum+=_above[Origin+x];count+=w;}
             if(left) {for(int y=0;y<h;y++) sum+=_left[Origin+y];count+=h;}
             if(count!=0) dc=(sum+count/2)/count;
+        }
+        if(mode==OfficeAv1IntraMode.Dc) {
+            for(int i=0;i<w*h;i++) output[i]=(ushort)dc;
+            return;
         }
         for(int y=0;y<h;y++) {
             _cancellation.ThrowIfCancellationRequested();

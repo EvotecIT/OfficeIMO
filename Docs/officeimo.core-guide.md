@@ -1007,6 +1007,18 @@ Lossy quality ranges from 1 through 100 and defaults to 85. VP8 uses 4:2:0 chrom
 
 Set `OfficeRasterEncodingOptions.Webp` to pass `OfficeWebpEncodeOptions` to `ToBytes` or `Save`. WebP options omit physical resolution metadata by default. Set `WritePhysicalResolution` to `true` and supply `DpiX` and `DpiY` to include EXIF density; format-neutral encoding applies explicitly assigned shared DPI values ahead of the WebP-specific values.
 
+### Encode AVIF
+
+AVIF suits photos and page previews for the web: at equal structural similarity, files are roughly half the size of JPEG.
+
+```csharp
+image.Save("photo.avif", new OfficeRasterEncodingOptions {
+    Avif = new OfficeAvifEncodeOptions { Quality = 80, Effort = OfficeImageEncodingEffort.Balanced }
+});
+```
+
+Quality ranges from 1 through 100 and defaults to 80; its steps are close to JPEG quality for photos. Encoding takes far longer than JPEG, typically seconds per million pixels. `Effort = Fast` takes about half the time of `Balanced` for slightly larger files, and `Smallest` takes about three times as long. Color is always lossy YUV 4:2:0, so use PNG or lossless WebP when samples must stay exact. Sizes, metadata and other limits are in the [capability matrix](officeimo.image-export-capability-matrix.md#avif-still-image-output).
+
 ### Inspect and select frames or pages
 
 `OfficeRasterImage.Inspect` and `TryInspect` expose one bounded inventory for static images, GIF, APNG, and WebP frames, and TIFF pages without decoding pixels. The inventory includes canvas size, count, timing, offsets, disposal, blending, loop count, and the backwards-compatible default image. `OfficeRasterImage.Load` accepts a path, bytes, or a readable stream; a seekable stream is restored to its original position. The loaded image's `DecodeInfo` reports which frame or page was selected.
@@ -1656,7 +1668,7 @@ TrueType font collection before selecting variation axes.
 - `OfficeRadialGradient.TransformCoordinates` preserves radial fields under affine rotation, shear and reflection. Its `CoordinateTransform` maps gradient coordinates into normalized shape coordinates; cloning and opacity changes retain that mapping. SVG import expands bounded radial repeat/reflect fields within the shared stop budget and retains other fields with `OfficeRadialGradient.WithSpreadMode(OfficeGradientSpreadMode.Repeat)` or `Reflect`. Cloning, transforms, raster sampling and SVG export preserve the spread mode. PDF export still requires finite expansion. Native boundary/exterior fields export as SVG 2 vector patterns with separate color and alpha composition. The shared SVG importer accepts shrinking-circle Pad, Repeat and Reflect fields, including point ends, and retains transparent regions outside ordinary SVG cones. Ordinary SVG point-focus boundary spreads retain their offset-weighted outside color and alpha; native XPS keeps its distinct endpoint rule. Pattern content retains its tile origin and stroke coverage offsets.
 - `OfficeChartSnapshot` and chart rendering primitives shared by PDF and Office exporters.
 - `OfficeRasterImage` and `OfficeDrawing.ToRasterImage(...)` for shared dependency-free raster rendering.
-- `OfficeRasterImage.Load`, `Save` and `ToBytes` for bounded image decoding (PNG, JPEG, TIFF, WebP, GIF, BMP, icons and more) and encoding (PNG, JPEG, TIFF, WebP, GIF, BMP, PBM, TGA and icons), with `OfficeRasterFrames` for every frame or page, animated GIF and WebP, multi-page TIFF and multi-resolution icons.
+- `OfficeRasterImage.Load`, `Save` and `ToBytes` for bounded image decoding (PNG, JPEG, TIFF, WebP, GIF, BMP, icons and more) and encoding (PNG, JPEG, TIFF, WebP, AVIF, GIF, BMP, PBM, TGA and icons), with `OfficeRasterFrames` for every frame or page, animated GIF and WebP, multi-page TIFF and multi-resolution icons.
 - Shared SVG formatting, primitive writing, image projection, text-block rendering, hatch-pattern, data-bar, and sparkline helpers.
 - Drawing quality diagnostics for canvas bounds and text overlap checks.
 
