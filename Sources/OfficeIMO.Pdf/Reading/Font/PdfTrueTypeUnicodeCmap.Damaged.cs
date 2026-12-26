@@ -186,6 +186,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
     private static int MacGlyphScalar(int index) => index switch {
         < 3 => 0,
         < 98 => index + 29,
+        189 => 0xA4, // The currency sign, which MacRoman replaced with the euro.
         < 226 => PdfMacRomanEncoding.Decode(new[] { (byte)(index + 30) })[0],
         _ => index - 226 < MacGlyphOrderTail.Length ? MacGlyphOrderTail[index - 226] : 0
     };

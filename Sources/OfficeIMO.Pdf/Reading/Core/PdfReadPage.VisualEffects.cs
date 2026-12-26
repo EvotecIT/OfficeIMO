@@ -72,15 +72,15 @@ public sealed partial class PdfReadPage {
         }
         OfficeSoftMaskMode mode = modeName.Name == "Luminosity" ? OfficeSoftMaskMode.Luminosity : OfficeSoftMaskMode.Alpha;
         // Without a backdrop colour the mask starts from zero components: black, but bare paper in an ink-based colour space.
-        OfficeColor backdrop = mode == OfficeSoftMaskMode.Luminosity && colorSpace == PdfPageColorSpaceKind.DeviceCmyk
-            ? OfficeColor.White : OfficeColor.Transparent;
+        OfficeColor backdrop = mode == OfficeSoftMaskMode.Luminosity && colorSpace.ComponentCount == 4 &&
+            colorSpace.TryConvertColor(new double[4], out OfficeColor paper) ? paper : OfficeColor.Transparent;
         bool hasByteExactBackdrop = true;
         if (mode == OfficeSoftMaskMode.Luminosity &&
             mask.Items.TryGetValue("BC", out PdfObject? backdropObject)) {
             PdfObject? resolvedBackdrop = ResolveEffectObject(backdropObject);
             if (resolvedBackdrop is not PdfNull) {
                 if (resolvedBackdrop is not PdfArray components || !TryReadStrictNumberArray(components, out double[] values)) return null;
-                if (!transparency.Items.ContainsKey("CS") && values.Length == 1) colorSpace = PdfPageColorSpaceKind.DeviceGray;
+                if (ResolveEffectObject(colorSpaceObject) is null or PdfNull && values.Length == 1) colorSpace = PdfPageColorSpaceKind.DeviceGray;
                 hasByteExactBackdrop = values.Length == colorSpace.ComponentCount && values.All(IsByteRepresentableComponent);
                 // Producers write a single zero for a colour space with more components; the missing ones are zero as well.
                 Array.Resize(ref values, colorSpace.ComponentCount);

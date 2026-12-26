@@ -40,9 +40,10 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Theory]
-    [InlineData(" \r")]
-    [InlineData(" \r\n")]
-    public void CrossReferenceEntriesMayEndInASpaceAndAReturn(string ending) {
+    [InlineData(" \r", 0)]
+    [InlineData(" \r\n", 0)]
+    [InlineData(" \r\n", 1)]
+    public void CrossReferenceEntriesMayEndInASpaceAndAReturn(string ending, int firstNumber) {
         // The file ends with a second page object that the table does not name, so only the table tells which one counts.
         var pdf = new StringBuilder("%PDF-1.4\n");
         var offsets = new List<int>();
@@ -54,11 +55,21 @@ public partial class PdfPageImageRendererTests {
         }
         pdf.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 50 50] >>\nendobj\n");
         int table = pdf.Length;
-        pdf.Append("xref\n0 4\n0000000000 65535 f").Append(ending);
+        pdf.Append("xref\n").Append(firstNumber).Append(" 4\n0000000000 65535 f").Append(ending);
         foreach (int offset in offsets) pdf.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n").Append(ending);
         pdf.Append("trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n").Append(table).Append("\n%%EOF\n");
 
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString())).Pages);
+
+        Assert.Equal(300D, page.GetVisualPageSize().Width);
+    }
+
+    [Fact]
+    public void CommentThatNamesTheObjectEndDoesNotEndTheObject() {
+        string pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R % 7endobj\n/MediaBox [0 0 300 100] >>\nendobj\ntrailer\n<< /Size 4 /Root 1 0 R >>\n%%EOF\n";
+
+        PdfReadPage page = Assert.Single(PdfReadDocument.Open(Encoding.ASCII.GetBytes(pdf)).Pages);
 
         Assert.Equal(300D, page.GetVisualPageSize().Width);
     }
@@ -157,6 +168,26 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.Blue, raster.GetPixel(60, 150));
         Assert.Equal(OfficeColor.Blue, raster.GetPixel(180, 150));
         Assert.Equal(OfficeColor.White, raster.GetPixel(60, 50));
+    }
+
+    [Fact]
+    public void FunctionShadingsUnderAComplexClipOnlyCountTheirVisiblePart() {
+        var content = new StringBuilder("100 100 m 100 104 l ");
+        for (int tooth = 0; tooth < 550; tooth++) {
+            content.Append(FormattableString.Invariant($"{100 + tooth * 0.007 + 0.003:0.####} 103.5 l {100 + tooth * 0.007 + 0.007:0.####} 104 l "));
+        }
+        content.Append("104 100 l h W n ");
+        content.Append("/Pattern cs /P1 scn 0 0 240 200 re f 0 0 240 200 re f");
+        byte[] pdf = BuildSingleStreamPdf(content.ToString(),
+            "<< /Pattern << /P1 << /PatternType 2 /Shading << /ShadingType 1 /ColorSpace /DeviceGray /Domain [0 240 0 200] /Function 5 0 R >> >> >> >>",
+            BuildStreamObject(5, "<< /FunctionType 4 /Domain [0 240 0 200] /Range [0 1]", "{ pop pop 0 }"));
+
+        // One page holds 48,000 pixels, the clip 16.
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(
+            PdfReadDocument.Open(pdf).Pages[0].ToDrawing(CancellationToken.None, maximumFunctionPixels: 10_000), background: OfficeColor.White);
+
+        Assert.Equal(OfficeColor.Black, raster.GetPixel(102, 98));
+        Assert.Equal(OfficeColor.White, raster.GetPixel(120, 98));
     }
 
     [Theory]

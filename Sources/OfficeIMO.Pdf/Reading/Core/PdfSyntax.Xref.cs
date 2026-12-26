@@ -257,9 +257,7 @@ internal static partial class PdfSyntax {
             hasEmptySubsection |= count == 0;
             // The entry of object 0 heads the table, so a section that starts at 1 with it is numbered one too high.
             if (!requireComplete && firstObjectNumber == 1 && entryBuilder.Count == 0 &&
-                TryReadStandardXrefEntry(text, position, sectionEnd, out int headOffset, out int headGeneration, out bool headInUse) &&
-                headOffset == 0 && headGeneration == 65535 && !headInUse &&
-                NamesNextObject(text, position + StandardXrefEntryLength, sectionEnd, count - 1, cancellationToken)) firstObjectNumber = 0;
+                IsNumberedOneTooHigh(text, position, sectionEnd, count, cancellationToken)) firstObjectNumber = 0;
             for (int i = 0; i < count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (TryReadStandardXrefEntry(text, position, sectionEnd, out int standardOffset, out int standardGeneration, out bool inUse)) {
@@ -342,16 +340,35 @@ internal static partial class PdfSyntax {
 
     private const int StandardXrefEntryLength = 20;
 
-    // Object 1 of an update can be free as well, so the first object in use has to say which number it has.
-    private static bool NamesNextObject(PdfByteContentText text, int position, int end, int count, System.Threading.CancellationToken cancellationToken) {
-        for (int number = 1; number <= count; number++, position += StandardXrefEntryLength) {
+    private static bool IsNumberedOneTooHigh(PdfByteContentText text, int position, int end, int count, System.Threading.CancellationToken cancellationToken) {
+        for (int number = 0; number < count; number++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!TryReadStandardXrefEntry(text, position, end, out int offset, out _, out bool inUse)) return false;
-            if (!inUse) continue;
-            return offset < text.Length && TryReadIndirectObjectHeaderAt(text, offset, text.Length, out IndirectObjectHeader header, cancellationToken: cancellationToken) &&
-                header.ObjectNumber == number;
+            if (!TryReadXrefEntry(text, ref position, end, out int offset, out int generation, out bool inUse, cancellationToken)) return false;
+            if (number == 0) {
+                if (inUse || offset != 0 || generation != 65535) return false;
+            } else if (inUse) {
+                // Object 1 of an update can be free as well, so the first object in use has to say which number it has.
+                return offset >= 0 && offset < text.Length && TryReadIndirectObjectHeaderAt(text, offset, text.Length, out IndirectObjectHeader header, cancellationToken: cancellationToken) &&
+                    header.ObjectNumber == number;
+            }
         }
         return false;
+    }
+
+    private static bool TryReadXrefEntry(PdfByteContentText text, ref int position, int end, out int offset, out int generation, out bool inUse,
+        System.Threading.CancellationToken cancellationToken) {
+        if (TryReadStandardXrefEntry(text, position, end, out offset, out generation, out inUse)) {
+            position += StandardXrefEntryLength;
+            return true;
+        }
+        if (!TryReadXrefLine(text, ref position, end, out int token, out int lineEnd, cancellationToken) ||
+            !TryReadXrefToken(text, ref token, lineEnd, out int offsetStart, out int offsetLength, cancellationToken) ||
+            !TryReadXrefToken(text, ref token, lineEnd, out int generationStart, out int generationLength, cancellationToken) ||
+            !TryReadXrefToken(text, ref token, lineEnd, out int statusStart, out int statusLength, cancellationToken) ||
+            !TryParseXrefInteger(text, offsetStart, offsetLength, out offset) ||
+            !TryParseXrefInteger(text, generationStart, generationLength, out generation) || statusLength != 1) return false;
+        inUse = text[statusStart] == 'n';
+        return inUse || text[statusStart] == 'f';
     }
 
     /// <summary>

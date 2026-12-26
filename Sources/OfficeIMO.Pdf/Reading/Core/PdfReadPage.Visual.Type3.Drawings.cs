@@ -26,7 +26,8 @@ public sealed partial class PdfReadPage {
         }
 
         var groups = new List<(OfficeDrawing Drawing, OfficeTransform Transform)>();
-        var glyphs = new Dictionary<(PdfStream Stream, OfficeColor Fill, OfficeColor Stroke, double? FillOpacity, double? StrokeOpacity, double Scale), (OfficeDrawing Drawing, (double X1, double Y1, double X2, double Y2) Box)?>();
+        var glyphs = new Dictionary<(PdfStream Stream, OfficeColor Fill, OfficeColor Stroke, double? FillOpacity, double? StrokeOpacity,
+            (double Width, PdfStrokeDashPattern? Dash, OfficeStrokeLineCap? Cap, OfficeStrokeLineJoin? Join) Pen, double Scale), (OfficeDrawing Drawing, (double X1, double Y1, double X2, double Y2) Box)?>();
         int failureVersion = type3GlyphBudget.FailureVersion;
         pageContentBudget.DrawsType3Glyph = true;
         try {
@@ -37,7 +38,8 @@ public sealed partial class PdfReadPage {
                 // The drawing has the size it takes on the page, so its text and curves keep their detail.
                 double scale = Math.Sqrt(Math.Abs(transform.A * transform.D - transform.B * transform.C));
                 if (!(scale > 0D) || double.IsInfinity(scale)) continue;
-                var key = (stream, glyph.FillColor, glyph.StrokeColor, glyph.FillOpacity, glyph.StrokeOpacity, scale);
+                var key = (stream, glyph.FillColor, glyph.StrokeColor, glyph.FillOpacity, glyph.StrokeOpacity,
+                    (glyph.StrokeWidth, glyph.StrokeDashPattern, glyph.StrokeLineCap, glyph.StrokeLineJoin), scale);
                 if (!glyphs.TryGetValue(key, out var drawn)) {
                     drawn = CreateType3GlyphDrawing(stream, type3, glyph, scale, type3GlyphBudget, tilingPatternResourceCache,
                         textOutputBudget, pageContentBudget, contentNestingDepth, out bool supported);

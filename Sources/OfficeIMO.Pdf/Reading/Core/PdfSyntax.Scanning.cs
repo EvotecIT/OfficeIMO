@@ -158,7 +158,7 @@ internal static partial class PdfSyntax {
         if (limit > text.Length) limit = text.Length;
 
         int literalDepth = 0;
-        bool escaped = false;
+        bool escaped = false, inComment = false;
         for (int i = start; i < limit; i++) {
             if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             char c = text[i];
@@ -185,6 +185,8 @@ internal static partial class PdfSyntax {
                 continue;
             }
 
+            if (c == '%') inComment = true;
+            else if (c is '\r' or '\n') inComment = false;
             if (c == '(') {
                 literalDepth = 1;
                 continue;
@@ -202,7 +204,7 @@ internal static partial class PdfSyntax {
             if (c == 'e' &&
                 i + 6 <= limit &&
                 MatchesAt(text, i, "endobj") &&
-                (HasKeywordBoundary(text, i - 1, start, limit) || IsNumberBeforeObjectEnd(text, i, start, "endobj")) &&
+                (HasKeywordBoundary(text, i - 1, start, limit) || !inComment && IsNumberBeforeObjectEnd(text, i, start, "endobj")) &&
                 HasKeywordBoundary(text, i + 6, start, limit)) {
                 isStream = false;
                 return i;
@@ -1006,7 +1008,7 @@ internal static partial class PdfSyntax {
         if (limit > text.Length) limit = text.Length;
 
         int literalDepth = 0;
-        bool escaped = false;
+        bool escaped = false, inComment = false;
         for (int i = start; i < limit; i++) {
             if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             char c = text[i];
@@ -1033,6 +1035,8 @@ internal static partial class PdfSyntax {
                 continue;
             }
 
+            if (c == '%') inComment = true;
+            else if (c is '\r' or '\n') inComment = false;
             if (c == '(') {
                 literalDepth = 1;
                 continue;
@@ -1040,7 +1044,7 @@ internal static partial class PdfSyntax {
 
             if (i + keyword.Length <= limit &&
                 MatchesAt(text, i, keyword) &&
-                (HasKeywordBoundary(text, i - 1, start, limit) || IsNumberBeforeObjectEnd(text, i, start, keyword)) &&
+                (HasKeywordBoundary(text, i - 1, start, limit) || !inComment && IsNumberBeforeObjectEnd(text, i, start, keyword)) &&
                 HasKeywordBoundary(text, i + keyword.Length, start, limit)) {
                 return i;
             }

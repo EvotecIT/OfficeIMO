@@ -37,7 +37,7 @@ public sealed partial class PdfReadPage {
     private static bool TryGetComplexClip(PdfPageDrawingElement element, out PdfPageClipPath clip) {
         clip = default;
         if (element.Kind != PdfPageDrawingElementKind.Primitive || !element.Effect.IsDefault ||
-            element.TextClip != null || element.Primitive.CompoundStroke != null ||
+            element.TextClip != null || element.Primitive.FunctionPaint != null || element.Primitive.CompoundStroke != null ||
             element.Primitive.FillTilingPattern != null || element.Primitive.StrokeTilingPattern != null || element.Primitive.ClipPath is not { } own ||
             own.Commands.Count < MinimumSharedClipCommands) return false;
         clip = own;

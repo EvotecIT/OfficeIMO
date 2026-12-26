@@ -302,6 +302,8 @@ public sealed partial class PdfReadPage {
                     }
                 }
                 if (pattern != null) {
+                    // A cached pattern makes the content around it depend on the scale just as a new one does.
+                    if (pattern.ShadingScale.HasValue) _ = pageContentBudget.FunctionShadingScale;
                     result[PdfRenderingIntentResolver.BuildResourceKey(entry.Key, renderingIntent)] = pattern;
                     if (renderingIntent == OfficeIccRenderingIntent.RelativeColorimetric) result[entry.Key] = pattern;
                 }
@@ -552,6 +554,9 @@ public sealed partial class PdfReadPage {
             contentOrderPrefix: PdfContentOrderKey.Root,
             initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
             initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
+            initialStrokeWidth: inheritedPaint?.StrokeWidth, initialStrokeDashStyle: inheritedPaint?.StrokeDashStyle,
+            initialStrokeDashPattern: inheritedPaint?.StrokeDashPattern,
+            initialStrokeLineCap: inheritedPaint?.StrokeLineCap, initialStrokeLineJoin: inheritedPaint?.StrokeLineJoin,
             initialRenderingIntent: renderingIntent,
             scaleStrokeWidthWithTransform: true,
             outlineStrokes: true);
@@ -582,6 +587,8 @@ public sealed partial class PdfReadPage {
             contentOrderOffset: -transformedOffset,
             initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
             initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
+            initialStrokeWidth: inheritedPaint?.StrokeWidth ?? 1D, initialStrokeLineCap: (int)(inheritedPaint?.StrokeLineCap ?? OfficeStrokeLineCap.Butt),
+            initialStrokeLineJoin: (int)(inheritedPaint?.StrokeLineJoin ?? OfficeStrokeLineJoin.Miter),
             initialRenderingIntent: renderingIntent,
             cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
             onCompletedDrawingScope: drawingScopes.Add);
