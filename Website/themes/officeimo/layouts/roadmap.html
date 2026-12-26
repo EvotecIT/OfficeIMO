@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ if page.meta.seo_title }}{{ page.meta.seo_title }}{{ else }}{{ page.title }} | {{ site.name }}{{ end }}</title>
+  {{ description_meta_html }}
+  {{ canonical_html }}
+  <link rel="alternate" hreflang="en" href="{{ base_url }}{{ current_path }}" />
+  <link rel="alternate" hreflang="x-default" href="{{ base_url }}{{ current_path }}" />
+  {{ head_html }}
+  {{ include "theme-init" }}
+  {{ include "theme-tokens" }}
+  {{ assets.critical_css_html }}
+  {{ assets.preloads_html }}
+  {{ extra_css_html }}
+  {{ assets.css_html }}
+  {{ opengraph_html }}
+  {{ structured_data_html }}
+</head>
+<body class="imo-body imo-body--product">
+  <a class="imo-skip-link" href="#content">Skip to main content</a>
+  {{ include "header" }}
+
+  {{~ r = data.roadmap ~}}
+  <main id="content" class="imo-main imo-main--product imo-roadmap-page">
+    <section class="imo-capability-hero">
+      <div class="imo-container">
+        {{ include "breadcrumbs" }}
+        <p class="imo-section__eyebrow">Open work</p>
+        <h1>{{ page.title }}</h1>
+        <p class="imo-capability-hero__lead">{{ page.description }}</p>
+      </div>
+    </section>
+
+    <div class="imo-container">
+      <div class="imo-roadmap-intro imo-prose">
+{{ content }}
+      </div>
+      {{~ if r ~}}
+      <div class="imo-roadmap">
+        <nav class="imo-roadmap-nav" aria-label="Areas">
+          {{~ for section in r.sections ~}}
+          <p>{{ section.title | html.escape }}</p>
+          <ul>
+            {{~ for area in section.areas ~}}
+            <li><a href="#{{ area.id }}">{{ area.title | html.escape }}</a></li>
+            {{~ end ~}}
+          </ul>
+          {{~ end ~}}
+        </nav>
+        <div class="imo-roadmap-areas">
+          {{~ for section in r.sections ~}}
+          <h2>{{ section.title | html.escape }}</h2>
+          {{~ for area in section.areas ~}}
+          <details class="imo-roadmap-area" id="{{ area.id }}">
+            <summary><h3>{{ area.title | html.escape }}</h3> <span>{{ area.count }} {{ if area.count == 1 }}item{{ else }}items{{ end }}</span></summary>
+            <p class="imo-roadmap-area__intro">{{ area.intro_html }}</p>
+            {{~ for group in area.groups ~}}
+            <section aria-labelledby="{{ group.id }}">
+              <h4 id="{{ group.id }}">{{ group.title | html.escape }}</h4>
+              <ul>
+                {{~ for item in group.items ~}}
+                <li><strong>{{ item.name_html }}</strong> {{ item.text_html }}</li>
+                {{~ end ~}}
+              </ul>
+            </section>
+            {{~ end ~}}
+            <p class="imo-roadmap-area__source"><a href="{{ area.source_url }}">{{ area.title | html.escape }} roadmap on GitHub</a></p>
+          </details>
+          {{~ end ~}}
+          {{~ end ~}}
+        </div>
+      </div>
+      {{~ end ~}}
+    </div>
+  </main>
+
+  {{ include "footer" }}
+  {{ assets.js_html }}
+  {{ extra_scripts_html }}
+</body>
+</html>

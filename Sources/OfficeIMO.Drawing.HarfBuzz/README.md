@@ -36,6 +36,9 @@ conversion profiles reject it. Without the adapter, the managed provider
 declines true vertical shaping and the same fallback is reported.
 
 The package uses HarfBuzzSharp `14.2.1.2` and matching Windows, Linux, macOS,
-and WebAssembly native assets. HarfBuzzSharp is MIT licensed; applications
+and WebAssembly native assets. It references none for iOS or Android. The
+managed provider in `OfficeIMO.Core` needs no native library and covers its
+[supported scripts](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.core-guide.md#managed-multilingual-shaping)
+on those hosts. HarfBuzzSharp is MIT licensed; applications
 should include the upstream notices required by their own distribution policy.
 

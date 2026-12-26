@@ -17,10 +17,7 @@ Use this index to find package guides, cross-package contracts, generated eviden
 - [Examples](../Sources/OfficeIMO.Examples/README.md) — runnable examples across the package family.
 - [Agent plugin](../.agents/plugins/officeimo-document-tools/README.md) — local MCP and portable skills, Codex and Claude installation, authorized file access, and supported operations.
 - [Agent distribution](officeimo.agent-distribution.md) — release qualification, MCP Registry publication, and OpenAI, Claude and Cursor directory submissions.
-- [Roadmap](ROADMAP.md) — the single backlog for open cross-package and product work.
-- [Apple iWork delivery plan](ROADMAP.md#apple-iwork) — package consumers, document fidelity, shared workflows, runtime acceptance and native creation/lifecycle milestones.
-- [Microsoft Project milestones](ROADMAP.md#microsoft-project-document-library) — planned XML/MPP/MPX lifecycle, scheduling, conversions, and acceptance evidence.
-- [Microsoft Access milestones](ROADMAP.md#microsoft-access-document-library) — native MDB/ACCDB lifecycle, application objects, VBA, integrations, and independent acceptance evidence.
+- [Roadmap](ROADMAP.md) — the single backlog of open work, with one file per area.
 - [Access native API](../Sources/OfficeIMO.Access/README.md) and [support contract](../Sources/OfficeIMO.Access/SUPPORT.md) — MDB/ACCDB catalogs and typed rows, application/VBA inspection, preservation, creation, native edits, conversion and [Reader extraction](../Sources/OfficeIMO.Reader.Access/README.md).
 - [Publisher API](../Sources/OfficeIMO.Publisher/README.md), [support contract](../Sources/OfficeIMO.Publisher/SUPPORT.md), [PDF conversion](../Sources/OfficeIMO.Publisher.Pdf/README.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Publisher/README.md) — positioned pages, complete stories, in-memory authoring, bounded native source saving and explicit fidelity reports.
 - [Paginated reporting](../Sources/OfficeIMO.Reporting/README.md), [Crystal input](../Sources/OfficeIMO.Reporting.Crystal/README.md), [RDL and RDLC](../Sources/OfficeIMO.Reporting.Rdl/README.md) and [support matrix](../Sources/OfficeIMO.Reporting/SUPPORT.md) — rows and parameters, outputs, limits and producer comparisons.
@@ -103,16 +100,16 @@ The package README is the primary usage guide for its public API. These reposito
 
 ## Architecture
 
-- [Access document design](officeimo.access-design.md) — proposed typed API, native codec ownership, database-provider boundary, preservation, security, and qualification. Open milestones live in the [Access roadmap](ROADMAP.md#microsoft-access-document-library).
+- [Access document design](officeimo.access-design.md) — proposed typed API, native codec ownership, database-provider boundary, preservation, security, and qualification. Open milestones live in the [Access roadmap](Roadmap/access.md).
 - [Owned HTML documents and providers](officeimo.html-guide.md#inspect-and-edit-owned-html) — current snapshot, edit, parsing and charset contracts; lightweight packages and retained runtime dependencies.
-- [Independent HTML engine design](officeimo.html-engine-design.md) — proposed shared DOM, CSS, layout, conversion and optional web-runtime boundaries, with staged dependency retirement. Open milestones live in the [roadmap](ROADMAP.md#independent-html-engine).
-- [Notes and Domino NSF reading design](officeimo.email-nsf-design.md) — what is known about the NSF format, how the read-only store works, its input limits and what was checked against real databases. Open work lives in the [roadmap](ROADMAP.md#email-artifacts-and-archives).
-- [Archive codecs and containers design](officeimo.archives-codecs-design.md) — managed codec set, package placement, specifications, safety and determinism rules, delivery order and benchmark plan. Open work lives in the [roadmap](ROADMAP.md#archive-containers).
-- [YAML engine design](officeimo.yaml-engine-design.md) — owned lossless YAML 1.2 engine: layers, editing and merge rules, schemas, serializer, limits, performance and qualification. Open work lives in the [roadmap](ROADMAP.md#yaml-engine).
-- [Structured-data conversions design](officeimo.data-conversions-design.md) — streaming JSON, YAML, TOML, XML, CSV/TSV and Excel conversions: event pipeline, packages, table and XML mappings, loss codes and proof. Open work lives in the [roadmap](ROADMAP.md#yaml-engine).
-- [TOML engine design](officeimo.toml-engine-design.md) — owned lossless TOML 1.1 engine: reader, editable model, minimal-diff saving, limits and qualification. Open work lives in the [roadmap](ROADMAP.md#toml-engine).
-- [Native Apple apps design](officeimo.studio-apple-native-design.md) — Swift apps for macOS, iPadOS and iOS over the shared C# engine: layer ownership, C interface rules, storage boundary and engine builds. Open work lives in the [Studio roadmap](ROADMAP.md#phase-7-native-apple-apps).
-- [Document assistant design](officeimo.document-assistant-design.md) — headless AI operations, Studio integration, evidence contracts and support limits. [Evidence measurements](../Build/Benchmarks/README.md) cover local preparation and snapshot reuse. Open work lives in the [roadmap](ROADMAP.md#document-assistant).
+- [Independent HTML engine design](officeimo.html-engine-design.md) — proposed shared DOM, CSS, layout, conversion and optional web-runtime boundaries, with staged dependency retirement. Open milestones live in the [roadmap](Roadmap/html.md).
+- [Notes and Domino NSF reading design](officeimo.email-nsf-design.md) — what is known about the NSF format, how the read-only store works, its input limits and what was checked against real databases. Open work lives in the [roadmap](Roadmap/email.md).
+- [Archive codecs and containers design](officeimo.archives-codecs-design.md) — managed codec set, package placement, specifications, safety and determinism rules, delivery order and benchmark plan. Open work lives in the [roadmap](Roadmap/archives.md).
+- [YAML engine design](officeimo.yaml-engine-design.md) — owned lossless YAML 1.2 engine: layers, editing and merge rules, schemas, serializer, limits, performance and qualification. Open work lives in the [roadmap](Roadmap/structured-data.md).
+- [Structured-data conversions design](officeimo.data-conversions-design.md) — streaming JSON, YAML, TOML, XML, CSV/TSV and Excel conversions: event pipeline, packages, table and XML mappings, loss codes and proof. Open work lives in the [roadmap](Roadmap/structured-data.md).
+- [TOML engine design](officeimo.toml-engine-design.md) — owned lossless TOML 1.1 engine: reader, editable model, minimal-diff saving, limits and qualification. Open work lives in the [roadmap](Roadmap/structured-data.md).
+- [Native Apple apps design](officeimo.studio-apple-native-design.md) — Swift apps for macOS, iPadOS and iOS over the shared C# engine: layer ownership, C interface rules, storage boundary and engine builds. Open work lives in the [Studio roadmap](Roadmap/studio.md#mac-ipad-and-iphone-apps).
+- [Document assistant design](officeimo.document-assistant-design.md) — headless AI operations, Studio integration, evidence contracts and support limits. [Evidence measurements](../Build/Benchmarks/README.md) cover local preparation and snapshot reuse. Open work lives in the [roadmap](Roadmap/document-assistant.md).
 
 ## Generated evidence
 

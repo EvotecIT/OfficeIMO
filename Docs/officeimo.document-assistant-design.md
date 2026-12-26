@@ -2,7 +2,7 @@
 
 `OfficeIMO.AI` provides read-only questions, explanations, summaries, typed field extraction, and proposed blocks/tables over immutable Reader evidence. `OfficeIMO.AI.IntelligenceX` supplies an optional IntelligenceX Treatment executor. Both target .NET 10. The engine and [headless example](../Sources/OfficeIMO.AI.Example/README.md) run without Studio.
 
-Public API examples belong in the [engine README](../Sources/OfficeIMO.AI/README.md) and [adapter README](../Sources/OfficeIMO.AI.IntelligenceX/README.md). [ROADMAP.md](ROADMAP.md#document-assistant) owns open work. This page records ownership, supported behavior, and qualification limits.
+Public API examples belong in the [engine README](../Sources/OfficeIMO.AI/README.md) and [adapter README](../Sources/OfficeIMO.AI.IntelligenceX/README.md). [ROADMAP.md](Roadmap/document-assistant.md) owns open work. This page records ownership, supported behavior, and qualification limits.
 
 Questions, explanations and summaries collect source-linked batch observations and combine them within shared request limits. The engine attaches contributing citations locally and rejects invented or dropped draft identifiers. Incomplete combination retains observations and reports `Partial`. Protocol and citation tests qualify this orchestration; independent answer labels and live model evaluation remain necessary to qualify interpretation across distant pages.
 
@@ -83,4 +83,4 @@ The finite synthetic cases cover selected diagrams and regional columns; they do
 
 ## Integration boundary
 
-The current API processes immutable snapshots through a caller-owned executor. Studio binds those snapshots to the active PDF's identity, revision and page scope. It has no edit-proposal application, document collections, persistent history or index. AI requests do not authorize filesystem actions, shell commands, web research, publication or autonomous edits; explicit host commands own OCR and answer export. The [document assistant roadmap](ROADMAP.md#document-assistant) owns planned integrations and their acceptance requirements.
+The current API processes immutable snapshots through a caller-owned executor. Studio binds those snapshots to the active PDF's identity, revision and page scope. It has no edit-proposal application, document collections, persistent history or index. AI requests do not authorize filesystem actions, shell commands, web research, publication or autonomous edits; explicit host commands own OCR and answer export. The [document assistant roadmap](Roadmap/document-assistant.md) owns planned integrations and their acceptance requirements.

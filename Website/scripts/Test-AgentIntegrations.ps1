@@ -1,13 +1,13 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Verifies the AI agent integrations page against the MCP server, the plugin and Docs/ROADMAP.md.
+    Verifies the AI agent integrations page against the MCP server, the plugin and the roadmap.
 
 .DESCRIPTION
     data/agent_integrations.json is the public record of how agents use OfficeIMO. Its tools must be exactly the MCP
     tools OfficeIMO.Tool registers, its skills exactly the plugin's skills, its version the plugin's version, and the
     install configurations it publishes must launch the same server as the plugin's mcp.json. Planned listings point to
-    an existing section of Docs/ROADMAP.md, which remains the single backlog.
+    an existing area or group of the roadmap page, which comes from Docs/Roadmap.
 #>
 
 [CmdletBinding()]
@@ -60,18 +60,13 @@ foreach ($client in $data.clients) {
 }
 
 # States and roadmap links.
-$anchors = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($line in Get-Content -LiteralPath (Join-Path $repository 'Docs/ROADMAP.md')) {
-    if ($line -match '^#{1,6}\s+(.+?)\s*$') {
-        [void] $anchors.Add((($Matches[1].ToLowerInvariant() -replace '[^\p{L}\p{Nd}\s_-]', '') -replace '\s', '-'))
-    }
-}
+$anchors = [System.Collections.Generic.HashSet[string]]::new([string[]] @(& (Join-Path $PSScriptRoot 'Build-Roadmap.ps1') -RepositoryRoot $repository -ListAnchors))
 $stateIds = @($data.states.id)
 foreach ($entry in @($data.clients) + @($data.directories)) {
     if ($entry.state -notin $stateIds) { $problems.Add("'$($entry.id)' uses unknown state '$($entry.state)'.") }
     if ($entry.state -eq 'planned') {
         if (-not $entry.roadmap) { $problems.Add("'$($entry.id)' is planned without a roadmap section.") }
-        elseif (-not $anchors.Contains([string] $entry.roadmap)) { $problems.Add("'$($entry.id)' links to '#$($entry.roadmap)', which Docs/ROADMAP.md does not have.") }
+        elseif (-not $anchors.Contains([string] $entry.roadmap)) { $problems.Add("'$($entry.id)' links to '#$($entry.roadmap)', which the roadmap page does not have.") }
     }
     if ($entry.state -eq 'listed' -and -not $entry.url) { $problems.Add("'$($entry.id)' is listed without a link to the listing.") }
 }

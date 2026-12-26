@@ -1,6 +1,6 @@
 # Notes and Domino NSF reading design
 
-`OfficeIMO.Email` reads the mail of unencrypted HCL Notes and Domino databases (`.nsf`) through `EmailStore`, without Notes. This page explains where the format knowledge comes from, how the reader is built and what has been checked against databases made by Notes and Domino. The [support matrix](officeimo.email-support-matrix.md) has the user-facing contract, and open work lives in the [roadmap](ROADMAP.md#email-artifacts-and-archives).
+`OfficeIMO.Email` reads the mail of unencrypted HCL Notes and Domino databases (`.nsf`) through `EmailStore`, without Notes. This page explains where the format knowledge comes from, how the reader is built and what has been checked against databases made by Notes and Domino. The [support matrix](officeimo.email-support-matrix.md) has the user-facing contract, and open work lives in the [roadmap](Roadmap/email.md).
 
 The container layout has no vendor specification. HCL documents the values stored inside a note, not how notes are stored in the file. Everything below the note comes from published analyses, so a structure counts as confirmed only when it was read from a real database with contents that are known in another way.
 

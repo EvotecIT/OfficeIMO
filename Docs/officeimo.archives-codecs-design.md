@@ -1,6 +1,6 @@
 # Archive codecs and containers design
 
-`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP and LZX CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](ROADMAP.md#archive-containers); delivered behaviour moves to the [archive support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
+`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP and LZX CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](Roadmap/archives.md); delivered behaviour moves to the [archive support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
 
 ## Goals
 
@@ -96,7 +96,7 @@ checks. Larger dictionaries and algorithm version 1 require separate evidence.
 
 ## Delivery evidence
 
-The [roadmap](ROADMAP.md#archive-containers) tracks open archive work. New format
+The [roadmap](Roadmap/archives.md) tracks open archive work. New format
 profiles use fixtures from independent producers, stable resource limits and
 structured corruption diagnostics where the parser can name a byte offset.
 Validate written archives with an independent decoder and compare exact bytes

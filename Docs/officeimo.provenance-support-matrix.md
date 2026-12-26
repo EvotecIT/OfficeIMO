@@ -119,7 +119,7 @@ A generator field counts only when its value names a generative AI product from 
 
 ### Gap matrix by format
 
-`Yes` means detected with a location and removable in place. `Partial` is explained in the cell. `Gap` is planned in the [roadmap](ROADMAP.md#security-and-protected-content). `No` means the format has no such carrier.
+`Yes` means detected with a location and removable in place. `Partial` is explained in the cell. `Gap` is planned in the [roadmap](Roadmap/security.md). `No` means the format has no such carrier.
 
 | Format | C2PA | IPTC source type | Generator fields | AI tool parameters | Embedded images and attachments |
 | --- | --- | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ A generator field counts only when its value names a generative AI product from 
 | Email (EML, MSG, PST) | Gap | Gap | Gap (generator headers such as `X-Mailer`) | Gap | Gap (attachments and embedded messages, recursively) |
 | Archives (ZIP, 7z, TAR, CAB) | Partial: native C2PA in ZIP packages only | Gap | Gap | Gap | Gap (members, recursively, through `OfficeIMO.Archives`) |
 
-Open work is tracked in the [roadmap](ROADMAP.md#security-and-protected-content).
+Open work is tracked in the [roadmap](Roadmap/security.md).
 
 ### Out of scope
 

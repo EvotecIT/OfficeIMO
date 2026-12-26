@@ -213,8 +213,8 @@ public sealed class PackageDependencyGuardrailTests {
                 Assert.DoesNotContain("..", relativePath, StringComparison.Ordinal);
                 Assert.True(File.Exists(GetRepositoryPath(relativePath)), "Workstream '" + id + "' evidence is missing: " + relativePath);
             });
-            Assert.False(workstream.TryGetProperty("status", out _), "Planning status belongs in Docs/ROADMAP.md, not the capability manifest.");
-            Assert.False(workstream.TryGetProperty("nextSlices", out _), "Open slices belong in Docs/ROADMAP.md, not the capability manifest.");
+            Assert.False(workstream.TryGetProperty("status", out _), "Planning status belongs in Docs/Roadmap, not the capability manifest.");
+            Assert.False(workstream.TryGetProperty("nextSlices", out _), "Open slices belong in Docs/Roadmap, not the capability manifest.");
         }
     }
 

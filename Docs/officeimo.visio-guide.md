@@ -713,7 +713,7 @@ drawing.Save("Network-shared.vsdx");
 - `ToOfficeDocumentModel(...)` projects Visio content into the dependency-free model in `OfficeIMO.Core`; direct converters can consume it without taking Reader dependencies.
 - External stencil packages retain their package and licensing requirements; OfficeIMO records caller-supplied provenance but never infers licensing terms.
 - Use [PSWriteOffice](https://github.com/EvotecIT/PSWriteOffice) for PowerShell workflows.
-- Open Visio product work is listed in the repository [roadmap](../Docs/ROADMAP.md).
+- Open Visio product work is listed in the repository [roadmap](../Docs/Roadmap/visio.md).
 
 ## Dependency footprint
 

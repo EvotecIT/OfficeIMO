@@ -24,7 +24,8 @@ OfficeIMO Studio and the PSWriteOffice PowerShell module.
 - `Website/`: officeimo.com (PowerForge site pipeline, `Website/build.ps1`),
   with `Website/Apps/` for the browser-local WebAssembly tools.
 - `Build/`: build, release, generators, evidence and verification scripts.
-- `Docs/`: guides, design docs, support matrices and `ROADMAP.md`.
+- `Docs/`: guides, design docs, support matrices and the roadmap (`ROADMAP.md`,
+  `Roadmap/`).
 - `Sources/OfficeIMO.Html.Pdf.Workbench/`: Blazor workbench with its own `AGENTS.md`.
 
 ## Build and test
@@ -93,9 +94,13 @@ Edit the source, then regenerate. Never hand-edit the output.
   take the `no-changelog` label. Never hand-edit `MIGRATION.md` for a change,
   `Docs/Migration/`, the changelog pages or GitHub release notes; the release
   folds `unreleased/`.
-- `Docs/ROADMAP.md` is the single product backlog, open work only. Don't create
-  other backlogs or gap plans; remove delivered items once their contract is in
-  the owning package or support matrix.
+- `Docs/Roadmap/<area>.md` is the single product backlog, open work only: one
+  short `- **Name**: text` line per item in the area's file. Add new items there,
+  not to the index `Docs/ROADMAP.md`, which changes only when an area does. Don't
+  create other backlogs or gap plans; remove delivered items once their contract
+  is in the owning package or support matrix. The files also make
+  officeimo.com/roadmap; check them with
+  `./Website/scripts/Build-Roadmap.ps1 -ListAnchors`.
 - Document the current contract through measured workloads, not competitor
   parity or PR progress. Keep coverage and limits in the support matrices.
 - Studio capability changes update `Website/data/studio_features.json` (per
@@ -136,10 +141,9 @@ Edit the source, then regenerate. Never hand-edit the output.
 
 ## Product boundaries
 
-- **Project** (`Docs/ROADMAP.md#microsoft-project-document-library`,
-  `Sources/OfficeIMO.Project/SUPPORT.md`): one typed model, thin fluent wrappers,
-  explicit scheduling, separate native-generation codecs, operation-level
-  preservation and conversion reports.
+- **Project** (`Docs/Roadmap/project.md`, `Sources/OfficeIMO.Project/SUPPORT.md`):
+  one typed model, thin fluent wrappers, explicit scheduling, separate
+  native-generation codecs, operation-level preservation and conversion reports.
 - **Access** (`Docs/officeimo.access-design.md`): one typed `AccessDocument`,
   generation-specific native codecs, strict loss policy by default, optional
   DbaClientX execution. Qualify reading, preservation, editing, native creation,

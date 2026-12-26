@@ -2,7 +2,7 @@
 
 This matrix describes the current standards profiles, OfficeIMO extensions, source-model behavior, and documented limits. It is based on the generated [CommonMark inventory](officeimo.markdown.commonmark-inventory.md), generated [GFM inventory](officeimo.markdown.gfm-inventory.md), focused parser/renderer tests, and round-trip/source-edit contracts.
 
-Open Markdown work is tracked in the repository [roadmap](ROADMAP.md).
+Open Markdown work is tracked in the repository [roadmap](Roadmap/rtf-and-markup.md).
 
 ## Status meanings
 
