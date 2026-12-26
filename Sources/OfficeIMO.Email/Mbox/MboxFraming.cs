@@ -190,7 +190,7 @@ internal static class MboxFraming {
     }
 
     // Separators carry a time and a year; prose that starts with "From " rarely has both.
-    internal static bool IsDatedSeparator(byte[] data, int start, int end) {
+    private static bool IsDatedSeparator(byte[] data, int start, int end) {
         bool time = false;
         bool year = false;
         int position = start + Separator.Length;

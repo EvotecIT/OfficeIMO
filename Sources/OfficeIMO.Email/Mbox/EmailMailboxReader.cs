@@ -179,7 +179,16 @@ internal sealed class EmailMailboxReader {
         return result;
     }
 
-    internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) {
+    internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) =>
+        ParseEnvelope(raw, out sender, out date, out _);
+
+    /// <summary>Whether a line is a separator with a complete date right after the sender, and not a sentence that has one.</summary>
+    private static bool IsDatedEnvelope(string raw) {
+        ParseEnvelope(raw, out _, out DateTimeOffset? date, out string dateText);
+        return date.HasValue && MimeDateParser.StartsWithDate(dateText);
+    }
+
+    private static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date, out string dateText) {
         string remainder = raw.Substring(5).Trim();
         // Mail that came over UUCP names the host after the date.
         int host = remainder.IndexOf(" remote from ", StringComparison.Ordinal);
@@ -189,11 +198,12 @@ internal sealed class EmailMailboxReader {
             MimeDateParser.TryParseComplete(remainder, out DateTimeOffset only)) {
             sender = null;
             date = only;
+            dateText = remainder;
             return;
         }
         int separator = remainder.IndexOf(' ');
         sender = separator < 0 ? remainder : remainder.Substring(0, separator);
-        string dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
+        dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
         date = MimeDateParser.TryParseComplete(dateText, out DateTimeOffset parsed) ? parsed : null;
     }
 
@@ -316,7 +326,7 @@ internal sealed class EmailMailboxReader {
         while (start + 5 <= length && StartsWith(message, start, "From ")) {
             int lineEnd = start;
             while (lineEnd < length && message[lineEnd] != '\r' && message[lineEnd] != '\n') lineEnd++;
-            if (!MboxFraming.IsDatedSeparator(message, start, lineEnd)) return 0;
+            if (!IsDatedEnvelope(Encoding.ASCII.GetString(message, start, lineEnd - start))) return 0;
             start = lineEnd;
             if (start < length && message[start] == '\r') start++;
             if (start < length && message[start] == '\n') start++;

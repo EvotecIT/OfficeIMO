@@ -17,7 +17,8 @@ public sealed class EmailStoreOriginalMessageTests {
             byte[] Bytes(string text) => Encoding.ASCII.GetBytes(text.Replace("\n", lineEnding));
             byte[] source = Bytes("From a@example.com Mon Mar  2 10:00:00 2026\n" + First + "\n" + stored + "\n" +
                 // A forwarding tool left the separator of an earlier mailbox above the headers.
-                "From b@example.com Mon Mar  2 11:00:00 2026\n>From c@example.com Mon Mar  2 09:00:00 2026\n" + Second);
+                "From b@example.com Mon Mar  2 11:00:00 2026\n>From c@example.com Mon Mar  2 09:00:00 2026\n" +
+                ">From - Mon Mar  2 08:00:00 2026\n>From d@example.com 2026-03-02T07:00:00+01:00\n>From e Mon Mar  2 06:00:00 2026 remote from host\n" + Second);
             using EmailStore session = EmailStore.Open(new MemoryStream(source), "mail.mbox", new EmailStoreReaderOptions { MboxVariant = variant });
 
             Assert.Equal(new[] { Bytes(First + "\n" + original), Bytes(Second) }, session.EnumerateItems().Select(item => Read(session, item)!));
@@ -26,6 +27,9 @@ public sealed class EmailStoreOriginalMessageTests {
 
     [Theory]
     [InlineData("From quoted\nSubject: quotation\n\nbody\n")]
+    [InlineData("From now on we meet at 2026-03-02T10:00:00+01:00\nSubject: quotation\n\nbody\n")]
+    [InlineData("From a@example.com 2026-03-02\nSubject: quotation\n\nbody\n")]
+    [InlineData("From a@example.com 2026-03-02T10:00:00+01:00\nand more text\n")]
     [InlineData("From a@example.com\nSubject: quotation\n\nbody\n")]
     [InlineData("From a@example.com Mon Mar  2 10:00:00 2026\nBEGIN:VCARD\nVERSION:3.0\nEND:VCARD\n")]
     [InlineData("From a@example.com Mon Mar  2 10:00:00 2026\nand more text\n")]
