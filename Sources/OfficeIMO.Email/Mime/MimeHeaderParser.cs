@@ -25,7 +25,7 @@ internal static class MimeHeaderParser {
         const string location = "message";
         byte[] captured = CaptureBlock(input.Read, options.MaxHeaderBytes, cancellationToken, out int length);
         var headers = new List<EmailHeader>();
-        Parse(captured, 0, length, options, headers, diagnostics, location);
+        Parse(captured, 0, length, options, headers, diagnostics, location, hasBody: false);
         if (headers.Count == 0) throw new InvalidDataException("The indexed payload has no RFC message headers.");
         var document = new EmailDocument { Format = EmailFileFormat.Eml, OutlookItemKind = OutlookItemKind.Message };
         MimeParser.PopulateEnvelope(document, headers, diagnostics, location, includeRecipients: false);
@@ -255,10 +255,17 @@ internal static class MimeHeaderParser {
     }
 
     internal static int Parse(byte[] data, int offset, int count, EmailLoadOptions options,
-        IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location, Func<string?>? messageCharset = null) {
+        IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location, Func<string?>? messageCharset = null,
+        bool hasBody = true) {
         int end = offset + count;
         offset = SkipUtf8Bom(data, offset, end);
         int headerEnd = FindHeaderEnd(data, offset, end, out int separatorLength);
+        if (hasBody && separatorLength == 0) headerEnd = FindBodyWithoutBlankLine(data, offset, end);
+        if (separatorLength == 0 && headerEnd < end) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_HEADER_NOT_CLOSED",
+                "No blank line ends the headers; the text from the first line that is not a header field was read as the body.",
+                OfficeDiagnosticSeverity.Warning, location));
+        }
         int headerBytes = headerEnd - offset;
         if (headerBytes > options.MaxHeaderBytes) {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), headerBytes, options.MaxHeaderBytes);
@@ -431,6 +438,36 @@ internal static class MimeHeaderParser {
                 OfficeDiagnosticSeverity.Warning,
                 location));
         }
+    }
+
+    /// <summary>
+    /// Where the body starts in an entity without a blank line: at the first line that neither is a field nor continues
+    /// one. Such a line above the first field, as mailbox files have, is not the body.
+    /// </summary>
+    private static int FindBodyWithoutBlankLine(byte[] data, int offset, int end) {
+        bool hasField = false;
+        int firstText = end;
+        for (int start = offset; start < end;) {
+            int lineEnd = start;
+            while (lineEnd < end && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
+            int text = start;
+            while (text < lineEnd && data[text] <= ' ') text++;
+            if (text < lineEnd && data[start] != ' ' && data[start] != '\t') {
+                if (IsField(data, start, lineEnd)) hasField = true;
+                else if (hasField) return start;
+                else if (firstText == end) firstText = start;
+            }
+            start = lineEnd + Math.Max(1, GetLineEndingLength(data, lineEnd, end));
+        }
+        return hasField ? end : firstText;
+    }
+
+    private static bool IsField(byte[] data, int start, int end) {
+        int position = start;
+        while (position < end && data[position] is > (byte)' ' and < 0x7F and not (byte)':') position++;
+        if (position == start) return false;
+        while (position < end && (data[position] == ' ' || data[position] == '\t')) position++;
+        return position < end && data[position] == ':';
     }
 
     private static int SkipUtf8Bom(byte[] bytes, int offset, int end) =>
