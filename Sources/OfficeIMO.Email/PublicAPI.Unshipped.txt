@@ -909,6 +909,9 @@ OfficeIMO.Email.EmailDocument.Attachments.get -> System.Collections.Generic.IRea
 OfficeIMO.Email.EmailDocument.Body.get -> OfficeIMO.Email.EmailBody!
 OfficeIMO.Email.EmailDocument.Contact.get -> OfficeIMO.Email.OutlookContact?
 OfficeIMO.Email.EmailDocument.Contact.set -> void
+OfficeIMO.Email.EmailDocument.CreateMeetingCancellation(string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+OfficeIMO.Email.EmailDocument.CreateMeetingResponse(OfficeIMO.Email.EmailAddress! attendee, OfficeIMO.Email.OutlookMeetingCommunicationKind response, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+OfficeIMO.Email.EmailDocument.CreateMeetingUpdate(string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
 OfficeIMO.Email.EmailDocument.CreateShareCopy(OfficeIMO.Email.EmailShareCopyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailShareCopyResult!
 OfficeIMO.Email.EmailDocument.Date.get -> System.DateTimeOffset?
 OfficeIMO.Email.EmailDocument.Date.set -> void
@@ -5631,6 +5634,7 @@ OfficeIMO.Email.EmailMailboxCreateOptions.EmailMailboxCreateOptions() -> void
 static OfficeIMO.Email.EmailDocument.Create(OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
 static OfficeIMO.Email.EmailDocument.Create(System.IO.Stream! stream, OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
 static OfficeIMO.Email.EmailDocument.Create(string! path, OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailDocument.CreateMeetingRequest(OfficeIMO.Email.EmailAddress! organizer, string! subject, OfficeIMO.Email.OutlookAppointment! appointment, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
 static OfficeIMO.Email.EmailMailbox.Create(OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Create(System.IO.Stream! stream, OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Create(string! path, OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
@@ -5776,6 +5780,7 @@ static OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationOptionsFluent.Progres
 static OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationOptionsFluent.Resume(this OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationOptions! emailStoreThunderbirdMigrationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationOptions!
 static OfficeIMO.Email.Store.ThunderbirdSummary.Load(System.IO.Stream! stream, OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.ThunderbirdSummary!
 static OfficeIMO.Email.Store.ThunderbirdSummary.Load(string! path, OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.ThunderbirdSummary!
+static OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptionsFluent.Configure(this OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions! thunderbirdSummaryLoadOptions, System.Action<OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions!>! configure) -> OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions!
 static OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptionsFluent.MaxAtoms(this OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions! thunderbirdSummaryLoadOptions, int value) -> OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions!
 static OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptionsFluent.MaxCellsPerRow(this OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions! thunderbirdSummaryLoadOptions, int value) -> OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions!
 static OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptionsFluent.MaxDiagnostics(this OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions! thunderbirdSummaryLoadOptions, int value) -> OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions!
@@ -5811,6 +5816,7 @@ static OfficeIMO.Email.EmailPortableContentOptionsFluent.MaxInputBytes(this Offi
 static OfficeIMO.Email.EmailPortableContentOptionsFluent.MaxItems(this OfficeIMO.Email.EmailPortableContentOptions! emailPortableContentOptions, int value) -> OfficeIMO.Email.EmailPortableContentOptions!
 static OfficeIMO.Email.EmailPortableContentOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.EmailPortableContentOptions! emailPortableContentOptions, long value) -> OfficeIMO.Email.EmailPortableContentOptions!
 static OfficeIMO.Email.EmailPortableContentOptionsFluent.Progress(this OfficeIMO.Email.EmailPortableContentOptions! emailPortableContentOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.EmailPortableContentOptions!
+static OfficeIMO.Email.FastTransferLoadOptionsFluent.Configure(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, System.Action<OfficeIMO.Email.FastTransferLoadOptions!>! configure) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxEntries(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxMultiValueElements(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
@@ -5818,11 +5824,6 @@ static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxNestedMessageDepth(this 
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxValueBytes(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.String8CodePage(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferMessage.Load(System.IO.Stream! stream, OfficeIMO.Email.FastTransferLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.FastTransferMessage!
-static OfficeIMO.Email.EmailCompositionOptionsFluent.IncludeAttachments(this OfficeIMO.Email.EmailCompositionOptions! emailCompositionOptions, bool value = true) -> OfficeIMO.Email.EmailCompositionOptions!
 OfficeIMO.Email.OutlookAppointment.Uid.get -> string?
 OfficeIMO.Email.OutlookAppointment.Uid.set -> void
-static OfficeIMO.Email.EmailComposer.MeetingCancellation(OfficeIMO.Email.EmailDocument! request, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
-static OfficeIMO.Email.EmailComposer.MeetingRequest(OfficeIMO.Email.EmailAddress! organizer, string! subject, OfficeIMO.Email.OutlookAppointment! appointment, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
-static OfficeIMO.Email.EmailComposer.MeetingResponse(OfficeIMO.Email.EmailDocument! request, OfficeIMO.Email.EmailAddress! attendee, OfficeIMO.Email.OutlookMeetingCommunicationKind response, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
-static OfficeIMO.Email.EmailComposer.MeetingUpdate(OfficeIMO.Email.EmailDocument! request, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
 static OfficeIMO.Email.OutlookAppointmentFluent.Uid(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, string? value) -> OfficeIMO.Email.OutlookAppointment!

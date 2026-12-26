@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email;
 
-public static partial class EmailComposer {
+internal static partial class EmailComposer {
     private const int FreeBusyStatus = 0;
     private const int TentativeBusyStatus = 1;
     private const int BusyBusyStatus = 2;
@@ -89,7 +89,7 @@ public static partial class EmailComposer {
         };
         string address = Smtp(attendee) ?? throw new ArgumentException("A usable SMTP attendee is required.", nameof(attendee));
         OutlookAppointment appointment = GetMeeting(request);
-        if (IcsCalendarCodec.GetMethod(request) == "CANCEL") throw new ArgumentException("A cancellation cannot be answered.", nameof(request));
+        if (IcsCalendarCodec.GetMethod(request) == "CANCEL") throw new InvalidOperationException("This message cancels the meeting, so there is nothing to answer.");
         OutlookAppointment meeting = CopyMeeting(appointment);
         int intended = request.MeetingCommunication?.IntendedBusyStatus ?? (appointment.BusyStatus == FreeBusyStatus ? FreeBusyStatus : BusyBusyStatus);
         meeting.BusyStatus = response == OutlookMeetingCommunicationKind.ResponseDeclined || intended == FreeBusyStatus ? FreeBusyStatus
@@ -118,9 +118,9 @@ public static partial class EmailComposer {
 
     private static OutlookAppointment GetMeeting(EmailDocument request) {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Appointment == null) throw new ArgumentException("The message has no meeting.", nameof(request));
+        if (request.Appointment == null) throw new InvalidOperationException("This message has no meeting. Use an invitation, an update or a calendar item with an Appointment.");
         if (IcsCalendarCodec.GetMethod(request) is "REPLY" or "COUNTER")
-            throw new ArgumentException("An answer of an attendee is no request. Use the request it belongs to.", nameof(request));
+            throw new InvalidOperationException("This message is the answer of an attendee, not a request. Use the request it belongs to.");
         return request.Appointment;
     }
 

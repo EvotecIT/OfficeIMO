@@ -219,17 +219,17 @@ var ann = new EmailAddress("ann@example.com", "Ann Example");
 var ben = new EmailAddress("ben@example.com", "Ben Example");
 var start = new DateTimeOffset(2027, 1, 7, 10, 0, 0, TimeSpan.FromHours(1));
 
-EmailDocument request = EmailComposer.MeetingRequest(ann, "Planning",
+EmailDocument request = EmailDocument.CreateMeetingRequest(ann, "Planning",
     new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room 1" }, "Agenda: budget").Document;
 request.AddRecipient(EmailRecipientKind.To, ben);
 request.Save("request.eml");
 
-EmailDocument update = EmailComposer.MeetingUpdate(request).Document;
+EmailDocument update = request.CreateMeetingUpdate().Document;
 update.Appointment!.Location = "Room 2";
 update.Save("update.eml");
 
-EmailComposer.MeetingCancellation(update).Document.Save("cancellation.eml");
-EmailComposer.MeetingResponse(update, ben, OutlookMeetingCommunicationKind.ResponseAccepted).Document.Save("response.eml");
+update.CreateMeetingCancellation().Document.Save("cancellation.eml");
+update.CreateMeetingResponse(ben, OutlookMeetingCommunicationKind.ResponseAccepted).Document.Save("response.eml");
 ```
 
 Each message has a calendar part that Outlook, Google and other calendars can answer or apply. Saving as `.msg` works too.
@@ -1010,19 +1010,19 @@ foreach (EmailDocument item in items)
 
 ### Meeting messages
 
-`EmailComposer.MeetingRequest`, `MeetingUpdate`, `MeetingCancellation` and `MeetingResponse` return drafts that you can change
+`EmailDocument.CreateMeetingRequest`, `CreateMeetingUpdate`, `CreateMeetingCancellation` and `CreateMeetingResponse` return drafts that you can change
 before you save them. Nothing is sent.
 
-- `MeetingRequest` starts without recipients. To are required attendees and Cc optional ones; rooms have their own recipient kind.
+- `CreateMeetingRequest` starts without recipients. To are required attendees and Cc optional ones; rooms have their own recipient kind.
   The meeting gets an `OutlookAppointment.Uid` unless you set one. The appointment you pass in is copied.
-- `MeetingUpdate` and `MeetingCancellation` take the last request or update, also one loaded from EML, MSG or ICS, or the
+- `CreateMeetingUpdate` and `CreateMeetingCancellation` take the last request or update, also one loaded from EML, MSG or ICS, or the
   organizer's own calendar item. They keep the UID, organizer and attendees, raise `Sequence` by one, set a new time stamp and
   ask everybody to answer again. An update keeps the attachments and separate calendar files of other events. It leaves out
   the calendar of the old version, hidden attachments, detached signatures and pictures that its description doesn't show.
 - Somebody who got the mail of a loaded request but isn't an attendee in its calendar is left out, because a recipient of the
   draft becomes an attendee. `EMAIL_COMPOSITION_RECIPIENT_OMITTED` says how many. Add them to the draft to invite them.
-- With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `MeetingRequest`.
-- `MeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
+- With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `CreateMeetingRequest`.
+- `CreateMeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
   request doesn't name the attendee.
 - An update keeps the description of the meeting. Text of the old mail that isn't in its calendar is left out, because services
   write the old time there. Pass `text` to replace the description.
