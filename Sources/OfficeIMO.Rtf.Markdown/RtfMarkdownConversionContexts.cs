@@ -43,6 +43,7 @@ internal sealed class RtfToMarkdownConversionContext : RtfMarkdownConversionCont
     internal bool KeepUnsupportedContent => _options.UnsupportedContent == OfficeUnsupportedContentMode.Keep;
     internal Func<RtfImage, int, string>? ImagePathFactory => _options.ImagePathFactory;
     internal Action<RtfImage, int, string>? ImageExporter => _options.ImageExporter;
+    internal bool WritesBlockImageSize => _options.Output.ImageRenderingMode != MarkdownImageRenderingMode.PortableMarkdown;
     internal RtfMarkdownNoteRegistry? NoteRegistry { get; set; }
     internal RtfDocument? Document { get; set; }
 
