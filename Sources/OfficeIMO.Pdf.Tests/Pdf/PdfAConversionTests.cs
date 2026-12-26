@@ -163,6 +163,20 @@ public class PdfAConversionTests {
         Assert.False(Reports(PdfComplianceProfile.PdfA2B));
     }
 
+    // PDF 1.4 allows longer strings than the later parts do.
+    [Theory]
+    [InlineData(32768, false, true)]
+    [InlineData(65536, true, true)]
+    public void CheckingPdfA1AppliesItsOwnStringLimit(int length, bool reportedByPart1, bool reportedByPart2) {
+        PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("/Span << /ActualText (" + new string('A', length) + ") >> BDC EMC [(" + new string('A', length) + ")] TJ\n",
+            catalogEntries: "/PieceInfo << /App (" + new string('A', length) + ") >>"));
+        int Reports(PdfComplianceProfile profile) => PdfAConverter.Check(document, profile, CancellationToken.None)
+            .Count(static violation => violation.Contains("implementation limits", StringComparison.Ordinal));
+
+        Assert.Equal(reportedByPart1 ? 2 : 0, Reports(PdfComplianceProfile.PdfA1B));
+        Assert.Equal(reportedByPart2 ? 2 : 0, Reports(PdfComplianceProfile.PdfA2B));
+    }
+
     [Fact]
     public void CheckingPdfA1ListsASymbolicTrueTypeProgramFiledAsOpenType() {
         PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
@@ -210,13 +224,18 @@ public class PdfAConversionTests {
 
     // An opaque group draws the same without its group unless the group converts the colours painted in it.
     [Theory]
-    [InlineData("", true)]
-    [InlineData("/CS /DeviceRGB", true)]
-    [InlineData("/CS /DeviceGray", false)]
-    [InlineData("/CS /DeviceCMYK", false)]
-    public void ConvertToPdfA_RemovesAnOpaqueGroupForPdfA1OnlyInTheOutputColorSpace(string space, bool converts) {
+    [InlineData("", "1 0 0 rg", null, true)]
+    [InlineData("/CS /DeviceRGB", "1 0 0 rg", null, true)]
+    [InlineData("/CS /DeviceGray", "0.5 g", null, true)]
+    [InlineData("/CS /DeviceGray", "1 0 0 rg", null, false)]
+    [InlineData("/CS /DeviceCMYK", "1 0 0 rg", null, false)]
+    [InlineData("/CS [/ICCBased 6 0 R]", "1 0 0 rg", true, true)]
+    [InlineData("/CS [/ICCBased 6 0 R]", "1 0 0 rg", false, false)]
+    public void ConvertToPdfA_RemovesAnOpaqueGroupForPdfA1OnlyWhenItsColorsStay(string space, string color, bool? srgbProfile, bool converts) {
+        byte[] profile = srgbProfile == false ? IccLutTestProfiles.CreateRgbLut16() : PdfIccProfiles.SrgbIec6196621;
         byte[] source = RawPdf.Build("/Fm1 Do\n", resources: "/XObject << /Fm1 5 0 R >>", extraObjects: new[] {
-            RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency " + space + " >>", "1 0 0 rg 20 20 80 80 re f")
+            RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency " + space + " >>", color + " 20 20 80 80 re f"),
+            RawPdf.Stream("/N 3 /Filter /ASCIIHexDecode", BitConverter.ToString(profile).Replace("-", string.Empty) + ">")
         });
 
         PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
@@ -224,6 +243,20 @@ public class PdfAConversionTests {
         Assert.Equal(converts, result.Succeeded);
         if (converts) AssertRendersSame(source, result.ToBytes());
         else Assert.Contains("colour space", Assert.Single(result.Report.Violations).Message, StringComparison.Ordinal);
+    }
+
+    // Structure elements may be written directly into their parent's K array instead of as objects of their own.
+    [Theory]
+    [InlineData("/S /P /Lang (en-US)", 0)]
+    [InlineData("/S /Unmapped /Lang (en-US)", 1)]
+    [InlineData("/S /P /Lang (en_US)", 1)]
+    public void CheckingPdfA1AReadsDirectStructureElements(string element, int expected) {
+        PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("0 g",
+            catalogEntries: "/MarkInfo << /Marked true >> /StructTreeRoot 5 0 R",
+            extraObjects: new[] { "<< /Type /StructTreeRoot /K [<< " + element + " >>] >>" }));
+
+        Assert.Equal(expected, PdfAConverter.Check(document, PdfComplianceProfile.PdfA1A, CancellationToken.None)
+            .Count(static violation => violation.Contains("structure type", StringComparison.Ordinal) || violation.Contains("The language", StringComparison.Ordinal)));
     }
 
     // Valid files of other producers, also with metadata on a page, which PDF/A-1 allows.
@@ -244,8 +277,10 @@ public class PdfAConversionTests {
     // PDF/A-1 has no rule about these, although a conversion removes them.
     [Theory]
     [InlineData("<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'/></x:xmpmeta>", true)]
+    [InlineData("3C7264663A52444620786D6C6E733A7264663D27687474703A2F2F7777772E77332E6F72672F313939392F30322F32322D7264662D73796E7461782D6E7323272F3E>", true, "ASCIIHexDecode")]
+    [InlineData("<foo/>", false)]
     [InlineData("<x:xmpmeta", false)]
-    public void CheckingPdfA1AcceptsWhatOnlyLaterPartsForbid(string packet, bool accepted) {
+    public void CheckingPdfA1AcceptsWhatOnlyLaterPartsForbid(string packet, bool accepted, string? filter = null) {
         PdfReadDocument document = PdfReadDocument.Open(PdfDocument.Load(new MemoryStream(RawPdf.Build("/GS1 gs 0 g 0 0 10 10 re f\n",
                 resources: "/ExtGState << /GS1 << /Type /ExtGState /ca 1 >> >>")))
             .TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B }).ToBytes());
@@ -264,6 +299,7 @@ public class PdfAConversionTests {
         var dictionary = new PdfDictionary();
         dictionary.Items["Type"] = new PdfName("Metadata");
         dictionary.Items["Subtype"] = new PdfName("XML");
+        if (filter is not null) dictionary.Items["Filter"] = new PdfName(filter);
         page.Items["Metadata"] = new PdfStream(dictionary, Encoding.UTF8.GetBytes(packet));
 
         Assert.Equal(accepted ? 0 : 1, PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None).Count);

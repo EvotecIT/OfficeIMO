@@ -368,6 +368,7 @@ internal sealed partial class PdfAConverter {
         }
 
         int components;
+        byte[] outputProfile;
         if (_options.OutputIntent is PdfOutputIntent supplied && !_verifyOnly) {
             byte[] suppliedProfile = supplied.IccProfileSnapshot;
             if (profiles.Count > 0) {
@@ -377,6 +378,7 @@ internal sealed partial class PdfAConverter {
             }
             PdfAIccProfile.TryRead(suppliedProfile, out PdfAIccProfile header, out _);
             components = header.Components;
+            outputProfile = suppliedProfile;
             Change(PdfAConversionChangeKind.OutputIntentAdded, "catalog", "Added a PDF/A output intent with the supplied ICC profile.", catalog);
             AddOutputIntent(catalog, intentArray, suppliedProfile, header.Components,
                 supplied.OutputConditionIdentifier, supplied.OutputCondition, supplied.RegistryName, supplied.Info);
@@ -394,6 +396,7 @@ internal sealed partial class PdfAConverter {
                 return;
             }
             components = header.Components;
+            outputProfile = profileData;
             bool hasPdfAIntent = intents.Any(intent => GetName(intent, "S") == "GTS_PDFA1");
             if (!hasPdfAIntent) {
                 PdfDictionary template = intents.First(intent => intent.Items.ContainsKey("DestOutputProfile"));
@@ -412,14 +415,15 @@ internal sealed partial class PdfAConverter {
             }
         } else {
             components = 3;
+            outputProfile = PdfIccProfiles.SrgbIec6196621;
             if (Change(PdfAConversionChangeKind.OutputIntentAdded, "catalog", "Added the sRGB IEC61966-2.1 PDF/A output intent.", catalog)) {
                 AddOutputIntent(catalog, intentArray, PdfIccProfiles.SrgbIec6196621, 3,
                     PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier, null, "http://www.color.org", "sRGB IEC61966-2.1");
             }
         }
 
-        foreach ((PdfObject owner, string location, int groupComponents) in _removedGroupSpaces) {
-            if (groupComponents == components) continue;
+        foreach ((PdfObject owner, string location, PdfObject space) in _removedGroupSpaces) {
+            if (KeepsColorsWithoutGroup(space, components, outputProfile)) continue;
             RefuseTransparency(owner, location, "a transparency group in a colour space other than the output intent's, which can change its colours");
         }
 

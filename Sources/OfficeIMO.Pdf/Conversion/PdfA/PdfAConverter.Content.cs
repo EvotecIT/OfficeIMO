@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class PdfAConverter {
     private const int MaximumGraphicsStateNesting = 28;
     private const int MaximumFormDepth = 64;
-    private const int MaximumStringBytes = 32767;
+    private int MaximumStringBytes => _part == 1 ? 65535 : 32767;
     private const int MaximumNameBytes = 127;
 
     private static readonly HashSet<string> ContentOperators = new(StringComparer.Ordinal) {
@@ -520,14 +520,14 @@ internal sealed partial class PdfAConverter {
         return 3;
     }
 
-    private static bool CheckOperandLimits(IReadOnlyList<object> operands) {
+    private bool CheckOperandLimits(IReadOnlyList<object> operands) {
         foreach (object operand in operands) {
             if (!CheckOperandLimit(operand)) return false;
         }
         return true;
     }
 
-    private static bool CheckOperandLimit(object operand) {
+    private bool CheckOperandLimit(object operand) {
         switch (operand) {
             case double number:
                 return !IsBeyondNumberLimit(number);

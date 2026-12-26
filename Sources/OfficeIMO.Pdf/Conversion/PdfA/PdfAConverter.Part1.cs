@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Globalization;
 using OfficeIMO.Pdf.Filters;
 
@@ -57,7 +58,7 @@ internal sealed partial class PdfAConverter {
         AddViolation(PdfAConversionRefusalReason.ForbiddenGraphicsState, location,
             "The page draws with " + what + ". PDF/A-1 forbids transparency; choose PDF/A-2 or later to keep it.", owner);
 
-    private readonly List<(PdfObject Owner, string Location, int Components)> _removedGroupSpaces = new();
+    private readonly List<(PdfObject Owner, string Location, PdfObject Space)> _removedGroupSpaces = new();
 
     /// <summary>
     /// A transparency group without anything transparent in it draws like the same content without the group. Its colour space
@@ -69,20 +70,41 @@ internal sealed partial class PdfAConverter {
         if (Change(PdfAConversionChangeKind.XObjectUpdated, location,
                 "Removed a transparency group, which PDF/A-1 forbids. Nothing in the file is transparent, so the page draws the same.", ownerObject)) {
             owner.Items.Remove("Group");
-            if (dictionary.Items.TryGetValue("CS", out PdfObject? space)) _removedGroupSpaces.Add((ownerObject, location, CountGroupComponents(space)));
+            if (dictionary.Items.TryGetValue("CS", out PdfObject? space)) _removedGroupSpaces.Add((ownerObject, location, space));
         }
     }
 
-    private int CountGroupComponents(PdfObject space) {
+    /// <summary>
+    /// Whether colours painted in a removed group come out the same: its space is the output intent's, or everything the file
+    /// paints is already in it. An ICC-based space is compared by the colours that its profile and the output profile describe.
+    /// </summary>
+    private bool KeepsColorsWithoutGroup(PdfObject space, int outputComponents, byte[] outputProfile) {
         PdfObject? resolved = Resolve(space);
-        PdfArray? array = resolved as PdfArray;
-        return NameOf(array is { Items.Count: > 0 } ? Resolve(array.Items[0]) : resolved) switch {
-            "DeviceGray" or "CalGray" => 1,
-            "DeviceRGB" or "CalRGB" => 3,
-            "DeviceCMYK" => 4,
-            "ICCBased" when array is { Items.Count: > 1 } && Resolve(array.Items[1]) is PdfStream profile => (int)(ReadNumber(profile.Dictionary, "N") ?? 0D),
-            _ => 0
-        };
+        if (NameOf(resolved) is string family) {
+            int components = family switch { "DeviceGray" => 1, "DeviceRGB" => 3, "DeviceCMYK" => 4, _ => 0 };
+            return components == outputComponents ||
+                components > 0 && _checkedColorSpaces.Count == 0 && _deviceColors.All(use => use.Family == family);
+        }
+        return resolved is PdfArray { Items.Count: > 1 } array && NameOf(Resolve(array.Items[0])) == "ICCBased" && Resolve(array.Items[1]) is PdfStream stream &&
+            StreamDecoder.TryDecode(stream, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] profile, _objects) &&
+            DescribeSameColors(profile, outputProfile);
+    }
+
+    private static bool DescribeSameColors(byte[] first, byte[] second) {
+        if (first.SequenceEqual(second)) return true;
+        if (!OfficeIccColorProfile.TryCreate(first, out OfficeIccColorProfile? one) || !OfficeIccColorProfile.TryCreate(second, out OfficeIccColorProfile? other) ||
+            one!.ComponentCount != other!.ComponentCount || one.ComponentCount > 4) return false;
+        // Every combination of none, half and full of each component. Editions of one colour space differ by rounding only.
+        const int tolerance = 3;
+        var components = new double[one.ComponentCount];
+        int samples = 1;
+        for (int index = 0; index < components.Length; index++) samples *= 3;
+        for (int sample = 0; sample < samples; sample++) {
+            for (int index = 0, rest = sample; index < components.Length; index++, rest /= 3) components[index] = rest % 3 / 2D;
+            if (!one.TryConvert(components, out OfficeColor a) || !other.TryConvert(components, out OfficeColor b) ||
+                Math.Abs(a.R - b.R) > tolerance || Math.Abs(a.G - b.G) > tolerance || Math.Abs(a.B - b.B) > tolerance) return false;
+        }
+        return true;
     }
 
     /// <summary>Drops an image's soft mask when every sample of it is opaque, and refuses one that hides or blends anything.</summary>
@@ -148,7 +170,6 @@ internal sealed partial class PdfAConverter {
 
     private static bool ExceedsLimitsOfPart1(PdfObject value) => value switch {
         PdfNumber number => IsLargeReal(number.Value),
-        PdfStringObj text => text.RawBytes.Length > 65535,
         PdfArray array => array.Items.Count > MaximumArrayItems,
         PdfDictionary dictionary => dictionary.Items.Count > MaximumDictionaryEntries,
         PdfStream stream => stream.Dictionary.Items.Count > MaximumDictionaryEntries,
@@ -301,14 +322,14 @@ internal sealed partial class PdfAConverter {
             return;
         }
         PdfDictionary? roles = ResolveDictionary(root.Items.TryGetValue("RoleMap", out PdfObject? roleMap) ? roleMap : null);
-        foreach (PdfIndirectObject entry in _objects.Values) {
-            PdfDictionary? dictionary = entry.Value as PdfDictionary;
-            if (dictionary is null) continue;
+        List<PdfDictionary> elements = CollectStructureElements(root);
+        var reached = new HashSet<PdfObject>(elements, ReferenceComparer.Instance);
+        foreach (PdfDictionary dictionary in elements.Concat(_objects.Values.Select(static entry => entry.Value).OfType<PdfDictionary>().Where(value => !reached.Contains(value)))) {
             if (TextOf(dictionary, "Lang") is string language && !IsLanguageIdentifier(language)) {
-                AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, "object " + entry.ObjectNumber.ToString(CultureInfo.InvariantCulture),
+                AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, ObjectNumberOf(dictionary) is int number ? "object " + number.ToString(CultureInfo.InvariantCulture) : "structure tree",
                     "The language '" + language + "' is not one PDF/A-1a allows: subtags of one to eight letters, separated by hyphens.", dictionary);
             }
-            if (GetName(dictionary, "Type") != "StructElem" || GetName(dictionary, "S") is not string type) continue;
+            if (!reached.Contains(dictionary) && GetName(dictionary, "Type") != "StructElem" || GetName(dictionary, "S") is not string type) continue;
             string? role = type;
             for (int step = 0; role is not null && !StructureTypesPart1.Contains(role) && step < 32; step++) role = roles is null ? null : GetName(roles, role);
             if (role is null || !StructureTypesPart1.Contains(role)) {

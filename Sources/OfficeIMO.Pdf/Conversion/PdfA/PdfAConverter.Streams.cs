@@ -89,7 +89,7 @@ internal sealed partial class PdfAConverter {
             dictionary.Items.Remove("ActualText");
         }
         if (!ReferenceEquals(dictionary, catalog) && dictionary.Items.TryGetValue("Metadata", out PdfObject? objectMetadata) &&
-            Resolve(objectMetadata) is PdfStream packet && !(_verifyOnly && _part == 1 && IsPlainXmp(packet)) &&
+            Resolve(objectMetadata) is PdfStream packet && !(_verifyOnly && _part == 1 && IsReadableXmp(packet)) &&
             Change(PdfAConversionChangeKind.StructureUpdated, location,
                 "Removed object-level XMP metadata, whose properties PDF/A cannot validate without extension schemas. Document metadata is kept.",
                 dictionary, OfficeConversionLossKind.Omission)) {
@@ -97,9 +97,13 @@ internal sealed partial class PdfAConverter {
         }
     }
 
-    /// <summary>PDF/A-1 allows metadata on any object as unfiltered XMP. Its properties are not compared with the allowed schemas.</summary>
-    private bool IsPlainXmp(PdfStream packet) =>
-        !packet.Dictionary.Items.ContainsKey("Filter") && PdfReadDocument.IsReadableXmp(packet.Data, _cancellationToken);
+    /// <summary>
+    /// PDF/A-1 allows XMP metadata on any object, and only the catalog's has to be uncompressed. Its properties are not compared
+    /// with the allowed schemas.
+    /// </summary>
+    private bool IsReadableXmp(PdfStream packet) =>
+        StreamDecoder.TryDecode(packet, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects) &&
+        PdfReadDocument.IsReadableXmp(data, _cancellationToken);
 
     private static bool ContainsPrivateUse(string text) {
         for (int index = 0; index < text.Length; index++) {
@@ -232,7 +236,7 @@ internal sealed partial class PdfAConverter {
         }
     }
 
-    private static bool CheckValueLimit(PdfObject value) {
+    private bool CheckValueLimit(PdfObject value) {
         switch (value) {
             case PdfNumber number:
                 return !IsBeyondNumberLimit(number.Value);
