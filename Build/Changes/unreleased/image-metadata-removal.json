@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "Optimizing an image with metadata removal no longer returns the original file while it still holds an author, camera, GPS or IPTC record, an embedded thumbnail or a private block. TIFF, JPEG, PNG, WebP and GIF files are saved again without them. The report also lists the Exif and XMP data of HEIC and AVIF files, which the optimizer does not rewrite."
+  "description": "Optimizing an image with metadata removal no longer returns the original file while it still holds an author, camera, GPS or IPTC record, an embedded thumbnail or a private block. TIFF, JPEG, PNG, WebP and GIF files are saved again without them. The report also lists the Exif and XMP data of HEIC and AVIF files, which the optimizer does not rewrite.",
+  "pr": 4895
 }
