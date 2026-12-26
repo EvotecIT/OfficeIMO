@@ -1165,8 +1165,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             } else if ((flags & haveTwoByTwo) != 0) {
                 if (p + 8 > _data.Length) return;
                 a = ReadF2Dot14(_data, p);
-                b = ReadF2Dot14(_data, p + 2);
-                c = ReadF2Dot14(_data, p + 4);
+                // Stored as xscale, scale01, scale10, yscale: scale01 adds x to y, scale10 adds y to x.
+                c = ReadF2Dot14(_data, p + 2);
+                b = ReadF2Dot14(_data, p + 4);
                 d = ReadF2Dot14(_data, p + 6);
                 p += 8;
             }
