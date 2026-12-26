@@ -14,10 +14,11 @@ public static partial class ExcelOdsConverterExtensions {
             .Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "page-layout")
             .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == layoutName);
         XElement? properties = layout?.Element(OdfNamespaces.Style + "page-layout-properties");
+        ExcelSheetPageSetup setup = sheet.PageSetup;
+        setup.PaperSize = GetUsualPaperSize(source);
         if (properties == null) return 0;
 
         int unsupported = 0;
-        ExcelSheetPageSetup setup = sheet.PageSetup;
         double? width = ReadPagePoints(properties, OdfNamespaces.Fo + "page-width");
         double? height = ReadPagePoints(properties, OdfNamespaces.Fo + "page-height");
         string? orientation = (string?)properties.Attribute(OdfNamespaces.Style + "print-orientation");
@@ -124,6 +125,16 @@ public static partial class ExcelOdsConverterExtensions {
                 return starts;
             }
         }
+    }
+
+    /// <summary>The paper of a file that names none: Letter where the country of its default text uses it, otherwise A4.</summary>
+    private static ExcelPaperSize GetUsualPaperSize(OdsDocument source) {
+        string? country = source.GetExistingXml("styles.xml")?.Root?.Element(OdfNamespaces.Office + "styles")?
+            .Elements(OdfNamespaces.Style + "default-style")
+            .Where(static style => (string?)style.Attribute(OdfNamespaces.Style + "family") == "table-cell")
+            .Select(static style => (string?)style.Element(OdfNamespaces.Style + "text-properties")?.Attribute(OdfNamespaces.Fo + "country"))
+            .FirstOrDefault();
+        return country is "US" or "CA" or "MX" or "PH" or "CL" or "CO" or "VE" ? ExcelPaperSize.Letter : ExcelPaperSize.A4;
     }
 
     private static ExcelPaperSize? FindExcelPaperSize(double shortSide, double longSide) {
