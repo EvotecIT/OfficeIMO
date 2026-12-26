@@ -876,8 +876,11 @@ internal static partial class PdfWriter {
             double frameMarginLeft = currentOpts.MarginLeft.ToPoints();
             PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(block, currentOpts);
             ValidateHorizontalRule(ruleStyle);
+            // The border below a paragraph stays with its last line, whether or not the page holds the space after it.
+            bool closesParagraph = ruleStyle.LeadsParagraph == false;
+            double spacingAfter = ruleStyle.SpacingAfter.ToPoints();
             double spacingBefore = PlaceFixedFlowBlock("Horizontal rule", 0D, ruleStyle.FrameHeight,
-                ruleStyle.SpacingBefore.ToPoints(), ruleStyle.SpacingAfter.ToPoints(), ref containerWidth);
+                ruleStyle.SpacingBefore.ToPoints(), closesParagraph ? 0D : spacingAfter, ref containerWidth);
             double top = y;
             if (spacingBefore > 0) y -= spacingBefore;
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
@@ -885,8 +888,9 @@ internal static partial class PdfWriter {
             double yLine = y - ruleStyle.LeadingOffset - ruleStyle.Thickness.ToPoints() * 0.5;
             DrawHLine(sb, ruleStyle.Color, ruleStyle.Thickness.ToPoints(), containerX, containerX + containerWidth, yLine, emitGeneratedStructure);
             pageDirty = true;
-            y -= ruleStyle.FrameHeight + ruleStyle.SpacingAfter.ToPoints();
-            if (ruleStyle.LeadsParagraph is { } leads) AddLineSpace(top, y, aboveLine: leads);
+            y -= ruleStyle.FrameHeight;
+            if (ruleStyle.LeadsParagraph is { } leads) AddLineSpace(top, y - spacingAfter, aboveLine: leads);
+            y -= closesParagraph ? Math.Min(spacingAfter, Math.Max(0D, y - FootnoteBodyBottom)) : spacingAfter;
         }
 
     }

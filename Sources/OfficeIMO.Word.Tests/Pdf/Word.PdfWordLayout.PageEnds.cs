@@ -28,6 +28,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text == "ANCHOR");
     }
 
+    // The border below a paragraph stays with its last line when the page has room for it, but not for all of the space after it.
+    [Fact]
+    public void SaveAsPdf_BottomBorderStaysOnThePageOfItsParagraph() {
+        string border = Exact("BORDER", 20D, "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"auto\"/></w:pBdr>").Replace("w:after=\"0\"", "w:after=\"1200\"");
+        using PdfPigDocument pdf = Render(Exact("TOP", 730D) + border + Exact("NEXT", 20D));
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.GetBoundingRectangle() is { Width: > 400D });
+        Assert.DoesNotContain(pdf.GetPage(2).Paths, path => path.GetBoundingRectangle() is { Width: > 400D });
+        Assert.InRange(Below(pdf.GetPage(2), "NEXT"), 40D, 60D);
+    }
+
     // An inside-aligned table stands at the other side of the even page it moves to, where one anchored on that page stands too.
     [Fact]
     public void SaveAsPdf_InsideAlignedTableThatMovesToTheNextPageChangesSides() {

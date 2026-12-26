@@ -171,14 +171,14 @@ internal static partial class PdfWriter {
             AddLineSpace(y + style.TopPadding + spacingBefore, y, aboveLine: true);
             try {
                 ProcessBlocks(contentBlocks, container);
+                // Word marks all of the space after a changed paragraph, also where the page ends before it does.
+                AddLineSpace(y, y - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
                 if (!style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow &&
                     style.BottomPadding > y - scope.ParentOptions.MarginBottom.ToPoints() + .001D)
                     throw new ArgumentException("Element closing padding cannot fit within the available page height.");
                 double bottomPadding = style.AllowTrailingPaddingOverflow ? style.BottomPadding :
                     Math.Min(style.BottomPadding, Math.Max(0D, y - scope.ParentOptions.MarginBottom.ToPoints()));
-                double closedY = y - bottomPadding;
-                AddLineSpace(y, closedY - GetContainerSpacingAfter(style, closedY - scope.ParentOptions.MarginBottom.ToPoints()), aboveLine: false);
-                y = closedY;
+                y -= bottomPadding;
                 scope.ConsumedClosingPadding = bottomPadding;
                 scope.MoveTrailingSeparatorToNextFrame = ShouldMoveJoinedContainerSeparator(scope, blockList, blockIndex);
                 FinalizeContainerFragment(scope);

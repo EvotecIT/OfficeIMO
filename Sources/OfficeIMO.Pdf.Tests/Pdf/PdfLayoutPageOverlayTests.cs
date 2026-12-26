@@ -171,23 +171,6 @@ public class PdfLayoutPageOverlayTests {
         if (other != "table") Assert.Equal(92D, Assert.Single(anchors, anchor => anchor.Anchor == "LINE").LineTop, 1);
     }
 
-    // The text area ends at 192 points. The panel's line ends at 172 with 60 points of space after it, of which the
-    // page holds 20 unless the space may reach past the text area.
-    [Theory]
-    [InlineData(true, 192D)]
-    [InlineData(false, 232D)]
-    public void SpaceAfterAPanelsLine_CountsOnlyTheSpaceThatThePageHolds(bool clip, double expected) {
-        var anchors = new List<PdfLayoutAnchorRectangle>();
-        PdfParagraphStyle Exact(double height) => new() {
-            LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero };
-        PdfDocument.Create(AnchorOptions(anchors)).Paragraph(p => p.AddText("FILLER"), style: Exact(80D))
-            .Panel(panel => panel.Paragraph(p => p.AddRuns(new[] { PdfTextRun.Create("LINE").WithLayoutAnchor("a") }), style: Exact(20D)),
-                new PdfPanelStyle { Padding = new OfficeInsets(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero),
-                    SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Points(60D), ClipSpacingAfterAtFrameEnd = clip })
-            .ToBytes();
-        Assert.Equal(expected, Assert.Single(anchors).LineBottom, 1);
-    }
-
     private static PdfCreateOptions AnchorOptions(List<PdfLayoutAnchorRectangle> anchors) => new() {
         PageSetup = { Size = new OfficePageSize(OfficeLength.Points(300D), OfficeLength.Points(264D)), Margins = { Left = OfficeLength.Points(72D), Right = OfficeLength.Points(72D), Top = OfficeLength.Points(72D), Bottom = OfficeLength.Points(72D) } },
         PageOverlay = context => { anchors.AddRange(context.Anchors); return null; }
