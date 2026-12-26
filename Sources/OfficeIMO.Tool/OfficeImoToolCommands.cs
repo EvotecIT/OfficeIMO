@@ -431,7 +431,7 @@ internal static class OfficeImoToolCommands {
                 ["inspect"] = "Report the provenance carriers in one file.",
                 ["assess"] = "Inspect provenance and verify Content Credentials, with your trust anchors if you supply them.",
                 ["remove"] = "Write a copy without selected provenance carriers.",
-                ["sign"] = "Write a copy signed with your certificate, keeping the credential of its source.",
+                ["sign"] = "Write a copy signed with your certificate, keeping the credential of its source. Without a timestamp server, the credential ends with the certificate.",
                 ["audit"] = "Report provenance and dangerous Unicode across files and folders without changing them.",
                 ["check"] = "Audit and return exit code 1 when the selected findings are present.",
                 ["batch inspect|assess"] = "Inspect or assess many files with one result per item.",

@@ -45,7 +45,8 @@ sign writes a copy with a new Content Credential. --parent names the file it was
 name the input itself to add to its own credential. Without a parent, --source-type says how the content came about:
 digital-capture, algorithmic-media, trained-algorithmic-media, composite-with-trained-algorithmic-media or composite-capture.
 --action states what was done and is never guessed: edited, edited-metadata, converted, repackaged, transcoded, added-text,
-cropped, resized, published or unknown. A server is contacted only with --timestamp-server.
+cropped, resized, published or unknown. Without --timestamp-server no server is contacted and the credential has no
+timestamp. It then stops being valid when the certificate expires.
 Removal preserves the input format, refuses existing output unless --force is supplied,
 and blocks invalidating package signatures unless --remove-invalidated-signatures is explicit.
 """;

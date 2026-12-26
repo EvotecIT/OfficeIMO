@@ -47,6 +47,18 @@ public sealed partial class ProvenanceCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Usage, (await Sign(input, refused, "--source-type", "guessed")).ExitCode);
             Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, (await Sign(input, first, "--source-type", "digital-capture")).ExitCode);
             Assert.Equal((int)OfficeImoToolExitCode.InputNotFound, (await Sign(input, refused, "--parent", refused)).ExitCode);
+            // Neither the input nor the parent can be the output, also not under another name.
+            byte[] source = File.ReadAllBytes(input), parent = File.ReadAllBytes(first);
+            Assert.Equal((int)OfficeImoToolExitCode.Usage, (await Sign(input, input, "--source-type", "digital-capture", "--force")).ExitCode);
+            Assert.Equal((int)OfficeImoToolExitCode.Usage, (await Sign(input, first, "--parent", first, "--force")).ExitCode);
+            if (!OperatingSystem.IsWindows()) {
+                string link = Directory.CreateSymbolicLink(scope.Path + "-link", scope.Path).FullName;
+                try {
+                    Assert.Equal((int)OfficeImoToolExitCode.Usage, (await Sign(input, Path.Combine(link, "new.png"), "--source-type", "digital-capture", "--force")).ExitCode);
+                } finally { Directory.Delete(link); }
+            }
+            Assert.Equal(source, File.ReadAllBytes(input));
+            Assert.Equal(parent, File.ReadAllBytes(first));
             Environment.SetEnvironmentVariable(variable, "wrong");
             ToolResult locked = await Sign(input, refused, "--source-type", "digital-capture");
             Assert.Equal((int)OfficeImoToolExitCode.Usage, locked.ExitCode);
@@ -80,6 +92,16 @@ public sealed partial class ProvenanceCommandTests {
         Assert.Contains("HTTP status 302", message);
         Assert.Equal(1, authority.Requests);
         Assert.False(File.Exists(Path.Combine(scope.Path, "moved.png")));
+        Assert.Equal((int)OfficeImoToolExitCode.Usage, (await RunAsync(["provenance", "sign", input, "--output", Path.Combine(scope.Path, "address.png"), "--certificate", certificate,
+            "--source-type", "digital-capture", "--timestamp-server", authority.Address.Replace("http://", "http://user:secret@", StringComparison.Ordinal)])).ExitCode);
+
+        // A failure leaves the file that --force would replace, and nothing else.
+        string[] files = Directory.GetFiles(scope.Path).Order().ToArray();
+        byte[] before = File.ReadAllBytes(Path.Combine(scope.Path, "plain.png"));
+        (exit, _) = await Sign("plain.png", "--timestamp-server", authority.Address + "moved", "--force");
+        Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(scope.Path, "plain.png")));
+        Assert.Equal(files, Directory.GetFiles(scope.Path).Order());
     }
 
     /// <summary>Writes a certificate made for this test. No certificate store is involved.</summary>

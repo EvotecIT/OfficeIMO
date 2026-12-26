@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// <summary>Writes a copy of a file with a Content Credential (C2PA) signed with your certificate.</summary>
 /// <para>Signs JPEG, PNG, GIF, WebP, TIFF, SVG, HEIC, AVIF, MP4 and MOV files, and packages such as DOCX, XLSX, PPTX, ODT and EPUB, without another program or a network connection. The input is never changed.</para>
 /// <para>ParentPath names the file this one was made from. Its credential is checked and kept in the new one. For a file that was not made from another one, DigitalSourceKind says how its content came about.</para>
-/// <para>The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires.</para>
+/// <para>The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires. To add one, sign with <c>officeimo provenance sign --timestamp-server</c> from the OfficeIMO.Tool command line.</para>
 /// <example>
 ///   <summary>Sign a resized picture and keep the credential of the original.</summary>
 ///   <code>$certificate = Get-PfxCertificate -FilePath .\signer.pfx

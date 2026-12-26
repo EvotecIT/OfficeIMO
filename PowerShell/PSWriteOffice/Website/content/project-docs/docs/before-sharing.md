@@ -152,7 +152,7 @@ $certificate = Get-PfxCertificate -FilePath .\signer.pfx
 Add-OfficeDocumentProvenance -Path .\cover-small.jpg -OutputPath .\Share\cover.jpg -ParentPath .\cover.jpg -Action Resized -Certificate $certificate
 ```
 
-For a file that was not made from another one, use `-DigitalSourceKind` instead, for example `DigitalCapture` for a photo. The credential states only the actions you name. It has no timestamp, so it stops being valid when the certificate expires. PDF files can't be signed this way.
+For a file that was not made from another one, use `-DigitalSourceKind` instead, for example `DigitalCapture` for a photo. The credential states only the actions you name. It has no timestamp, so it stops being valid when the certificate expires; `officeimo provenance sign --timestamp-server` on the [command line](/docs/cli/before-sharing/) adds one. PDF files can't be signed this way.
 
 ## Clean a folder and check the result
 
