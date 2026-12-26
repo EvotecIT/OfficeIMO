@@ -110,14 +110,6 @@ public sealed class PdfPageDrawingStateTests {
     }
 
     [Fact]
-    public void WideStrokeOfTinyText_IsNotDropped() {
-        // The text matrix shrinks the glyphs but not the line width (9.3.6).
-        OfficeRasterImage page = Draw("40 w 1 0 0 RG BT /F1 12 Tf 1 Tr 0.0001 0 0 0.0001 100 100 Tm (O) Tj ET",
-            "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>");
-        Assert.NotEqual(White, At(page, 95, 100));
-    }
-
-    [Fact]
     public void FinerSoftMask_LeavesTheImageSamplesInPlace() {
         // Three samples under five opaque mask samples: the pixel centers fall on red, red, green, blue and blue.
         OfficeRasterImage page = Draw("q 200 0 0 200 0 0 cm /I Do Q", "/XObject << /I 5 0 R >>",

@@ -54,15 +54,18 @@ public sealed class DrawingRasterReducedDecodingTests {
     }
 
     [Theory]
-    [InlineData(1D)]
-    [InlineData(0.5D)]
-    public void ManyImagesOverThePixelLimit_LeaveRoomForLaterContent(double opacity) {
+    [InlineData(1D, false)]
+    [InlineData(0.5D, false)]
+    [InlineData(0.5D, true)]
+    public void ManyImagesOverThePixelLimit_LeaveRoomForLaterContent(double opacity, bool tiled) {
         const int side = 7200;
         byte[] png = OfficePngWriter.EncodeStoredScanlines(side, side, 1, 3, new byte[] { 255, 0, 0 }, static (_, _) => { });
         var drawing = new OfficeDrawing(2200, 2200);
         for (int index = 0; index < 4; index++) {
-            drawing.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 2200, 2200)),
+            OfficeDrawing target = tiled ? new OfficeDrawing(2200, 2200) : drawing;
+            target.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 2200, 2200)),
                 new OfficeDrawingImageOptions { Opacity = opacity });
+            if (tiled) drawing.AddTilingPattern(target, new OfficeImagePlacement(0, 0, 2200, 2200), 2200, 2200);
         }
         var later = new OfficeDrawing(2200, 2200);
         OfficeShape shape = OfficeShape.Rectangle(2200, 2200);

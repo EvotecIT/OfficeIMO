@@ -304,8 +304,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         ICollection<OfficeDiagnostic>? diagnosticSink, string? diagnosticSource,
         System.Threading.CancellationToken cancellationToken, out OfficeRasterImage? image) {
         image = null;
-        if (maximumRasterPixels < OfficeRasterGuards.MaxPixels ||
-            !OfficeRasterReducedDecoder.TryIdentify(bytes, out OfficeImageFormat format, out int width, out int height) ||
+        if (!OfficeRasterReducedDecoder.TryIdentify(bytes, out OfficeImageFormat format, out int width, out int height) ||
+            maximumRasterPixels < OfficeRasterGuards.MaxPixels && (long)width * height > maximumRasterPixels ||
             (long)width * height <= OfficeRasterGuards.MaxPixels && bytes.Length <= OfficeRasterGuards.MaxEncodedBytes) return false;
         // Drawing the image may need a smoothed copy at output size and a copy with opacity applied. Keep room for both,
         // so an image that does not fit is left out here instead of failing the export later.

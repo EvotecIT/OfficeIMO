@@ -109,10 +109,11 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (source.Opacity <= 0D) return true;
         cancellationToken.ThrowIfCancellationRequested();
         (double targetWidth, double targetHeight) = GetImageTargetSize(canvas, projection, scale);
+        long consumedPixels = canvas.TransformedTextBudget.IntermediatePixels;
         if (!TryDecodeImage(source.EncodedBytes, source.ContentType, targetWidth, targetHeight, imageCodec,
             canvas.TextShapingProvider, canvas.TextShapingLanguage, canvas.DiagnosticSink, canvas.DiagnosticSource,
             canvas.TransformedTextBudget, canvas.ImageCache, maximumRasterPixels, cancellationToken,
-            out OfficeRasterImage? image, out _) || image == null) return true;
+            out OfficeRasterImage? image, out bool reduced) || image == null) return true;
         if (source.Opacity < 1D) {
             canvas.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
             image = ApplyImageOpacity(image, source.Opacity);
@@ -123,6 +124,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 tile.Height * scale / image.Height, placement.OffsetX * scale, placement.OffsetY * scale),
                 pattern.Opacity, interpolate: false, antialiasBoundary: false);
         }
+        if (reduced) ReleaseReducedImage(canvas.TransformedTextBudget, consumedPixels);
         return true;
     }
 

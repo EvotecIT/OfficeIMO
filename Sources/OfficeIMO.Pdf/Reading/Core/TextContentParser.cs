@@ -1265,13 +1265,6 @@ internal static partial class TextContentParser {
             }
         }
 
-        // Text this small leaves no trace at any output scale, but a page can hold millions of such glyphs.
-        bool IsTooSmallToDraw() {
-            Matrix2D glyphs = Matrix2D.Multiply(ctm, textMatrix);
-            double scale = Math.Max(Math.Abs(glyphs.A) + Math.Abs(glyphs.B), Math.Abs(glyphs.C) + Math.Abs(glyphs.D));
-            return Math.Abs(size) * scale * Math.Max(1D, Math.Abs(hScale)) < 0.002D;
-        }
-
         // Drawing places the glyphs of a column one by one. Reading text keeps a column as one run.
         PdfFontResource? GetVerticalFont() => !useLogicalTextFilters && twoByteFontForResource?.Invoke(font) is { VerticalMetrics: not null } vertical ? vertical : null;
 
@@ -1700,8 +1693,6 @@ internal static partial class TextContentParser {
             }
 
             void AddTextSpan(string rawText) {
-                if (onCompletedDrawingScope != null && !useLogicalTextFilters && textRenderingMode is 0 or 3 &&
-                    isType3FontResource?.Invoke(font) != true && IsTooSmallToDraw()) return;
                 bool logicalLeadingSpace = char.IsWhiteSpace(rawText[0]);
                 bool logicalTrailingSpace = char.IsWhiteSpace(rawText[rawText.Length - 1]);
                 string normalizedText = NormalizeShatteredSpan(rawText);

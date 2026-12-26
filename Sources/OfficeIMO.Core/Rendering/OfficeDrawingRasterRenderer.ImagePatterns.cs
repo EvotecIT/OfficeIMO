@@ -25,6 +25,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
         if (!visibleTile) return;
         (double targetWidth, double targetHeight) = GetImageTargetSize(canvas, new OfficeImageProjection(layout.Tile), 1D);
+        long consumedPixels = canvas.TransformedTextBudget.IntermediatePixels;
         if (!TryDecodeImage(
                 pattern.EncodedBytes,
                 pattern.ContentType,
@@ -39,7 +40,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.ImageCache,
                 maximumRasterPixels,
                 cancellationToken,
-                out OfficeRasterImage? image, out _) ||
+                out OfficeRasterImage? image, out bool reduced) ||
             image == null) {
             return;
         }
@@ -56,5 +57,6 @@ internal static partial class OfficeDrawingRasterRenderer {
             canvas.DrawAffineImage(image, new OfficeTransform(tile.Width / image.Width, 0D, 0D,
                 tile.Height / image.Height, tile.X, tile.Y), 1D, interpolate: true, antialiasBoundary: false);
         }
+        if (reduced) ReleaseReducedImage(canvas.TransformedTextBudget, consumedPixels);
     }
 }

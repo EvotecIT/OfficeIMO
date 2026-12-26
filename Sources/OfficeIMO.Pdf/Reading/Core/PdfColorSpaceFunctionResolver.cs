@@ -603,8 +603,11 @@ internal static partial class PdfColorSpaceFunctionResolver {
             double sourceStart = index == 0 ? domain[0] : bounds[index - 1];
             double sourceEnd = index == bounds.Length ? domain[1] : bounds[index];
             mappedPoints += children[index].Breakpoints.Count;
-            // Breakpoints only refine the samples; the bounds of the parts stay in any case.
-            if (mappedPoints > MaxMappedStitchingPoints) break;
+            if (mappedPoints > MaxMappedStitchingPoints) {
+                // The other breakpoints only refine the samples.
+                result.AddRange(requiredBreakpoints);
+                break;
+            }
             foreach (double childBreakpoint in children[index].Breakpoints) {
                 double input = PdfColorFunction.Interpolate(childBreakpoint, encodedStart, encodedEnd, sourceStart, sourceEnd);
                 if (IsFinite(input) && input > sourceStart && input < sourceEnd) result.Add(input);
