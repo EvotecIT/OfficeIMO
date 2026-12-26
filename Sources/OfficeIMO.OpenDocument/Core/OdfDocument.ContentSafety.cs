@@ -318,6 +318,10 @@ public abstract partial class OdfDocument {
     }
 
     private static void ApplyOdfStyleState(OdfStyle style, OdfContentSafetyState state) {
+        if (style.HidesTable) {
+            state.HiddenEvidence = "An owning OpenDocument sheet or table has a style with table:display='false'.";
+            state.HiddenContainer = true;
+        }
         XElement? text = style.Element.Element(OdfNamespaces.Style + "text-properties");
         string? explicitTextBackground = (string?)text?.Attribute(OdfNamespaces.Fo + "background-color");
         if (text != null) {
