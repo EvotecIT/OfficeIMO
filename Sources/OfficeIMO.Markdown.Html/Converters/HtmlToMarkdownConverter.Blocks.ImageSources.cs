@@ -142,7 +142,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static bool CanCreateImageBlockFromNoscriptFallbackWithoutSideEffects(IElement element, ConversionContext context) {
-        if (!TryResolveAssociatedNoscriptMediaElement(element, out var fallbackMediaElement)) {
+        if (!TryResolveAssociatedNoscriptMediaElement(element, context, out var fallbackMediaElement)) {
             return false;
         }
         bool previous = context.ProcessingNewlyParsedMedia;
@@ -243,14 +243,17 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static bool TryCreateImageBlockFromNoscriptFallback(IElement element, ConversionContext context, out ImageBlock image) {
         image = null!;
-        if (!TryResolveAssociatedNoscriptMediaElement(element, out var fallbackMediaElement)) {
+        if (!TryResolveAssociatedNoscriptMediaElement(element, context, out var fallbackMediaElement)) {
             return false;
         }
         bool previous = context.ProcessingNewlyParsedMedia;
         context.ProcessingNewlyParsedMedia = true;
         try {
             if (HasEffectiveTagName(fallbackMediaElement, context, "PICTURE")) {
-                var pictureImage = ConvertPictureElement(fallbackMediaElement, context).OfType<ImageBlock>().FirstOrDefault();
+                if (!context.NoscriptPictureImages.TryGetValue(fallbackMediaElement, out ImageBlock? pictureImage)) {
+                    pictureImage = ConvertPictureElement(fallbackMediaElement, context).OfType<ImageBlock>().FirstOrDefault();
+                    context.NoscriptPictureImages[fallbackMediaElement] = pictureImage;
+                }
                 if (pictureImage == null) {
                     return false;
                 }
@@ -496,35 +499,46 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
-    private static bool TryResolveAssociatedNoscriptMediaElement(IElement element, out IElement mediaElement) {
+    private static bool TryResolveAssociatedNoscriptMediaElement(IElement element, ConversionContext context, out IElement mediaElement) {
         mediaElement = null!;
-        foreach (var noscriptElement in EnumerateAssociatedNoscriptElements(element)) {
-            if (TryResolveNoscriptMediaElement(noscriptElement, out mediaElement)) {
+        // A fallback has no fallback of its own. Encoded noscript elements inside each other would add one more document for every level.
+        if (context.ProcessingNewlyParsedMedia) {
+            return false;
+        }
+
+        IElement? current = element.ParentElement;
+        for (int depth = 0; current != null && depth < 3; depth++) {
+            // Images with the same parent share the same noscript elements, so each parent is read once.
+            if (!context.NoscriptMediaByParent.TryGetValue(current, out IElement? media)) {
+                media = FindNoscriptMediaElement(current, context);
+                context.NoscriptMediaByParent[current] = media;
+            }
+
+            if (media != null) {
+                mediaElement = media;
                 return true;
             }
+
+            if (!IsPotentialMediaFallbackContainer(current)) {
+                break;
+            }
+
+            current = current.ParentElement;
         }
 
         return false;
     }
 
-    private static IEnumerable<IElement> EnumerateAssociatedNoscriptElements(IElement element) {
-        var visited = new HashSet<IElement>();
-        IElement? current = element.ParentElement;
-        int depth = 0;
-        while (current != null && depth < 3) {
-            foreach (var child in current.Children) {
-                if (child.TagName.Equals("NOSCRIPT", StringComparison.OrdinalIgnoreCase) && visited.Add(child)) {
-                    yield return child;
-                }
+    private static IElement? FindNoscriptMediaElement(IElement parent, ConversionContext context) {
+        foreach (var child in parent.Children) {
+            context.CancellationToken.ThrowIfCancellationRequested();
+            if (child.TagName.Equals("NOSCRIPT", StringComparison.OrdinalIgnoreCase)
+                && TryResolveNoscriptMediaElement(child, context, out IElement mediaElement)) {
+                return mediaElement;
             }
-
-            if (!IsPotentialMediaFallbackContainer(current)) {
-                yield break;
-            }
-
-            current = current.ParentElement;
-            depth++;
         }
+
+        return null;
     }
 
     private static bool IsPotentialMediaFallbackContainer(IElement element) {
@@ -539,10 +553,12 @@ internal sealed partial class HtmlToMarkdownConverter {
                || element.TagName.Equals("FIGURE", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool TryResolveNoscriptMediaElement(IElement noscriptElement, out IElement mediaElement) {
+    private static bool TryResolveNoscriptMediaElement(IElement noscriptElement, ConversionContext context, out IElement mediaElement) {
         mediaElement = null!;
         foreach (string html in EnumerateNoscriptHtmlCandidates(noscriptElement)) {
-            var document = HtmlDocumentParser.ParseDocument($"<body>{html}</body>");
+            // Encoded markup was one text node when the source document was checked, so it has to meet the limits here.
+            var document = HtmlDocumentParser.ParseDocument($"<body>{html}</body>", context.CancellationToken);
+            HtmlConversionInputGuard.ValidateDocument(document, context.Limits, context.CancellationToken);
             IElement? parsedMediaElement = document.QuerySelector("picture") ?? document.QuerySelector("img");
             if (parsedMediaElement != null) {
                 mediaElement = parsedMediaElement;
