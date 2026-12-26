@@ -631,6 +631,32 @@ public sealed class OlmSalvageTests {
     }
 
     [Theory]
+    [InlineData("elements", "")]
+    [InlineData("elements", "x")]
+    [InlineData("attributes", "")]
+    [InlineData("attributes", "x")]
+    public void EveryRecordOverTheLimitHasItsOwnRowAndTheOthersKeepTheirPosition(string kind, string damage) {
+        static string Contact(string name) => "<contact><OPFContactCopyDisplayName>" + name + "</OPFContactCopyDisplayName></contact>";
+        // Small enough for one block of the decoder.
+        string large = kind == "elements" ? "<contact>" + string.Concat(Enumerable.Repeat("<a/>", 1_100)) + "</contact>"
+            : "<contact" + string.Concat(Enumerable.Range(0, 30).Select(index => " a" + index + "=''")) + "/>";
+        string contacts = "<contacts>" + large + Contact("One") + large + large + Contact("Four") + "</contacts>" + damage;
+        byte[] archive;
+        using (var builder = new OlmTestArchiveBuilder()) archive = builder.AddText("Local/Contacts/Contacts.xml", contacts).Build();
+        DbxStoreReaderTests.WithDestination(destination => {
+            using var input = new MemoryStream(archive, writable: false);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination,
+                new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 10 } });
+
+            Assert.Equal(Enumerable.Range(0, 5).Select(index => "Local/Contacts/Contacts.xml#" + index),
+                report.Entries.Select(entry => entry.SourceLocation));
+            Assert.Equal(new[] { "One", "Four" }, report.Entries
+                .Where(entry => entry.Status != EmailStoreSalvageStatus.NotRecovered).Select(entry => entry.Subject));
+            Assert.Equal(3, report.NotRecoveredCount);
+        });
+    }
+
+    [Theory]
     [InlineData("deep")]
     [InlineData("large")]
     public void AHostileRecordDoesNotCostTheOthers(string kind) {

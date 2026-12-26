@@ -185,7 +185,8 @@ internal sealed class EmailMailboxReader {
         int host = remainder.IndexOf(" remote from ", StringComparison.Ordinal);
         if (host >= 0) remainder = remainder.Substring(0, host).TrimEnd();
         // Without a sender, two spaces are left before the date.
-        if (raw.Length > 5 && raw[5] == ' ' && MimeDateParser.TryParseComplete(remainder, out DateTimeOffset only)) {
+        if (raw.Length > 5 && raw[5] == ' ' && MimeDateParser.StartsWithDate(remainder) &&
+            MimeDateParser.TryParseComplete(remainder, out DateTimeOffset only)) {
             sender = null;
             date = only;
             return;
@@ -307,16 +308,22 @@ internal sealed class EmailMailboxReader {
 
     /// <summary>
     /// Start of the message in an entry whose separator is already gone. Forwarding tools leave earlier separators above
-    /// the headers. Without headers after it, a leading "From " line is the first line of the body.
+    /// the headers, with a date. Any other leading "From " line, and one without a message after it, can be the first line of
+    /// the body and stays.
     /// </summary>
     internal static int FindMessageStart(byte[] message, int length) {
         int start = 0;
         while (start + 5 <= length && StartsWith(message, start, "From ")) {
-            while (start < length && message[start] != '\r' && message[start] != '\n') start++;
+            int lineEnd = start;
+            while (lineEnd < length && message[lineEnd] != '\r' && message[lineEnd] != '\n') lineEnd++;
+            if (!MboxFraming.IsDatedSeparator(message, start, lineEnd)) return 0;
+            start = lineEnd;
             if (start < length && message[start] == '\r') start++;
             if (start < length && message[start] == '\n') start++;
         }
-        return start == 0 || MboxFraming.IsHeaderField(message, start, length) ? start : 0;
+        // A calendar or contact file starts with a line that otherwise reads as a header.
+        return start == 0 || MboxFraming.IsHeaderField(message, start, length) &&
+            EmailDocumentReader.DetectFormat(MsgBinary.Slice(message, start, length - start)) == EmailFileFormat.Eml ? start : 0;
     }
 
     private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&

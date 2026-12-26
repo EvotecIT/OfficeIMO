@@ -212,6 +212,9 @@ public sealed class EmailMailboxTests {
     [InlineData("Thu Mar 12 10:00:00 2026 +0100", "2026-03-12T09:00:00Z")]
     [InlineData("Mon Mar  2 10:00:00 +0100 2026 remote from host", "2026-03-02T09:00:00Z")]
     [InlineData("2026-03-02T10:00:00+01:00", "2026-03-02T09:00:00Z")]
+    [InlineData("2026-03-02 10:00 +01:00", "2026-03-02T09:00:00Z")]
+    // Only one of the numbers can be the month.
+    [InlineData("03/25/2026 10:00", "2026-03-25T10:00:00Z")]
     public void EnvelopeDatesOfOtherMailProgramsAreRead(string date, string expected) {
         byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
 
@@ -226,6 +229,9 @@ public sealed class EmailMailboxTests {
     [InlineData("Mon Mar  2 10:00:00 +0100")]
     [InlineData("Mar 2026 10:00")]
     [InlineData("Mon Mar  2 2026")]
+    // The colon belongs to the zone.
+    [InlineData("2026-03-02 +01:00")]
+    [InlineData("2 Mar 2026 +01:00")]
     // Either the second of March or the third of February.
     [InlineData("02/03/2026 10:00")]
     public void AnEnvelopeDateWithMissingPartsStaysUnknown(string date) {
@@ -236,6 +242,16 @@ public sealed class EmailMailboxTests {
         Assert.Null(entry.EnvelopeDate);
         Assert.Equal("a@example.com", entry.EnvelopeSender);
         Assert.Equal("From a@example.com " + date, entry.RawFromLine);
+    }
+
+    [Fact]
+    public void ASecondSpaceBeforeTheSenderDoesNotHideIt() {
+        byte[] source = Encoding.ASCII.GetBytes("From  alice@example.com 2 Mar 2026 10:00 +0000\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Equal("alice@example.com", entry.EnvelopeSender);
+        Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.Zero), entry.EnvelopeDate);
     }
 
     [Fact]

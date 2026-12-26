@@ -24,6 +24,18 @@ public sealed class EmailStoreOriginalMessageTests {
         }
     }
 
+    [Theory]
+    [InlineData("From quoted\nSubject: quotation\n\nbody\n")]
+    [InlineData("From a@example.com\nSubject: quotation\n\nbody\n")]
+    [InlineData("From a@example.com Mon Mar  2 10:00:00 2026\nBEGIN:VCARD\nVERSION:3.0\nEND:VCARD\n")]
+    [InlineData("From a@example.com Mon Mar  2 10:00:00 2026\nand more text\n")]
+    public void AnEscapedFirstLineOfTheBodyIsKept(string message) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Mon Mar  2 11:00:00 2026\n>" + message);
+        using EmailStore session = EmailStore.Open(new MemoryStream(source), "mail.mbox");
+
+        Assert.Equal(message, Encoding.ASCII.GetString(Read(session, Assert.Single(session.EnumerateItems()))!));
+    }
+
     [Fact]
     public void DirectoriesReturnTheStoredMessageOfEveryFormat() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-original-" + Guid.NewGuid().ToString("N"));

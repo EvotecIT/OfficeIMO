@@ -4,12 +4,15 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>
-/// Decodes the XML of one OLM entry and refuses a tag with more attributes than an item may have. The .NET XML reader keeps
-/// every attribute of a tag before it returns the element, which takes far more memory than the text of the attributes, so
-/// they are counted before it sees them.
+/// Decodes the XML of one OLM entry and limits the attributes of a tag to one more than an item may have. The .NET XML reader
+/// keeps every attribute of a tag before it returns the element, which takes far more memory than the text of the attributes,
+/// so the others are left out before it sees them. The item is refused for the ones it has.
 /// </summary>
 internal sealed class OlmXmlTextReader : TextReader {
-    private enum Markup { Text, TagStart, Tag, SingleQuoted, DoubleQuoted, Declaration, Comment, CData, Instruction }
+    private enum Markup {
+        Text, TagStart, Tag, SingleQuoted, DoubleQuoted, Omitted, OmittedSingleQuoted, OmittedDoubleQuoted,
+        Declaration, Comment, CData, Instruction
+    }
 
     // Not a character of XML, so the XML reader stops exactly where the bytes are damaged and keeps what comes before.
     private static readonly DecoderFallback InvalidBytes = new DecoderReplacementFallback("\uFFFF");
@@ -25,6 +28,8 @@ internal sealed class OlmXmlTextReader : TextReader {
     private bool _ended;
     private Markup _markup;
     private int _attributes;
+    // Tags seen so far, up to two. The first one is the root.
+    private int _tags;
     // Dashes, closing brackets or question marks in a row, which can be the start of the end of a construct.
     private int _run;
 
@@ -91,20 +96,29 @@ internal sealed class OlmXmlTextReader : TextReader {
             _ended = read == 0;
             _position = 0;
             _count = _decoder!.GetChars(_bytes, start, read - start, _characters, 0, flush: _ended);
-            CountAttributes();
+            LimitAttributes();
         }
         return true;
     }
 
-    // A byte order mark or the first two characters tell the width of a character. They need four bytes.
+    // A byte order mark or the first two characters tell the width of a character. They need four bytes. An XML declaration can
+    // name the encoding anywhere before its end.
     private int ReadStart() {
         int count = 0;
-        while (count < 4) {
+        while (count < 4 || IsDeclaration(count) && DeclarationEnd(count) < 0) {
+            if (count == _bytes.Length) throw new XmlException("The XML declaration is too long.");
             int read = _stream.Read(_bytes, count, _bytes.Length - count);
             if (read == 0) break;
             count += read;
         }
         return count;
+    }
+
+    private bool IsDeclaration(int count) => count >= 4 && _bytes[0] == '<' && _bytes[1] == '?' && _bytes[2] == 'x' && _bytes[3] == 'm';
+
+    private int DeclarationEnd(int count) {
+        int end = Array.IndexOf(_bytes, (byte)'>', 0, count);
+        return end > 0 && _bytes[end - 1] == '?' ? end - 1 : -1;
     }
 
     private int SelectEncoding(int count) {
@@ -132,11 +146,11 @@ internal sealed class OlmXmlTextReader : TextReader {
     }
 
     private string? ReadDeclaredEncoding(int count) {
-        string text = Encoding.ASCII.GetString(_bytes, 0, Math.Min(count, 512));
-        if (!text.StartsWith("<?xml", StringComparison.Ordinal)) return null;
-        int end = text.IndexOf("?>", StringComparison.Ordinal);
+        int end = IsDeclaration(count) ? DeclarationEnd(count) : -1;
+        if (end < 0) return null;
+        string text = Encoding.ASCII.GetString(_bytes, 0, end);
         int name = text.IndexOf("encoding", StringComparison.Ordinal);
-        if (name < 0 || end >= 0 && name > end) return null;
+        if (name < 0) return null;
         int open = text.IndexOfAny(new[] { '"', '\'' }, name);
         int close = open < 0 ? -1 : text.IndexOf(text[open], open + 1);
         return close < 0 ? null : text.Substring(open + 1, close - open - 1);
@@ -150,14 +164,20 @@ internal sealed class OlmXmlTextReader : TextReader {
         }
     }
 
-    private void CountAttributes() {
+    /// <summary>
+    /// Follows the markup of the block and takes attributes over the limit out of it. The tag keeps one more than the limit, so
+    /// the item it belongs to is refused later, on its own.
+    /// </summary>
+    private void LimitAttributes() {
+        int written = 0;
+        // First character that is kept and not yet moved into place.
+        int kept = 0;
         for (int index = 0; index < _count; index++) {
             char value = _characters[index];
             switch (_markup) {
                 case Markup.Text:
-                    index = Array.IndexOf(_characters, '<', index, _count - index);
-                    if (index < 0) return;
-                    _markup = Markup.TagStart;
+                    index = Find('<', index);
+                    if (index < _count) _markup = Markup.TagStart;
                     break;
                 case Markup.TagStart:
                     _attributes = 0;
@@ -165,19 +185,37 @@ internal sealed class OlmXmlTextReader : TextReader {
                     _markup = value switch {
                         '!' => Markup.Declaration, '?' => Markup.Instruction, '>' => Markup.Text, _ => Markup.Tag
                     };
+                    if (_markup == Markup.Tag) _tags = Math.Min(_tags + 1, 2);
                     break;
                 case Markup.Tag:
                     if (value == '>') _markup = Markup.Text;
                     else if (value == '"') _markup = Markup.DoubleQuoted;
                     else if (value == '\'') _markup = Markup.SingleQuoted;
-                    else if (value == '=' && ++_attributes > _maximumAttributes)
+                    // The root belongs to every item of the entry, and its attributes can declare their namespaces.
+                    else if (value == '=' && ++_attributes > _maximumAttributes && _tags == 1)
                         throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), _attributes, _maximumAttributes);
                     break;
                 case Markup.DoubleQuoted:
                 case Markup.SingleQuoted:
-                    index = Array.IndexOf(_characters, _markup == Markup.DoubleQuoted ? '"' : '\'', index, _count - index);
-                    if (index < 0) return;
-                    _markup = Markup.Tag;
+                    index = Find(_markup == Markup.DoubleQuoted ? '"' : '\'', index);
+                    if (index == _count) break;
+                    _markup = _attributes > _maximumAttributes ? Markup.Omitted : Markup.Tag;
+                    if (_markup == Markup.Omitted) Move(index + 1);
+                    break;
+                case Markup.Omitted:
+                    if (value == '"') _markup = Markup.OmittedDoubleQuoted;
+                    else if (value == '\'') _markup = Markup.OmittedSingleQuoted;
+                    // The slash of an empty element stays.
+                    else if (value == '/') _characters[written++] = value;
+                    else if (value == '>') {
+                        kept = index;
+                        _markup = Markup.Text;
+                    }
+                    break;
+                case Markup.OmittedDoubleQuoted:
+                case Markup.OmittedSingleQuoted:
+                    index = Find(_markup == Markup.OmittedDoubleQuoted ? '"' : '\'', index);
+                    if (index < _count) _markup = Markup.Omitted;
                     break;
                 case Markup.Declaration:
                     _markup = value == '-' ? Markup.Comment : value == '[' ? Markup.CData : Markup.Tag;
@@ -197,6 +235,18 @@ internal sealed class OlmXmlTextReader : TextReader {
                     else _run = value == '?' ? _run + 1 : 0;
                     break;
             }
+        }
+        if (_markup is not (Markup.Omitted or Markup.OmittedDoubleQuoted or Markup.OmittedSingleQuoted)) Move(_count);
+        _count = written;
+
+        int Find(char value, int start) {
+            int found = Array.IndexOf(_characters, value, start, _count - start);
+            return found < 0 ? _count : found;
+        }
+
+        void Move(int end) {
+            if (kept != written) Array.Copy(_characters, kept, _characters, written, end - kept);
+            written += end - kept;
         }
     }
 }

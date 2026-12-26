@@ -48,6 +48,8 @@ internal sealed class OlmSalvage {
     private readonly List<EmailStoreSalvageEntry> _results = new List<EmailStoreSalvageEntry>();
     // Entries that could not supply records; they join the item outcomes in source order before the outcome bound.
     private readonly List<EmailStoreSalvageEntry> _failures = new List<EmailStoreSalvageEntry>();
+    // Records of a repaired entry that were left out, by their position in the source entry.
+    private readonly Dictionary<string, List<int>> _omittedRecords = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
     // Decoded bytes the whole recovery may produce, and what that bound is called in a report.
     private readonly long _decodedLimit;
     private readonly string _decodedLimitName;
@@ -672,7 +674,8 @@ internal sealed class OlmSalvage {
             using (XmlWriter writer = XmlWriter.Create(spill, new XmlWriterSettings {
                        Encoding = new UTF8Encoding(false), CloseOutput = false, OmitXmlDeclaration = true })) {
                 bool started = false;
-                int oversized = 0;
+                int ordinal = 0;
+                var oversized = new List<int>();
                 try {
                     if (reader.MoveToContent() != XmlNodeType.Element) return false;
                     string rootName = reader.LocalName;
@@ -697,10 +700,11 @@ internal sealed class OlmSalvage {
                                         record.MoveToContent();
                                         node = XNode.ReadFrom(record);
                                     } catch (OfficeLimitExceededException) when (reader.IsRecordTooLarge) {
-                                        oversized++;
+                                        oversized.Add(ordinal);
                                     }
                                     reader.BeginRecord(long.MaxValue);
                                 }
+                                ordinal++;
                                 node?.WriteTo(writer);
                                 if (node != null && ++items >= maxItems) {
                                     try {
@@ -727,11 +731,8 @@ internal sealed class OlmSalvage {
                 }
                 if (started) writer.WriteEndElement();
                 // Without any kept record the whole entry is reported as damaged.
-                if (oversized > 0 && items > 0 && OlmStoreReader.TryNormalizeArchivePath(entry.Name, out string normalized)) {
-                    EntryNotRecovered(normalized, entry, "EMAIL_STORE_OLM_SALVAGE_RECORD_LIMIT",
-                        oversized.ToString(CultureInfo.InvariantCulture) + " record(s) of this entry have more fields than " +
-                        nameof(EmailStoreReaderOptions.MaxPropertiesPerItem) + " allows and were not recovered.");
-                }
+                if (oversized.Count > 0 && items > 0 && OlmStoreReader.TryNormalizeArchivePath(entry.Name, out string normalized))
+                    _omittedRecords[normalized] = oversized;
             }
         } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException || exception is IOException) {
             stopReason = exception.Message;
@@ -751,6 +752,8 @@ internal sealed class OlmSalvage {
             var entries = new List<RecoveryEntry>();
             var outcomes = new List<Outcome>(_failures.Count);
             foreach (EmailStoreSalvageEntry failure in _failures) outcomes.Add(new Outcome(-1, failure));
+            foreach (KeyValuePair<string, List<int>> omitted in _omittedRecords)
+                foreach (int ordinal in omitted.Value) outcomes.Add(new Outcome(ordinal, OmittedRecord(omitted.Key, ordinal)));
 
             // The source and archive bounds were enforced during rebuild. The uncompressed spill and re-serialized
             // records can be larger, so the reader's archive/XML bounds cover what was actually written.
@@ -781,11 +784,12 @@ internal sealed class OlmSalvage {
                         null, null, null, 0, new[] { diagnostic })));
                 } else if (diagnostic.Code == "EMAIL_STORE_OLM_ITEM_UNREADABLE" && diagnostic.Location != null &&
                            TrySplitItemLocation(diagnostic.Location, out string itemEntry, out int index)) {
+                    index = SourceOrdinal(itemEntry, index);
                     long? offset = EntryOffset(itemEntry);
                     string location = itemEntry + "#" + index.ToString(CultureInfo.InvariantCulture);
                     outcomes.Add(new Outcome(index, new EmailStoreSalvageEntry(ItemPrefix + location,
                         EmailStoreSalvageStatus.NotRecovered, location, offset, 0, null, null, offset, diagnostic.Code,
-                        null, null, null, 0, new[] { diagnostic })));
+                        null, null, null, 0, new[] { diagnostic.At(location) })));
                 } else {
                     _diagnostics.Add(diagnostic);
                 }
@@ -802,7 +806,7 @@ internal sealed class OlmSalvage {
             // Successes and failures share the same bound and are reported in source order. Each
             // collection's selected ordinals are therefore read in one forward pass.
             foreach (Outcome outcome in outcomes.OrderBy(outcome => outcome.GetOffset(entries) ?? long.MaxValue)
-                         .ThenBy(outcome => outcome.Index)) {
+                         .ThenBy(outcome => outcome.Failure == null ? SourceOrdinal(entries[outcome.EntryIndex].Path, outcome.Index) : outcome.Index)) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (AtItemLimit()) break;
                 _results.Add(outcome.Failure ?? ExportItem(reader, entries[outcome.EntryIndex], outcome.Index, paths, format));
@@ -817,6 +821,29 @@ internal sealed class OlmSalvage {
                 _results.Add(failure);
             }
         }
+    }
+
+    private EmailStoreSalvageEntry OmittedRecord(string entryPath, int ordinal) {
+        const string code = "EMAIL_STORE_OLM_SALVAGE_RECORD_LIMIT";
+        string location = entryPath + "#" + ordinal.ToString(CultureInfo.InvariantCulture);
+        long? offset = EntryOffset(entryPath);
+        return new EmailStoreSalvageEntry(ItemPrefix + location, EmailStoreSalvageStatus.NotRecovered, location, offset, 0,
+            null, null, offset, code, null, null, null, 0, new[] { EmailDiagnostic.ForStore(code, "The record has more fields than " +
+                nameof(EmailStoreReaderOptions.MaxPropertiesPerItem) + " allows.", OfficeDiagnosticSeverity.Error, location) });
+    }
+
+    /// <summary>Position in the source entry of a record that was kept, which moved up when records before it were left out.</summary>
+    private int SourceOrdinal(string entryPath, int index) {
+        if (_omittedRecords.Count == 0 || !OlmStoreReader.TryNormalizeArchivePath(entryPath, out string normalized) ||
+            !_omittedRecords.TryGetValue(normalized, out List<int>? omitted)) return index;
+        // An omitted record has as many kept records before it as its position without the omitted ones before it.
+        int low = 0, high = omitted.Count;
+        while (low < high) {
+            int middle = low + (high - low) / 2;
+            if (omitted[middle] - middle <= index) low = middle + 1;
+            else high = middle;
+        }
+        return index + low;
     }
 
     private long? EntryOffset(string entryPath) =>
@@ -844,7 +871,7 @@ internal sealed class OlmSalvage {
     private EmailStoreSalvageEntry ExportItem(OlmStoreReader reader, RecoveryEntry entry, int index,
         EmailStoreExportPathBuilder paths, EmailFileFormat format) {
         var diagnostics = new List<EmailDiagnostic>();
-        string location = entry.Path.Replace('\\', '/') + "#" + index.ToString(CultureInfo.InvariantCulture);
+        string location = entry.Path.Replace('\\', '/') + "#" + SourceOrdinal(entry.Path, index).ToString(CultureInfo.InvariantCulture);
         var reference = new EmailStoreItemReference(ItemPrefix + location, entry.FolderId, false, false);
         long? sourceOffset = entry.Offset;
         long? damageOffset = null;

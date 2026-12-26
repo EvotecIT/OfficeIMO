@@ -52,21 +52,58 @@ public sealed class OlmRecordReaderTests {
         // Quotes, comments and sections that look like markup must not confuse the attribute count.
         string xml = "<?xml version=\"1.0\" encoding=\"" + (encoding == "utf-16BE" ? "utf-16" : encoding) + "\"?><!-- a='1' b='2' c='3' -->" +
             "<notes><note a=\"x='>='\"><![CDATA[<a b='1' c='2' d='3'>]]>Zażółć</note></notes>";
-        Encoding codec = Encoding.GetEncoding(encoding);
+        Encoding codec = CodePagesEncodingProvider.Instance.GetEncoding(encoding) ?? Encoding.GetEncoding(encoding);
         byte[] bytes = (mark ? codec.GetPreamble() : Array.Empty<byte>()).Concat(codec.GetBytes(xml)).ToArray();
         using var records = new OlmRecordReader(() => new MemoryStream(bytes), new EmailStoreReaderOptions { MaxPropertiesPerItem = 1 });
 
         Assert.Equal("<a b='1' c='2' d='3'>Zażółć", records.Read(0)!.Value);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8192)]
+    public void ALongDeclarationNamesTheEncoding(int readSize) {
+        byte[] bytes = CodePagesEncodingProvider.Instance.GetEncoding("iso-8859-2")!.GetBytes(
+            "<?xml version=\"1.0\"" + new string(' ', 600) + "encoding=\"iso-8859-2\"?><notes><note>Zażółć</note></notes>");
+        using var records = new OlmRecordReader(() => new ShortReads(bytes, readSize), new EmailStoreReaderOptions());
+
+        Assert.Equal("Zażółć", records.Read(0)!.Value);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(8192)]
+    public void AttributesOverTheLimitAreLeftOutAndTheOtherRecordsAreKept(int readSize) {
+        string attributes = string.Concat(Enumerable.Range(0, 5_000).Select(index => " a" + index + (index % 2 == 0 ? "='/>\"'" : "=\"/>'\"")));
+        string xml = "<notes><note>First</note><note" + attributes + "/><note" + attributes + " >Text</note><note a='1'>Last</note></notes>";
+        using var records = new OlmRecordReader(() => new ShortReads(Encoding.UTF8.GetBytes(xml), readSize),
+            new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 });
+
+        Assert.Equal(4, records.ReadToEnd());
+
+        Assert.Equal("First", records.Read(0)!.Value);
+        // One more than the limit, so the item is refused when its fields are counted.
+        Assert.Equal(101, records.Read(1)!.Attributes().Count());
+        Assert.Equal(101, records.Read(2)!.Attributes().Count());
+        Assert.Equal("Text", records.Read(2)!.Value);
+        Assert.Equal("<note a=\"1\">Last</note>", records.Read(3)!.ToString());
+    }
+
     [Fact]
-    public void ATagWithTooManyAttributesIsRefusedWhileItIsRead() {
-        string xml = "<notes><note " + string.Concat(Enumerable.Range(0, 200_000).Select(index => "a" + index + "='' ")) + "/></notes>";
+    public void ARootWithTooManyAttributesIsRefusedWhileItIsRead() {
+        string xml = "<notes " + string.Concat(Enumerable.Range(0, 200_000).Select(index => "a" + index + "='' ")) + "/>";
         var source = new CountingStream(Encoding.UTF8.GetBytes(xml));
         using var records = new OlmRecordReader(() => source, new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 });
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
             Assert.Throws<OfficeLimitExceededException>(() => records.ReadToEnd()).LimitName);
         Assert.InRange(source.BytesRead, 1, xml.Length / 10);
+    }
+
+    private sealed class ShortReads : MemoryStream {
+        private readonly int _size;
+        internal ShortReads(byte[] bytes, int size) : base(bytes, writable: false) => _size = size;
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, _size));
     }
 }

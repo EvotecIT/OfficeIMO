@@ -34,12 +34,26 @@ internal static class MimeDateParser {
             DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
     }
 
+    /// <summary>Whether the first word can start a date: a number, or the complete or short name of a day or month.</summary>
+    internal static bool StartsWithDate(string text) {
+        int end = text.IndexOfAny(new[] { ' ', '\t', ',' });
+        string first = end < 0 ? text : text.Substring(0, end);
+        if (first.Length == 0) return false;
+        if (first[0] >= '0' && first[0] <= '9') return true;
+        DateTimeFormatInfo names = DateTimeFormatInfo.InvariantInfo;
+        return names.DayNames.Concat(names.AbbreviatedDayNames).Concat(names.MonthNames).Concat(names.AbbreviatedMonthNames)
+            .Any(name => string.Equals(name, first, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static bool IsComplete(string text) {
-        int time = text.IndexOf(':');
-        if (time < 0) return false;
+        if (!HasTime(text)) return false;
         // ISO 8601 and its variant with slashes.
         if (text.Length > 10 && TryParseDigits(text.Substring(0, 4), 4, 4, out _) && text[4] is '-' or '/' && text[7] == text[4] &&
             TryParseDigits(text.Substring(5, 2), 2, 2, out _) && TryParseDigits(text.Substring(8, 2), 2, 2, out _)) return true;
+        // The general parser reads the month first. Another order gives the same day, or none, when these parts allow only one.
+        string[] numbers = text.Split(new[] { ' ', '\t' }, 2)[0].Split('/', '-');
+        if (numbers.Length == 3 && TryParseDigits(numbers[0], 1, 2, out int first) && TryParseDigits(numbers[1], 1, 2, out int second) &&
+            TryParseDigits(numbers[2], 4, 4, out _)) return first == second || second > 12;
         bool hasDay = false, hasMonth = false, hasYear = false;
         foreach (string part in text.Split(new[] { ' ', '\t', ',', '-' }, StringSplitOptions.RemoveEmptyEntries)) {
             if (TryParseDigits(part, 1, 2, out _)) hasDay = true;
@@ -48,6 +62,16 @@ internal static class MimeDateParser {
             else if (GetMonth(part) > 0) hasMonth = true;
         }
         return hasDay && hasMonth && hasYear;
+    }
+
+    // The colon of a zone such as "+01:00" does not make a time.
+    private static bool HasTime(string text) {
+        for (int colon = text.IndexOf(':'); colon >= 0; colon = text.IndexOf(':', colon + 1)) {
+            int start = colon;
+            while (start > 0 && text[start - 1] >= '0' && text[start - 1] <= '9') start--;
+            if (start < colon && (start == 0 || !IsSign(text[start - 1]))) return true;
+        }
+        return false;
     }
 
     private static bool TryParseDateTime(string text, out DateTimeOffset result, out bool unknownZone) {
