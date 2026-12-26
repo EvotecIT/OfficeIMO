@@ -105,7 +105,7 @@ internal static class OfficeHiddenDataAssets {
         OfficeProvenanceOptions options = ImageXmpLimits();
         options.ProcessEmbeddedAssets = false;
         try {
-            if (data.LongLength > options.MaxAssetBytes || !IsProvenanceImage(OfficeProvenanceInspector.DetectFormat(data, null, options))) {
+            if (data.LongLength > options.MaxAssetBytes || !OfficeProvenanceInspector.IsImage(OfficeProvenanceInspector.DetectFormat(data, null, options))) {
                 return new List<OfficeProvenanceEvidence>();
             }
             return OfficeProvenanceInspector.Inspect(data, location, options).Evidence.ToList();
@@ -137,10 +137,6 @@ internal static class OfficeHiddenDataAssets {
             return null;
         }
     }
-
-    private static bool IsProvenanceImage(OfficeProvenanceAssetFormat format) =>
-        format is OfficeProvenanceAssetFormat.Jpeg or OfficeProvenanceAssetFormat.Png or OfficeProvenanceAssetFormat.Webp or
-            OfficeProvenanceAssetFormat.Gif or OfficeProvenanceAssetFormat.Tiff or OfficeProvenanceAssetFormat.Svg;
 
     /// <summary>Carriers whose signature covers the image bytes, so any metadata edit breaks them.</summary>
     private static bool IsContentBinding(OfficeProvenanceEvidence evidence) =>
@@ -182,24 +178,32 @@ internal static class OfficeHiddenDataAssets {
         value.Tag.Equals(OfficeExifTag.YResolution) || value.Tag.Equals(OfficeExifTag.ResolutionUnit);
 
     /// <summary>
-    /// EXIF values kept as a bare AI declaration: a <c>Software</c> value that is exactly the named product, or a settings record.
-    /// A <c>Software</c> value with more text than the product counts as private metadata, so cleanup rewrites it to the product.
+    /// EXIF values kept as a bare AI declaration: a text value that is exactly the named product, or a settings record. A text value
+    /// with more than the product counts as private metadata, so cleanup rewrites it to the product.
     /// </summary>
-    private static bool IsBareAiExifDeclaration(OfficeExifValue value) =>
-        value.Tag.Equals(OfficeExifTag.Software) && value.Value is string software &&
-            OfficeProvenanceAiGenerators.TryMatch(software, out string product) && software.Trim().TrimEnd('\0') == product ||
-        !value.Tag.Equals(OfficeExifTag.Software) && IsAiExifDeclaration(value);
+    private static bool IsBareAiExifDeclaration(OfficeExifValue value) => value.Value is string text
+        ? KeptAiExifText(value) is string kept && text.TrimEnd('\0').Trim() == kept.TrimEnd('\0').Trim()
+        : IsAiExifDeclaration(value);
+
+    /// <summary>The text that keeps an EXIF text value's AI declaration, or null when it declares none.</summary>
+    private static string? KeptAiExifText(OfficeExifValue value) {
+        if (value.Value is not string text) return null;
+        if (value.Tag.Equals(OfficeExifTag.Software)) return OfficeProvenanceAiGenerators.TryMatch(text, out string product) ? product : null;
+        if (!value.Tag.Equals(OfficeExifTag.ImageDescription) && !value.Tag.Equals(OfficeExifTag.Artist)) return null;
+        string? label = OfficeProvenanceAiGenerators.DescribeLabel(text.TrimEnd('\0'), string.Empty);
+        return label?.Length == 0 ? text : label;
+    }
 
     /// <summary>EXIF values that the provenance engine reports as AI generator metadata.</summary>
     private static bool IsAiExifDeclaration(OfficeExifValue value) =>
-        value.Tag.Equals(OfficeExifTag.Software) && value.Value is string software && OfficeProvenanceAiGenerators.IsAiGenerator(software) ||
+        KeptAiExifText(value) != null ||
         value.Tag.Equals(OfficeExifTag.UserComment) && value.Value is byte[] comment &&
             OfficeProvenanceAiGenerators.IsAiUserComment(comment, 0, comment.Length);
 
     private static string? DescribePrivateImageMetadata(byte[] data) {
         OfficeImageMetadata metadata;
         try {
-            metadata = OfficeImageMetadata.Read(data);
+            metadata = ReadImageMetadata(data);
         } catch (Exception exception) when (exception is FormatException or NotSupportedException or ArgumentException) {
             return null;
         }
@@ -212,12 +216,36 @@ internal static class OfficeHiddenDataAssets {
             else if (!IsKeptExifValue(value) && !IsBareAiExifDeclaration(value)) hasExif = true;
         }
 
+        // An EXIF item that cannot be decoded can still hold a location, so it is reported.
+        if (!hasExif && !hasGps && metadata.ExifValues.Count == 0 && IsHeif(data) && HasStoredExif(data)) hasExif = true;
         if (hasExif) profiles.Add("Exif");
         if (hasGps) profiles.Add("GPS location");
         byte[]? xmp = metadata.XmpProfileData;
         if (xmp != null && !HasOnlyDeclarations(xmp)) profiles.Add("XMP");
         if (metadata.IptcProfile != null) profiles.Add("IPTC");
         return profiles.Count == 0 ? null : "Image metadata: " + string.Join(", ", profiles);
+    }
+
+    private static bool IsHeif(byte[] data) => OfficeProvenanceHeif.DetectFormat(data) != OfficeProvenanceAssetFormat.Unknown;
+
+    /// <summary>Whether the picture has an EXIF item with content; clearing one leaves an empty item behind.</summary>
+    private static bool HasStoredExif(byte[] data) => OfficeHeifMetadataReader.TryReadInfo(data, out OfficeHeifImageInfo? info) &&
+        info!.Items.Any(static item => item.HasExif && item.Location?.Extents.Any(static extent => extent.Length > 0) != false);
+
+    private static OfficeImageMetadata ReadImageMetadata(byte[] data) {
+        if (!IsHeif(data)) return OfficeImageMetadata.Read(data);
+        OfficeImageMetadata metadata = OfficeHeifMetadataReader.TryReadExifProfile(data, out OfficeImageMetadata? exif) ? exif! : new OfficeImageMetadata();
+        if (OfficeHeifMetadataReader.TryReadXmp(data, out string? xmp) && !string.IsNullOrEmpty(xmp)) metadata.XmpProfile = System.Text.Encoding.UTF8.GetBytes(xmp);
+        return metadata;
+    }
+
+    private static byte[]? ApplyHeifMetadata(byte[] data, OfficeImageMetadata metadata) {
+        // A cleared item would have length zero, which readers take as "the whole file" or refuse. Neutral content replaces it.
+        if (metadata.ExifValues.Count == 0) metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)1);
+        metadata.XmpProfile ??= System.Text.Encoding.UTF8.GetBytes("<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"/>");
+        OfficeImageMetadataProfileKinds profiles = (HasStoredExif(data) ? OfficeImageMetadataProfileKinds.Exif : OfficeImageMetadataProfileKinds.None) |
+            (OfficeHeifMetadataReader.HasXmpItem(data) ? OfficeImageMetadataProfileKinds.Xmp : OfficeImageMetadataProfileKinds.None);
+        return OfficeHeifMetadataReader.TryWriteMetadata(data, metadata, profiles, out byte[]? output) ? output : null;
     }
 
     /// <summary>XMP over the limits can't be read as only declarations, so it is reported like any other XMP.</summary>
@@ -239,16 +267,14 @@ internal static class OfficeHiddenDataAssets {
     /// </summary>
     private static byte[]? TryStripPrivateImageMetadata(byte[] data, bool keepDigitalSourceType) {
         try {
-            OfficeImageMetadata metadata = OfficeImageMetadata.Read(data);
+            OfficeImageMetadata metadata = ReadImageMetadata(data);
             OfficeExifValue? orientation = metadata.GetExifValue(OfficeExifTag.Orientation);
             OfficeExifValue[] declarations = keepDigitalSourceType ? metadata.ExifValues.Where(IsAiExifDeclaration).ToArray() : Array.Empty<OfficeExifValue>();
             OfficeImageMetadata stripped = metadata.Clone();
             stripped.ClearExif();
             foreach (OfficeExifValue declaration in declarations) {
-                // A kept Software value carries only the named product, not the rest of the field.
-                object value = declaration.Tag.Equals(OfficeExifTag.Software) && declaration.Value is string software &&
-                    OfficeProvenanceAiGenerators.TryMatch(software, out string product) ? product : declaration.Value;
-                stripped.SetExifValue(declaration.Tag, value);
+                // A kept text value carries only the named product, not the rest of the field.
+                stripped.SetExifValue(declaration.Tag, KeptAiExifText(declaration) ?? declaration.Value);
             }
             byte[]? xmp = metadata.XmpProfileData;
             stripped.XmpProfile = keepDigitalSourceType && xmp != null
@@ -256,7 +282,7 @@ internal static class OfficeHiddenDataAssets {
                 : null;
             stripped.IptcProfile = null;
             if (orientation != null) stripped.SetExifValue(OfficeExifTag.Orientation, orientation.Value);
-            return OfficeImageMetadata.Apply(data, stripped);
+            return IsHeif(data) ? ApplyHeifMetadata(data, stripped) : OfficeImageMetadata.Apply(data, stripped);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
             return null;
         }

@@ -450,7 +450,7 @@
     },
     "clean-before-sharing": {
       "limits": [
-        "One file at a time, up to 25 MB: DOCX, XLSX, PPTX, PDF, PNG, JPEG or WebP.",
+        "One file at a time, up to 25 MB: DOCX, XLSX, PPTX, PDF, PNG, JPEG, WebP, AVIF or HEIC.",
         "Signed files are checked but not changed.",
         "It can't prove whether a file was made by AI."
       ],

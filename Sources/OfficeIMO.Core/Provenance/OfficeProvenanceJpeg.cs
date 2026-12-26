@@ -114,6 +114,21 @@ internal static class OfficeProvenanceJpeg {
                     continue;
                 }
 
+                if (marker == 0xFE && OfficeProvenanceAiGenerators.DescribeLabel(
+                    OfficeProvenanceAiGenerators.DecodeText(data, payloadOffset, payloadLength), "Comment") is string label) {
+                    string location = $"JPEG[{imageIndex}]/COM@{segmentStart}";
+                    context?.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location,
+                        hasCompleteImagePayload, payloadLength, label, OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia));
+                    if (output != null && removalOptions != null && changes != null && removalOptions.RemoveAiSourceMetadata &&
+                        (hasCompleteImagePayload || !removalOptions.RequireStructurallyValidCarrier)) {
+                        changes.Add(new OfficeProvenanceChange(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location, segmentEnd - segmentStart));
+                    } else {
+                        output?.Write(data, segmentStart, segmentEnd - segmentStart);
+                    }
+                    offset = segmentEnd;
+                    continue;
+                }
+
                 output?.Write(data, segmentStart, segmentEnd - segmentStart);
                 offset = segmentEnd;
             }

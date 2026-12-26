@@ -24,11 +24,10 @@ This area covers encryption, signatures, Content Credentials and AI labels in th
 - **Credentials stored elsewhere**: Fetch a referenced external credential in .NET and the command line only when asked, with host, size, redirect and time limits. The browser tool stays offline and only shows the reference.
 - **Credentials that survive changes**: Keep the credential of a converted, edited or redacted file as a source and add a new one signed with the caller's certificate, starting with PDF and images. Check the result with the reference tools.
 - **More credential formats and signers**: Extend the [credential checks](../../Build/ProvenanceInterop/README.md) to formats beyond JPEG, current versions of producing programs and trusted signers.
-- **More file families**: Add provenance to another format only when OfficeIMO reads, changes, writes and reopens it within limits. Don't add separate parsers for AVIF, audio or video.
+- **More file families**: Add provenance to another format only when OfficeIMO reads, changes, writes and reopens it within limits. AVIF and HEIC use the picture reader; don't add separate parsers for audio or video.
 
 ## AI labels and hidden text
 
-- **Labels in image comments**: Find and remove AI generator names in JPEG and GIF comments, PNG text chunks, TIFF descriptions and vendor XMP fields, as listed in the [label table](../officeimo.provenance-support-matrix.md#ai-labels-and-generator-metadata), without re-encoding pixels.
 - **China AIGC label**: Find and remove the TC260 `AIGC` label, once its locations are confirmed against the published standard.
 - **Labels in PDF attachments and pages**: Find and remove labels in files embedded in a PDF, and in the metadata of pages and reusable drawings.
 - **Labels in archives and email**: Find and remove labels in archive members, attachments and embedded messages through the owner of each format, with depth and size limits.

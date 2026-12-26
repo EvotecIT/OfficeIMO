@@ -965,7 +965,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         WriteAll(stream, Encoding.UTF8.GetBytes(content));
     }
 
-    private static byte[] CreateManifestStore(bool includeSignature = true) {
+    internal static byte[] CreateManifestStore(bool includeSignature = true) {
         byte[] uuid = { 0x63, 0x32, 0x70, 0x61, 0x00, 0x11, 0x00, 0x10, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 };
         byte[] descriptionPayload = Join(uuid, new byte[] { 0x03 }, Encoding.ASCII.GetBytes("c2pa\0"));
         byte[] description = CreateBox("jumd", descriptionPayload);

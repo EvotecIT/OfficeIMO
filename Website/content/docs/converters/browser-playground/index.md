@@ -61,7 +61,7 @@ After an operation, choose a compatible tool under **Continue with**. It opens i
 
 ## Clean a file before sharing
 
-Open [Clean a file before sharing](/browser/clean-before-sharing/) from the browser directory. It reports everything that would leave with a DOCX, XLSX, PPTX, PDF, JPEG, PNG or WebP file, grouped by category, and saves a copy without what you tick. The sample is a short proposal with invented names, a comment, a tracked change, hidden text and a picture carrying a location and an AI label.
+Open [Clean a file before sharing](/browser/clean-before-sharing/) from the browser directory. It reports everything that would leave with a DOCX, XLSX, PPTX, PDF, JPEG, PNG, WebP, AVIF or HEIC file, grouped by category, and saves a copy without what you tick. The sample is a short proposal with invented names, a comment, a tracked change, hidden text and a picture carrying a location and an AI label.
 
 1. Choose a file. The check starts straight away and nothing is uploaded.
 2. Review the groups: personal and hidden data, Content Credentials and AI labels, and for Word and PowerPoint, accessibility.
