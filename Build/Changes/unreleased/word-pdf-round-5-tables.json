@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export places floating tables that split across pages where Word does, moves a page-anchored table that starts too low up onto the page instead of failing, draws borders around numbered paragraphs and headings, applies contextual spacing between a paragraph and the table after it, keeps the point spacing of table styles with zero line units, sizes percentage tables by the narrowest of unequal columns, ends lines at optional hyphens, and gives a page break in a header the height of its own font."
+  "description": "Word to PDF export places floating tables that split across pages where Word does, moves a page-anchored table that starts too low up onto the page and continues a floating table whose next row does not fit there on the next page, instead of failing, draws borders around numbered paragraphs and headings, applies contextual spacing between a paragraph and the table after it, keeps the point spacing of table styles with zero line units, sizes percentage tables by the narrowest of unequal columns, ends lines at optional hyphens, and gives a page break in a header the height of its own font.",
+  "pr": 4948
 }
