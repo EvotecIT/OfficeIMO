@@ -1,0 +1,233 @@
+name: Publish agent plugin
+
+# Attaches the plugin ZIP to a published release, updates the generated agent-plugin branch and publishes the
+# MCP Registry entry. To catch up a release, run it from master with the release tag. Finished parts are skipped.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag, for example OfficeIMO-v4.0.1
+        required: true
+        type: string
+      publish:
+        description: Publish the result; false only checks and packs it.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: officeimo-agent-plugin-release
+  cancel-in-progress: false
+  queue: max
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  POWERFORGE_REF: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+  MCP_PUBLISHER_VERSION: 1.8.41
+  MCP_PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+  # A stalled download ends after a minute.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  package:
+    if: >-
+      github.repository == 'EvotecIT/OfficeIMO' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' ||
+      github.event_name == 'release' && (startsWith(github.event.release.tag_name, 'OfficeIMO-v') || startsWith(github.event.release.tag_name, 'OfficeIMO.Tool-v')))
+    runs-on: ubuntu-latest
+    # NuGet can take well over half an hour to serve a new package.
+    timeout-minutes: 150
+    outputs:
+      version: ${{ steps.source.outputs.version }}
+      revision: ${{ steps.source.outputs.revision }}
+    steps:
+      # The release scripts come from this workflow's commit, because an older tag may not have them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: tools
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: release
+      # A sibling folder keeps OfficeIMO build targets out of the packer's build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: EvotecIT/PSPublishModule
+          ref: ${{ env.POWERFORGE_REF }}
+          path: powerforge
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Check the release and its source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python tools/Build/agent_plugin_release.py version "$RELEASE_TAG")
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          revision=$(git -C release rev-parse HEAD)
+          git -C release merge-base --is-ancestor "$revision" origin/master
+          { echo "version=$version"; echo "revision=$revision"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: powerforge/global.json
+      - name: Build the packer
+        working-directory: powerforge
+        run: dotnet build PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 --nologo
+      - name: Write the release version into the plugin and Registry metadata
+        run: python tools/Build/agent_plugin_release.py stamp release "${{ steps.source.outputs.version }}"
+      - name: Pack the plugin
+        run: |
+          python -m pip install jsonschema==4.26.0
+          packer=powerforge/PowerForge.Cli/bin/Release/net10.0/PowerForge.Cli.dll
+          plugin=release/.agents/plugins/officeimo-document-tools
+          dotnet "$packer" agent-plugin sync --source "$plugin"
+          dotnet "$packer" agent-plugin validate --source "$plugin"
+          python tools/Build/validate_mcp_registry.py metadata --root release
+          dotnet "$packer" agent-plugin pack --source "$plugin" --out "$RUNNER_TEMP/plugin"
+          cp release/Sources/OfficeIMO.Tool/server.json "$RUNNER_TEMP/plugin/"
+      - name: Wait for the NuGet packages and verify them
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+        run: |
+          python tools/Build/agent_plugin_release.py packages "$VERSION" "$RUNNER_TEMP/nuget"
+          python tools/Build/validate_mcp_registry.py package "$RUNNER_TEMP/nuget/OfficeIMO.Tool.$VERSION.nupkg" --expected-version "$VERSION" --root release
+          dotnet nuget verify "$RUNNER_TEMP"/nuget/*.nupkg --all \
+            --certificate-fingerprint D13C03BFEEC0CBF7FD0E0E7FFAF3F3D2076E62B1AF64665E806917B9191CFFDE
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: officeimo-agent-plugin-release
+          path: ${{ runner.temp }}/plugin/*
+          if-no-files-found: error
+          retention-days: 7
+
+  attach-release:
+    needs: package
+    if: github.event_name == 'release' || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: officeimo-agent-plugin-release
+          path: plugin
+      - name: Attach the ZIP and its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for file in plugin/*.zip plugin/*.sha256; do
+            name=$(basename "$file")
+            attached=$(gh release view "$RELEASE_TAG" --json assets --jq ".assets[] | select(.name == \"$name\") | .digest")
+            if [ -z "$attached" ]; then
+              gh release upload "$RELEASE_TAG" "$file"
+            elif [ "$attached" = "sha256:$(sha256sum "$file" | cut -d' ' -f1)" ]; then
+              echo "$name is already attached."
+            else
+              echo "::error::$RELEASE_TAG already has a different $name."
+              exit 1
+            fi
+          done
+
+  publish-branch:
+    needs: package
+    if: github.event_name == 'release' || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: officeimo-agent-plugin-release
+          path: plugin
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: EvotecIT/PSPublishModule
+          ref: ${{ env.POWERFORGE_REF }}
+          path: powerforge
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: powerforge/global.json
+      - name: Build the packer
+        working-directory: powerforge
+        run: dotnet build PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 --nologo
+      # The shared action records the workflow's commit as the source. Its script takes the release's commit.
+      - name: Update the agent-plugin branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REVISION: ${{ needs.package.outputs.revision }}
+        run: |
+          ./powerforge/.github/actions/agent-plugin-publish/Publish-AgentPlugin.ps1 -ArchivePath plugin -Repository $env:GITHUB_REPOSITORY `
+            -SourceRevision $env:SOURCE_REVISION -ScratchRoot $env:RUNNER_TEMP `
+            -PowerForgePath powerforge/PowerForge.Cli/bin/Release/net10.0/PowerForge.Cli.dll
+
+  publish-registry:
+    needs: package
+    if: github.event_name == 'release' || inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: officeimo-agent-plugin-release
+          path: plugin
+      - name: Download mcp-publisher
+        shell: pwsh
+        run: |
+          ./Build/Ci/Save-CheckDownload.ps1 -Sha256 $env:MCP_PUBLISHER_SHA256 -DestinationPath "$env:RUNNER_TEMP/mcp-publisher.tar.gz" `
+            -Uri "https://github.com/modelcontextprotocol/registry/releases/download/v$env:MCP_PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          tar -xzf "$env:RUNNER_TEMP/mcp-publisher.tar.gz" -C $env:RUNNER_TEMP mcp-publisher
+      - name: Publish the MCP Registry entry
+        run: python3 Build/agent_plugin_release.py registry plugin/server.json --publisher "$RUNNER_TEMP/mcp-publisher"
+
+  report:
+    needs: [package, attach-release, publish-branch, publish-registry]
+    if: always() && needs.package.result != 'skipped' && (github.event_name == 'release' || inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # A failed run is easy to miss once the packages are out, so an issue stays open until the release is complete.
+      - name: Open or close the issue for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Agent plugin of ${{ github.event.release.tag_name || inputs.tag }} is not fully published
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          RESULTS: |
+            - Package and NuGet check: ${{ needs.package.result }}
+            - ZIP on the release: ${{ needs.attach-release.result }}
+            - `agent-plugin` branch: ${{ needs.publish-branch.result }}
+            - MCP Registry entry: ${{ needs.publish-registry.result }}
+        run: |
+          issue=$(gh issue list --state open --limit 200 --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
+          if [ "$FAILED" = true ]; then
+            body=$(printf '%s\n' "[This run]($RUN_URL) did not finish:" '' "$RESULTS" \
+              'Fix the cause, then run it again. Finished parts are skipped.' '' '```' \
+              "gh workflow run agent-plugin-release.yml --repo $GITHUB_REPOSITORY --ref master -f tag=$RELEASE_TAG -f publish=true" '```')
+            if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Published by [this run]($RUN_URL)."
+          fi

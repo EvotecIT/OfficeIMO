@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "Each release publishes its agent plugin again: the ZIP on the GitHub release, the `agent-plugin` branch and the MCP Registry entry. The plugin's README explains how to allow folders in Codex, with example prompts and troubleshooting."
+}
