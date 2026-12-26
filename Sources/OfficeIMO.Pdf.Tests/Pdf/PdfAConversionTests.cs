@@ -226,6 +226,21 @@ public class PdfAConversionTests {
         else Assert.Contains("colour space", Assert.Single(result.Report.Violations).Message, StringComparison.Ordinal);
     }
 
+    // Valid files of other producers, also with metadata on a page, which PDF/A-1 allows.
+    [Theory]
+    [InlineData("openpreserve-pdfa1b-text.pdf")]
+    [InlineData("verapdf-devicen-content.pdf")]
+    [InlineData("verapdf-iccbased-content.pdf")]
+    public void CheckingPdfA1AcceptsValidFilesWithMetadataOnAPage(string name) {
+        PdfReadDocument document = PdfReadDocument.Open(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Pdf", "Fixtures", "Interoperability", name)));
+        Assert.Empty(PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None));
+        PdfDictionary page = document.Objects.Values.Select(static entry => entry.Value).OfType<PdfDictionary>()
+            .First(static dictionary => dictionary.Get<PdfName>("Type")?.Name == "Page");
+        page.Items["Metadata"] = document.CatalogDictionary!.Items["Metadata"];
+
+        Assert.Empty(PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None));
+    }
+
     // PDF/A-1 has no rule about these, although a conversion removes them.
     [Theory]
     [InlineData("<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'/></x:xmpmeta>", true)]
