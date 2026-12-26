@@ -157,6 +157,17 @@ public sealed class OfficeC2paSignerTests : IDisposable {
             byte[] signed = File.ReadAllBytes(path);
             Assert.Equal(pages.Take(end), signed.Take(end));
             Assert.Equal(second.Take(second.Length - 4), signed.Skip(pages.Length - second.Length).Take(second.Length - 4));
+            // The directory with the credential is no page.
+            Assert.True(OfficeRasterContainerInspector.TryInspect(signed, out OfficeRasterContainerInfo? container));
+            Assert.Equal(2, container!.Frames.Count);
+            Assert.True(OfficeRasterImage.TryLoad(signed, out _));
+            // Other tools also write such a directory behind a single page. Removing the metadata has to remove it.
+            byte[] single = (byte[])signed.Clone();
+            Buffer.BlockCopy(signed, pages.Length - 4, single, end, 4);
+            Assert.True(OfficeRasterContainerInspector.TryInspect(single, out container));
+            Assert.Single(container!.Frames);
+            byte[] stripped = OfficeImageOptimizer.Optimize(single, new OfficeImageOptimizationRequest(24, 24) { MetadataPolicy = OfficeImageMetadataPolicy.Strip }).Bytes;
+            Assert.DoesNotContain("c2pa.claim", Encoding.ASCII.GetString(stripped));
         }
     }
 
@@ -206,6 +217,15 @@ public sealed class OfficeC2paSignerTests : IDisposable {
         byte[] behind = Join(first.Take(2).ToArray(), Index(end + credential.Length, labelled.Length), credential, first.Skip(2).ToArray(), labelled);
         Assert.True(OfficeImageReader.TryValidateContent(behind, "input.jpg", out _));
         Assert.Equal(pictures, OfficeProvenanceRemover.Remove(behind, "input.jpg").ToBytes());
+
+        // A damaged index can point at other data of the first picture, which has to stay as it is.
+        const int notesLength = 36;
+        byte[] notes = Join(new byte[] { 0xFF, 0xEF, 0, notesLength - 2 }, new byte[4], BigEndian(end + notesLength + labelled.Length), new byte[24]), damaged = Index(end + notesLength, labelled.Length);
+        BigEndian(indexLength - 8 + 4).CopyTo(damaged, 8 + 8 + 2 + 2 * 12 + 8);
+        byte[] damagedFile = Join(first.Take(2).ToArray(), damaged, notes, first.Skip(2).ToArray(), labelled);
+        byte[] cleaned = OfficeProvenanceRemover.Remove(damagedFile, "input.jpg").ToBytes();
+        Assert.True(cleaned.Length < damagedFile.Length);
+        Assert.Equal(damagedFile.Take(end + notesLength), cleaned.Take(end + notesLength));
     }
 
     [Fact]

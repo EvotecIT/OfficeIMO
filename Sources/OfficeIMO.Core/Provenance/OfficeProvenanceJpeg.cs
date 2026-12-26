@@ -33,25 +33,26 @@ internal static class OfficeProvenanceJpeg {
 
     /// <summary>
     /// A file with several pictures, such as an HDR photo with its gain map, records where each one starts and how long it is in an
-    /// index (CIPA DC-007). Corrects the index after a change.
+    /// index (CIPA DC-007). Corrects the index after a change. An index that points outside its own segment is damaged and stays as it is.
     /// </summary>
     /// <param name="before">The file before the change.</param>
     /// <param name="after">The changed file.</param>
     /// <param name="move">Returns the new place of a position in the old file.</param>
     /// <param name="maximumMarkers">Limit for the markers in front of the first picture's data.</param>
     internal static void UpdatePictureIndex(byte[] before, byte[] after, Func<int, int> move, int maximumMarkers) {
-        int index = FindPictureIndex(before, maximumMarkers);
+        int index = FindPictureIndex(before, maximumMarkers, out int segmentEnd);
         if (index < 0) return;
         int moved = move(index);
         bool littleEndian = before[index] == 'I';
         uint Read(long offset) => OfficeProvenanceBinary.ReadUInt32(before, (int)offset, littleEndian);
         long directory = index + (long)Read(index + 4);
-        if (directory + 2 > before.Length) return;
+        if (directory + 2 > segmentEnd) return;
         int count = OfficeProvenanceBinary.ReadUInt16(before, (int)directory, littleEndian);
-        for (int item = 0; item < count && directory + 14 + item * 12L <= before.Length; item++) {
+        for (int item = 0; item < count && directory + 14 + item * 12L <= segmentEnd; item++) {
             long position = directory + 2 + item * 12L;
             if (OfficeProvenanceBinary.ReadUInt16(before, (int)position, littleEndian) != 0xB002) continue;
-            long pictures = index + (long)Read(position + 8), end = Math.Min(pictures + Read(position + 4), before.Length);
+            long pictures = index + (long)Read(position + 8), end = pictures + Read(position + 4);
+            if (end > segmentEnd) return;
             for (long entry = pictures; entry + 16 <= end; entry += 16) {
                 // The first picture starts with the file. The others count from the index.
                 long offset = Read(entry + 8), start = offset == 0 ? 0 : index + offset, stop = start + Read(entry + 4), target = moved + entry - index;
@@ -65,12 +66,16 @@ internal static class OfficeProvenanceJpeg {
     }
 
     /// <summary>Position from which the index of the pictures counts, or a negative number without an index.</summary>
-    private static int FindPictureIndex(byte[] data, int maximumMarkers) {
+    private static int FindPictureIndex(byte[] data, int maximumMarkers, out int segmentEnd) {
         int markers = 0;
+        segmentEnd = 0;
         for (int offset = 2; offset < data.Length;) {
             if (!TryReadMarker(data, offset, out byte marker, out int payload, out int length, out int next) || marker is 0xDA or 0xD9) return -1;
             ReserveMarker(ref markers, maximumMarkers);
-            if (marker == 0xE2 && length >= 12 && OfficeProvenanceBinary.MatchesAscii(data, payload, "MPF\0")) return payload + 4;
+            if (marker == 0xE2 && length >= 12 && OfficeProvenanceBinary.MatchesAscii(data, payload, "MPF\0")) {
+                segmentEnd = payload + length;
+                return payload + 4;
+            }
             offset = next;
         }
         return -1;

@@ -93,7 +93,7 @@ Two signers implement `IOfficeProvenanceSigner`. `OfficeC2paSigner` in `OfficeIM
 | Format | `OfficeC2paSigner` |
 | --- | --- |
 | JPEG, PNG, GIF, WebP, SVG | Yes. In a JPEG file with several pictures, such as an HDR photo, the index of the pictures stays right |
-| TIFF and BigTIFF | Yes, also with several pages |
+| TIFF and BigTIFF | Yes. With several pages the credential gets a directory of its own behind the last page, as the specification requires. OfficeIMO does not count it as a page; other programs may show an error or an extra page |
 | HEIC and AVIF | Yes |
 | MP4, MOV and M4A | Yes, read and written as a stream. The positions of audio and video data are updated. Videos in fragments, encrypted videos, files with a compressed header and files that keep their media in another file are rejected |
 | DOCX, XLSX, PPTX, ODF, EPUB and other ZIP packages | Yes, except ZIP64 packages and packages with other data between their files. Sign the document itself first: a later change to the file breaks the credential. Word, Excel and PowerPoint open signed files. `c2patool` 0.27.22 can't read their credentials, so the hashes were compared with a separate calculation from the specification |

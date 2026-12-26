@@ -177,7 +177,7 @@ internal static partial class OfficeImageMetadataInspector {
     }
 
     private static OfficeImageMetadataKinds FindUnlistedTiffContent(byte[] data, CancellationToken cancellationToken) {
-        if (!OfficeTiffCodec.TryReadFirstDirectoryTags(data, cancellationToken, out IReadOnlyCollection<int> tags, out bool hasMorePages) || hasMorePages) return UnknownContent;
+        if (!OfficeTiffCodec.TryReadFirstDirectoryTags(data, cancellationToken, out IReadOnlyCollection<int> tags, out bool hasMoreDirectories) || hasMoreDirectories) return UnknownContent;
         OfficeImageMetadataKinds kinds = OfficeImageMetadataKinds.None;
         foreach (int tag in tags) {
             if (tag is 270 or 274 or 282 or 283 or 296 or 700 or 34665 or 34675) continue; // reported by Inspect
