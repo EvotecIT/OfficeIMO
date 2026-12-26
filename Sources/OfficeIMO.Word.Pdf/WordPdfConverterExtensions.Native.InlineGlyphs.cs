@@ -60,8 +60,8 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Text the PDF draws that the source holds only as markup or symbol font codes (mapped symbols and
-    /// legacy form field states), so font fallback can cover its characters.
+    /// Text the PDF draws that the source holds only as markup (mapped symbols and legacy form
+    /// field states), so font fallback can cover its characters.
     /// </summary>
     private static string GetNativeGeneratedInlineText(WordDocument document) {
         var text = new System.Text.StringBuilder();
@@ -71,9 +71,6 @@ public static partial class WordPdfConverterExtensions {
                     if (TryMapNativeSymbol(element, out string symbol)) text.Append(symbol);
                 } else if (element.IsW("fldChar") && GetNativeLegacyFormFieldText(element) is string state) {
                     text.Append(state);
-                } else if (element.IsW("t") && GetNativeSymbolFont(element.Parent.WChild("rPr").WChild("rFonts")) is string font &&
-                    PdfCore.PdfCharacterFallback.TryMapSymbolCodes(font, element.InnerText, out string? characters)) {
-                    text.Append(characters);
                 }
             }
         }
@@ -274,13 +271,11 @@ public static partial class WordPdfConverterExtensions {
         if (!projected && PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(font)) != null) return;
         // A font that isn't available is no longer in the style, so it is named again when it is the font of all the run's letters.
         if (!projected && run != null && !IsNativeSymbolFont(NormalizeNativeFontName(font)) &&
-            run.RunNode().WChild("rPr").WChild("rFonts") is { Exists: true } fonts && fonts.WAttr("ascii") is string ascii &&
-            string.Equals(ascii, fonts.WAttr("hAnsi"), StringComparison.OrdinalIgnoreCase) && fonts.WAttr("asciiTheme") == null && fonts.WAttr("hAnsiTheme") == null &&
-            PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(ascii)) != null) {
-            style = style with { FontFamily = ascii };
+            GetNativeSymbolLetterFont(style.SymbolFonts) is string letters) {
+            style = style with { FontFamily = letters };
             return;
         }
-        if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && GetNativeRunSymbolFont(run) is string slot) font = slot;
+        if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && (GetNativeRunSymbolFont(run) ?? style.SymbolFonts.HighAnsi) is string slot) font = slot;
         if (!TryMapNativeSymbolFontText(text, font, out string mapped) &&
             !(projected && IsNativeSymbolFont(NormalizeNativeFontName(font)))) return;
         text = mapped;
@@ -289,6 +284,21 @@ public static partial class WordPdfConverterExtensions {
         if (IsNativeSymbolFont(NormalizeNativeFontName(scripts?.HighAnsi))) scripts = scripts! with { HighAnsi = null };
         style = style with { FontFamily = null, ScriptFonts = scripts };
     }
+
+    /// <summary>
+    /// The run's effective Latin fonts, from its own formatting or its styles, when non-ASCII characters take a symbol
+    /// font. A run drawn with its complex-script or East Asian font has none.
+    /// </summary>
+    private static NativeRunFontFamilies GetNativeSymbolFontFamilies(WordParagraph run, NativeRunFontFamilies families) {
+        if (!IsNativeSymbolFont(NormalizeNativeFontName(families.HighAnsi))) return default;
+        string? own = EnumerateNativeParagraphOwnFontFamilies(run).FirstOrDefault();
+        return own == null || own == families.Ascii || own == families.HighAnsi ? new(families.Ascii, families.HighAnsi) : default;
+    }
+
+    /// <summary>The font whose codes all the letters are, or null when only some of them, or none, are codes.</summary>
+    private static string? GetNativeSymbolLetterFont(NativeRunFontFamilies fonts) =>
+        string.Equals(fonts.Ascii, fonts.HighAnsi, StringComparison.OrdinalIgnoreCase) &&
+        PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(fonts.HighAnsi)) != null ? fonts.HighAnsi : null;
 
     private static string? GetNativeRunSymbolFont(WordParagraph run) =>
         GetNativeSymbolFont(run.RunNode().WChild("rPr").WChild("rFonts"));
