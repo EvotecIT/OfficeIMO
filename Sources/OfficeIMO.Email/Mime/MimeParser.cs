@@ -148,6 +148,9 @@ internal static partial class MimeParser {
                 : preferredBodyContentId;
             bool hasExplicitRelatedRoot = isRelated && !string.IsNullOrWhiteSpace(childPreferredBodyContentId);
             bool explicitRelatedRootMatched = false;
+            int defaultRelatedRoot = isRelated && !hasExplicitRelatedRoot
+                ? FindDefaultRelatedRoot(contentType, parts.Count, index => ReadPartType(data, parts[index], state, location))
+                : -1;
             for (int i = 0; i < parts.Count; i++) {
                 state.ThrowIfCancellationRequested();
                 string partLocation = string.Concat(location, "/part[", i.ToString(CultureInfo.InvariantCulture), "]");
@@ -165,8 +168,7 @@ internal static partial class MimeParser {
                     && ContentIdentifiersMatch(
                         MimeHeaderParser.GetValue(partHeaders, "Content-ID"),
                         childPreferredBodyContentId);
-                bool partIsDefaultRelatedRoot = isRelated && i == 0
-                    && string.IsNullOrWhiteSpace(childPreferredBodyContentId);
+                bool partIsDefaultRelatedRoot = i == defaultRelatedRoot;
                 if (partIsExplicitRelatedRoot) {
                     explicitRelatedRootMatched = true;
                 }
@@ -189,7 +191,8 @@ internal static partial class MimeParser {
                         childDefaultContentType,
                         state.Diagnostics,
                         partLocation);
-                    if (!string.Equals(
+                    // Without a start parameter the first part should have been the declared one.
+                    if (partIsDefaultRelatedRoot && i > 0 || !string.Equals(
                             rootContentType.Value,
                             declaredRelatedRootType!.Trim(),
                             StringComparison.OrdinalIgnoreCase)) {
@@ -218,7 +221,7 @@ internal static partial class MimeParser {
                         partLocation));
                 }
                 string? partPreferredBodyContentId = childPreferredBodyContentId;
-                if (isRelated && string.IsNullOrWhiteSpace(partPreferredBodyContentId) && i == 0) {
+                if (partIsDefaultRelatedRoot) {
                     partPreferredBodyContentId = TrimAngleBrackets(MimeHeaderParser.GetValue(partHeaders, "Content-ID"));
                 }
                 ParseEntity(partHeaders, data, partBodyOffset, Math.Max(0, partEnd - partBodyOffset),
@@ -590,7 +593,7 @@ internal static partial class MimeParser {
             string.Concat(location, "/From"));
         document.Sender = MimeAddressParser.ParseFirst(MimeHeaderParser.GetRawValue(headers, "Sender"), diagnostics,
             string.Concat(location, "/Sender"));
-        document.MessageId = TrimAngleBrackets(MimeHeaderParser.GetValue(headers, "Message-ID"));
+        document.MessageId = ReadMessageId(MimeHeaderParser.GetValue(headers, "Message-ID"));
         document.Date = ParseDate(MimeHeaderParser.GetValue(headers, "Date"), diagnostics, string.Concat(location, "/Date"));
 
         if (includeRecipients) {
@@ -756,6 +759,9 @@ internal static partial class MimeParser {
         }
         if (related) {
             string? start = TrimAngleBrackets(contentType.GetParameter("start"));
+            int defaultRoot = string.IsNullOrWhiteSpace(start)
+                ? FindDefaultRelatedRoot(contentType, parts.Count, index => ReadPartType(data, parts[index], state, location))
+                : -1;
             for (int index = 0; index < parts.Count; index++) {
                 ArraySegment<byte> part = parts[index];
                 var childHeaders = new List<EmailHeader>();
@@ -769,8 +775,8 @@ internal static partial class MimeParser {
                     state.Diagnostics,
                     childLocation,
                     state.MessageCharset);
-                bool selected = start == null && index == 0
-                    || start != null && ContentIdentifiersMatch(
+                bool selected = index == defaultRoot
+                    || defaultRoot < 0 && ContentIdentifiersMatch(
                         MimeHeaderParser.GetValue(childHeaders, "Content-ID"),
                         start);
                 if (!selected) continue;
@@ -824,6 +830,27 @@ internal static partial class MimeParser {
         return PreferredBodyKind.None;
     }
 
+    /// <summary>
+    /// The root of a multipart/related entity without a start parameter. RFC 2387 makes it the first part, but some
+    /// mailers put the images first, and then the type parameter still names the one that is meant.
+    /// </summary>
+    internal static int FindDefaultRelatedRoot(MimeValue container, int partCount, Func<int, string> readType) {
+        string? declared = container.GetParameter("type")?.Trim();
+        if (string.IsNullOrEmpty(declared)) return 0;
+        for (int index = 0; index < partCount; index++) {
+            if (string.Equals(readType(index), declared, StringComparison.OrdinalIgnoreCase)) return index;
+        }
+        return 0;
+    }
+
+    private static string ReadPartType(byte[] data, ArraySegment<byte> part, MimeParserState state, string location) {
+        var headers = new List<EmailHeader>();
+        // The part is read again with its own diagnostics.
+        var ignored = new List<EmailDiagnostic>();
+        MimeHeaderParser.Parse(data, part.Offset, part.Count, state.Options, headers, ignored, location, state.MessageCharset);
+        return MimeValueParser.ParseContentType(headers, "text/plain", ignored, location).Value;
+    }
+
     private static bool IsAllowedRelatedRootType(
         IReadOnlyList<EmailHeader> headers,
         string defaultContentType,
@@ -865,6 +892,24 @@ internal static partial class MimeParser {
         HtmlThroughMixed,
         NonHtml,
         Unmodeled
+    }
+
+    private static readonly char[] FoldingWhiteSpace = { ' ', '\t', '\r', '\n' };
+
+    // Folding white space inside the brackets is not part of the identifier, except between quotation marks. RFC 6532
+    // allows any character beyond ASCII, so other spaces stay.
+    private static string? ReadMessageId(string? value) {
+        string? identifier = TrimAngleBrackets(value);
+        if (identifier == null || identifier.Length == value!.Trim().Length || identifier.IndexOfAny(FoldingWhiteSpace) < 0) return identifier;
+        var result = new StringBuilder(identifier.Length);
+        bool quoted = false;
+        for (int index = 0; index < identifier.Length; index++) {
+            char character = identifier[index];
+            if (character == '"') quoted = !quoted;
+            if (quoted && character == '\\' && index + 1 < identifier.Length) result.Append(character).Append(identifier[++index]);
+            else if (quoted || Array.IndexOf(FoldingWhiteSpace, character) < 0) result.Append(character);
+        }
+        return result.ToString();
     }
 
     internal static string? TrimAngleBrackets(string? value) {

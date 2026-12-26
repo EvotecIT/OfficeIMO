@@ -7,7 +7,8 @@ internal static class MsgPropertyWriter {
         int recipientCount, int attachmentCount, MsgNamedPropertyWriter names, IList<OfficeCompoundStream> streams,
         IList<EmailDiagnostic> diagnostics, int string8CodePage, uint objectReserved = 0,
         IReadOnlyDictionary<uint, OfficeCompoundStream>? streamOverrides = null) {
-        List<MapiProperty> resolved = MapiPropertySelection.LastByKey(properties, property => ResolveTag(property, names));
+        List<MapiProperty> resolved = MapiPropertySelection.LastByKey(
+            MapiStringEncodingContext.WithEncodableStrings(properties, string8CodePage), property => ResolveTag(property, names));
         int headerLength = kind == MsgPropertyStreamKind.TopLevel ? 32 :
             kind == MsgPropertyStreamKind.EmbeddedMessage ? 24 : 8;
         byte[] propertyStream = new byte[checked(headerLength + resolved.Count * 16)];

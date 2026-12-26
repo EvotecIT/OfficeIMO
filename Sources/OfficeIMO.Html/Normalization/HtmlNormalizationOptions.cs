@@ -46,4 +46,7 @@ public sealed class HtmlNormalizationOptions {
 
     /// <summary>When true, text nodes collapse repeated whitespace to one space.</summary>
     public bool CollapseTextWhitespace { get; set; } = true;
+
+    /// <summary>Counts the CSS of one normalization, with the stylesheets that it decodes.</summary>
+    internal HtmlCssByteBudget? CssBudget { get; set; }
 }

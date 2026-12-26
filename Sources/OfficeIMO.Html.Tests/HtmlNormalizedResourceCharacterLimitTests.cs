@@ -22,7 +22,10 @@ public sealed class HtmlNormalizedResourceCharacterLimitTests {
             "css-mixed-shrink" => "<div><style>.x{background:url(cid:shrinkabcdefghijklmnopqrstuvwxyz),url(cid:logo)}</style></div>",
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
-        string resource = "data:image/png;base64," + new string('A', 64);
+        // An imported stylesheet has to be one; the normalizer writes it back in this form.
+        string resource = scenario == "css-overlap"
+            ? "data:text/css;charset=utf-8;base64," + Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes("p{color:red}"))
+            : "data:image/png;base64," + new string('A', 64);
         HtmlNormalizationOptions Options(int? maximum) {
             HtmlUrlPolicy policy = HtmlUrlPolicy.CreateOfficeIMOProfile();
             policy.ResolvedUrlTransform = value => value.StartsWith("cid:shrink", StringComparison.OrdinalIgnoreCase) ? string.Empty :
@@ -53,7 +56,10 @@ public sealed class HtmlNormalizedResourceCharacterLimitTests {
         string source = scenario == "document-trailing"
             ? "<img src='cid:logo'> \t"
             : "<p style='" + new string(' ', 30) + "background:url(cid:logo)" + new string(' ', 30) + "'>text</p>";
-        string resource = "data:image/png;base64," + new string('A', 64);
+        // An imported stylesheet has to be one; the normalizer writes it back in this form.
+        string resource = scenario == "css-overlap"
+            ? "data:text/css;charset=utf-8;base64," + Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes("p{color:red}"))
+            : "data:image/png;base64," + new string('A', 64);
         HtmlNormalizationOptions Options(int? maximum) {
             HtmlUrlPolicy policy = HtmlUrlPolicy.CreateOfficeIMOProfile();
             policy.ResolvedUrlTransform = value => value.StartsWith("cid:", StringComparison.OrdinalIgnoreCase) ? resource : value;
@@ -67,6 +73,34 @@ public sealed class HtmlNormalizedResourceCharacterLimitTests {
         Assert.Contains(resource, expected);
 
         Assert.Equal(expected, HtmlNormalizer.Normalize(source, Options(expected.Length)));
+    }
+
+    [Theory]
+    [InlineData("MaxCssBytes", 62)]
+    [InlineData("MaxTotalCssBytes", 90)]
+    public void Imported_stylesheets_count_towards_the_css_limits(string limit, int maximum) {
+        string css = "p{color:red}" + new string(' ', 50);
+        HtmlUrlPolicy policy = HtmlUrlPolicy.CreateOfficeIMOProfile();
+        policy.ResolvedUrlTransform = value => value.StartsWith("cid:", StringComparison.Ordinal)
+            ? "data:text/css;base64," + Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(css)) : value;
+        string Normalize(int bytes) => HtmlNormalizer.Normalize("<div><style>@import 'cid:sheet';</style></div>", new HtmlNormalizationOptions {
+            ResourceUrlPolicy = policy,
+            Limits = limit == "MaxCssBytes" ? new HtmlConversionLimits { MaxCssBytes = bytes } : new HtmlConversionLimits { MaxTotalCssBytes = bytes }
+        });
+
+        // The style element has 20 bytes and the stylesheet it imports 62.
+        Assert.Contains("data:text/css", Normalize(maximum), StringComparison.Ordinal);
+        Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => Normalize(maximum - 30)).LimitName);
+    }
+
+    [Theory]
+    [InlineData("@charset \"windows-1252\";.caf%E9{color:red}")]
+    [InlineData(".caf%C3%A9{color:red}")]
+    public void An_imported_stylesheet_is_read_in_the_encoding_that_it_declares(string css) {
+        string html = HtmlNormalizer.Normalize("<div><style>@import url(\"data:text/css," + css.Replace("\"", "%22") + "\");</style></div>");
+
+        string imported = html.Substring(html.IndexOf("base64,", StringComparison.Ordinal) + 7).Split('"')[0];
+        Assert.Contains(".caf\u00e9{color:red}", System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(imported)), StringComparison.Ordinal);
     }
 }
 
