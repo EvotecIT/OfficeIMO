@@ -48,7 +48,10 @@ internal static partial class OfficeAvifColorConverter {
                     double r = luma + 2 * (1 - kr) * cr;
                     double g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
                     double b = luma + 2 * (1 - kb) * cb;
-                    if (pass == 0) { converter!.Measure(r, g, b); continue; }
+                    if (pass == 0) {
+                        if (alpha == null || alpha.Value(0, x, y) > 0) converter!.Measure(r, g, b);
+                        continue;
+                    }
                     if (converter != null) converter.Convert(Unit(r), Unit(g), Unit(b), rgba, index);
                     else { rgba[index] = Channel(r); rgba[index + 1] = Channel(g); rgba[index + 2] = Channel(b); }
                     rgba[index + 3] = alpha == null ? (byte)255 : (byte)((alpha.Value(0,x,y)*255+maximumSample/2)/maximumSample);

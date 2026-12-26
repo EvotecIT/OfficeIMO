@@ -14,7 +14,9 @@ internal static partial class OfficeAvifColorConverter {
             for (int i = 0; i < rgba.Length; i += 4) {
                 if ((i & 16383) == 0) token.ThrowIfCancellationRequested();
                 double r = rgba[i] / 255D, g = rgba[i + 1] / 255D, b = rgba[i + 2] / 255D;
-                if (pass == 0) converter.Measure(r, g, b);
+                if (pass == 0) {
+                    if (rgba[i + 3] > 0) converter.Measure(r, g, b);
+                }
                 else converter.Convert(r, g, b, rgba, i);
             }
         }

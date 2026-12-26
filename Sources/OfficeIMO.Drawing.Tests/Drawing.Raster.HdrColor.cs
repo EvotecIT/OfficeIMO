@@ -24,6 +24,22 @@ public sealed class DrawingHdrColorTests {
         }
     }
 
+    [Fact]
+    public void ColorUnderFullTransparencyDoesNotDarkenTheVisiblePicture() {
+        var plane = new ushort[64 * 64];
+        plane[0] = 520; plane[1] = 1023; // The second pixel is PQ peak white.
+        var opacity = new ushort[64 * 64];
+        opacity[0] = 1023;
+        var frame = new OfficeAv1ReconstructedFrame(2, 1, 64, 64, 10, new[] { plane });
+        var alpha = new OfficeAv1ReconstructedFrame(2, 1, 64, 64, 10, new[] { opacity });
+        var description = new OfficeAvifColorDescription(9, 16, 9, true);
+        Assert.InRange(OfficeAvifColorConverter.Compose(frame, description, alpha, new OfficeRasterDecodeOptions()).GetPixel(0, 0).R, 185, 187);
+
+        var decoded = OfficeRasterImage.FromOwnedRgba32(2, 1, new byte[] { 130, 130, 130, 255, 255, 255, 255, 0 });
+        Assert.True(OfficeAvifColorConverter.ConvertRgbToSrgb(decoded, 9, 16, default));
+        Assert.InRange(decoded.GetPixel(0, 0).R, 185, 191);
+    }
+
     [Theory]
     [InlineData(1, 13, false, false)]
     [InlineData(1, 1, false, false)]

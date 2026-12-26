@@ -7,7 +7,7 @@ namespace OfficeIMO.Drawing;
 /// The mastering peak LW is measured: the brightest color component of the picture, so no highlight is cut off.</para>
 /// <para>PQ and HLG transfer functions and the HLG OOTF (system gamma 1.2 at 1000 cd/m2) follow Recommendation ITU-R BT.2100-3,
 /// Tables 4 and 5. Colors outside sRGB are clipped after the change of primaries.</para>
-/// <para>HDR input needs two passes: <see cref="Measure"/> for every pixel, then <see cref="Convert"/>.</para>
+/// <para>HDR input needs two passes: <see cref="Measure"/> for every visible pixel, then <see cref="Convert"/>.</para>
 /// </remarks>
 internal sealed class OfficeCodedColorConverter {
     private const double ReferenceWhite = 203, HlgPeak = 1000;
@@ -32,7 +32,7 @@ internal sealed class OfficeCodedColorConverter {
     internal static bool IsSupported(int primaries, int transfer) =>
         primaries is 1 or 2 or 9 or 12 && (transfer is 1 or 2 or 6 or 13 or 14 or 15 || IsHdr(transfer));
 
-    /// <summary>Raises the measured peak of an HDR picture.</summary>
+    /// <summary>Raises the measured peak of an HDR picture. Fully transparent pixels are left out: nobody sees their color.</summary>
     internal void Measure(double r, double g, double b) {
         ToDisplayLight(ref r, ref g, ref b);
         _peak = Math.Max(_peak, Math.Max(r, Math.Max(g, b)));
