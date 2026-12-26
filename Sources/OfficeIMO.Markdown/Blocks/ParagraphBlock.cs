@@ -38,8 +38,10 @@ public sealed class ParagraphBlock : MarkdownBlock, IMarkdownBlock, IParagraphMa
     public ParagraphBlock(InlineSequence inlines) { Inlines = inlines; }
     /// <inheritdoc />
     string IMarkdownBlock.RenderMarkdown() {
+        string markdown = Inlines.RenderMarkdown();
+        if (Inlines.NodeCount > 0 && Inlines.NodeAt(0) is MarkdownTextRun) markdown = MarkdownEscaper.EscapeParagraphStart(markdown);
         if (Attributes.IsEmpty) {
-            return Inlines.RenderMarkdown();
+            return markdown;
         }
 
         var separator = GenericAttributeSuppressSeparator
@@ -47,7 +49,7 @@ public sealed class ParagraphBlock : MarkdownBlock, IMarkdownBlock, IParagraphMa
             : string.IsNullOrEmpty(GenericAttributeConsumedWhitespace)
                 ? " "
                 : GenericAttributeConsumedWhitespace;
-        return Inlines.RenderMarkdown() + separator + MarkdownAttributeBlockRenderer.RenderInlineTrailing(Attributes);
+        return markdown + separator + MarkdownAttributeBlockRenderer.RenderInlineTrailing(Attributes);
     }
     /// <inheritdoc />
     string IMarkdownBlock.RenderHtml() {

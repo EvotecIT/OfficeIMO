@@ -82,10 +82,10 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
             return ((IMarkdownBlock)this).RenderHtml();
         }
 
-        string alt = MarkdownEscaper.EscapeImageAlt(AltText ?? string.Empty);
+        string alt = MarkdownEscaper.EscapePlainImageAlt(PlainAltText);
         string title = MarkdownEscaper.FormatOptionalTitle(Title);
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        string imageMarkdown = $"![{alt}]({MarkdownEscaper.EscapeImageSrc(Path)}{title})";
+        string imageMarkdown = $"![{alt}]({MarkdownEscaper.EscapeLinkUrl(Path)}{title})";
         if (!string.IsNullOrWhiteSpace(Hyperlink)) {
             sb.Append($"[{imageMarkdown}]({MarkdownEscaper.EscapeLinkUrl(Hyperlink!)}{MarkdownEscaper.FormatOptionalTitle(LinkTitle)})");
         } else {

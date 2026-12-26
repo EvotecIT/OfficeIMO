@@ -347,7 +347,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Assert.Contains("Pass", text);
         Assert.Contains("Snow line", text);
         if (extension == "html") Assert.Contains("<strong><em>Snow line</em></strong>", text);
-        if (extension == "md") Assert.Contains("***Snow line***", text);
+        if (extension == "md") Assert.Contains("**_Snow line_**", text);
         Assert.Contains("Measured in May", text);
     }
 
