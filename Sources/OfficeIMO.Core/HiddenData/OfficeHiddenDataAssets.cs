@@ -241,15 +241,30 @@ internal static class OfficeHiddenDataAssets {
 
     private static bool IsHeif(byte[] data) => OfficeProvenanceHeif.DetectFormat(data) != OfficeProvenanceAssetFormat.Unknown;
 
-    /// <summary>Whether a parsed EXIF structure links a second directory or SubIFDs, which hold thumbnails and fields the parser does not list.</summary>
+    /// <summary>
+    /// Whether a parsed EXIF structure links a directory whose fields the parser does not list: SubIFDs, a directory that follows
+    /// another one, or a pointer that it does not follow.
+    /// </summary>
     private static bool LinksOtherDirectories(byte[] tiff) {
         bool littleEndian = tiff[0] == (byte)'I';
-        int directory = (int)OfficeProvenanceBinary.ReadUInt32(tiff, 4, littleEndian);
-        int next = directory + 2 + OfficeProvenanceBinary.ReadUInt16(tiff, directory, littleEndian) * 12;
-        for (int entry = directory + 2; entry < next; entry += 12) {
-            if (OfficeProvenanceBinary.ReadUInt16(tiff, entry, littleEndian) == 330) return true;
+        var followed = new HashSet<ushort>();
+        return LinksOthers(OfficeProvenanceBinary.ReadUInt32(tiff, 4, littleEndian), OfficeExifDirectory.Image);
+
+        bool LinksOthers(uint start, OfficeExifDirectory kind) {
+            if (start == 0) return false;
+            int directory = (int)start;
+            int next = directory + 2 + OfficeProvenanceBinary.ReadUInt16(tiff, directory, littleEndian) * 12;
+            for (int entry = directory + 2; entry < next; entry += 12) {
+                ushort tag = OfficeProvenanceBinary.ReadUInt16(tiff, entry, littleEndian);
+                if (tag == 330) return true;
+                if (tag is not (34665 or 34853 or 40965)) continue;
+                bool isFollowed = kind == (tag == 40965 ? OfficeExifDirectory.Exif : OfficeExifDirectory.Image) && followed.Add(tag) &&
+                    OfficeProvenanceBinary.ReadUInt16(tiff, entry + 2, littleEndian) == 4 && OfficeProvenanceBinary.ReadUInt32(tiff, entry + 4, littleEndian) == 1;
+                if (!isFollowed || LinksOthers(OfficeProvenanceBinary.ReadUInt32(tiff, entry + 8, littleEndian),
+                    tag == 34665 ? OfficeExifDirectory.Exif : tag == 34853 ? OfficeExifDirectory.Gps : OfficeExifDirectory.Interoperability)) return true;
+            }
+            return next <= tiff.Length - 4 && OfficeProvenanceBinary.ReadUInt32(tiff, next, littleEndian) != 0;
         }
-        return next <= tiff.Length - 4 && OfficeProvenanceBinary.ReadUInt32(tiff, next, littleEndian) != 0;
     }
 
     private static OfficeImageMetadata? TryParseExif(byte[] tiff) {

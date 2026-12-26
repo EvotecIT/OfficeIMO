@@ -97,6 +97,8 @@ internal static class OfficeProvenanceHeif {
             (file.CredentialsAreValid || !options.RequireStructurallyValidCarrier)) {
             int end = output.Length;
             foreach (C2paBox box in Enumerable.Reverse(file.C2paBoxes)) {
+                // Never cleared or cut, not even when damaged credentials may be removed: the picture can be stored in these bytes.
+                if (box.IsShared) continue;
                 bool atEnd = box.Box.EndOffset == end;
                 if (atEnd) end = box.Box.Offset;
                 else ClearBox(output, box.Box);
@@ -243,9 +245,11 @@ internal static class OfficeProvenanceHeif {
             cursor = Math.Min(cursor + 4, box.EndOffset);
             int terminator = Array.IndexOf(data, (byte)0, cursor, Math.Min(box.EndOffset - cursor, 16));
             string purpose = terminator < 0 ? string.Empty : System.Text.Encoding.ASCII.GetString(data, cursor, terminator - cursor);
-            valid &= wellFormed && !ranges.Overlaps(box.Offset, box.EndOffset, exceptItem: null);
+            // Without a readable item structure it is unknown which bytes the picture uses.
+            bool shared = file.Info == null && boxes.Any(static item => item.Type == "meta") || ranges.Overlaps(box.Offset, box.EndOffset, exceptItem: null);
+            valid &= wellFormed && !shared;
             if (purpose == "merkle") {
-                file.C2paBoxes.Add(new C2paBox(box, 0, 0, isAuxiliary: true));
+                file.C2paBoxes.Add(new C2paBox(box, 0, 0, isAuxiliary: true, shared));
                 continue;
             }
             purposes.Add(purpose);
@@ -259,14 +263,14 @@ internal static class OfficeProvenanceHeif {
             int storeLength = (int)Math.Min(length, available);
             valid &= OfficeC2paManifestStore.IsValid(data, store, storeLength, options.MaxManifestBytes, options.MaxContainerEntries, out _);
             valid &= purpose == "update" ? box.EndOffset == data.Length : box.Offset < firstMedia;
-            file.C2paBoxes.Add(new C2paBox(box, store, storeLength, isAuxiliary: false));
+            file.C2paBoxes.Add(new C2paBox(box, store, storeLength, isAuxiliary: false, shared));
         }
         // One store, or an original store followed by its update. Anything else is ambiguous.
         file.CredentialsAreValid = valid && (purposes.SequenceEqual(new[] { "manifest" }) || purposes.SequenceEqual(new[] { "original", "update" }));
         if (purposes.Count == 0 && file.C2paBoxes.Count > 0) {
             // Auxiliary hashes without the store they belong to are leftovers, reported as a malformed credential.
             C2paBox first = file.C2paBoxes[0];
-            file.C2paBoxes[0] = new C2paBox(first.Box, first.Box.EndOffset, 0, isAuxiliary: false);
+            file.C2paBoxes[0] = new C2paBox(first.Box, first.Box.EndOffset, 0, isAuxiliary: false, first.IsShared);
         }
     }
 
@@ -361,13 +365,14 @@ internal static class OfficeProvenanceHeif {
     }
 
     private readonly struct C2paBox {
-        internal C2paBox(OfficeHeifFileBox box, int storeOffset, int storeLength, bool isAuxiliary) {
-            Box = box; StoreOffset = storeOffset; StoreLength = storeLength; IsAuxiliary = isAuxiliary;
+        internal C2paBox(OfficeHeifFileBox box, int storeOffset, int storeLength, bool isAuxiliary, bool isShared) {
+            IsShared = isShared; Box = box; StoreOffset = storeOffset; StoreLength = storeLength; IsAuxiliary = isAuxiliary;
         }
         internal OfficeHeifFileBox Box { get; }
         internal int StoreOffset { get; }
         internal int StoreLength { get; }
         internal bool IsAuxiliary { get; }
+        internal bool IsShared { get; }
     }
 
     private sealed class MetadataItem {

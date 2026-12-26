@@ -223,14 +223,25 @@ public sealed class ProvenanceHeifContracts {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ExifInALinkedDirectoryIsRemoved(bool subIfd) {
-        // Orientation in the first directory, an artist in the one it links to as the next directory or as a SubIFD.
-        byte[] tiff = subIfd ? Join(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 2, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0x4A, 1, 4, 0, 1, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0 },
-            new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0, 56, 0, 0, 0, 0, 0, 0, 0 }, Encoding.ASCII.GetBytes("Alice\0")) : Join(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 26, 0, 0, 0 },
-            new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0 }, Encoding.ASCII.GetBytes("Alice\0"));
-        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Join(new byte[4], tiff)) });
+    [InlineData("next")]
+    [InlineData("330")]
+    [InlineData("34665")]
+    [InlineData("34853")]
+    [InlineData("34665,40965")]
+    public void ExifInALinkedDirectoryIsRemoved(string link) {
+        // Orientation in the first directory, then one directory for each pointer, and an artist in the directory that follows the last.
+        var tiff = new List<byte> { 0x49, 0x49, 42, 0, 8, 0, 0, 0 };
+        byte[] orientation = { 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0 };
+        int[] pointers = link == "next" ? Array.Empty<int>() : link.Split(',').Select(int.Parse).ToArray();
+        for (int index = 0; index <= pointers.Length; index++) {
+            byte[] first = index == 0 ? orientation : Array.Empty<byte>();
+            bool last = index == pointers.Length;
+            int end = tiff.Count + 2 + first.Length + (last ? 0 : 12) + 4;
+            byte[] pointer = last ? Array.Empty<byte>() : Join(LittleEndian(pointers[index], 2), new byte[] { 4, 0, 1, 0, 0, 0 }, LittleEndian(end, 4));
+            tiff.AddRange(Join(LittleEndian((first.Length + pointer.Length) / 12, 2), first, pointer, LittleEndian(last ? end : 0, 4)));
+        }
+        tiff.AddRange(Join(new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0 }, LittleEndian(tiff.Count + 18, 4), new byte[4], Encoding.ASCII.GetBytes("Alice\0")));
+        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Join(new byte[4], tiff.ToArray())) });
 
         byte[] output = Clean(source, out OfficeHiddenDataOutcome? outcome)!;
 
@@ -316,6 +327,26 @@ public sealed class ProvenanceHeifContracts {
         Assert.Equal(source, OfficeProvenanceRemover.Remove(source, "photo.heic", new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false }).ToBytes());
     }
 
+    [Theory]
+    [InlineData("before-media")]
+    [InlineData("at-end")]
+    [InlineData("unreadable-items")]
+    public void CredentialsThatCanSharePictureBytesAreNeverRemoved(string arrangement) {
+        byte[] credentials = C2paBox("manifest", ProvenanceReviewRegressionContracts.CreateManifestStore(), padding: 4096);
+        byte[] picture = CreateAvif();
+        byte[] source = arrangement == "at-end" ? Join(picture, credentials) : InsertAfterFileType(picture, credentials);
+        int locations = Encoding.GetEncoding(28591).GetString(source).IndexOf("iloc", StringComparison.Ordinal) + 4;
+        if (arrangement == "unreadable-items") source[locations] = 9;
+        else UInt32((arrangement == "at-end" ? picture.Length : ReadUInt32(source, 0)) + 40).CopyTo(source, locations + 8 + 6);
+
+        OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(source, "picture.avif",
+            new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false, RemoveAiSourceMetadata = false });
+
+        Assert.True(result.After.HasC2paManifest);
+        Assert.Empty(result.Changes);
+        Assert.Equal(source, result.ToBytes());
+    }
+
     [Fact]
     public void EveryTruncationIsRejectedOrInspectedWithoutAnUnexpectedFailure() {
         byte[] source = InsertAfterFileType(CreateAvif(), C2paBox("manifest", ProvenanceReviewRegressionContracts.CreateManifestStore()));
@@ -388,6 +419,7 @@ public sealed class ProvenanceHeifContracts {
 
     private static byte[] Box(string type, byte[] payload) => Join(UInt32(payload.Length + 8), Encoding.ASCII.GetBytes(type), payload);
     private static byte[] UInt32(int value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
+    private static byte[] LittleEndian(int value, int length) => UInt32(value).Reverse().Take(length).ToArray();
     private static int ReadUInt32(byte[] data, int offset) => data[offset] << 24 | data[offset + 1] << 16 | data[offset + 2] << 8 | data[offset + 3];
     private static byte[] Join(params byte[][] parts) => parts.SelectMany(static part => part).ToArray();
 }
