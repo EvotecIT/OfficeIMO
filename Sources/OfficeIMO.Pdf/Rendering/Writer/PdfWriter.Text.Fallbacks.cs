@@ -273,17 +273,39 @@ internal static partial class PdfWriter {
 
     // Text elements that neither the run's font nor a fallback covers are painted as a simpler glyph or a
     // missing-glyph mark, as Word draws a box for a character no font has. Each becomes a run of its own that
-    // keeps the source text for extraction, and is reported. Returns null when every element is covered.
+    // keeps the source text for extraction, and is reported. A space has nothing to paint, so it only keeps its width
+    // and is not a loss. Returns null when every element is covered.
     private static System.Collections.Generic.List<PdfTextRun>? ReplaceUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
         string text = run.Text ?? string.Empty;
         System.Collections.Generic.List<PdfTextRun>? runs = null;
         var replacements = new System.Collections.Generic.Dictionary<string, string?>(StringComparer.Ordinal);
+        PdfEmbeddedFontFallbackCandidate? blanks = null;
         int covered = 0;
+        int blankStart = -1;
         int position = 0;
         foreach (string element in OfficeIMO.Drawing.OfficeTextElements.Enumerate(text)) {
             int start = position;
             position += element.Length;
             if (element.All(IsFallbackLayoutSeparator)) continue;
+            if (PdfBlankSpaceFont.IsBlankSpace(element) && !IsCovered(element)) {
+                blanks ??= ResolveBlankSpaceFont(run, baseFont, options);
+                // Neighbouring spaces share one run.
+                bool extends = runs != null && blankStart >= 0 && covered == start;
+                PdfTextRun space = options.ResolvePlannedNamedFallbackRun(
+                    run.WithText(text.Substring(extends ? blankStart : start, position - (extends ? blankStart : start))).WithPlannedFontFallback(blanks));
+                if (space.PlannedFontFallback == null) {
+                    runs ??= new System.Collections.Generic.List<PdfTextRun>();
+                    if (extends) {
+                        runs[runs.Count - 1] = space;
+                    } else {
+                        if (start > covered) runs.Add(run.WithText(text.Substring(covered, start - covered)));
+                        runs.Add(space);
+                        blankStart = start;
+                    }
+                    covered = position;
+                    continue;
+                }
+            }
             if (!replacements.TryGetValue(element, out string? replacement)) {
                 replacement = IsCovered(element) ? null : PdfUncoveredText.ChooseReplacement(element, IsCovered);
                 replacements.Add(element, replacement);
@@ -296,6 +318,7 @@ internal static partial class PdfWriter {
             runs ??= new System.Collections.Generic.List<PdfTextRun>();
             if (start > covered) runs.Add(run.WithText(text.Substring(covered, start - covered)));
             covered = position;
+            blankStart = -1;
             // A compatibility form can have several characters; the first carries the source text for all of them.
             string source = element;
             foreach (string painted in OfficeIMO.Drawing.OfficeTextElements.Enumerate(replacement)) {
@@ -303,7 +326,9 @@ internal static partial class PdfWriter {
                 source = string.Empty;
             }
         }
-        if (runs != null && covered < text.Length) runs.Add(run.WithText(text.Substring(covered)));
+        if (runs == null) return null;
+        if (covered < text.Length) runs.Add(run.WithText(text.Substring(covered)));
+        PdfTextFallbackPlan.KeepHorizontalOffsetOnFirstGeneratedRun(runs);
         return runs;
 
         // Covered means the run's font writes the text, or the fallbacks expand it into runs that can be written,
@@ -314,6 +339,18 @@ internal static partial class PdfWriter {
                 || ResolveRunFallbackExpansion(probe, baseFont, options, substituteUncovered: false) is { } parts
                 && parts.All(part => part.InlineElement != null || CanWriteRunWithSelectedFont(part, baseFont, options, allowLayoutControls: true));
         }
+    }
+
+    // The blank companion of the font that would have painted the run, so the line keeps that font's height.
+    private static PdfEmbeddedFontFallbackCandidate ResolveBlankSpaceFont(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
+        if (options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face)) {
+            if (options.TryGetNamedFontProgram(face, out PdfTrueTypeFontProgram? named) && named != null) return PdfBlankSpaceFont.For(named);
+            if (options.TryGetNamedOpenTypeCffFontProgram(face, out PdfOpenTypeCffFontProgram? namedCff) && namedCff != null) return PdfBlankSpaceFont.For(namedCff);
+        }
+        PdfStandardFont font = ResolveFontForRun(run, baseFont);
+        if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? embedded) && embedded != null) return PdfBlankSpaceFont.For(embedded);
+        if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null) return PdfBlankSpaceFont.For(cff);
+        return PdfBlankSpaceFont.For(font, (int)Math.Round(GetAscender(font, 1000D)), (int)Math.Round(GetDescender(font, 1000D)));
     }
 
     private static bool TryPlanFallbackRunsPreservingSelectedFont(
@@ -396,7 +433,7 @@ internal static partial class PdfWriter {
         if (fallbackSet.UsesNamedFontFamilies) {
             plannedRuns = fallbackSet.CreateNamedTextRuns(plan, styleTemplate)
                 .Select(options.ResolvePlannedNamedFallbackRun).ToArray();
-            return RegularFaceCompanionsResolved(ref plannedRuns);
+            return PlannedRunsCanBeWritten(ref plannedRuns, selectedFont, options);
         }
 
         if (!TryResolveFallbackFontSlots(fallbackSet, plan, selectedFont, options, out System.Collections.Generic.IReadOnlyDictionary<int, PdfStandardFont> fontSlots)) {
@@ -409,13 +446,18 @@ internal static partial class PdfWriter {
         }
 
         plannedRuns = plan.ToTextRuns(fontSlots, styleTemplate).Select(options.ResolvePlannedNamedFallbackRun).ToArray();
-        return RegularFaceCompanionsResolved(ref plannedRuns);
+        return PlannedRunsCanBeWritten(ref plannedRuns, selectedFont, options);
     }
 
     // A styled run's regular-face companion needs a named family. When none can be registered,
     // the plan is not renderable and the text falls back to the ordinary missing-glyph handling.
-    private static bool RegularFaceCompanionsResolved(ref System.Collections.Generic.IReadOnlyList<PdfTextRun> plannedRuns) {
-        if (!plannedRuns.Any(run => run.PlannedFontFallback?.IsRegularFaceCandidate == true)) return true;
+    // The same holds for white space: a plan leaves out the spaces its fonts lack without a finding, and
+    // the document font that then writes them can lack them too.
+    private static bool PlannedRunsCanBeWritten(ref System.Collections.Generic.IReadOnlyList<PdfTextRun> plannedRuns,
+        PdfStandardFont selectedFont, PdfCreateOptions options) {
+        if (!plannedRuns.Any(run => run.PlannedFontFallback?.IsRegularFaceCandidate == true ||
+                run.InlineElement == null && string.IsNullOrWhiteSpace(run.Text) &&
+                !CanWriteRunWithSelectedFont(run, selectedFont, options, allowLayoutControls: true))) return true;
         plannedRuns = Array.Empty<PdfTextRun>();
         return false;
     }

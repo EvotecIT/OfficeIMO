@@ -134,7 +134,10 @@ public sealed class PdfEmbeddedFontFallbackCandidate {
 
     private readonly Lazy<PdfEmbeddedFontFallbackCandidate> _regularFaceCandidate;
 
-    /// <summary>True for the regular-face companion that paints styled text its own styled faces cannot.</summary>
+    /// <summary>
+    /// True for a companion with a single face, which is registered when text first needs it: the regular face for styled
+    /// text the styled faces cannot paint, or the blank spaces of <see cref="PdfBlankSpaceFont"/>.
+    /// </summary>
     internal bool IsRegularFaceCandidate { get; private set; }
 
     /// <summary>
@@ -144,13 +147,14 @@ public sealed class PdfEmbeddedFontFallbackCandidate {
     internal PdfEmbeddedFontFallbackCandidate RegularFaceCandidate =>
         IsRegularFaceCandidate ? this : _regularFaceCandidate.Value;
 
-    private PdfEmbeddedFontFallbackCandidate CreateRegularFaceCandidate() {
-        var candidate = new PdfEmbeddedFontFallbackCandidate(
-            PdfEmbeddedFontFamily.FromOwnedFaces(FontName + " Regular Face", _fontFamily.RegularSnapshot, null, null, null),
-            UnicodeRanges, OfficeFontStyle.Regular, PlannerFamilyName);
-        candidate.IsRegularFaceCandidate = true;
-        return candidate;
-    }
+    private PdfEmbeddedFontFallbackCandidate CreateRegularFaceCandidate() => CreateCompanion(
+        PdfEmbeddedFontFamily.FromOwnedFaces(FontName + " Regular Face", _fontFamily.RegularSnapshot, null, null, null),
+        UnicodeRanges, PlannerFamilyName);
+
+    /// <summary>Creates a single-face companion that is registered the first time text needs it.</summary>
+    internal static PdfEmbeddedFontFallbackCandidate CreateCompanion(PdfEmbeddedFontFamily family,
+        OfficeFontUnicodeRangeSet? unicodeRanges = null, string? plannerFamilyName = null) =>
+        new(family, unicodeRanges, OfficeFontStyle.Regular, plannerFamilyName) { IsRegularFaceCandidate = true };
 
 
     /// <summary>
