@@ -53,6 +53,36 @@ public partial class Word {
         Assert.Equal(16.5D, baselines[1] - baselines[2], 1);
     }
 
+    // The paragraph mark is 48 points high, but a line with nothing except the picture takes the rows the picture needs.
+    // Word measures the picture in dots of 0.12 points, so one that is 0.003 points higher than a row still fits it.
+    [Theory]
+    [InlineData(17D, 36D)]
+    [InlineData(18.003D, 36D)]
+    [InlineData(19D, 54D)]
+    public void SaveAsPdf_LineGridGivesAPictureTheRowsItNeeds(double height, double expected) {
+        using WordDocument source = WordDocument.Create();
+        WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
+        AddText("A");
+        using (var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 4)))
+            source.AddParagraph().AddImage(image, OfficeLength.Points(height), OfficeLength.Points(height), new WordImageOptions { FileName = "picture.png" });
+        AddText("B");
+        AddText("C");
+        source.Paragraphs[1].Edit(p => {
+            ParagraphProperties properties = p.ParagraphProperties ??= new ParagraphProperties();
+            properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto };
+            properties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "96" });
+        });
+        double[] baselines = ExportGridDocumentBaselines(source);
+        Assert.Equal(expected, baselines[0] - baselines[1], 1);
+        Assert.Equal(18D, baselines[1] - baselines[2], 1);
+
+        void AddText(string text) => source.AddParagraph().Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.ParagraphProperties = new ParagraphProperties(new SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto });
+            p.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "22" }), new Text(text)));
+        });
+    }
+
     private static double[] ExportGridBaselines(int size, OfficeLineSpacingRule rule, int line, string route) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = route == "no-pitch" ? null : 360 }));

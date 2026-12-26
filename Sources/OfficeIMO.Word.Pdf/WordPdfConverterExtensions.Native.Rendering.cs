@@ -972,7 +972,8 @@ namespace OfficeIMO.Word.Pdf {
             bool preserveEmptyLine = marker != null ||
                 (builder.Runs.Count > bodyRunStart && ShouldRenderNativeEmptyParagraphLineBox(paragraph));
             bool needsParagraphMark = NeedsNativeParagraphMarkStrut(builder.Runs.Skip(bodyRunStart), preserveEmptyLine);
-            bool pictureNeedsMinimumMark = inlineImages?.Count > 0 && EndsWithNativePicture(builder.Runs.Skip(bodyRunStart));
+            bool pictureNeedsMinimumMark = inlineImages?.Count > 0 && EndsWithNativePicture(builder.Runs.Skip(bodyRunStart)) &&
+                !PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults);
             if (needsParagraphMark || pictureNeedsMinimumMark) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph,
                     NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);

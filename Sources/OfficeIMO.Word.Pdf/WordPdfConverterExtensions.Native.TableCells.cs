@@ -726,7 +726,7 @@ namespace OfficeIMO.Word.Pdf {
             if ((hasOnlySpacing && ShouldRenderNativeEmptyParagraphLineBox(paragraph)) ||
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {
                 result.Add(CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap));
-            } else if (EndsWithNativePicture(result)) {
+            } else if (EndsWithNativePicture(result) && !PictureLineLeavesOutNativeMark(paragraph, tableStyleDefaults, nativeDefaults)) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap);
                 mark.ContributesLineBoxDescent = false;
                 result.Add(mark);

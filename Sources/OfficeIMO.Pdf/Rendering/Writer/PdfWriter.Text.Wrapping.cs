@@ -998,7 +998,7 @@ internal static partial class PdfWriter {
                             fontSize, options, lineSpacing, out currentRunAscent, out currentRunDescent);
                     inlineHeight = RunLineHeight(runLineBoxSize);
                 } else {
-                    currentRunAscent = Math.Max(0D, inlineElement.LineAscent);
+                    currentRunAscent = Math.Max(0D, ResolveInlineLineAscent(inlineElement, lineSpacing));
                     currentRunObjectDescent = ResolveInlineLineDescent(inlineElement, fontForRun, currentRunNamedFont, runFontSize,
                         underline, options, lineSpacing);
                     currentRunDescent = Math.Max(inlineElement.LeadingBelow, currentRunObjectDescent);

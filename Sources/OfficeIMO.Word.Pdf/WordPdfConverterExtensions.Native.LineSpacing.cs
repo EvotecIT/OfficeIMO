@@ -113,6 +113,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (size > 0D) minimum = minimum.HasValue ? Math.Min(minimum.Value, size) : size;
             }
             if (minimum.HasValue) return minimum.Value;
+            // The pictures alone size their lines on a line grid, so the paragraph asks for no more than one row.
+            if (paragraph.Node().ModelDescendants("drawing").Any(drawing => drawing.Child(WordXml.Wp, "inline").Exists) &&
+                PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults)) return 1D;
             OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
             NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
             // The mark of a right-to-left paragraph is complex-script text, so an empty line takes that size.
