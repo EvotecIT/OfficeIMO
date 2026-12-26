@@ -66,6 +66,33 @@ internal sealed class ArchiveBlockBudget {
         Expanded = nextExpanded;
     }
 
+    /// <summary>The work that this budget and the operation still allow.</summary>
+    internal long RemainingWork => Math.Min(OwnWork, _limits.Operation.RemainingWorkBytes);
+
+    private long OwnWork => Math.Max(0, _limits.DecompressionWork.MaxBytes - _previousWork - Work);
+
+    /// <summary>The refusal of more than <see cref="RemainingWork"/>.</summary>
+    internal OfficeLimitExceededException WorkExceeded() => OwnWork <= _limits.Operation.RemainingWorkBytes
+        ? ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaxBytes - _previousWork)
+        : ArchiveLimits.Exceeded("Operation.MaxDecompressionWorkBytes", _limits.Operation.WorkLimitBytes);
+
+    /// <summary>Counts work that was done before a read was refused or failed, up to the limits. It never throws, so the next
+    /// read under the same operation budget doesn't get that work again.</summary>
+    internal void Spend(long work) {
+        if (_shared == null) Work += Math.Min(work, OwnWork);
+        _limits.Operation.Spend(work);
+    }
+
+    /// <summary>Charges work whose amount was only known after it was done. A refusal still counts it.</summary>
+    internal void ChargeDone(long expanded, long work) {
+        try {
+            Charge(expanded, work);
+        } catch (OfficeLimitExceededException) {
+            Spend(work);
+            throw;
+        }
+    }
+
     internal const long MaximumSevenZipKdfRounds = 1 << 22, MaximumSevenZipKdfBytes = 128L * 1024 * 1024;
 
     internal void ChargeSevenZipKey(int rounds, long bytes) {

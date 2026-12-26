@@ -218,7 +218,7 @@ internal sealed partial class PpmdDecoder {
             }
             _free[index] = _freeCount[index] = 0;
         }
-        _budget.Charge(0, walked * UnitSize);
+        _budget.ChargeDone(0, walked * UnitSize);
 
         int barrier = _gapLow == _gapHigh ? nodes.Length : _gapLow;
         for (int block = head; block != 0; block = nodes[block].Link) {

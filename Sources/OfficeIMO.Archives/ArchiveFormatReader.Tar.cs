@@ -213,8 +213,9 @@ internal sealed class TarSource : IDisposable {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
+            long attempted = 0, before = budget.Work;
             if (codec == StreamCodec.GZip) {
-                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content);
+                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content, out attempted);
                 if (once != null) {
                     if (content != null && OfficeTarFormat.IsHeader(content, content.Length)) {
                         staged.Dispose();
@@ -228,10 +229,16 @@ internal sealed class TarSource : IDisposable {
                 staged.Reset();
                 classifier = new ClassifyingStream(staged, limits, token);
             }
-            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
-            bool tar = classifier.Complete();
-            staged.Position = 0;
-            return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
+            try {
+                var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
+                bool tar = classifier.Complete();
+                staged.Position = 0;
+                return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
+            } catch {
+                // The attempt in one pass got at most as far as the error that is reported now.
+                budget.Spend(Math.Min(attempted, budget.Work - before));
+                throw;
+            }
         } catch { staged.Dispose(); throw; }
     }
 

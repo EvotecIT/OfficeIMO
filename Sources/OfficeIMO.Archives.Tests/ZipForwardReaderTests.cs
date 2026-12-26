@@ -366,6 +366,87 @@ public sealed class ZipForwardReaderTests {
         }
     }
 
+    /// <summary>Reads the same refused archive again and again under one shared budget. Each case says how much work one read does.</summary>
+    [Theory]
+    [InlineData("own work limit", 5_980, 6_000)]
+    [InlineData("shared work limit", 49_980, 50_000)]
+    [InlineData("entry limit", 12_000, 12_020)]
+    [InlineData("output limit", 12_000, 12_020)]
+    [InlineData("damaged", 12_001, 12_001)]
+    [InlineData("truncated", 12_000, 12_000)]
+    [InlineData("cancelled", 4_000, 12_002)]
+    [InlineData("failing source", 4_000, 12_002)]
+    public void ARefusedMemberCountsTheWorkItTook(string cause, long least, long most) {
+        const int limit = 50_000;
+        byte[] Empty(int blocks) => Enumerable.Range(0, blocks).SelectMany(_ => new byte[] { 0, 0, 0, 0xff, 0xff }).ToArray();
+        byte[] payload = Empty(cause == "shared work limit" ? 20_000 : 2_400).Concat(cause switch {
+            "damaged" => new byte[] { 7 },
+            "entry limit" or "output limit" => new byte[] { 0, 4, 0, 0xfb, 0xff, 1, 2, 3, 4 },
+            _ => new byte[] { 3, 0 }
+        }).ToArray();
+        byte[] archive = Generated(new Random(8), payload);
+        int header = 30 + ArchiveLittleEndianAt(archive, 26) + ArchiveLittleEndianAt(archive, 28);
+        if (cause == "truncated") Array.Resize(ref archive, header + 12_000);
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = limit });
+        long taken = 0;
+        for (int round = 0; round < 20; round++) {
+            using var cancellation = new CancellationTokenSource();
+            ArchiveReaderOptions options = Forward();
+            options.OperationBudget = budget;
+            if (cause == "own work limit") options.MaxDecompressionWorkBytes = 6_000;
+            if (cause == "entry limit") options.MaxEntryBytes = 3;
+            if (cause == "output limit") options.MaxExpandedBytes = 3;
+            using var source = new InterruptedStream(archive, header + 4_096, cause switch {
+                "cancelled" => cancellation.Cancel,
+                "failing source" => () => throw new IOException("The source failed."),
+                _ => null
+            });
+            long before = budget.Usage.DecompressionWorkBytes, remaining = limit - before;
+            Exception error = Assert.ThrowsAny<Exception>(() => ArchiveReader.Enumerate(source, options, cancellation.Token).First());
+            long work = budget.Usage.DecompressionWorkBytes - before;
+            if (remaining > most) {
+                Assert.InRange(work, least, most);
+                Assert.IsType(cause switch {
+                    "damaged" or "truncated" => typeof(OfficeInvalidFileException),
+                    "cancelled" => typeof(OperationCanceledException),
+                    "failing source" => typeof(IOException),
+                    _ => typeof(OfficeLimitExceededException)
+                }, error);
+            }
+            // Empty blocks decode to nothing, so the content that was read is the work. The first 512 bytes are always read, to
+            // recognize the format.
+            if (source.Position > 512) taken += Math.Min(source.Position - header, payload.Length);
+            if (cause is not ("cancelled" or "failing source")) Assert.True(taken <= limit, $"{taken} bytes were read in {round + 1} rounds.");
+        }
+        Assert.InRange(budget.Usage.DecompressionWorkBytes, limit - 20, limit);
+    }
+
+    private static int ArchiveLittleEndianAt(byte[] bytes, int offset) => bytes[offset] | bytes[offset + 1] << 8;
+
+    /// <summary>Does something once when a read starts at or after a position.</summary>
+    private sealed class InterruptedStream(byte[] bytes, long position, Action? interrupt) : MemoryStream(bytes, writable: false) {
+        public override bool CanSeek => false;
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (Position >= position) interrupt?.Invoke();
+            return base.Read(buffer, offset, count);
+        }
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 7, 0 }, 1)] // a block type that doesn't exist
+    [InlineData(new byte[] { 0, 0, 0, 0xff, 0xff, 7, 0 }, 6)]
+    [InlineData(new byte[] { 0, 1, 0, 0, 0, 1 }, 5)] // a length that disagrees with its complement
+    [InlineData(new byte[] { 3, 2, 0 }, 2)] // a match before any content
+    public void DamageRightAtTheWorkLimitIsReportedAsDamage(byte[] payload, long work) {
+        Assert.False(OfficeIMO.Core.Internal.OfficeDeflateStreamValidator.TryMeasure(new MemoryStream(payload), long.MaxValue, long.MaxValue, work,
+            out long consumed, out _, out bool tooLong, out bool tooMuchWork));
+        Assert.False(tooLong || tooMuchWork);
+        Assert.Equal(work, consumed);
+        ArchiveReaderOptions options = Forward();
+        options.MaxDecompressionWorkBytes = work;
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Enumerate(new MemoryStream(Generated(new Random(8), payload)), options).First());
+    }
+
     [Theory]
     [InlineData("own work")]
     [InlineData("shared work")]

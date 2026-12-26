@@ -26,7 +26,8 @@ internal static partial class OfficeDeflateStreamValidator {
         TryMeasure(source, count, maximumOutputBytes, long.MaxValue, out consumedBytes, out outputBytes, out outputLimitExceeded, out _, cancellationToken);
 
     /// <summary>Measures like the overload above and also stops when the compressed and decoded bytes together exceed
-    /// <paramref name="maximumWorkBytes"/>. No more than that is read from the source, also when blocks decode to nothing.</summary>
+    /// <paramref name="maximumWorkBytes"/>. No more than that is read from the source, also when blocks decode to nothing.
+    /// The counts are set as well when the source or a cancellation throws.</summary>
     internal static bool TryMeasure(Stream source, long count, long maximumOutputBytes, long maximumWorkBytes, out long consumedBytes,
         out long outputBytes, out bool outputLimitExceeded, out bool workLimitExceeded, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -37,11 +38,14 @@ internal static partial class OfficeDeflateStreamValidator {
             cancellationToken.ThrowIfCancellationRequested();
             count = Math.Min(count, source.Length - position);
             using var reader = new DeflateBitReader(source, Math.Min(count, maximumWorkBytes)) { MaximumWork = maximumWorkBytes };
-            bool valid = TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken);
-            consumedBytes = reader.ConsumedBytes;
-            // Input that was only cut off by the work limit isn't truncated.
-            workLimitExceeded = reader.WorkExceeded || !valid && !outputLimitExceeded && maximumWorkBytes < count && reader.HasReadAll;
-            return valid;
+            try {
+                bool valid = TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken);
+                // Input that was only cut off by the work limit isn't truncated. Damage in front of the cut is still damage.
+                workLimitExceeded = reader.WorkExceeded || reader.NeededMore && maximumWorkBytes < count;
+                return valid;
+            } finally {
+                consumedBytes = reader.ConsumedBytes;
+            }
         } finally {
             source.Position = position;
         }

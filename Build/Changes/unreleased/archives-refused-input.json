@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Archives"
   ],
-  "description": "Opening a self-extracting ZIP without allowing data in front of it now names the setting to use, `ArchiveReaderOptions.MaxPrefixBytes`. An entry that `ArchiveWriter.AddAsync` refuses because its format has no compression per entry no longer stops the writer, as with `Add`. A progress callback that throws while `ArchiveWriter.Add` runs now stops the writer, so disposing it no longer replaces an existing archive.",
+  "description": "Opening a self-extracting ZIP without allowing data in front of it now names the setting to use, `ArchiveReaderOptions.MaxPrefixBytes`. An entry that `ArchiveWriter.AddAsync` refuses because its format has no compression per entry no longer stops the writer, as with `Add`. A progress callback that throws while `ArchiveWriter.Add` runs now stops the writer, so disposing it no longer replaces an existing archive. A shared `ArchiveOperationBudget` now also counts what was decoded of a gzip, bzip2, LZ4 or Unix compress stream, or of a ZIP being recovered, before it turned out to be damaged or over a limit.",
   "pr": 4924
 }

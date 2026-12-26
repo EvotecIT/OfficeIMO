@@ -112,20 +112,31 @@ internal sealed class ZipForwardReader : IDisposable {
             output = wholeArchive ? _limits.Expanded - _declared : _limits.Entry;
         }
         _capture.Position = _header.Length;
-        bool valid = OfficeDeflateStreamValidator.TryMeasure(_capture, long.MaxValue, output, Math.Min(work, shared), out long packed, out long plain,
-            out bool tooLong, out bool tooMuchWork, token);
-        if (tooLong) {
-            throw wholeArchive ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxExpandedBytes), _limits.Expanded)
-                : ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxEntryBytes), _limits.Entry);
+        long packed = 0, plain = 0;
+        bool charged = false;
+        try {
+            bool valid = OfficeDeflateStreamValidator.TryMeasure(_capture, long.MaxValue, output, Math.Min(work, shared), out packed, out plain,
+                out bool tooLong, out bool tooMuchWork, token);
+            if (tooLong) {
+                throw wholeArchive ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxExpandedBytes), _limits.Expanded)
+                    : ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxEntryBytes), _limits.Entry);
+            }
+            if (tooMuchWork) {
+                throw ownWork ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaxBytes)
+                    : ArchiveLimits.Exceeded("Operation.MaxDecompressionWorkBytes", _limits.Operation.WorkLimitBytes);
+            }
+            if (!valid) throw ArchiveCorruption.At(_start, $"The Deflate data of ZIP member '{path}' is invalid or truncated");
+            _limits.Operation.Decode(0, packed + plain);
+            _work += packed + plain;
+            charged = true;
+            return (packed, plain);
+        } finally {
+            // A refused, damaged or cancelled member took its work too, and the caller can go on with the same operation budget.
+            if (!charged) {
+                _work += Math.Min(packed + plain, work);
+                _limits.Operation.Spend(packed + plain);
+            }
         }
-        if (tooMuchWork) {
-            throw ownWork ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaxBytes)
-                : ArchiveLimits.Exceeded("Operation.MaxDecompressionWorkBytes", shared);
-        }
-        ArchiveLimits.Add(ref _work, packed + plain, _limits.DecompressionWork.MaxBytes, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.Decode(0, packed + plain);
-        if (!valid) throw ArchiveCorruption.At(_start, $"The Deflate data of ZIP member '{path}' is invalid or truncated");
-        return (packed, plain);
     }
 
     // The signature is optional and the sizes have 32 or 64 bits, so a layout counts only when its sizes are the measured ones and

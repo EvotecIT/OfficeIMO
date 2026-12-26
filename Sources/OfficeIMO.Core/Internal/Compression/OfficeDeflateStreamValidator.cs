@@ -438,8 +438,8 @@ namespace OfficeIMO.Core.Internal {
 
             internal bool WorkExceeded { get; private set; }
 
-            /// <summary>Whether everything up to the end was taken from the input, though maybe not decoded yet.</summary>
-            internal bool HasReadAll => _readOffset >= _end;
+            /// <summary>Whether bits after the end were needed. Looking ahead for a code doesn't count.</summary>
+            internal bool NeededMore { get; private set; }
 
             internal bool IsWithinWork(long outputBytes) {
                 if (outputBytes <= MaximumWork - ConsumedBytes) return true;
@@ -450,7 +450,10 @@ namespace OfficeIMO.Core.Internal {
             internal long ConsumedBytes => _byteOffset - _start + (_bitOffset == 0 ? 0 : 1);
 
             internal bool TryReadBits(int count, out int value) {
-                if (!TryPeekBits(count, out value)) return false;
+                if (!TryPeekBits(count, out value)) {
+                    NeededMore = _readOffset >= _end;
+                    return false;
+                }
                 DropBits(count);
                 return true;
             }

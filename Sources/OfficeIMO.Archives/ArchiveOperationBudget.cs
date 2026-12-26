@@ -20,6 +20,7 @@ namespace OfficeIMO.Archives {
         internal long RemainingWorkBytes {
             get { lock (_state) return _state.WorkLimit - _state.Work; }
         }
+        internal long WorkLimitBytes => _state.WorkLimit;
         internal void AdmitInput(long bytes) { lock (_state) {
             Check(_depth, _state.DepthLimit, "MaxDepth");
             Add(ref _state.Input, bytes, _state.InputLimit, "MaxInputBytes");
@@ -44,6 +45,8 @@ namespace OfficeIMO.Archives {
             Check(work, _state.WorkLimit - _state.Work, "MaxDecompressionWorkBytes", _state.WorkLimit);
             _state.Expanded += expanded; _state.Work += work;
         } }
+        /// <summary>Counts work that was done before a read was refused or failed, up to the limit. It never throws.</summary>
+        internal void Spend(long work) { lock (_state) _state.Work += Math.Min(work, _state.WorkLimit - _state.Work); }
         /// <summary>Applies a decoded-to-input ratio limit to the whole operation. A stricter existing limit is kept.</summary>
         internal void LimitCompressionRatio(double? ratio) {
             if (ratio == null) return;
