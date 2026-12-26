@@ -331,10 +331,10 @@ public sealed partial class PdfReadPage {
         if (character >= ' ' && character <= '~') return true;
         // Ideographs, kana, their punctuation, full-width forms and composed Hangul syllables stand on their own.
         if (character is >= '\u3000' and <= '\u30FF' and not (>= '\u302A' and <= '\u302F' or '\u3099' or '\u309A') or
-            >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF' or >= '\uAC00' and <= '\uD7A3' or
+            >= '\u2E80' and <= '\u2FDF' or >= '\uF900' and <= '\uFAFF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF' or >= '\uAC00' and <= '\uD7A3' or
             >= '\uFF01' and <= '\uFFEE' and not ('\uFF9E' or '\uFF9F')) return true;
         bool simpleBlock = character >= '\u00A0' && character <= '\u024F' ||
-            character >= '\u2010' && character <= '\u205E' ||
+            character >= '\u2000' && character <= '\u205E' ||
             character >= '\u20A0' && character <= '\u20CF' ||
             character >= '\u2100' && character <= '\u214F';
         if (!simpleBlock) return false;

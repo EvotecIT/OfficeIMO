@@ -150,7 +150,7 @@ public sealed partial class PdfReadPage {
                     }
                     channels |= ResolveVisibleType3PrimitivePaintChannels(primitive, pageWidth, pageHeight, visibilityGeometryBudget);
                 },
-                scaleStrokeWidthWithTransform: true,
+                scaleStrokeWidthWithTransform: true, outlineStrokes: true,
                 unsupportedShadingTransformVisitor: () => channels |= PdfType3PaintChannels.Both,
                 requireExactType3ShadingProjection: true,
                 retainPrimitiveData: false,
