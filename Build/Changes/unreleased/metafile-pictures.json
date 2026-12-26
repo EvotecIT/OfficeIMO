@@ -16,5 +16,6 @@
     "OfficeIMO.Markdown.Pdf",
     "OfficeIMO.Pdf"
   ],
-  "description": "EMF, EMF+ and WMF pictures are drawn wherever documents become images, SVG or PDF, as vectors in SVG and PDF, and can be loaded like other images. One warning names any records that are left out. BMP files with a palette, 16 bits or run-length compression can be read too."
+  "description": "EMF, EMF+ and WMF pictures are drawn wherever documents become images, SVG or PDF, as vectors in SVG and PDF, and can be loaded like other images. One warning names any records that are left out. BMP files with a palette, 16 bits or run-length compression can be read too.",
+  "pr": 4958
 }
