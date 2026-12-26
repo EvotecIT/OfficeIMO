@@ -14,7 +14,7 @@ public class PdfColorEmojiTests {
     private const string Family = "Color emoji";
     private const double FontSize = 50D;
 
-    public static TheoryData<string> ColorFonts => new() { "colr", "large-palette", "cbdt", "sbix" };
+    public static TheoryData<string> ColorFonts => new() { "colr", "large-palette", "cbdt", "sbix", "svg" };
 
     [Theory]
     [MemberData(nameof(ColorFonts))]
@@ -204,6 +204,7 @@ public class PdfColorEmojiTests {
             "half-foreground" => ManagedTextShapingTestAssets.CreateHalfAlphaForegroundColrFont(0x1F600),
             "cbdt-hebrew" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, sameGlyphScalars: new[] { 0x05D0 }),
             "red-sequence" => ManagedTextShapingTestAssets.CreateEmojiSequenceFont(redFirstLigature: true),
+            "svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600),
             "cbdt" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false),
             _ => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: true)
         };

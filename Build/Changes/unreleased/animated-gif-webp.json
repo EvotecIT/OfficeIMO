@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "`OfficeRasterFrames` saves animated GIF and WebP files with frame times and play count, and loads animated WebP as composed frames without a separate codec. Images can also be saved as still GIF. `OfficeGifEncodeOptions` sets the palette size and dithering, and `OfficeImageExportFormat.Gif` selects the format.",
+  "pr": 4880
+}

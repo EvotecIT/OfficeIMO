@@ -215,6 +215,8 @@ internal static partial class PdfWriter {
 
         public string ReadContent(PdfPageContentHandle handle) => _contentStore.Read(handle);
 
+        public int GetContentLength(PdfPageContentHandle handle) => _contentStore.GetLength(handle);
+
         public byte[] ReadContentBytes(PdfPageContentHandle handle) => _contentStore.ReadBytes(handle);
 
         public bool TryTakeCompressedContent(PdfPageContentHandle handle, string prefix, out byte[] compressed) =>
@@ -563,6 +565,8 @@ internal static partial class PdfWriter {
     private sealed class PageEffectGroup {
         public PageTilingPattern? TilingPattern { get; set; }
         public PdfPageContentHandle Content { get; set; }
+        /// <summary>An earlier group of the page with the same content, whose Form this group draws.</summary>
+        public PageEffectGroup? SharedForm { get; set; }
         public PageEffectGroup? SoftMask { get; set; }
         public OfficeSoftMaskMode SoftMaskMode { get; set; }
         public bool IsOpacityData { get; set; }

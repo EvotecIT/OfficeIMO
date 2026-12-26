@@ -2,8 +2,8 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Settings for one raster output format.</summary>
 /// <remarks>
-/// <see cref="OfficePngEncodeOptions"/>, <see cref="OfficeJpegEncodeOptions"/>, <see cref="OfficeTiffEncodeOptions"/> and
-/// <see cref="OfficeWebpEncodeOptions"/> derive from this class and are reached through <see cref="OfficeRasterEncodingOptions"/>.
+/// <see cref="OfficePngEncodeOptions"/>, <see cref="OfficeJpegEncodeOptions"/>, <see cref="OfficeTiffEncodeOptions"/>,
+/// <see cref="OfficeWebpEncodeOptions"/> and <see cref="OfficeGifEncodeOptions"/> derive from this class and are reached through <see cref="OfficeRasterEncodingOptions"/>.
 /// Settings shared by every format, such as the output limit and metadata, live on <see cref="OfficeRasterEncodingOptions"/>.
 /// </remarks>
 [PowerForge.Fluent.Fluent]

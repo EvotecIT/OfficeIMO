@@ -29,7 +29,7 @@ public sealed class OfficeRasterEncodingOptions {
     /// <remarks>
     /// JPEG, PNG, WebP, TIFF, BMP, and GIF carry the supported profile families; portable maps, TGA, and icons omit them.
     /// A nullable <see cref="Resolution"/> takes precedence over the metadata density; otherwise the metadata supplies it, including
-    /// a unitless aspect ratio. TIFF page sets apply the metadata to the primary page only. No ICC color transform is applied to
+    /// a unitless aspect ratio. TIFF page sets apply the metadata to the primary page only; animations carry it once for the file. No ICC color transform is applied to
     /// pixels. Image exports write their own metadata and reject a value here.
     /// </remarks>
     public OfficeImageMetadata? Metadata { get; set; }
@@ -62,6 +62,9 @@ public sealed class OfficeRasterEncodingOptions {
 
     /// <summary>WebP compression mode, quality, and density settings.</summary>
     public OfficeWebpEncodeOptions Webp { get; set; } = new OfficeWebpEncodeOptions { WritePhysicalResolution = true };
+
+    /// <summary>GIF palette settings.</summary>
+    public OfficeGifEncodeOptions Gif { get; set; } = new OfficeGifEncodeOptions();
 
     /// <summary>Creates an independent copy of these settings. Encoding checks them.</summary>
     public OfficeRasterEncodingOptions Clone() {
@@ -103,6 +106,12 @@ public sealed class OfficeRasterEncodingOptions {
                 DpiY = webp.DpiY,
                 WritePhysicalResolution = webp.WritePhysicalResolution,
                 RetainedManagedBytes = webp.RetainedManagedBytes
+            },
+            Gif = Gif is not { } gif ? null! : new OfficeGifEncodeOptions {
+                MaxColors = gif.MaxColors,
+                Dither = gif.Dither,
+                DpiX = gif.DpiX,
+                DpiY = gif.DpiY
             }
         };
         clone.WriteResolutionMetadata = WriteResolutionMetadata;
@@ -121,6 +130,7 @@ public sealed class OfficeRasterEncodingOptions {
         if (Jpeg == null) throw new InvalidOperationException("JPEG encoding options cannot be null.");
         if (Tiff == null) throw new InvalidOperationException("TIFF encoding options cannot be null.");
         if (Webp == null) throw new InvalidOperationException("WebP encoding options cannot be null.");
+        if (Gif == null) throw new InvalidOperationException("GIF encoding options cannot be null.");
         return Clone();
     }
 
@@ -186,6 +196,7 @@ public sealed class OfficeRasterEncodingOptions {
             case OfficeImageExportFormat.Pbm:
             case OfficeImageExportFormat.Tga:
             case OfficeImageExportFormat.Icon:
+            case OfficeImageExportFormat.Gif:
                 dpiX = resolution?.PhysicalDpiX ?? 96D;
                 dpiY = resolution?.PhysicalDpiY ?? 96D;
                 break;
