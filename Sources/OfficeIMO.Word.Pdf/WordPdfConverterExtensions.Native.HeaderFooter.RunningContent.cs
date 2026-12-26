@@ -422,7 +422,6 @@ public static partial class WordPdfConverterExtensions {
                 if (!TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options, out _, out _,
                         defaults with { RunningContentSection = section }))
                     RecordNativeMixedTextBoxDiagnostic(paragraph, runs, options, "header/footer paragraph");
-                RecordNativeRunningLineEnds(paragraph, runs, section, options);
             }
         }
         // A text-free source footer owns blank geometry; its generated number
@@ -490,37 +489,6 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>
     private static bool AddsNativePageBackgroundParagraph(WordDocument document, WordPdfExportOptions? options) =>
         !UsesNativeWindowsEdition(options) && document.BodyNode().Parent.WChild("background").Exists;
-
-    /// <summary>Reports the lines of a header or footer paragraph that its page callbacks will draw without their arrow heads.</summary>
-    private static void RecordNativeRunningLineEnds(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, WordSection section,
-        WordPdfExportOptions? options) {
-        if (options == null) return;
-        bool inCell = paragraph.Node().Ancestor(WordXml.W, "tc").Exists;
-        foreach (WordParagraph run in runs) {
-            if (IsNativeHiddenTextRun(run, paragraph)) continue;
-            if (run.TextBox == null) {
-                foreach (WordShape shape in run.EnumerateShapes())
-                    if (IsDrawn(shape)) ReportNativeLineEnds(shape, options);
-                continue;
-            }
-            // A run that also holds a text box names no shapes of its own: its drawings are drawn one by one.
-            foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
-                if (child.IsW("rPr")) continue;
-                if (CreateNativeRunContentView(run, new[] { child }).Shape is { } shape && IsDrawn(shape))
-                    ReportNativeLineEnds(shape, options, child);
-            }
-        }
-        global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
-        if (!CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options)) return;
-        WordPdfExportOptions projection = options.CloneForProjection();
-        int imageCount = 0;
-        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
-            runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
-        foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
-
-        // A table cell draws only shapes in the line of text.
-        bool IsDrawn(WordShape shape) => CreateNativeShape(shape) != null && (!inCell || !GetNativeInlineShapeKey(shape).IsNone);
-    }
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults,
@@ -600,17 +568,28 @@ public static partial class WordPdfConverterExtensions {
         var runs = new List<WordParagraph>(serialized.Count);
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
-            WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField), item.Run.Ancestor(WordXml.W, "hyperlink"));
+            OfficeXmlNode markupRun = ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField);
+            WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(), markupRun, item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());
                 runs.Add(CreateNativeRunContentView(source, new[] { textNode }));
             } else if (item.SourceChild.Exists) {
-                runs.Add(CreateNativeRunContentView(source, new[] { item.SourceChild }));
+                runs.Add(CreateNativeRunContentView(source, new[] { GetNativeMarkupChild(item.Run, markupRun, item.SourceChild) }));
             }
         }
         return runs;
+    }
+
+    /// <summary>
+    /// The copy of a run's child in the markup of that run. A picture is recognized by its element, so every reading of the
+    /// paragraph has to find the same one.
+    /// </summary>
+    private static OfficeXmlNode GetNativeMarkupChild(OfficeXmlNode run, OfficeXmlNode markupRun, OfficeXmlNode child) {
+        if (run == markupRun || child.Parent != run) return child;
+        int index = run.Elements().Where(element => !element.IsW("rPr")).TakeWhile(element => element != child).Count();
+        OfficeXmlNode copy = markupRun.Elements().Where(element => !element.IsW("rPr")).ElementAtOrDefault(index);
+        return copy.Exists ? copy : child;
     }
 
     private static string FormatNativeRunningPageTokens(string text, PdfCore.PdfRunningContentContext context, PdfCore.PdfPageNumberStyle? style) =>

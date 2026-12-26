@@ -17,6 +17,42 @@ internal static class OfficeLineMarkerGeometry {
         return startOutward.X != 0 || startOutward.Y != 0;
     }
 
+    /// <summary>
+    /// The shape whose open line stops before its end points where a marker asks for it. Markers keep the end points of
+    /// the original shape. A curve's last piece moves back along its own direction.
+    /// </summary>
+    internal static OfficeShape TrimLine(OfficeShape shape) {
+        double startInset = shape.StrokeStartMarker?.LineInset ?? 0D, endInset = shape.StrokeEndMarker?.LineInset ?? 0D;
+        if (startInset <= 0D && endInset <= 0D || !TryEndpoints(shape, out _, out OfficePoint startOutward, out _, out OfficePoint endOutward)) return shape;
+        OfficePoint start = Inward(startOutward, startInset), end = Inward(endOutward, endInset);
+        if (shape.Kind == OfficeShapeKind.Line) {
+            OfficePoint first = shape.Points[0], last = shape.Points[shape.Points.Count - 1];
+            double length = Math.Sqrt((last.X - first.X) * (last.X - first.X) + (last.Y - first.Y) * (last.Y - first.Y));
+            // Markers that cover the whole line leave nothing of it to draw.
+            if (startInset + endInset >= length) return shape.WithoutStroke();
+            return shape.WithLinePoints(Move(first, start), Move(last, end));
+        }
+        var commands = shape.PathCommands.ToList();
+        // A path of several contours carries its markers on the first and the last one, which this does not shorten.
+        if (commands.Count < 2 || commands.Skip(1).Any(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close)) return shape;
+        commands[0] = OfficePathCommand.MoveTo(Move(commands[0].Point, start));
+        commands[1] = MoveCommand(commands[1], start, default);
+        int lastIndex = commands.Count - 1;
+        commands[lastIndex] = MoveCommand(commands[lastIndex], default, end);
+        return shape.WithPathCommands(commands);
+
+        static OfficePoint Inward(OfficePoint outward, double distance) {
+            double length = Math.Sqrt(outward.X * outward.X + outward.Y * outward.Y);
+            return length > 0D && distance > 0D ? new OfficePoint(-outward.X / length * distance, -outward.Y / length * distance) : default;
+        }
+        static OfficePoint Move(OfficePoint point, OfficePoint offset) => new OfficePoint(point.X + offset.X, point.Y + offset.Y);
+        static OfficePathCommand MoveCommand(OfficePathCommand command, OfficePoint first, OfficePoint last) => command.Kind switch {
+            OfficePathCommandKind.CubicBezierTo => OfficePathCommand.CubicBezierTo(Move(command.ControlPoint1, first), Move(command.ControlPoint2, last), Move(command.Point, last)),
+            OfficePathCommandKind.LineTo => OfficePathCommand.LineTo(Move(command.Point, last)),
+            _ => command
+        };
+    }
+
     private static IReadOnlyList<OfficePoint> CreatePolygonContour(OfficeLineMarker? marker, OfficePoint tip, OfficePoint lineDirection) {
         if (marker == null || marker.Kind == OfficeLineMarkerKind.None) {
             return Array.Empty<OfficePoint>();
@@ -33,6 +69,7 @@ internal static class OfficeLineMarkerGeometry {
         double py = ux;
         double markerLength = marker.Length;
         double halfWidth = marker.Width / 2D;
+        tip = new OfficePoint(tip.X + (ux * marker.TipOffset), tip.Y + (uy * marker.TipOffset));
 
         OfficePoint back = new OfficePoint(tip.X - (ux * markerLength), tip.Y - (uy * markerLength));
         OfficePoint baseLeft = new OfficePoint(back.X + (px * halfWidth), back.Y + (py * halfWidth));
@@ -51,7 +88,8 @@ internal static class OfficeLineMarkerGeometry {
                 // Ovals are curves; see CreateContourCommands.
                 return Array.Empty<OfficePoint>();
             case OfficeLineMarkerKind.Stealth:
-                OfficePoint inset = new OfficePoint(tip.X - (ux * markerLength * 0.62D), tip.Y - (uy * markerLength * 0.62D));
+                double notch = marker.NotchLength ?? markerLength * 0.62D;
+                OfficePoint inset = new OfficePoint(tip.X - (ux * notch), tip.Y - (uy * notch));
                 return new[] {
                     tip,
                     baseLeft,
@@ -79,6 +117,7 @@ internal static class OfficeLineMarkerGeometry {
             double length = Math.Sqrt((lineDirection.X * lineDirection.X) + (lineDirection.Y * lineDirection.Y));
             if (length <= 0D || double.IsNaN(length) || double.IsInfinity(length)) return Array.Empty<OfficePathCommand>();
             double ux = lineDirection.X / length, uy = lineDirection.Y / length;
+            tip = new OfficePoint(tip.X + (ux * marker.TipOffset), tip.Y + (uy * marker.TipOffset));
             return CreateOvalCommands(tip, ux, uy, -uy, ux, marker.Length, marker.Width / 2D);
         }
 

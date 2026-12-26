@@ -76,6 +76,8 @@ public static partial class WordPdfConverterExtensions {
         bool hasText = false, modern = UsesModernNativeWordLayout(paragraph._document);
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
+            // What follows a positional tab to the left margin stands on the next line.
+            if (run.EffectiveRunContentNodes().Any(child => child.IsW("ptab") && child.WAttr("alignment") == "left" && child.WAttr("relativeTo") == "margin")) EndLine();
             int count = pictures.Count;
             pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
             pictures.AddRange(EnumerateNativeInlineGroups(run));

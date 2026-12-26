@@ -44,7 +44,6 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                     objects[key] = CreateNativeInlineDrawingRun(drawing);
-                    ReportNativeLineEnds(shape, options);
                 }
             }
             return objects;

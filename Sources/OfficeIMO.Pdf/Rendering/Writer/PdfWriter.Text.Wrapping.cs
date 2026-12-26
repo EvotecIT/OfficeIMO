@@ -669,6 +669,10 @@ internal static partial class PdfWriter {
                     stop.Position.ToPoints() - CurrentLineOriginOffset() - end <= stop.LineEndAllowance + RichTextWidthTolerance)) != true;
         }
 
+        // A positional tab goes to the next line when the text already reaches past its place on this one.
+        bool StartsPastRelativeTab() => lineWidth > RichTextWidthTolerance && ResolveRelativeTabStop(currentTextRun) is { } stop &&
+            stop.Position.ToPoints() - CurrentLineOriginOffset() <= lineWidth + RichTextWidthTolerance;
+
         double? DefaultTabCursor() => defaultTabOrigin.HasValue ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.Value : null;
 
         PdfTabStop? ResolveNextExplicitTabStop() {
@@ -813,7 +817,7 @@ internal static partial class PdfWriter {
                     AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
                     ResetPendingLeading();
                 } else if (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true) CommitPendingTab();
-                if (StartsPastLineEnd()) StartNewLine();
+                if (StartsPastLineEnd() || StartsPastRelativeTab()) StartNewLine();
             }
             oversizedWordContinuation = false;
             pendingLeadingSeparator = true;
@@ -1067,7 +1071,7 @@ internal static partial class PdfWriter {
                     currentRunAscent = Math.Max(0D, ResolveInlineLineAscent(inlineElement, lineSpacing));
                     currentRunObjectDescent = ResolveInlineLineDescent(inlineElement, fontForRun, currentRunNamedFont, runFontSize,
                         underline, options, lineSpacing);
-                    currentRunDescent = Math.Max(inlineElement.LeadingBelow, currentRunObjectDescent);
+                    currentRunDescent = inlineElement.LeadingBelow + currentRunObjectDescent;
                     inlineHeight = Math.Max(GetAscenderForOptions(baseFont, fontSize, options), inlineElement.LineAscent)
                         + Math.Max(GetDescenderForOptions(baseFont, fontSize, options), currentRunDescent);
                     if (lineSpacing?.FontLineBoxMultiplier != null)

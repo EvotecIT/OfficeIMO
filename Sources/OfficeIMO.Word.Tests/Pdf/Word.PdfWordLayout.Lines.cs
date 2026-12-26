@@ -159,98 +159,106 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(0.75D, RedPath(pdf).LineWidth, 0.01D);
     }
 
-    // Also where a line is drawn in the text or in a group.
+    // An arrow head is sized by the width of the line, but as for a line of at least 2 points. Its tip lies on the end of the line,
+    // which stops inside a solid head. A diamond and an oval lie around the end.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_ArrowHeadsOfInlineAndGroupedLinesAreReported(bool grouped) {
-        string anchored = AnchoredShape("straightConnector1", 100D, 60D, lineEnds: "<a:tailEnd type=\"triangle\"/>");
-        string shape = anchored.Substring(anchored.IndexOf("<wps:wsp>", StringComparison.Ordinal));
-        shape = shape.Substring(0, shape.IndexOf("</a:graphicData>", StringComparison.Ordinal));
-        string extent = $"cx=\"{Emus(100D)}\" cy=\"{Emus(60D)}\"";
-        string content = grouped
-            ? "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
-                $"<a:off x=\"0\" y=\"0\"/><a:ext {extent}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {extent}/></a:xfrm></wpg:grpSpPr>{shape}</wpg:wgp>"
-            : shape;
-        string uri = "http://schemas.microsoft.com/office/word/2010/wordprocessing" + (grouped ? "Group" : "Shape");
-        using WordDocument document = Load(Paragraph("LINE", 240, Inline(0D, $"<a:graphic><a:graphicData uri=\"{uri}\">{content}</a:graphicData></a:graphic>", 100D, 60D)));
-        Assert.Single(document.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    [InlineData("triangle", "med", "med", 294D, 300D, 6D, 295D)]
+    [InlineData("triangle", "lg", "sm", 296D, 300D, 10D, 297D)]
+    [InlineData("stealth", "med", "med", 294D, 300D, 6D, 296D)]
+    [InlineData("stealth", "sm", "lg", 290D, 300D, 4D, 294D)]
+    [InlineData("diamond", "med", "med", 297D, 303D, 6D, 300D)]
+    [InlineData("oval", "med", "med", 297D, 303D, 6D, 300D)]
+    [InlineData("arrow", "med", "med", 293D, 299D, 7D, 299D)]
+    public void SaveAsPdf_LineEndsWithItsArrowHead(string type, string width, string length, double left, double right, double height, double lineEnd) {
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240,
+            AnchoredShape("straightConnector1", 200D, 0D, lineEnds: $"<a:tailEnd type=\"{type}\" w=\"{width}\" len=\"{length}\"/>")));
+        var boxes = pdf.GetPage(1).Paths.Where(path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() == (1D, 0D, 0D))
+            .Select(path => path.GetBoundingRectangle()!.Value).ToList();
+        Assert.Equal(2, boxes.Count);
+        var line = Assert.Single(boxes, box => box.Height < 0.01D);
+        Assert.Equal(100D, line.Left, 0.1D);
+        Assert.Equal(lineEnd, line.Right, 0.1D);
+        var head = Assert.Single(boxes, box => box.Height > 0.01D);
+        Assert.Equal(left, head.Left, 0.1D);
+        Assert.Equal(right, head.Right, 0.1D);
+        Assert.Equal(height, head.Height, 0.1D);
+        Assert.Equal(line.Bottom, (head.Bottom + head.Top) / 2D, 0.1D);
     }
 
-    // Arrow heads are not drawn, which the report says. A line without an outline has none.
+    // The middle part of a connector stands where the document puts it, also outside the frame.
     [Theory]
-    [InlineData("<a:tailEnd type=\"triangle\"/>", true)]
-    [InlineData("<a:headEnd type=\"none\"/>", false)]
-    [InlineData("", false)]
-    public void SaveAsPdf_LineWithArrowHeadsIsReported(string lineEnds, bool reported) {
-        using WordDocument document = Load(Paragraph("LINE", 240, AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)));
-        Assert.Equal(reported, document.ConvertToPdfWithEvidence().Report.Warnings.Any(warning => warning.Code == "native-line-end-approximated"));
-
-        string invisible = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)
-            .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>");
-        using WordDocument hidden = Load(Paragraph("LINE", 240, invisible));
-        Assert.DoesNotContain(hidden.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    [InlineData(25000, 150D)]
+    [InlineData(-10000, 80D)]
+    [InlineData(130000, 360D)]
+    public void SaveAsPdf_ConnectorTurnsWhereItsAdjustmentPutsIt(int adjustment, double middle) {
+        string shape = AnchoredShape("bentConnector3", 200D, 80D).Replace("<a:avLst/>", $"<a:avLst><a:gd name=\"adj1\" fmla=\"val {adjustment}\"/></a:avLst>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var parts = RedPath(pdf).SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>().ToList();
+        Assert.Equal(3, parts.Count);
+        Assert.Equal(middle, parts[1].From.X, 0.1D);
+        Assert.Equal(middle, parts[1].To.X, 0.1D);
     }
 
-    // The report names a line with arrow heads once, wherever it stands. A header or footer is reported before its pages are drawn.
+    // Word puts what follows a positional tab on the next line when this one already reaches past the tab's place.
     [Theory]
-    [InlineData("table cell")]
-    [InlineData("beside a text box")]
-    [InlineData("before an inline text box")]
-    [InlineData("header")]
-    [InlineData("footer")]
-    [InlineData("header group")]
-    [InlineData("header table cell")]
-    [InlineData("header in the run of a text box")]
-    [InlineData("header table cell without a height")]
-    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place) {
-        const string heads = "<a:tailEnd type=\"triangle\"/>";
-        string anchored = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: heads);
-        string inline = InText(AnchoredShape("straightConnector1", 100D, 20D, lineEnds: heads));
-        string plain = Paragraph("TEXT", 240), withLine = Paragraph("LINE", 240, anchored);
-        string group = LineGroup(AnchoredShape("straightConnector1", 200D, 80D, lineEnds: heads));
-        string cell = Table(300D, Row(Cell(300D, Paragraph("LINE", 240, inline)))) + plain;
-        string body = place switch {
-            "table cell" => cell,
-            "beside a text box" => Paragraph("LINE", 240, anchored + "</w:r><w:r>" + LineTextBox(anchored)),
-            "before an inline text box" => Paragraph("LINE", 240, inline + "</w:r><w:r>" + InText(LineTextBox(anchored))),
-            _ => plain
-        };
-        string? header = place switch {
-            "header" => withLine,
-            "header group" => Paragraph("LINE", 240, group),
-            "header table cell" => cell,
-            "header in the run of a text box" => Paragraph("LINE", 240, anchored + LineTextBox(anchored)) + Table(300D, Row(Cell(300D, plain))) + plain,
-            "header table cell without a height" => Table(300D, Row(Cell(300D, Paragraph("LINE", 240, InText(anchored))))) + plain,
-            _ => null
-        };
-        // Two pages draw the header and the footer twice.
-        using WordDocument document = Load(body + Paragraph("NEXT", 240).Replace("<w:pPr>", "<w:pPr><w:pageBreakBefore/>"), header, place == "footer" ? withLine : null);
-        var conversion = document.ConvertToPdfWithEvidence();
-        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
-        conversion.ToBytes();
-        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    [InlineData("left", "left", 36D)]
+    [InlineData("right", "left", 36D)]
+    [InlineData("right", "center", 0D)]
+    public void SaveAsPdf_PositionalTabBehindTheTextStartsANewLine(string first, string second, double left) {
+        string Tab(string alignment) => $"<w:r><w:ptab w:relativeTo=\"margin\" w:alignment=\"{alignment}\" w:leader=\"none\"/></w:r>";
+        using PdfPigDocument pdf = Render(Exact("NEXT", 20D, content: "<w:r><w:t>TOP</w:t></w:r>" + Tab(first) + "<w:r><w:t>SIDE</w:t></w:r>" + Tab(second)));
+        double top = Baseline(pdf, "TOP");
+        Assert.Equal(first == "left" ? top - 20D : top, Baseline(pdf, "SIDE"), 1);
+        Assert.Equal(Baseline(pdf, "SIDE") - 20D, Baseline(pdf, "NEXT"), 1);
+        var next = pdf.GetPage(1).GetWords().Single(word => word.Text == "NEXT").BoundingBox;
+        if (left > 0D) Assert.Equal(left, next.Left, 1D);
+        else Assert.Equal(pdf.GetPage(1).Width / 2D, next.Centroid.X, 1D);
     }
 
-    /// <summary>The same drawing in the line of text.</summary>
-    private static string InText(string anchored) {
-        int start = anchored.IndexOf("<wp:extent ", StringComparison.Ordinal);
-        return "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
-            anchored.Substring(start).Replace("<wp:wrapNone/>", null).Replace("</wp:anchor>", "</wp:inline>");
+    // In a table cell Word measures from the edge of the cell what the document stores from the page, and from the edge of its
+    // content what it stores from the margins. The row does not grow for it.
+    [Theory]
+    [InlineData("page", 136D)]
+    [InlineData("margin", 146D)]
+    public void SaveAsPdf_CellMeasuresPagePositionsFromItself(string reference, double left) {
+        string shape = AnchoredShape("rect", 30D, 20D).Replace($"<wp:posOffset>{Emus(100D)}", $"<wp:posOffset>{Emus(0D)}")
+            .Replace("relativeFrom=\"page\"", $"relativeFrom=\"{reference}\"").Replace("layoutInCell=\"1\"", "layoutInCell=\"0\"");
+        string Cell(string content) => $"<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc>";
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Paragraph("LEAD", 240) + "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"200\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + Cell(Paragraph("LEFT", 240)) + Cell(Paragraph("CELL", 240, shape)) + "</w:tr></w:tbl>" + Paragraph("AFTER", 240));
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal(left, box.Left, 0.6D);
+        Assert.InRange(Baseline(pdf, "CELL") - box.Top, 130D, 145D);
+        Assert.InRange(Baseline(pdf, "CELL") - Baseline(pdf, "AFTER"), 10D, 20D);
     }
 
-    /// <summary>A text box in the frame of a line's drawing.</summary>
-    private static string LineTextBox(string line) => line.Replace("prst=\"straightConnector1\"", "prst=\"rect\"").Replace("<a:tailEnd type=\"triangle\"/>", null)
-        .Replace($"cy=\"{Emus(0D)}\"", $"cy=\"{Emus(40D)}\"").Replace("<wps:cNvCnPr/>", "<wps:cNvSpPr txBox=\"1\"/>")
-        .Replace("<wps:bodyPr/>", "<wps:txbx><w:txbxContent>" + Paragraph("BOX", 240) + "</w:txbxContent></wps:txbx><wps:bodyPr/>");
+    // A shadow falls in the direction and at the distance that the shape stores, behind the shape.
+    [Fact]
+    public void SaveAsPdf_ShapeCastsItsShadow() {
+        string shape = AnchoredShape("rect", 200D, 80D).Replace("<a:noFill/>", "<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>")
+            .Replace("</a:ln>", $"</a:ln><a:effectLst><a:outerShdw dist=\"{Emus(10D)}\" dir=\"5400000\" algn=\"t\" rotWithShape=\"0\"><a:srgbClr val=\"0000FF\"/></a:outerShdw></a:effectLst>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var page = pdf.GetPage(1);
+        var paths = page.Paths.ToList();
+        int shadow = paths.FindIndex(path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 0D, 1D));
+        int box = paths.FindIndex(path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 1D, 1D));
+        Assert.InRange(shadow, 0, box - 1);
+        var bounds = paths[shadow].GetBoundingRectangle()!.Value;
+        Assert.Equal(paths[box].GetBoundingRectangle()!.Value.Bottom - 10D, bounds.Bottom, 0.6D);
+        Assert.Equal(200D, bounds.Width, 1.1D);
+    }
 
-    /// <summary>A group that holds only the line of a drawing.</summary>
-    private static string LineGroup(string line) {
-        const string group = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
-        return line.Replace("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", group)
-            .Replace("<wps:wsp>", $"<wpg:wgp xmlns:wpg=\"{group}\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(200D)}\" cy=\"{Emus(80D)}\"/>" +
-                $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(200D)}\" cy=\"{Emus(80D)}\"/></a:xfrm></wpg:grpSpPr><wps:wsp>")
-            .Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>");
+    // Borders above and below a paragraph, and its shading, reach 1.5 points past the text on a side without a border.
+    [Theory]
+    [InlineData("<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"FF0000\"/></w:pBdr>")]
+    [InlineData("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"FF0000\"/></w:pBdr>")]
+    [InlineData("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>")]
+    public void SaveAsPdf_ParagraphDecorationReachesPastTheText(string properties) {
+        using PdfPigDocument pdf = Render(Paragraph("TEXT", 240).Replace("<w:pPr>", "<w:pPr>" + properties));
+        var page = pdf.GetPage(1);
+        var box = Assert.Single(page.Paths, path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value;
+        Assert.Equal(34.5D, box.Left, 0.1D);
+        Assert.Equal(page.Width - 34.5D, box.Right, 0.1D);
     }
 
     // The border below a cell paragraph takes its space and width from the row, and stands below the last of neighbours that share it.
@@ -275,7 +283,7 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(6D + size, Baseline(plain, "END") - Baseline(bordered, "END"), 0.05D);
         var line = Assert.Single(bordered.GetPage(1).Paths.Where(path => !path.IsClipping).Select(path => path.GetBoundingRectangle()), box => box is { Width: > 100D })!.Value;
         // The 200 points of the column without the margins of the cell.
-        Assert.Equal(200D - 10.8D, line.Width, 0.1D);
+        Assert.Equal(200D - 10.8D + 3D, line.Width, 0.1D);
         // Its lower edge is the top of the next line, which lies as far above that line's text as the cell's top above the first.
         Assert.Equal(Baseline(bordered, "END") + (841.9D - 36D - Baseline(plain, "TOP")) + size / 2D, line.Centroid.Y, 0.1D);
     }

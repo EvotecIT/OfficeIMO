@@ -27,7 +27,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (WordParagraph run in GetNativeRuns(paragraph, includeInlineContentControls: true)) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes())
-                    if (child.IsW("drawing") && IsNativeCellFloatingDrawing(child) &&
+                    if (child.IsW("drawing") && IsNativeCellFloatingDrawing(paragraph._document, child) &&
                         TryAddNativeCellDrawing(pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }
@@ -37,28 +37,56 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>True for a drawing laid out in its cell at a distance from the cell's content edge and its paragraph.</summary>
-    private static bool IsNativeCellFloatingDrawing(OfficeXmlNode drawing) {
-        OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
-        return anchor.Exists && WordXml.ParseBoolean(anchor.Attr("layoutInCell")) != false &&
-            WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
-            !layout.UsesSimplePosition &&
+    private static bool IsNativeCellFloatingDrawing(WordDocument document, OfficeXmlNode drawing) {
+        return drawing.Child(WordXml.Wp, "anchor").Exists && TryReadNativeDrawingLayout(document, drawing, out WordDrawingLayoutInfo layout) &&
+            layout.LayoutInCell && !layout.UsesSimplePosition &&
             layout.HorizontalRelativeFrom == "column" && layout.VerticalRelativeFrom is "paragraph" or "line" &&
             layout.HorizontalOffsetPoints.HasValue && layout.VerticalOffsetPoints.HasValue;
+    }
+
+    /// <summary>
+    /// Reads where a drawing is placed. In a table cell Word measures from the cell what is stored from the page or its margins:
+    /// across from the edge of the cell for the page and from the edge of its content for the margins, and down from the top of
+    /// its content. Since Word 2013 layout that includes drawings that are not laid out in their cell.
+    /// </summary>
+    private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout) {
+        if (!WordConverterNodes.TryReadDrawingLayout(drawing, out layout)) return false;
+        OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        OfficeXmlNode cell = paragraph.IsNone ? paragraph : paragraph.Parent;
+        if (!cell.IsW("tc") || layout.Placement != WordDrawingPlacementKind.Anchored || layout.UsesSimplePosition ||
+            !layout.LayoutInCell && !UsesModernNativeWordLayout(document) ||
+            layout.HorizontalRelativeFrom is not ("column" or "page" or "margin") || layout.VerticalRelativeFrom is not ("paragraph" or "line" or "page" or "margin") ||
+            layout.HorizontalOffset is not { } x || !layout.VerticalOffset.HasValue) return true;
+        bool fromCell = layout.VerticalRelativeFrom is "page" or "margin";
+        // The top of the content is the top of the first paragraph; the height of what is above a later one is not known here.
+        if (fromCell && cell.Elements().FirstOrDefault(element => !element.IsW("tcPr")) != paragraph) return true;
+        if (layout.HorizontalRelativeFrom == "page") x = OfficeLength.Points(x.ToPoints() - GetNativeCellLeftMargin(document, cell));
+        layout = layout.PlacedInCell(x, fromCell ? "paragraph" : layout.VerticalRelativeFrom);
+        return true;
+    }
+
+    private static double GetNativeCellLeftMargin(WordDocument document, OfficeXmlNode cell) {
+        OfficeXmlNode properties = cell.Ancestor(WordXml.W, "tbl").WChild("tblPr");
+        return ReadNativeTableCellMarginDefault(cell.WChild("tcPr").WChild("tcMar")).Left ??
+            ReadNativeTableCellMarginDefault(properties.WChild("tblCellMar")).Left ??
+            GetNativeTableStyleChain(document, properties.WChild("tblStyle").WAttr("val"))
+                .Select(style => ReadNativeTableCellMarginDefault(style.WChild("tblPr").WChild("tblCellMar")).Left).LastOrDefault(value => value.HasValue) ??
+            (GetNativeStyleLookupCache(document)?.DefinesNormalTable == false ? NativeUndefinedTableCellMargin : 5.4D);
     }
 
     /// <summary>True when every one of these boxes of a body table's cell is placed at its anchor.</summary>
     private static bool FloatsNativeCellTextBoxes(WordParagraph paragraph, IReadOnlyList<WordTextBox> boxes, WordPdfExportOptions? options) {
         return paragraph._document.EquationOccurrences(paragraph.Node()).Count == 0 &&
-            paragraph.GetBodySection() is { } section && boxes.All(box => FloatsInNativeCell(box.DrawingNode()) &&
+            paragraph.GetBodySection() is { } section && boxes.All(box => FloatsInNativeCell(paragraph._document, box.DrawingNode()) &&
                 TryGetNativePlacedTextBoxFrame(box, section, options, GetNativePageSize(section, options), out _));
     }
 
-    /// <summary>True for a floating drawing in a cell of a body table that neither holds tables nor is held by one.</summary>
-    private static bool FloatsInNativeCell(OfficeXmlNode drawing) {
+    /// <summary>True for a floating drawing in a cell without tables, in a body table that no other table holds.</summary>
+    private static bool FloatsInNativeCell(WordDocument document, OfficeXmlNode drawing) {
         OfficeXmlNode cell = drawing.Ancestor(WordXml.W, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
-        return table.Exists && !WordRunFormatting.HoldsTable(table) && table.Ancestor(WordXml.W, "tbl").IsNone &&
-            table.Ancestor(WordXml.W, "body").Exists && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(drawing);
+        return table.Exists && !WordRunFormatting.HoldsTable(cell) && table.Ancestor(WordXml.W, "tbl").IsNone &&
+            table.Ancestor(WordXml.W, "body").Exists && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing);
     }
 
     private static bool TryAddNativeCellDrawing(INativePdfFlow pdf, WordTableCell cell, WordParagraph paragraph, WordParagraph view,

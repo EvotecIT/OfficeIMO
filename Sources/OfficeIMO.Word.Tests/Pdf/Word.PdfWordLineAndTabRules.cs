@@ -184,7 +184,7 @@ public partial class Word {
         Assert.Equal(595.3D - 72D - 144D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "j").EndBaseLine.X, 1);
     }
 
-    // The bottom border of a paragraph in a cell spans the paragraph's indents, which a right-to-left one counts from the right.
+    // The bottom border of a paragraph in a cell spans the paragraph's indents and 1.5 points past them, which a right-to-left one counts from the right.
     [Theory]
     [InlineData("", 20D, 50D)]
     [InlineData("<w:bidi/>", 50D, 20D)]
@@ -196,8 +196,8 @@ public partial class Word {
             $"<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>{direction}<w:ind w:left=\"1000\" w:right=\"1000\" w:hanging=\"600\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>{nested}</w:tc></w:tr></w:tbl><w:p/>",
             string.Format(TextFlowDefaults, string.Empty));
         var rule = Assert.Single(pdf.GetPage(1).Paths, path => !path.IsClipping).GetBoundingRectangle()!.Value;
-        Assert.Equal(72D + left, rule.Left, 0);
-        Assert.Equal(595.3D - 72D - right, rule.Right, 0);
+        Assert.Equal(72D + left - 1.5D, rule.Left, 0.3D);
+        Assert.Equal(595.3D - 72D - right + 1.5D, rule.Right, 0.3D);
     }
 
     // Runs take their direction from their own mark, not from their letters, and follow each other in the paragraph's direction.

@@ -2533,6 +2533,11 @@ public partial class DrawingTests {
         // A tall arrow's head can be longer than its width.
         Assert.True(OfficeShapePresets.TryCreate("downArrow", 38, 150, new Dictionary<string, long> { ["adj2"] = 150000 }, out OfficeShape? tall));
         Assert.Equal(150 - 57, tall!.Points[2].Y, 6);
+        // Without a stored value both keep the default half of the shorter side, along whichever way the shape points.
+        Assert.True(OfficeShapePresets.TryCreate("chevron", 200, 40, new Dictionary<string, long>(), out OfficeShape? plain));
+        Assert.Equal(new OfficePoint(180, 0), plain!.Points[1]);
+        Assert.True(OfficeShapePresets.TryCreate("leftArrow", 200, 40, new Dictionary<string, long>(), out OfficeShape? left));
+        Assert.Equal(new[] { new OfficePoint(200, 10), new OfficePoint(20, 30), new OfficePoint(0, 20) }, new[] { left!.Points[0], left.Points[2], left.Points[4] });
         // A group stretching a square chevron twice as wide stretches its tip too.
         Assert.True(OfficeShapePresets.TryCreate("chevron", 200, 100, new Dictionary<string, long> { ["adj"] = 28000 }, out OfficeShape? stretched, scaleX: 2, scaleY: 1));
         Assert.Equal(200 - 56, stretched!.Points[1].X, 6);

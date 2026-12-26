@@ -1,0 +1,214 @@
+using System.Globalization;
+using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
+
+namespace OfficeIMO.Word.Pdf;
+
+public static partial class WordPdfConverterExtensions {
+    private const string NativeDiagramDrawingNamespace = "http://schemas.microsoft.com/office/drawing/2008/diagram";
+
+    /// <summary>
+    /// The drawing that Word stores of a diagram, written as the shape group it stands for, or
+    /// <see cref="OfficeXmlNode.None"/> when the group route cannot draw all of it. The diagram then keeps its
+    /// approximate projection. Only a paragraph of the body has room for a diagram at its own size.
+    /// </summary>
+    private static OfficeXmlNode GetNativeSmartArtGroup(WordParagraph paragraph, WordParagraph run, OfficeXmlNode content, WordPdfExportOptions? options) {
+        if (!content.IsW("drawing") || !content.DescendantsSkippingExtLst(A, "graphicData").Any(data => data.Elements().Any(child => child.LocalName == "relIds")) ||
+            !IsNativePlainBodyParagraph(paragraph) || paragraph.GetBodySection() is not { } section ||
+            content.Child(Wp, "inline").Exists && HasNativeMultipleColumns(section) ||
+            !WordConverterNodes.TryReadDrawingLayout(content, out WordDrawingLayoutInfo layout) || layout.WidthPoints <= 0D || layout.HeightPoints <= 0D ||
+            CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt) return default;
+        OfficeXmlNode drawing = smartArt.GetPersistedLayoutDrawing();
+        if (!HasNativeSmartArtText(drawing, smartArt)) return default;
+        OfficeXmlNode group = CreateNativeSmartArtGroup(content, drawing, smartArt.GetTextColors(), layout, options);
+        if (group.IsNone) return default;
+        int pictures = 0;
+        var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, SkipNativeGroupText);
+        return TryAddNativeGroup(scene, group, run, content, options, ref pictures) ? group : default;
+    }
+
+    /// <summary>Whether the stored drawing says what the nodes of the diagram say. A diagram edited since it was drawn differs.</summary>
+    private static bool HasNativeSmartArtText(OfficeXmlNode drawing, WordSmartArt smartArt) {
+        List<string> shapes = drawing.DescendantElements(NativeDiagramDrawingNamespace, "txBody")
+            .Select(body => Compact(string.Concat(body.Descendants(A, "t").Select(text => text.InnerText)))).ToList();
+        IEnumerable<string> nodes = Enumerable.Range(0, smartArt.NodeCount).Select(index => Compact(smartArt.GetNodeText(index)))
+            .Where(text => text.Length > 0).OrderByDescending(text => text.Length);
+        foreach (string node in nodes) {
+            // One shape can hold the text of several nodes.
+            int shape = shapes.FindIndex(text => text.Contains(node, StringComparison.Ordinal));
+            if (shape < 0) return false;
+            shapes[shape] = shapes[shape].Remove(shapes[shape].IndexOf(node, StringComparison.Ordinal), node.Length);
+        }
+        return shapes.All(text => text.Length == 0);
+
+        static string Compact(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+    }
+
+    private static OfficeXmlNode CreateNativeSmartArtGroup(OfficeXmlNode owner, OfficeXmlNode drawing, OfficeXmlNode textColors, WordDrawingLayoutInfo layout, WordPdfExportOptions? options) {
+        OfficeXmlNode tree = drawing.Child(NativeDiagramDrawingNamespace, "spTree");
+        if (tree.IsNone) return default;
+        // The group belongs to the part of its paragraph, which does not hold it.
+        OfficeXmlNode group = owner.CreateElement(NativeWordGroupNamespace, "wgp", "wpg");
+        OfficeXmlNode transform = group.Append(group.CreateElement(NativeWordGroupNamespace, "grpSpPr", "wpg")).Append(group.CreateElement(A, "xfrm"));
+        long width = (long)Math.Round(layout.WidthPoints * 12700D), height = (long)Math.Round(layout.HeightPoints * 12700D);
+        AddBox(transform, "off", "ext", 0L, 0L, width, height);
+        AddBox(transform, "chOff", "chExt", 0L, 0L, width, height);
+        IReadOnlyDictionary<string, OfficeColor> theme = GetNativeDrawingThemeColors(drawing);
+        foreach (OfficeXmlNode child in tree.Elements()) {
+            options?.CancellationToken.ThrowIfCancellationRequested();
+            if (child.LocalName is "nvGrpSpPr" or "grpSpPr" or "extLst") continue;
+            if (!child.Is(NativeDiagramDrawingNamespace, "sp")) return default;
+            OfficeXmlNode properties = child.Child(NativeDiagramDrawingNamespace, "spPr");
+            // Pictures are related to the diagram's own part.
+            if (properties.IsNone || properties.HasDescendant(A, "blip")) return default;
+            OfficeXmlNode shape = AddShape();
+            OfficeXmlNode copied = shape.Append(shape.CreateElement(Wps, "spPr", "wps"));
+            foreach (OfficeXmlNode property in properties.Elements()) copied.Append(property.Clone());
+            OfficeXmlNode style = child.Child(NativeDiagramDrawingNamespace, "style");
+            if (style.Exists) {
+                OfficeXmlNode copiedStyle = shape.Append(shape.CreateElement(Wps, "style", "wps"));
+                foreach (OfficeXmlNode reference in style.Elements()) copiedStyle.Append(reference.Clone());
+            }
+
+            OfficeXmlNode text = child.Child(NativeDiagramDrawingNamespace, "txBody");
+            if (!text.Descendants(A, "t").Any(node => !string.IsNullOrWhiteSpace(node.InnerText))) continue;
+            // The text has a frame of its own in the diagram.
+            OfficeXmlNode textTransform = child.Child(NativeDiagramDrawingNamespace, "txXfrm");
+            if (textTransform.IsNone) textTransform = properties.Child(A, "xfrm");
+            OfficeXmlNode box = AddShape();
+            OfficeXmlNode boxProperties = box.Append(box.CreateElement(Wps, "spPr", "wps"));
+            OfficeXmlNode boxTransform = boxProperties.Append(box.CreateElement(A, "xfrm"));
+            AddBox(boxTransform, "off", "ext", textTransform.Child(A, "off").Int64Attr("x") ?? 0L, textTransform.Child(A, "off").Int64Attr("y") ?? 0L,
+                textTransform.Child(A, "ext").Int64Attr("cx") ?? 0L, textTransform.Child(A, "ext").Int64Attr("cy") ?? 0L);
+            // The text turns with its shape, and by its own angle on top of that.
+            int turn = ((properties.Child(A, "xfrm").Int32Attr("rot") ?? 0) % 21600000 + (textTransform == properties.Child(A, "xfrm") ? 0 : textTransform.Int32Attr("rot") ?? 0) % 21600000) % 21600000;
+            if (turn != 0) boxTransform.SetInt32Attribute("rot", turn);
+            boxProperties.Append(box.CreateElement(A, "prstGeom")).SetAttribute("prst", "rect");
+            boxProperties.Append(box.CreateElement(A, "noFill"));
+            boxProperties.Append(box.CreateElement(A, "ln")).Append(box.CreateElement(A, "noFill"));
+            OfficeXmlNode content = box.Append(box.CreateElement(Wps, "txbx", "wps")).Append(box.CreateElement(W, "txbxContent"));
+            // Unless the text says otherwise, no space is added before its first paragraph or after its last.
+            bool outerSpace = ParseBoolean(text.Child(A, "bodyPr").Attr("spcFirstLastPara")) == true;
+            OfficeXmlNode firstParagraph = text.Elements(A, "p").First(), lastParagraph = text.Elements(A, "p").Last();
+            foreach (OfficeXmlNode paragraph in text.Elements(A, "p"))
+                if (!TryAddNativeDrawingTextParagraph(content, paragraph, outerSpace || paragraph != firstParagraph, outerSpace || paragraph != lastParagraph, style.Child(A, "fontRef"), textColors, theme)) return default;
+            OfficeXmlNode body = box.Append(box.CreateElement(Wps, "bodyPr", "wps"));
+            foreach (string name in new[] { "rot", "vert", "numCol", "lIns", "tIns", "rIns", "bIns", "anchor", "wrap" })
+                if (text.Child(A, "bodyPr").Attr(name) is { } value) body.SetAttribute(name, value);
+        }
+        return group;
+
+        OfficeXmlNode AddShape() {
+            OfficeXmlNode shape = group.Append(group.CreateElement(Wps, "wsp", "wps"));
+            shape.Append(shape.CreateElement(Wps, "cNvSpPr", "wps"));
+            return shape;
+        }
+
+        static void AddBox(OfficeXmlNode transform, string offsetName, string extentName, long x, long y, long cx, long cy) {
+            OfficeXmlNode offset = transform.Append(transform.CreateElement(A, offsetName));
+            offset.SetInt64Attribute("x", x);
+            offset.SetInt64Attribute("y", y);
+            OfficeXmlNode extent = transform.Append(transform.CreateElement(A, extentName));
+            extent.SetInt64Attribute("cx", cx);
+            extent.SetInt64Attribute("cy", cy);
+        }
+    }
+
+    /// <summary>Writes a DrawingML paragraph as the Word paragraph that looks the same, or returns false when it has other content than text.</summary>
+    private static bool TryAddNativeDrawingTextParagraph(OfficeXmlNode content, OfficeXmlNode source, bool spaceBefore, bool spaceAfter, OfficeXmlNode fontReference, OfficeXmlNode textColors, IReadOnlyDictionary<string, OfficeColor> theme) {
+        OfficeXmlNode properties = source.Child(A, "pPr");
+        OfficeXmlNode paragraph = content.Append(content.CreateElement(W, "p"));
+        OfficeXmlNode target = paragraph.Append(paragraph.CreateElement(W, "pPr"));
+        double size = source.DescendantElements().Where(node => node.Is(A, "rPr") || node.Is(A, "endParaRPr"))
+            .Select(node => node.Int32Attr("sz")).Where(value => value is > 0).DefaultIfEmpty(1800).Max()!.Value / 100D;
+        OfficeXmlNode spacing = target.Append(target.CreateElement(W, "spacing"));
+        SetTwips(spacing, "before", spaceBefore ? GetSpace("spcBef") : 0D);
+        SetTwips(spacing, "after", spaceAfter ? GetSpace("spcAft") : 0D);
+        OfficeXmlNode line = properties.Child(A, "lnSpc");
+        if (line.Child(A, "spcPts").Int32Attr("val") is int exact) {
+            SetTwips(spacing, "line", exact / 100D);
+            spacing.SetAttribute(W, "lineRule", "exact");
+        } else {
+            SetTwips(spacing, "line", 12D * (ReadPercent(line.Child(A, "spcPct")) ?? 1D));
+            spacing.SetAttribute(W, "lineRule", "auto");
+        }
+        double left = ConvertNativeEmusToPoints(properties.Int64Attr("marL") ?? 0L), first = (properties.Int64Attr("indent") ?? 0L) / 12700D;
+        OfficeXmlNode indent = target.Append(target.CreateElement(W, "ind"));
+        SetTwips(indent, "left", left);
+        SetTwips(indent, "right", ConvertNativeEmusToPoints(properties.Int64Attr("marR") ?? 0L));
+        SetTwips(indent, first < 0D ? "hanging" : "firstLine", Math.Abs(first));
+        target.Append(target.CreateElement(W, "jc")).SetAttribute(W, "val", properties.Attr("algn") switch {
+            "ctr" => "center", "r" => "right", "just" => "both", _ => "left"
+        });
+        // The end of the paragraph sets the height of one without text.
+        SetSize(target.Append(target.CreateElement(W, "rPr")), source.Child(A, "endParaRPr"));
+        if (properties.Child(A, "buAutoNum").Exists || properties.Child(A, "buBlip").Exists) return false;
+        bool bulleted = false;
+        foreach (OfficeXmlNode child in source.Elements()) {
+            if (child.Is(A, "pPr") || child.Is(A, "endParaRPr")) continue;
+            if (!child.Is(A, "r") && !child.Is(A, "br") && !child.Is(A, "fld")) return false;
+            OfficeXmlNode runProperties = child.Child(A, "rPr");
+            if (!bulleted && properties.Child(A, "buChar").Attr("char") is { Length: > 0 } bullet) {
+                OfficeXmlNode marker = AddRun(runProperties);
+                marker.Append(marker.CreateElement(W, "t")).SetInnerText(bullet);
+                marker.Append(marker.CreateElement(W, "tab"));
+            }
+            bulleted = true;
+            OfficeXmlNode run = AddRun(runProperties);
+            if (child.Is(A, "br")) {
+                run.Append(run.CreateElement(W, "br"));
+                continue;
+            }
+            OfficeXmlNode text = run.Append(run.CreateElement(W, "t"));
+            text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            text.SetInnerText(child.Child(A, "t").InnerText);
+        }
+        return true;
+
+        double GetSpace(string name) {
+            OfficeXmlNode space = properties.Child(A, name);
+            if (space.Child(A, "spcPts").Int32Attr("val") is int points) return points / 100D;
+            // A share counts from the height of a line, which is a fifth more than the size of its font.
+            return (ReadPercent(space.Child(A, "spcPct")) ?? 0D) * size * 1.2D;
+        }
+
+        static double? ReadPercent(OfficeXmlNode node) => node.Attr("val") is not { } text ? null
+            : double.TryParse(text.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value is >= 0D and < 1E9D
+                ? value / (text.EndsWith("%", StringComparison.Ordinal) ? 100D : 100000D) : null;
+
+        static void SetTwips(OfficeXmlNode node, string name, double points) =>
+            node.SetAttribute(W, name, ((int)Math.Round(Math.Max(0D, Math.Min(points, 1584D)) * 20D)).ToString(CultureInfo.InvariantCulture));
+
+        OfficeXmlNode AddRun(OfficeXmlNode runProperties) {
+            OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
+            OfficeXmlNode format = run.Append(run.CreateElement(W, "rPr"));
+            string? face = runProperties.Child(A, "latin").Attr("typeface");
+            OfficeXmlNode fonts = format.Append(format.CreateElement(W, "rFonts"));
+            string themeFont = face == "+mj-lt" || face == null && fontReference.Attr("idx") == "major" ? "majorHAnsi" : "minorHAnsi";
+            bool named = face is { Length: > 0 } && face[0] != '+';
+            foreach (string script in new[] { "ascii", "hAnsi" })
+                fonts.SetAttribute(W, named ? script : script + "Theme", named ? face : themeFont);
+            AddSwitch(format, "b", runProperties.Attr("b"));
+            AddSwitch(format, "i", runProperties.Attr("i"));
+            OfficeColor color = OfficeColor.Black;
+            // The colours of the diagram come before the text colour of the shape's style.
+            if (!TryGetNativeDrawingColor(runProperties.Child(A, "solidFill"), out color, theme) && !TryGetNativeDrawingColor(textColors, out color, theme) &&
+                !TryGetNativeDrawingColor(fontReference, out color, theme))
+                color = OfficeColor.Black;
+            format.Append(format.CreateElement(W, "color")).SetAttribute(W, "val", $"{color.R:X2}{color.G:X2}{color.B:X2}");
+            SetSize(format, runProperties);
+            if (runProperties.Attr("u") is { } underline && underline != "none")
+                format.Append(format.CreateElement(W, "u")).SetAttribute(W, "val", "single");
+            return run;
+        }
+
+        void SetSize(OfficeXmlNode format, OfficeXmlNode runProperties) {
+            int halfPoints = (int)Math.Round((runProperties.Int32Attr("sz") ?? size * 100D) / 50D);
+            format.Append(format.CreateElement(W, "sz")).SetAttribute(W, "val", Math.Max(2, Math.Min(halfPoints, 3276)).ToString(CultureInfo.InvariantCulture));
+        }
+
+        static void AddSwitch(OfficeXmlNode format, string name, string? value) =>
+            format.Append(format.CreateElement(W, name)).SetAttribute(W, "val", ParseBoolean(value) == true ? "1" : "0");
+    }
+}

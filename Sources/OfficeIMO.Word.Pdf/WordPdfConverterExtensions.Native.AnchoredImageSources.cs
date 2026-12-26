@@ -60,7 +60,7 @@ public static partial class WordPdfConverterExtensions {
         bool legacy = drawing.Is(WordXml.V, "shape");
         OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
         if (anchor.IsNone && !legacy || width <= 0D || height <= 0D ||
-            !TryReadNativeFloatingPictureLayout(drawing, out layout) ||
+            !TryReadNativeFloatingPictureLayout(drawing, out layout, document) ||
             !TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
                 out placement)) {
             layout = null!;
@@ -71,7 +71,7 @@ public static partial class WordPdfConverterExtensions {
         if (!TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out unsupportedReason)) return false;
         if (exclusion == null) return true;
         OfficeXmlNode picture = anchor.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic");
-        if (picture.IsNone || layout.IsGroup || drawing.Ancestor(WordXml.W, "tc").Exists && !FloatsInNativeCell(drawing) ||
+        if (picture.IsNone || layout.IsGroup || drawing.Ancestor(WordXml.W, "tc").Exists && !FloatsInNativeCell(document, drawing) ||
             !drawing.Ancestor(WordXml.W, "txbxContent").IsNone ||
             picture.Child(WordXml.Pic, "spPr").Child(WordXml.A, "xfrm").Int32Attr("rot") is > 0 or < 0) {
             unsupportedReason = "Rotated, grouped and text-box picture wrapping, and wrapping outside the paragraph of a simple table cell, is outside the supported picture wrapping.";

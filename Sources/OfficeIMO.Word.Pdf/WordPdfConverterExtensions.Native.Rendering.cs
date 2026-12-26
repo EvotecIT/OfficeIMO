@@ -253,7 +253,6 @@ namespace OfficeIMO.Word.Pdf {
                 CreateNativeGroupTextLayout(pdf, nativeDefaults.RunningContentSection ?? paragraph.GetBodySection(), getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
-                ReportNativeLineEnds(blockShape, options);
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options, ref groupedImageCount))
                     continue;
                 bool renderedShape = RenderNativeShape(pdf, blockShape, options, ref groupedImageCount, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
@@ -326,7 +325,7 @@ namespace OfficeIMO.Word.Pdf {
             // paragraph flow for its pictures and other inline content.
             bool renderHeading = !string.IsNullOrWhiteSpace(headingText);
             if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
-                KeepNativeAnchorsAboveStartSpacing(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
+                KeepNativeAnchorsAboveLeadingSpace(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
@@ -336,7 +335,10 @@ namespace OfficeIMO.Word.Pdf {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
                 if (pdf is NativeSpacingCollapseFlow topCollapse)
                     topBorderRuleStyle.SpacingBefore = OfficeLength.Points(topCollapse.ResolveSpacingBefore(topBorderRuleStyle.SpacingBefore.ToPoints()));
-                RenderNativeBorderRule(pdf, topBorderRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Top);
+                NativeParagraphBorderSide top = GetNativeEffectiveParagraphBorders(paragraph).Top;
+                RenderNativeBorderRule(pdf, topBorderRuleStyle, top);
+                KeepNativeAnchorsAboveLeadingSpace(paragraphStyle,
+                    topBorderRuleStyle.SpacingBefore.ToPoints() + GetNativeBorderThickness(top) + topBorderRuleStyle.SpacingAfter.ToPoints());
             }
             PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle);
             if (bottomBorderRuleStyle != null) {
@@ -1282,6 +1284,7 @@ namespace OfficeIMO.Word.Pdf {
             // The shading fills the heading's text frame between its indents and excludes the spacing
             // around it, so the panel owns that spacing and the keep. Border rules stay with the caller.
             PdfCore.PdfPanelStyle panelStyle = frame ?? new PdfCore.PdfPanelStyle {
+                OpenSideOutset = NativeParagraphBorderHorizontalGapPoints,
                 Background = fill,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),

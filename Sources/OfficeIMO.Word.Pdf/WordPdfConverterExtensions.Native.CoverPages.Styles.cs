@@ -48,6 +48,7 @@ namespace OfficeIMO.Word.Pdf {
             shape.StrokeDashStyle = MapNativeVmlStrokeDashStyle(GetNativeOpenXmlAttribute(strokeElement.IsNone ? element : strokeElement, "dashstyle"));
             shape.StrokeLineCap = MapNativeVmlStrokeLineCap(GetNativeOpenXmlAttribute(strokeElement.IsNone ? element : strokeElement, "endcap"));
             shape.StrokeLineJoin = MapNativeVmlStrokeLineJoin(GetNativeOpenXmlAttribute(strokeElement.IsNone ? element : strokeElement, "joinstyle"));
+            ApplyNativeVmlLineEnds(shape, strokeElement);
             double? strokeOpacity = strokeElement.Exists ? ParseNativeVmlOpacity(GetNativeOpenXmlAttribute(strokeElement, "opacity")) : null;
             if (strokeOpacity.HasValue) {
                 shape.StrokeOpacity = strokeOpacity.Value;

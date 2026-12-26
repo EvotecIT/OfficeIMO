@@ -11,6 +11,18 @@ namespace OfficeIMO.Tests;
 public sealed partial class WordPdfWordLayoutTests {
     private const double BoxHeight = 40D;
 
+    // A drawing that counts from its paragraph starts above the border over the text.
+    [Fact]
+    public void SaveAsPdf_PictureCountsFromAboveTheTopBorderOfItsParagraph() {
+        string picture = AnchoredPicture(40D, 40D, 200D, 0D, "<wp:wrapNone/>", 0);
+        string Bordered(string borders) => Paragraph("TEXT", 240, picture).Replace("<w:pPr>", "<w:pPr>" + borders);
+        using PdfPigDocument plain = Render(Bordered(""));
+        using PdfPigDocument pdf = Render(Bordered("<w:pBdr><w:top w:val=\"single\" w:sz=\"24\" w:space=\"5\"/></w:pBdr>"));
+        static double Top(PdfPigDocument document) => Assert.Single(document.GetPage(1).GetImages()).BoundingBox.Top;
+        Assert.Equal(8D, Baseline(plain, "TEXT") - Baseline(pdf, "TEXT"), 0.1D);
+        Assert.Equal(Top(plain), Top(pdf), 0.1D);
+    }
+
     private static string Emus(double points) => ((long)(points * 12700D)).ToString(CultureInfo.InvariantCulture);
 
     private static string Inline(double extent, string graphic, double width = 100D, double height = BoxHeight) =>

@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Word to PDF export draws shapes closer to Word: SmartArt appears as the diagram that Word stored instead of plain boxes with the node text, lines and connectors end in their arrow heads and turn where the document puts the bend, and shapes cast their outer shadows. Pictures and shapes placed from a line of text follow that line, those placed from a paragraph count from above its top border, text wraps around the turned frame of a rotated shape, paragraph borders and shading reach as far past the text as in Word, and text boxes, shapes and pictures in table cells are measured from their cell. A tracked picture in a header or footer appears, what follows a positional tab goes to the next line when the text already passed its place, and a shape group or diagram at the end of a page stays there when only the space after it does not fit."
+}
