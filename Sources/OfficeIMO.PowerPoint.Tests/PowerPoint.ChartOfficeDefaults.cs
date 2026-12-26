@@ -630,12 +630,22 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         if (type == OfficeChartType.Pie) point.AddChild(new C.Explosion { Val = 20U }, true);
         series.AddChild(point, true);
         series.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 1U }, new C.Delete { Val = true }), new C.ShowValue { Val = true }), true);
+        // Bubbles with text for X are counted, and the legend shows the text.
+        if (type == OfficeChartType.Bubble)
+            foreach (C.XValues source in series.Elements<C.XValues>()) {
+                string formula = source.Descendants<C.Formula>().Single().Text;
+                source.RemoveAllChildren();
+                source.Append(new C.StringReference(new C.Formula(formula), new C.StringCache(new C.PointCount { Val = 3U },
+                    new C.StringPoint(new C.NumericValue("1")) { Index = 0U }, new C.StringPoint(new C.NumericValue("2")) { Index = 1U },
+                    new C.StringPoint(new C.NumericValue("3")) { Index = 2U })));
+            }
         PowerPointPackageFixture.WriteChartSpace(chart, space);
         EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.Elements(x + "row").ElementAt(1).SetAttributeValue("hidden", "1"));
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         OfficeSeries drawn = Assert.Single(snapshot.Data.Series);
         Assert.Equal(new[] { 4D, 5D }, drawn.Values);
+        Assert.Equal(new[] { "2", "3" }, snapshot.Data.Categories);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), drawn.PointColors![0]);
         Assert.NotEqual(OfficeColor.FromRgb(255, 0, 0), drawn.PointColors[1]);
         Assert.Equal(new[] { 0 }, snapshot.Layout.HiddenDataLabelPointIndexes![0]);

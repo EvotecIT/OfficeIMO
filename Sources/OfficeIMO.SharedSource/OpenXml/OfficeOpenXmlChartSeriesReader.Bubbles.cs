@@ -59,7 +59,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     } else {
                         // Without numbers the points are counted; their names only appear in the legend.
                         x = Enumerable.Range(1, y.Count).Select(position => (double)position).ToArray();
-                        names = OfficeOpenXmlChartCacheReader.ReadCachedStrings(xSource, maximumPoints);
+                        names = SourceVisibility.Select(visibility, xSource, OfficeOpenXmlChartCacheReader.ReadCachedStrings(xSource, maximumPoints));
                     }
                     sizes = hasSizes ? SourceVisibility.Select(visibility, sizeSource, sizes) : new double[y.Count];
                     // The shortest list ends the series.
