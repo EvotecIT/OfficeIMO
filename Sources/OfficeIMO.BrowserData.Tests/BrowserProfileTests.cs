@@ -31,6 +31,8 @@ public sealed class BrowserProfileTests {
     [InlineData(BrowserKind.Edge, "AppData/Local/Microsoft/Edge/User Data", "Library/Application Support/Microsoft Edge", ".config/microsoft-edge")]
     [InlineData(BrowserKind.Firefox, "AppData/Roaming/Mozilla/Firefox", "Library/Application Support/Firefox", ".mozilla/firefox")]
     [InlineData(BrowserKind.Safari, null, "Library/Safari", null)]
+    [InlineData(BrowserKind.Opera, "AppData/Roaming/Opera Software/Opera Stable", "Library/Application Support/com.operasoftware.Opera", ".config/opera")]
+    [InlineData(BrowserKind.Vivaldi, "AppData/Local/Vivaldi/User Data", "Library/Application Support/Vivaldi", ".config/vivaldi")]
     public void DefaultFoldersAreTheDocumentedOnes(BrowserKind browser, string? windows, string mac, string? linux) {
         string? expected = OperatingSystemIsWindows ? windows : System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? mac : linux;
         string? actual = BrowserProfile.GetDefaultFolder(browser)?.Replace('\\', '/');
@@ -53,6 +55,28 @@ public sealed class BrowserProfileTests {
         Assert.Throws<FileNotFoundException>(() => profiles[1].LoadBookmarks());
         Assert.Empty(BrowserProfile.Find(folder.Root));
         Assert.Throws<DirectoryNotFoundException>(() => BrowserProfile.Find(folder.At("missing")));
+    }
+
+    [Theory]
+    [InlineData("Roaming/Opera Software/Opera Stable", BrowserKind.Opera)]
+    [InlineData("Application Support/com.operasoftware.Opera", BrowserKind.Opera)]
+    [InlineData(".config/opera", BrowserKind.Opera)]
+    [InlineData("Local/Vivaldi/User Data", BrowserKind.Vivaldi)]
+    [InlineData(".config/vivaldi", BrowserKind.Vivaldi)]
+    [InlineData("Roaming/Opera Software/Opera GX Stable", BrowserKind.Chromium)]
+    [InlineData("Copied/operations", BrowserKind.Chromium)]
+    public void OperaAndVivaldiAreNamedByTheirFolder(string name, BrowserKind expected) {
+        using var folder = new TemporaryFolder();
+        Assert.All(BrowserProfile.Find(DataFolder(folder, name)), profile => Assert.Equal(expected, profile.Browser));
+
+        // Opera can also keep its only profile in the data folder itself.
+        folder.Write("single/" + name + "/Local State", "{}");
+        folder.Write("single/" + name + "/Bookmarks", Chrome);
+        BrowserProfile single = Assert.Single(BrowserProfile.Find(folder.At("single/" + name)));
+        Assert.Equal((expected, true, 4), (single.Browser, single.IsDefault, single.LoadBookmarks().GetBookmarks().Count));
+
+        // A backup stores the browser by name.
+        Assert.Equal(expected, Assert.Single(BrowserBackup.Create(new[] { single }, folder.At("backup.zip")).Profiles).Browser);
     }
 
     [Fact]
@@ -346,7 +370,9 @@ public sealed class BrowserProfileTests {
         Assert.Contains(merge.Diagnostics, diagnostic => diagnostic.Message.Contains("can end up twice. An older copy in the profile has 1 of them"));
         BrowserRestoreReport merged = merge.Apply();
         Assert.Equal(new[] { "Known", "New", "Has it" }.OrderBy(title => title), BrowserBookmarks.Load(merged.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title).OrderBy(title => title));
+        Assert.StartsWith("In Firefox", merged.NextStep);
         Assert.Contains("Import Bookmarks from HTML", merged.NextStep);
+        Assert.Contains(merge.Diagnostics, diagnostic => diagnostic.Message.Contains("Don't delete those"));
 
         BrowserRestorePlan replace = firefox.PlanRestore(source, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace, ImportFilePath = folder.At("replace.jsonlz4") });
         Assert.Equal(BrowserRestoreMethod.ImportFile, replace.Method);
@@ -360,9 +386,15 @@ public sealed class BrowserProfileTests {
         Assert.Equal(planned.Length, replaced.ItemsWritten);
 
         BrowserRestoreReport toSafari = safari.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("safari.html") }).Apply();
+        Assert.Contains(toSafari.Diagnostics, diagnostic => diagnostic.Message.Contains("only the bookmarks the browser is missing") && diagnostic.Message.Contains("Don't delete those"));
+        // Only a file with everything may be imported after the old bookmarks are gone, and never without a backup.
+        BrowserRestoreReport replaceSafari = safari.PlanRestore(source, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace, ImportFilePath = folder.At("safari-replace.html") }).Apply();
+        Assert.Equal(3, BrowserBookmarks.Load(replaceSafari.OutputPath!).GetBookmarks().Count);
+        Assert.Contains("as a backup and delete them", replaceSafari.NextStep);
+        Assert.Contains(replaceSafari.Diagnostics, diagnostic => diagnostic.Message.Contains("as a backup, then delete them"));
         Assert.Equal(new[] { "New", "Has it" }.OrderBy(title => title), BrowserBookmarks.Load(toSafari.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title).OrderBy(title => title));
         Assert.Equal(before, before.Where(File.Exists));
-        Assert.Equal(before.Length + 3, Directory.GetFiles(folder.Root, "*", SearchOption.AllDirectories).Length);
+        Assert.Equal(before.Length + 4, Directory.GetFiles(folder.Root, "*", SearchOption.AllDirectories).Length);
     }
 
     [Theory]

@@ -42,7 +42,8 @@ public sealed class OfficeImageMetadataReport : OfficeConversionReport {
         OfficeImageMetadataKinds requested,
         OfficeImageMetadataKinds preserved,
         OfficeImageMetadataKinds normalized,
-        bool policyApplied) {
+        bool policyApplied,
+        IEnumerable<OfficeDiagnostic>? notes = null) {
         Policy = policy;
         SourceKinds = source;
         Requested = requested;
@@ -59,6 +60,7 @@ public sealed class OfficeImageMetadataReport : OfficeConversionReport {
                 "OfficeIMO.Drawing.ImageMetadata",
                 OfficeConversionLossKind.Omission));
         }
+        if (notes != null) fidelityDiagnostics.AddRange(notes);
         _fidelityDiagnostics = fidelityDiagnostics.AsReadOnly();
     }
 

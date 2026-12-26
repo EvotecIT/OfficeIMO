@@ -534,7 +534,7 @@ internal static class HtmlDocumentParser {
             return fallbackBaseUri;
         }
 
-        string baseHref = rawBaseHref.Trim();
+        string baseHref = HtmlWebAddress.Read(rawBaseHref, fallbackBaseUri);
         if (baseHref.Length == 0) {
             return fallbackBaseUri;
         }

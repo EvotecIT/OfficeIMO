@@ -10,20 +10,23 @@ namespace OfficeIMO.OpenXml.Internal {
         /// cannot be read keeps <paramref name="textStyle"/> (or the default style) and reports why.
         /// </summary>
         internal static OfficeChartStyle ReadStyleOrApproximate(IOfficeChartPart chartPart, OfficeXmlNode chart,
-            OfficeChartType kind, OfficeXmlNode scheme, OfficeChartStyle? textStyle = null, int radialPointCount = 0) {
+            OfficeChartType kind, OfficeXmlNode scheme, OfficeChartStyle? textStyle = null, int radialPointCount = 0,
+            bool presentation = false) {
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             try {
-                return ReadStyle(chartPart, chart, kind, scheme, textStyle, radialPointCount);
+                return ReadStyle(chartPart, chart, kind, scheme, textStyle, radialPointCount, presentation);
             } catch (NotSupportedException exception) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
                 OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
                 OfficeOpenXmlChartFidelityScope.Record("The chart surfaces and text are drawn with default formatting: " + exception.Message);
-                return textStyle ?? OfficeChartStyle.Default;
+                return OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart), presentation)
+                    .Apply(textStyle);
             }
         }
 
         internal static OfficeChartStyle ReadStyle(IOfficeChartPart chartPart, OfficeXmlNode chart, OfficeChartType kind, OfficeXmlNode scheme, OfficeChartStyle? textStyle = null,
-            int radialPointCount = 0) {
+            int radialPointCount = 0, bool presentation = false) {
             OfficeXmlNode colorMap = OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart);
+            OfficeOpenXmlChartAutomaticFrame automatic = OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap, presentation);
             if (chart.Parent.Child(NsC, "roundedCorners").BoolVal() == true)
                 OfficeOpenXmlChartFidelityScope.Approximate("Rounded native chart frames cannot be projected.",
                     "The rounded chart frame is drawn with square corners.");
@@ -45,12 +48,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeOpenXmlChartFidelityScope.Approximate("The legend border dash cannot be projected.",
                     "The dashed legend border is drawn solid.");
             bool allowMultiline = kind == OfficeChartType.Bubble;
-            var titleText = ReadNativeText(chart, chart.Child(NsC, "title"), scheme, allowMultiline);
+            bool allowMultilineTitles = allowMultiline || presentation && kind == OfficeChartType.Scatter;
+            var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultilineTitles);
             var defaultText = ReadNativeText(chart, chart, scheme, allowMultiline);
             var labelText = kind == OfficeChartType.Bubble ? new LabelLayout() : ReadLabels(chart, scheme);
-            var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultiline);
+            var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, TextAxes(chart), scheme, allowMultiline);
-            var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultiline);
+            var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);
             var area = ReadSurface(chart.Parent.Child(NsC, "spPr"), scheme, colorMap);
             var plot = chart.Child(NsC, "plotArea");
             var plotStyle = ReadSurface(plot.Child(NsC, "spPr"), scheme, colorMap);
@@ -82,50 +86,50 @@ namespace OfficeIMO.OpenXml.Internal {
             return new OfficeChartStyle() {
                 SeriesPalette = radialPalette,
                 FontFamily = textStyle?.FontFamily,
-                BackgroundColor = OfficeChartValues.Or(area.Fill, OfficeChartStyle.Default.BackgroundColor),
-                BorderColor = OfficeChartValues.Or(area.Stroke, OfficeChartStyle.Default.BorderColor),
-                TextColor = OfficeChartValues.Or(defaultText.Color, OfficeChartStyle.Default.TextColor),
-                MutedTextColor = OfficeChartValues.Or(axisText.Color, OfficeChartStyle.Default.MutedTextColor),
+                BackgroundColor = OfficeChartValues.Or(area.Fill, automatic.Background),
+                BorderColor = OfficeChartValues.Or(area.Stroke, automatic.Border),
+                TextColor = OfficeChartValues.Or(defaultText.Color, automatic.Text),
+                MutedTextColor = OfficeChartValues.Or(axisText.Color, automatic.Text),
                 AxisTitleColor = axisTitleText.Color,
-                TitleColor = titleText.Color ?? defaultText.Color ?? OfficeChartStyle.Default.TextColor,
+                TitleColor = titleText.Color ?? automatic.Text,
                 TitleFontFamily = textStyle?.TitleFontFamily,
                 TitleFontSize = OfficeChartValues.Points(titleText.Size) ?? OfficeChartStyle.Default.TitleFontSize,
                 TitleFontStyle = titleText.Style,
-                PlotAreaBackgroundColor = plotStyle.NoFill ? null : plotStyle.Fill,
+                PlotAreaBackgroundColor = plotStyle.NoFill ? null : plotStyle.Fill ?? automatic.PlotBackground,
                 PlotAreaBorderColor = plotStyle.NoOutline ? null : plotStyle.Stroke,
-                ChartBorderWidth = OfficeChartValues.Points(area.Width),
+                ChartBorderWidth = OfficeChartValues.Points(area.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
                 PlotAreaBorderWidth = OfficeChartValues.Points(plotStyle.Width),
                 ChartBorderDashStyle = area.Dash,
                 PlotAreaBorderDashStyle = plotStyle.Dash,
                 LegendTextColor = legendText.Color,
-                DataLabelTextColor = labelText.TextColor ?? defaultText.Color,
-                CategoryAxisColor = category.NoOutline ? OfficeColor.Transparent : category.Stroke,
-                ValueAxisColor = value.NoOutline ? OfficeColor.Transparent : value.Stroke,
-                CategoryAxisLineWidth = OfficeChartValues.Points(category.Width),
-                ValueAxisLineWidth = OfficeChartValues.Points(value.Width),
+                DataLabelTextColor = labelText.TextColor ?? defaultText.Color ?? automatic.Text,
+                CategoryAxisColor = category.NoOutline ? OfficeColor.Transparent : category.Stroke ?? automatic.Line,
+                ValueAxisColor = value.NoOutline ? OfficeColor.Transparent : value.Stroke ?? automatic.Line,
+                CategoryAxisLineWidth = OfficeChartValues.Points(category.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
+                ValueAxisLineWidth = OfficeChartValues.Points(value.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
                 CategoryAxisLineDashStyle = category.Dash,
                 ValueAxisLineDashStyle = value.Dash,
-                CategoryGridlineColor = categoryGrid.Stroke,
-                ValueGridlineColor = valueGrid.Stroke,
-                CategoryGridlineWidth = OfficeChartValues.Points(categoryGrid.Width),
-                ValueGridlineWidth = OfficeChartValues.Points(valueGrid.Width),
+                CategoryGridlineColor = categoryGrid.Stroke ?? automatic.Line,
+                ValueGridlineColor = valueGrid.Stroke ?? automatic.Line,
+                CategoryGridlineWidth = OfficeChartValues.Points(categoryGrid.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
+                ValueGridlineWidth = OfficeChartValues.Points(valueGrid.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
                 CategoryGridlineDashStyle = categoryGrid.Dash,
                 ValueGridlineDashStyle = valueGrid.Dash,
                 ShowCategoryGridlines = !categoryMajor.IsNone && !categoryGrid.NoOutline,
                 ShowValueGridlines = !valueMajor.IsNone && !valueGrid.NoOutline,
-                CategoryMinorGridlineColor = categoryMinorGrid.Stroke,
-                ValueMinorGridlineColor = valueMinorGrid.Stroke,
-                CategoryMinorGridlineWidth = OfficeChartValues.Points(categoryMinorGrid.Width),
-                ValueMinorGridlineWidth = OfficeChartValues.Points(valueMinorGrid.Width),
+                CategoryMinorGridlineColor = categoryMinorGrid.Stroke ?? automatic.MinorGridline,
+                ValueMinorGridlineColor = valueMinorGrid.Stroke ?? automatic.MinorGridline,
+                CategoryMinorGridlineWidth = OfficeChartValues.Points(categoryMinorGrid.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
+                ValueMinorGridlineWidth = OfficeChartValues.Points(valueMinorGrid.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
                 CategoryMinorGridlineDashStyle = categoryMinorGrid.Dash,
                 ValueMinorGridlineDashStyle = valueMinorGrid.Dash,
                 ShowCategoryMinorGridlines = !categoryMinor.IsNone && !categoryMinorGrid.NoOutline,
                 ShowValueMinorGridlines = !valueMinor.IsNone && !valueMinorGrid.NoOutline,
-                ShowBorder = !area.NoOutline,
+                ShowBorder = !area.NoOutline && (automatic.ShowBorder || area.Stroke.HasValue),
                 LegendBackgroundColor = legendSurface.NoFill ? null : legendSurface.Fill,
                 LegendBorderColor = legendSurface.NoOutline ? null : legendSurface.Stroke,
                 LegendBorderWidth = OfficeChartValues.Points(legendSurface.Width),
-                ShowBackground = !area.NoFill
+                ShowBackground = !area.NoFill && (automatic.ShowBackground || area.Fill.HasValue)
             };
         }
 

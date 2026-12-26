@@ -42,6 +42,67 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         AssertDrawn(diagnostics);
     }
 
+    [Fact]
+    public void ScatterAxisTitlesOfSeveralLinesAreDrawnInStrictMode() {
+        const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed</a:t></a:r></a:p><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+
+        string svg = RenderSvg(ScatterChart(title), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Speed", svg, StringComparison.Ordinal);
+        Assert.Contains("per hour", svg, StringComparison.Ordinal);
+    }
+
+    // The renderer cannot express these, but they never kept a scatter chart out of a strict export.
+    [Theory]
+    [InlineData("<c:roundedCorners val=\"0\"/>", "<c:roundedCorners val=\"1\"/>")]
+    [InlineData("<c:crossAx val=\"2\"/>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr><c:crossAx val=\"2\"/>")]
+    public void ScatterFormattingThatCannotBeDrawnIsReportedInStrictMode(string plain, string formatted) {
+        RenderSvg(ScatterChart(string.Empty).Replace(plain, formatted), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    // Titles that name the heading font of the theme for only some of their text were always drawn in it.
+    [Fact]
+    public void ScatterTitlesThatPartlyNameTheHeadingFontAreDrawnInStrictMode() {
+        const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed </a:t></a:r><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"+mj-lt\"/></a:rPr><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string chart = ScatterChart(string.Empty).Replace("<c:autoTitleDeleted val=\"1\"/>", title + "<c:autoTitleDeleted val=\"0\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, headingFont: "Cambria");
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Speed per hour", svg, StringComparison.Ordinal);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void AxisTitlesThatOnlyDifferInAutomaticFormattingAreDrawnInStrictMode() {
+        static string Title(string text, string paragraph) => "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p>" + paragraph + "<a:r><a:rPr lang=\"en-US\"/><a:t>" + text + "</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
+            .Replace("<c:axPos val=\"b\"/>", "<c:axPos val=\"b\"/>" + Title("Region", string.Empty))
+            .Replace("<c:axPos val=\"l\"/>", "<c:axPos val=\"l\"/>" + Title("Revenue", "<a:pPr><a:defRPr/></a:pPr>"));
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Region", svg, StringComparison.Ordinal);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void EmptyTitleRunsDoNotChangeTheTitleFont() {
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
+            .Replace("<c:autoTitleDeleted val=\"1\"/>", "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"Georgia\"/></a:rPr><a:t>Sales</a:t></a:r><a:r><a:t></a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title><c:autoTitleDeleted val=\"0\"/>")
+            .Replace("</c:chartSpace>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface=\"Georgia\"/></a:defRPr></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr></c:chartSpace>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains(">Sales<", svg, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("#,##0;[Red]#,##0", "4")]
     [InlineData("#,##0;-#,##0;\\-", ">-<")]
@@ -477,8 +538,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     private static void AssertDrawn(IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
 
-    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics) {
-        using MemoryStream stream = CreateDeck(chartXml);
+    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics, string? headingFont = null) {
+        using MemoryStream stream = CreateDeck(chartXml, headingFont);
         using PowerPointDocument presentation = PowerPointDocument.Load(stream);
         OfficeImageExportResult image = presentation.Slides[0].ToImage(new PowerPointImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
@@ -488,9 +549,10 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         return Encoding.UTF8.GetString(image.Bytes);
     }
 
-    private static MemoryStream CreateDeck(string chartXml) {
+    private static MemoryStream CreateDeck(string chartXml, string? headingFont = null) {
         var stream = new MemoryStream();
         using (PowerPointDocument deck = PowerPointDocument.Create(stream, new PowerPointCreateOptions())) {
+            if (headingFont != null) deck.SetThemeLatinFonts(headingFont, "Calibri");
             PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank, 0);
             slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "a" }, new[] { new OfficeSeries("Value", new[] { 1d }) }));
             deck.Save();
@@ -517,6 +579,14 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<c:valAx><c:axId val=\"2\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:numFmt formatCode=\"" +
             System.Security.SecurityElement.Escape(valueFormat) + "\" sourceLinked=\"0\"/><c:majorTickMark val=\"none\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"1\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"between\"/></c:valAx>",
             ExcelChartArea);
+
+    private static string ScatterChart(string horizontalTitle) {
+        string Axis(int id, int other, string position, string title) => "<c:valAx><c:axId val=\"" + id + "\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"" + position +
+            "\"/>" + title + "<c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"" + other + "\"/><c:crosses val=\"autoZero\"/></c:valAx>";
+        return ChartSpace("<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() +
+            Values().Replace("c:val>", "c:xVal>") + Values().Replace("c:val>", "c:yVal>") + "<c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>" +
+            Axis(1, 2, "b", horizontalTitle) + Axis(2, 1, "l", string.Empty), ExcelChartArea);
+    }
 
     private static string ChartSpace(string plotArea, string chartArea) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +

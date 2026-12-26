@@ -320,6 +320,11 @@ internal sealed partial class OlmStoreReader {
         string normalized = NormalizeSlashes(path).Trim('/');
         if (normalized.Length == 0) normalized = "Archive";
         string[] parts = normalized.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+        // Every level keeps its whole path, so a very deep one takes far more memory than its entry name.
+        if (parts.Length > _options.MaxDirectoryDepth) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
+                parts.Length, _options.MaxDirectoryDepth);
+        }
         string currentPath = string.Empty;
         string? parentId = null;
         EmailStoreFolder? folder = null;

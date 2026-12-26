@@ -221,11 +221,12 @@ internal static partial class EmailComposer {
                 "The update does not have this data of the request, for which an appointment has no field or which was in the replaced text: " + string.Join(", ", omitted) + ".",
                 OfficeDiagnosticSeverity.Warning, "calendar"));
         }
+        var shown = new MimeRelatedResourceReferences(draft.Body.Html);
         for (int index = 0; index < request.Attachments.Count; index++) {
             EmailAttachment attachment = request.Attachments[index];
             // A picture belongs to the text that shows it.
             bool isPicture = (attachment.IsInline || attachment.IsMimeRelated) && attachment.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
-            bool isShown = isPicture && keepsBody || IsShownIn(draft.Body.Html, attachment);
+            bool isShown = isPicture && keepsBody || shown.Contains(attachment);
             if (!isShown && (isPicture || !isUpdate)) continue;
             // The calendar is written again. Its copy as a file, which Google adds, would still have the old times.
             if (IcsCalendarCodec.IsCalendarOfMeeting(request, attachment)) continue;
@@ -239,10 +240,6 @@ internal static partial class EmailComposer {
         }
         ApplyThreading(request, draft, GetMaxReferences(options), diagnostics);
     }
-
-    private static bool IsShownIn(string? html, EmailAttachment attachment) => html != null &&
-        (attachment.ContentId != null && MimeRelatedResourceReference.ContainsContentId(html, attachment.ContentId) ||
-            attachment.ContentLocation != null && MimeRelatedResourceReference.ContainsContentLocation(html, attachment.ContentLocation));
 
     private static EmailDiagnostic CreateOrganizerDiagnostic() => new EmailDiagnostic("EMAIL_COMPOSITION_UNRESOLVED_ADDRESS",
         "The organizer is missing or requires external address resolution.");

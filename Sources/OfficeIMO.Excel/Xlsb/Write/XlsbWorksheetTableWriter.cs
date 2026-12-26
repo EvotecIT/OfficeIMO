@@ -122,33 +122,44 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// relationships. Unchanged tables keep their native bytes.
         /// </summary>
         internal static void Rewrite(XlsbWorksheetFeatureContext context, IEnumerable<(ExcelPartRef Part, Model.XlsbTable Source)> kept,
-            IDictionary<string, byte[]> replacements, ISet<string> generatedParts) {
+            Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, IDictionary<string, byte[]> replacements, ISet<string> generatedParts) {
             foreach (var (part, table) in kept) {
                 OfficeXmlNode current = part.Root;
                 if (!current.Is(Spreadsheet, "table"))
                     throw new NotSupportedException($"Native XLSB rewriting found an empty table part on worksheet '{context.Sheet.Name}'.");
-                if (XlsbProjectionXmlComparer.SameContent(current, table.Definition)) continue;
+                if (formulas.SourceFormulas.Matches(current, table)) continue;
                 if (table.HasUnsupportedContent) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change table '{table.DisplayName}' on worksheet '{context.Sheet.Name}' because its native part holds content outside the supported table subset; save as .xlsx to retain that change.");
                 }
                 if (XlsbWorkbookMarkup.ReadUInt32(current, "id") != table.Id) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change the id of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to tables by id.");
                 }
-                // Retained PtgList tokens elsewhere address columns by position; keep every column id where it was.
-                uint?[] sourceColumns = ReadColumnIds(table.Definition);
-                uint?[] currentColumns = ReadColumnIds(current);
-                if (!sourceColumns.SequenceEqual(currentColumns)) {
-                    throw new NotSupportedException($"Native XLSB rewriting cannot add, remove or reorder columns of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to table columns by position.");
-                }
+                EnsureColumnsRemovable(table, current, context, workbook, formulas);
                 replacements[table.PartName] = CreateTablePart(context, current, table);
                 generatedParts.Add(table.PartName);
             }
         }
 
-        /// <summary>Refuses to remove a table that a formula or a pivot table kept by the save still uses.</summary>
+        /// <summary>Refuses to remove columns that formulas or slicers kept by the save still use. <see cref="XlsbReferenceMap"/> moves references to the others.</summary>
+        private static void EnsureColumnsRemovable(Model.XlsbTable table, OfficeXmlNode current, XlsbWorksheetFeatureContext context, Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas) {
+            uint?[] before = ReadColumnIds(table.Definition), after = ReadColumnIds(current);
+            int[] removed = Enumerable.Range(0, before.Length).Where(index => !after.Contains(before[index])).ToArray();
+            if (!after.Where(id => before.Contains(id)).SequenceEqual(before.Where(id => after.Contains(id)))) {
+                throw new NotSupportedException($"Native XLSB rewriting cannot reorder columns of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to table columns by position.");
+            }
+            if (removed.Length == 0) return;
+            string? user = XlsbKeptFormulas.UseColumns(context.Document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas, table.Id, removed) ? "formulas in the source refer to it"
+                : XlsbTableSlicers.Filter(workbook, table.Id, removed.Select(index => before[index]).OfType<uint>().ToArray()) ? "a slicer filters it" : null;
+            if (user == null) return;
+            string columns = string.Join(", ", removed.Select(index => $"'{table.Columns[index]}'"));
+            throw new NotSupportedException($"Native XLSB rewriting cannot remove column {columns} from table '{table.DisplayName}' on worksheet '{context.Sheet.Name}' because {user}; save as .xlsx to retain that change.");
+        }
+
+        /// <summary>Refuses to remove a table that a formula, a pivot table or a slicer kept by the save still uses.</summary>
         internal static void EnsureRemovable(Model.XlsbTable table, ExcelDocument document, Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, string sheetName) {
             string? user = XlsbKeptFormulas.FindTables(document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas).Contains(table.Id) ? "formulas in the source refer to it"
-                : XlsbPivotCacheTable.IsSource(document, table.DisplayName) ? "a pivot table takes its data from it" : null;
+                : XlsbPivotCacheTable.IsSource(document, table.DisplayName) ? "a pivot table takes its data from it"
+                : XlsbTableSlicers.Filter(workbook, table.Id) ? "a slicer filters it" : null;
             if (user != null) throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because {user}; save as .xlsx to retain that change.");
         }
 

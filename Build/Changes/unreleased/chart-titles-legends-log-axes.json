@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 4896,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts without stored formatting now get Office's titles, text sizes, lines and backgrounds in images and PDFs of Word, Excel and PowerPoint files, including the dark chart styles. Legends list their series in Office's order with line and marker keys, long titles wrap, category gridlines stand at the tick marks, and automatic logarithmic axes include 1. PDFs of Word documents draw charts the same way as images."
+}

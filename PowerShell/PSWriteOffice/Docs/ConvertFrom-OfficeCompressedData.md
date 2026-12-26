@@ -112,7 +112,7 @@ The method, when it cannot be detected: Brotli or Lzma.
 Type: ArchiveCompression
 Parameter Sets: Data, File
 Aliases: None
-Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli, Shrink, Reduce, Implode
+Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli, Shrink, Reduce, Implode, Ppmd, Xpress
 
 Required: False
 Position: named

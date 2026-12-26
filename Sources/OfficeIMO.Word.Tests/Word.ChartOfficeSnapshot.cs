@@ -415,7 +415,7 @@ public sealed class WordChartOfficeSnapshotTests {
         var gridlines = OfficeChartDrawingRenderer.Render(snapshot).Shapes
             .Where(shape => shape.Shape.StrokeColor == OfficeColor.Parse("#143C82"))
             .OrderBy(shape => kind == OfficeChartType.BarClustered ? shape.Y : shape.X).ToArray();
-        Assert.Equal(kind == OfficeChartType.Line ? 8 : 10, gridlines.Length);
+        Assert.Equal(11, gridlines.Length);
         double Position(OfficeDrawingShape shape) => kind == OfficeChartType.BarClustered ? shape.Y : shape.X;
         double spacing = Position(gridlines[1]) - Position(gridlines[0]);
         Assert.All(gridlines.Zip(gridlines.Skip(1), (left, right) => Position(right) - Position(left)),

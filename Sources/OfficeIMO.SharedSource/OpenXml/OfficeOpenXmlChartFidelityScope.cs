@@ -48,6 +48,18 @@ internal sealed class OfficeOpenXmlChartFidelityScope : IDisposable {
         if (!scope._approximations.Contains(approximation)) scope._approximations.Add(approximation);
     }
 
+    /// <summary>Reads formatting whose loss every fidelity draws and reports, such as a chart kind that was drawn without it before.</summary>
+    internal static T ReadApproximately<T>(Func<T> read) {
+        T result;
+        IReadOnlyList<string> approximations;
+        using (OfficeOpenXmlChartFidelityScope inner = Enter(OfficeChartFidelity.BestEffort)) {
+            result = read();
+            approximations = inner.Approximations;
+        }
+        foreach (string approximation in approximations) Record(approximation);
+        return result;
+    }
+
     /// <summary>The number of approximations recorded so far, for <see cref="RollBack"/>.</summary>
     internal static int Checkpoint => _current?._approximations.Count ?? 0;
 

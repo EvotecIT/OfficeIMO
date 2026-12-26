@@ -159,7 +159,7 @@ internal sealed class PstTableContextReader {
                 value = PstBinary.Int32(row.Bytes, offset);
                 break;
             case MapiPropertyType.Floating32:
-                value = BitConverter.ToSingle(row.Bytes, offset);
+                value = BitConverter.ToSingle(BitConverter.GetBytes(PstBinary.Int32(row.Bytes, offset)), 0);
                 break;
             case MapiPropertyType.Boolean:
                 value = row.Bytes[offset] != 0;
@@ -172,7 +172,7 @@ internal sealed class PstTableContextReader {
                 break;
             case MapiPropertyType.Floating64:
             case MapiPropertyType.FloatingTime:
-                value = BitConverter.ToDouble(row.Bytes, offset);
+                value = BitConverter.Int64BitsToDouble(PstBinary.Int64(row.Bytes, offset));
                 break;
             case MapiPropertyType.Time:
                 try {

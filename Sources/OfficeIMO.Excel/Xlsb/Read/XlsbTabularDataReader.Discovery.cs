@@ -138,6 +138,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
+                    if (!inSheetData && (futureDepth != 0 || recordType == XlsbFutureRecord.BrtFRTBegin)) {
+                        // A future record block may hold any record, which then isn't part of the worksheet's own content.
+                        if (recordType == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
+                        else if (recordType == XlsbFutureRecord.BrtFRTEnd) futureDepth--;
+                        continue;
+                    }
                     if (recordType == BrtWsDim) {
                         if (sawDimension) {
                             throw new InvalidDataException(
@@ -193,10 +199,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         continue;
                     }
                     if (!inSheetData) {
-                        // A future record block may hold any record, which then isn't part of the cell table.
-                        if (recordType == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
-                        else if (recordType == XlsbFutureRecord.BrtFRTEnd && futureDepth != 0) futureDepth--;
-                        else if (futureDepth == 0 && (recordType == BrtRowHdr || IsCellRecord(recordType))) {
+                        if (recordType == BrtRowHdr || IsCellRecord(recordType)) {
                             throw new InvalidDataException(
                                 $"The XLSB row or cell record at offset {recordOffset} appears outside BrtBeginSheetData/BrtEndSheetData.");
                         }
@@ -374,6 +377,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     || lastRecordType != BrtEndSheet) {
                     throw new InvalidDataException(
                         "The XLSB worksheet is missing its outer BrtBeginSheet/BrtEndSheet boundaries.");
+                }
+                if (futureDepth != 0) {
+                    throw new InvalidDataException(
+                        "The XLSB worksheet contains an unterminated future record block.");
                 }
                 if (!sawBeginSheetData) {
                     throw new InvalidDataException(

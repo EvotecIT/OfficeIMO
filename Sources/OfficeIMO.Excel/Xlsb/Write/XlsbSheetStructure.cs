@@ -24,7 +24,7 @@ internal sealed class XlsbSheetStructure {
     internal XlsbDefinedNameRewrite Names { get; }
     internal XlsbExternalLinkTable ExternalLinks { get; }
     internal XlsbSourceFormulas SourceFormulas { get; }
-    internal Dictionary<uint, uint?> NameIndexes { get; } = new();
+    internal XlsbReferenceMap References { get; }
 
     /// <param name="document">The workbook being saved.</param>
     /// <param name="source">The workbook as it was loaded.</param>
@@ -41,9 +41,10 @@ internal sealed class XlsbSheetStructure {
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
         ExternalLinks = XlsbExternalLinkTable.Create(document, source);
-        SourceFormulas = new XlsbSourceFormulas(source, Bindings, ExternalLinks);
+        References = new XlsbReferenceMap(document, source, Bindings, Kept);
+        SourceFormulas = new XlsbSourceFormulas(source, Bindings, ExternalLinks, References);
         Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, Kept, SourceFormulas);
-        Changed = Names.HasRemoved || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
+        Changed = Names.HasRemoved || References.TableColumns.Count != 0 || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         BindNames();
         foreach (var binding in Bindings.Where(binding => binding.Original != null))
@@ -51,12 +52,7 @@ internal sealed class XlsbSheetStructure {
     }
 
     /// <summary>Assigns each source name its position among the names that stay.</summary>
-    internal void BindNames() {
-        uint kept = 0;
-        for (int index = 0; index < _source.DefinedNames.Count; index++) {
-            NameIndexes[checked((uint)index + 1)] = Names.Removes(index) ? null : ++kept;
-        }
-    }
+    internal void BindNames() => References.BindNames(_source.DefinedNames.Count, Names.Removes);
 
     internal int Map(int oldIndex) => Bindings.FirstOrDefault(binding => binding.Original?.NativeIndex == oldIndex)?.Index ?? -1;
 
@@ -159,7 +155,7 @@ internal sealed class XlsbSheetStructure {
                     if (_activeTab.HasValue) Put(payload, 24, _activeTab.Value);
                 }
             }
-            if (record.Type == 39 && NameIndexes.Any(item => item.Value != item.Key)) payload = XlsbFormulaRecordRebinder.Rebind(record.Type, payload, NameIndexes);
+            if (record.Type == 39 && References.HasMoves) payload = XlsbFormulaRecordRebinder.Rebind(record.Type, payload, References);
             XlsbRecordWriter.Write(output, record.Type, payload);
         }
         if (!written) throw new InvalidDataException("The source XLSB workbook has no sheet bundle records.");

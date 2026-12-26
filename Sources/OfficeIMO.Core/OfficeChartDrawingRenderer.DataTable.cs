@@ -82,7 +82,7 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeSeries series = geometry.Series[index];
             int sourceIndex = Array.IndexOf(source, series);
             double textTop = rowTop + (geometry.RowHeight - lineHeight) / 2D - boxOffset;
-            if (table.ShowKeys) AddDataTableKey(drawing, snapshot, series, GetSeriesColor(style, snapshot.Data.Series, sourceIndex),
+            if (table.ShowKeys) AddSeriesKey(drawing, GetEffectiveSeriesKind(snapshot, series), series, GetSeriesColor(style, snapshot.Data.Series, sourceIndex),
                 left + (lineKeys ? 0.315D : 0.35D) * fontSize, rowTop + geometry.RowHeight / 2D, fontSize, lineKeys);
             AddLabelLines(drawing, new[] { series.Name }, left + geometry.NameLeft, textTop, geometry.NameWidth - geometry.NameLeft, color, style, text, OfficeAlignment.Left);
             for (int category = 0; category < count; category++) {
@@ -119,10 +119,10 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // A square for filled series, or a piece of the line with its marker. One line series widens the keys of all others.
-    private static void AddDataTableKey(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeSeries series, OfficeColor color, double x, double centerY,
+    private static void AddSeriesKey(OfficeDrawing drawing, OfficeChartType kind, OfficeSeries series, OfficeColor color, double x, double centerY,
         double fontSize, bool lineKeys) {
-        double height = 0.549D * fontSize, width = lineKeys ? 1.92D * fontSize : height;
-        if (!IsLineChart(GetEffectiveSeriesKind(snapshot, series))) {
+        double height = SeriesKeySize * fontSize, width = lineKeys ? LineKeyWidth * fontSize : height;
+        if (!HasLineKey(kind)) {
             AddStyledPointPolygon(drawing, new[] { new OfficePoint(x, centerY - height / 2D), new OfficePoint(x + width, centerY - height / 2D),
                 new OfficePoint(x + width, centerY + height / 2D), new OfficePoint(x, centerY + height / 2D) }, color, series.SeriesStyle, null, 0D);
             return;
@@ -131,6 +131,11 @@ public static partial class OfficeChartDrawingRenderer {
             AddShape(drawing, OfficeShape.Line(0D, 0D, width, 0D), x, centerY, null, series.SeriesStyle?.OutlineColor ?? color,
                 GetSeriesStrokeWidth(series, 1.8D), GetSeriesStrokeDashStyle(series));
         if (series.ShowMarkers && series.MarkerShape != OfficeChartMarkerShape.None)
-            AddMarker(drawing, series with { MarkerSize = OfficeLength.Points(0.6D * fontSize) }, new OfficePoint(x + width / 2D, centerY), 4D, color, 1D);
+            AddMarker(drawing, series with { MarkerSize = OfficeLength.Points(0.6D * fontSize) }, new OfficePoint(x + width / 2D, centerY), 4D,
+                GetUniformPointColor(series) ?? color, 1D);
     }
+
+    // The fill of a series' own markers is stored as one colour for all of its points.
+    private static OfficeColor? GetUniformPointColor(OfficeSeries series) =>
+        series.PointColors is { Count: > 0 } colors && colors.All(item => item == colors[0]) ? colors[0] : null;
 }

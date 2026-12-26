@@ -13,5 +13,9 @@ public enum BrowserKind {
     /// <summary>Mozilla Firefox.</summary>
     Firefox,
     /// <summary>Apple Safari.</summary>
-    Safari
+    Safari,
+    /// <summary>Opera, without Opera GX and other editions.</summary>
+    Opera,
+    /// <summary>Vivaldi.</summary>
+    Vivaldi
 }

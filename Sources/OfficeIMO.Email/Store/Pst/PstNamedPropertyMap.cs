@@ -63,6 +63,9 @@ internal sealed class PstNamedPropertyMap {
                 location));
         }
 
+        // Several entries can share one name, but different names never overlap, so together they fit in their stream.
+        var names = new Dictionary<uint, string?>();
+        long remainingNameBytes = strings.Length;
         int count = entries.Length / 8;
         for (int index = 0; index < count; index++) {
             int offset = index * 8;
@@ -96,7 +99,10 @@ internal sealed class PstNamedPropertyMap {
 
             MapiNamedProperty name;
             if (stringNamed) {
-                string? text = ReadName(strings, identifier);
+                if (!names.TryGetValue(identifier, out string? text)) {
+                    text = ReadName(strings, identifier, ref remainingNameBytes);
+                    names.Add(identifier, text);
+                }
                 if (text == null) {
                     diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_NAMEID_STRING_INVALID",
@@ -130,13 +136,14 @@ internal sealed class PstNamedPropertyMap {
         return new Guid(value);
     }
 
-    private static string? ReadName(byte[] bytes, uint rawOffset) {
+    private static string? ReadName(byte[] bytes, uint rawOffset, ref long remainingBytes) {
         if (rawOffset > int.MaxValue) return null;
         int offset = (int)rawOffset;
         if (offset < 0 || offset + 4 > bytes.Length) return null;
         uint rawLength = PstBinary.UInt32(bytes, offset);
         if (rawLength > int.MaxValue || (rawLength & 1) != 0 ||
-            offset + 4 > bytes.Length - (int)rawLength) return null;
+            offset + 4 > bytes.Length - (int)rawLength || rawLength > remainingBytes) return null;
+        remainingBytes -= rawLength;
         return Encoding.Unicode.GetString(bytes, offset + 4, (int)rawLength);
     }
 }

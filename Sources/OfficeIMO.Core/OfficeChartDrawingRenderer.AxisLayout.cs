@@ -10,6 +10,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLayout layout, bool horizontal, double plotLeft, double plotTop,
         double plotWidth, double plotHeight, bool minor, OfficeColor color,
         double lineWidth, OfficeStrokeDashStyle dashStyle) {
+        bool office = layout.PlotDetails?.OfficeAxisSteps == true;
         if (IsScatterChart(snapshot.ChartType)) {
             IReadOnlyList<double> xValues = GetScatterXValues(snapshot.Data.Categories);
             List<OfficeSeries> series = GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList();
@@ -17,7 +18,7 @@ public static partial class OfficeChartDrawingRenderer {
             IReadOnlyList<double> majorTicks = GetValueAxisMajorTicks(range, GetValueAxisMajorUnit(layout, horizontal: true));
             IReadOnlyList<double> ticks = minor
                 ? GetLogarithmicMinorTicks(layout, horizontal: true, range) ??
-                    GetValueAxisMinorTicks(range, GetValueAxisMinorUnit(layout, horizontal: true), majorTicks)
+                    GetValueAxisMinorTicks(range, GetValueAxisMinorUnit(layout, horizontal: true), majorTicks, office)
                 : majorTicks;
             AddVerticalValueGridLines(drawing, plotLeft, plotTop, plotWidth, plotHeight,
                 range, ticks, color, lineWidth, dashStyle);
@@ -30,6 +31,17 @@ public static partial class OfficeChartDrawingRenderer {
             foreach (double tick in dateTicks.Where(tick => tick > 1E-6 && tick < 1D - 1E-6))
                 AddShape(drawing, horizontal ? OfficeShape.Line(0D, 0D, plotWidth, 0D) : OfficeShape.Line(0D, 0D, 0D, plotHeight),
                     horizontal ? plotLeft : plotLeft + plotWidth * tick, horizontal ? plotTop + plotHeight * tick : plotTop, null, color, lineWidth, dashStyle);
+            return;
+        }
+        if (office) {
+            // Office draws major lines at the tick marks, both ends of the axis included, and minor ones halfway between.
+            int spans = UsesTickMarkCategoryPoints(snapshot, layout) ? count - 1 : count;
+            for (int index = 0; index < (minor ? spans : spans + 1); index++) {
+                double fraction = spans == 0 ? 0D : (index + (minor ? 0.5D : 0D)) / spans;
+                AddShape(drawing, horizontal ? OfficeShape.Line(0D, 0D, plotWidth, 0D) : OfficeShape.Line(0D, 0D, 0D, plotHeight),
+                    horizontal ? plotLeft : plotLeft + plotWidth * fraction, horizontal ? plotTop + plotHeight * fraction : plotTop,
+                    null, color, lineWidth, dashStyle);
+            }
             return;
         }
         bool pointsAtEdges = IsLineChart(snapshot.ChartType) || IsAreaChart(snapshot.ChartType) || UsesTickMarkCategoryPoints(snapshot, layout);

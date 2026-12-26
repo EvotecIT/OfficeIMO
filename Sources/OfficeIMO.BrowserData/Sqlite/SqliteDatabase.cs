@@ -22,6 +22,8 @@ internal sealed class SqliteDatabase : IDisposable {
     private readonly uint _pageCount;
     private readonly bool _hasPointerPages;
     private readonly Dictionary<string, SqliteTable> _tables = new(StringComparer.OrdinalIgnoreCase);
+    // The row that each overflow page read by Find belongs to. Rows that share one could repeat a large value without end.
+    private readonly Dictionary<uint, (uint Table, long Row)> _owners = new();
 
     /// <param name="file">The database, which this instance closes.</param>
     /// <param name="log">Its <c>-wal</c> file, or null. Only what it holds up to the last complete transaction counts.</param>
@@ -151,12 +153,20 @@ internal sealed class SqliteDatabase : IDisposable {
         uint next = size > largest ? Number(page.Bytes, position + local) : 0;
         for (int filled = local; filled < record.Length;) {
             byte[] overflow = Page(next, seen);
+            if (seen == null) Claim(next, table, rowId);
             int part = Math.Min(record.Length - filled, _usable - 4);
             Buffer.BlockCopy(overflow, 4, record, filled, part);
             filled += part;
             next = Number(overflow, 0);
         }
         return new SqliteRow(table, rowId, record, Encoding, page.Number);
+    }
+
+    private void Claim(uint number, SqliteTable table, long rowId) {
+        lock (_owners) {
+            if (!_owners.TryGetValue(number, out (uint Table, long Row) owner)) _owners[number] = (table.RootPage, rowId);
+            else if (owner != (table.RootPage, rowId)) throw Damaged(number, "it is used twice");
+        }
     }
 
     private byte[] Page(uint number, BitArray? seen) {
