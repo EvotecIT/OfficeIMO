@@ -80,7 +80,7 @@ public static partial class OfficeChartDrawingRenderer {
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());
         double height = useMinimumCanvas ? Math.Max(MinimumChartCanvasHeight, snapshot.Height.ToPoints()) : Math.Max(1D, snapshot.Height.ToPoints());
         OfficeChartStyle style = snapshot.Style;
-        OfficeChartLayout layout = snapshot.Layout;
+        OfficeChartLayout layout = WithOfficeLegendSpacing(snapshot.Layout, style, height);
         var drawing = new OfficeDrawing(width, height);
 
         AddShape(
@@ -100,19 +100,32 @@ public static partial class OfficeChartDrawingRenderer {
             double titleFontSize = style.TitleFontSize.ToPoints();
             double titleHeight = Math.Min(height, Math.Max(defaultTitleHeight, titleFontSize * 1.25D + 4D));
             double titleTop = Math.Min(layout.TitleTopPadding.ToPoints(), Math.Max(0D, height - titleHeight));
+            double titleBoxTop = titleTop;
             OfficeFontStyle titleFontStyle = style.TitleFontStyle ?? OfficeFontStyle.Bold;
-            Action drawTitle = () => AddChartText(drawing, snapshot.Title!, 8D, titleTop, Math.Max(1D, width - 16D),
-                Math.Max(1D, titleHeight - 4D), titleFontSize, style.TitleColor,
-                OfficeAlignment.Center, style, titleFontFamily, titleFontStyle);
+            string[] titleLines = layout.PlotDetails?.OfficeAxisSteps == true
+                ? WrapChartTitle(snapshot.Title!, titleFontFamily, titleFontSize, titleFontStyle, 0.8D * width) : new[] { snapshot.Title! };
+            double titleLineHeight = titleFontSize * 1.17D;
+            // A long title leaves at least half of the chart to the plot.
+            int titleRows = Math.Max(1, (int)Math.Floor((height / 2D - titleHeight) / titleLineHeight) + 1);
+            if (titleLines.Length > titleRows) {
+                titleLines = titleLines.Take(titleRows).ToArray();
+                ReportRenderApproximation("Title", "The end of the chart title is left out because the chart is too small for it.");
+            }
+            titleHeight = Math.Min(height, titleHeight + (titleLines.Length - 1) * titleLineHeight);
+            double titleLeft = 8D, titleWidth = Math.Max(1D, width - 16D);
             if (layout.TitleLayout is OfficeChartManualLayout titleLayout) {
                 // A placed title keeps its automatic size; its box starts where the manual layout puts it.
-                double textWidth = Math.Min(width - 4D, MeasureChartTextWidth(snapshot.Title!, titleFontFamily, titleFontSize, titleFontStyle) + 8D);
-                (double titleLeft, _) = titleLayout.Resolve(horizontal: true, width, (width - textWidth) / 2D, textWidth);
+                titleWidth = Math.Min(width - 4D, titleLines.Max(line => MeasureChartTextWidth(line, titleFontFamily, titleFontSize, titleFontStyle)) + 8D);
+                (titleLeft, _) = titleLayout.Resolve(horizontal: true, width, (width - titleWidth) / 2D, titleWidth);
                 (double placedTop, _) = titleLayout.Resolve(horizontal: false, height, titleTop, titleHeight);
-                drawTitle = () => AddChartText(drawing, snapshot.Title!, titleLeft, placedTop, textWidth,
-                    Math.Max(1D, titleHeight - 4D), titleFontSize, style.TitleColor,
-                    OfficeAlignment.Center, style, titleFontFamily, titleFontStyle);
+                titleBoxTop = placedTop;
             }
+            Action drawTitle = () => {
+                for (int line = 0; line < titleLines.Length; line++)
+                    AddChartText(drawing, titleLines[line], titleLeft, titleBoxTop + line * titleLineHeight, titleWidth,
+                        Math.Max(1D, titleHeight - 4D - (titleLines.Length - 1) * titleLineHeight), titleFontSize, style.TitleColor,
+                        OfficeAlignment.Center, style, titleFontFamily, titleFontStyle);
+            };
             if (layout.OverlayTitle) {
                 drawOverlayTitle = drawTitle;
             } else {
@@ -179,6 +192,19 @@ public static partial class OfficeChartDrawingRenderer {
             crossings.Horizontal > 0D && crossings.Horizontal < 1D;
         bool verticalAxisLabelsAtAxis = layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
             crossings.Vertical > 0D && crossings.Vertical < 1D;
+        // Office keeps the labels of an axis that crosses at zero, or at 1 on a logarithmic axis, on its low side even where
+        // that is the end of the plot.
+        if (horizontalAxisLabelsHigh && !barChart && layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
+            CrossesAutomaticallyAtMaximum(layout, crossings.Horizontal, horizontal: true)) {
+            horizontalAxisLabelsHigh = false;
+            horizontalAxisLabelsAtAxis = true;
+        }
+        if (verticalAxisLabelsHigh && (barChart || IsScatterChart(snapshot.ChartType)) &&
+            layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
+            CrossesAutomaticallyAtMaximum(layout, crossings.Vertical, horizontal: false)) {
+            verticalAxisLabelsHigh = false;
+            verticalAxisLabelsAtAxis = true;
+        }
         bool replacesCategoryLabels = ReplacesCategoryLabels(snapshot, layout);
         if (!barChart && (replacesCategoryLabels || GetCategoryLevels(snapshot, layout) is { Joined: false })) {
             // A data table stays below the plot wherever the axis crosses, and so do nested names unless their labels are placed high.
@@ -190,8 +216,9 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<double> valueAxisMajorTicks = GetValueAxisMajorTicks(axisRange, valueAxisMajorUnit);
         double? valueAxisMinorUnit = GetValueAxisMinorUnit(layout, horizontal: barChart);
         IReadOnlyList<double> valueAxisMinorTicks = GetLogarithmicMinorTicks(layout, barChart, axisRange) ?? GetValueAxisMinorTicks(axisRange, valueAxisMinorUnit, valueAxisMajorTicks,
-            barChart ? layout.HorizontalAxisMinorTickMark != OfficeChartAxisTickMark.None :
-                layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None);
+            layout.PlotDetails?.OfficeAxisSteps == true && GetShowValueMinorGridLines(style) ||
+            (barChart ? layout.HorizontalAxisMinorTickMark != OfficeChartAxisTickMark.None :
+                layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None));
         bool valueAxisUsesPercentDefaults =
             IsPercentStackedBarOrColumnChart(snapshot.ChartType) ||
             IsPercentStackedLineChart(snapshot.ChartType) ||
@@ -208,9 +235,9 @@ public static partial class OfficeChartDrawingRenderer {
             !barChart && secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D);
         // Vertical axis titles read bottom to top in their own band beside the tick labels,
         // so they never collide with display-unit labels or data labels above the plot.
-        double verticalAxisTitleBand = HasVerticalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout) : 0D;
-        double secondaryVerticalTitleBand = !barChart && hasSecondaryAxisTitle ? GetAxisTitleBandHeight(layout) : 0D;
-        double secondaryHorizontalTitleHeight = barChart && hasSecondaryAxisTitle ? GetAxisTitleBandHeight(layout) : 0D;
+        double verticalAxisTitleBand = HasVerticalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetVerticalAxisTitle(snapshot.ChartType, layout)) : 0D;
+        double secondaryTitleBand = hasSecondaryAxisTitle ? GetAxisTitleBandHeight(layout, layout.SecondaryValueAxis!.Title) : 0D;
+        double secondaryVerticalTitleBand = barChart ? 0D : secondaryTitleBand, secondaryHorizontalTitleHeight = barChart ? secondaryTitleBand : 0D;
         // A display-unit label ("Thousands") sits above the top tick label and needs a little more room.
         double displayUnitBand = !barChart && showVerticalAxisLabels && layout.ShowValueAxis &&
             !string.IsNullOrWhiteSpace(layout.VerticalAxisDisplayUnitLabel) ? 4D : 0D;
@@ -225,7 +252,7 @@ public static partial class OfficeChartDrawingRenderer {
             GetDataTableNameWidth(snapshot, layout) - verticalAxisTitleBand);
         double plotLeft = 8D + verticalAxisTitleBand + verticalAxisLabelBandReserve + (leftLegend ? legendWidth : 0D);
         double plotRight = 12D + secondaryVerticalTitleBand + verticalAxisRightLabelWidth + (leftLegend ? 0D : legendWidth);
-        double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout) : 0D;
+        double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetHorizontalAxisTitle(snapshot.ChartType, layout)) : 0D;
         // Category labels need about 20 pt below the plot; a bottom legend follows them directly.
         double plotBottom = (bottomLegendHeight > 0D ? 28D : 40D) -
             (showHorizontalAxisLabels && horizontalAxisLabelsAtAxis ? 20D : 0D) + horizontalAxisTitleHeight + bottomLegendHeight;
@@ -707,7 +734,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (hasSecondaryAxisTitle)
             AddSecondaryAxisTitle(drawing, layout.SecondaryValueAxis!.Title!, plotLeft, plotTop, plotWidth,
                 plotHeight, plotLeft + plotWidth + 4D + (secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D),
-                barChart, style, layout);
+                barChart, contentTop + topLegendHeight, style, layout);
 
         if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
             AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
@@ -1322,7 +1349,7 @@ public static partial class OfficeChartDrawingRenderer {
                     double categoryHeight = plotHeight / slotIntervals;
                     double rowHeight = Math.Max(2D, categoryHeight / (clusterBars + gapRatio));
                     int categorySlot = GetHorizontalBarCategorySlotIndex(category, categories.Count, layout);
-                    int seriesSlot = barSeriesCount - 1 - layoutSlot;
+                    int seriesSlot = GetHorizontalBarSeriesSlot(layoutSlot, barSeriesCount, layout);
                     double y = plotTop + categoryHeight * categorySlot +
                         ((onTickMarks ? 0D : categoryHeight) - rowHeight * clusterBars) / 2D + rowHeight * barStepRatio * seriesSlot;
                     double visibleBaseline = ClampValueToRange(baseline, min, max);
@@ -1407,7 +1434,7 @@ public static partial class OfficeChartDrawingRenderer {
             double barSize = horizontal ? Math.Max(2D, categorySize / (clusterBars + gapRatio)) : barWidth;
             foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> stack in stackedSeriesByKind) {
                 PercentStackedTotals? totals = percentStackedTotalsByKind.TryGetValue(stack.Key, out PercentStackedTotals stackTotals) ? stackTotals : null;
-                int stackSlot = horizontal ? barSeriesCount - 1 - stackedSlots[stack.Key] : stackedSlots[stack.Key];
+                int stackSlot = horizontal ? GetHorizontalBarSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout) : stackedSlots[stack.Key];
                 AddSeriesLines(barGeometry, stack.Value, totals, categories.Count, seriesLine, style, category => {
                     int slotIndex = horizontal ? GetHorizontalBarCategorySlotIndex(category, categories.Count, layout)
                         : GetCategorySlotIndex(category, categories.Count, layout);
@@ -1787,7 +1814,8 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<OfficeSeries> series = HasMixedScatterSeriesOnCategoryAxes(snapshot)
             ? snapshot.Data.Series.Where(item => !IsScatterChart(GetEffectiveSeriesKind(snapshot, item))).ToList()
             : snapshot.Data.Series;
-        return WithTrendlineLegendEntries(snapshot, style, series, series);
+        return WithTrendlineLegendEntries(snapshot, style,
+            snapshot.Layout.PlotDetails?.OfficeAxisSteps == true ? GetOfficeLegendEntries(snapshot, style, series) : series, series);
     }
 
     /// <summary>

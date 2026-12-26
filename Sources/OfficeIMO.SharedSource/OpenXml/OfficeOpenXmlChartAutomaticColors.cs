@@ -102,7 +102,9 @@ internal static class OfficeOpenXmlChartAutomaticColors {
         OfficeColor? color;
         if (column == 0) {
             color = ResolveTheme("tx1", scheme, colorMap, useSpreadsheetDefaultTheme);
-            if (color.HasValue) color = ChartTint(color.Value, GreyscaleTints[slot]);
+            if (color.HasValue) color = ChartTint(color.Value,
+                // The first series of the greyscale style on a dark plot is nearly white instead of nearly black.
+                style == 41 && slot == 0 ? 0.05D : GreyscaleTints[slot]);
         } else {
             string accent = "accent" + (column == 1 ? slot + 1 : column - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             color = ResolveTheme(accent, scheme, colorMap, useSpreadsheetDefaultTheme);
@@ -205,8 +207,8 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     internal static OfficeColor ChartTint(OfficeColor color, double ratio) =>
         MapLinear(color, value => value * ratio + (1D - ratio));
 
-    private static OfficeColor? ResolveTheme(string token, OfficeXmlNode scheme, OfficeXmlNode colorMap,
-        bool useSpreadsheetDefaultTheme) {
+    internal static OfficeColor? ResolveTheme(string token, OfficeXmlNode scheme, OfficeXmlNode colorMap,
+        bool useSpreadsheetDefaultTheme = false) {
         string mapped = OfficeOpenXmlThemeColorResolver.MapSchemeColor(token, colorMap);
         OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, mapped);
         if (color.HasValue || !useSpreadsheetDefaultTheme) return color;

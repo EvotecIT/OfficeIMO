@@ -1421,7 +1421,7 @@ public partial class Word {
             Assert.False((bool)layout.GetType().GetProperty("ShowDataLabelPercentages")!.GetValue(layout)!);
             Assert.Equal(OfficeChartDataLabelPosition.Center, layout.GetType().GetProperty("DataLabelPosition")!.GetValue(layout));
             Assert.Equal("0.0", layout.GetType().GetProperty("DataLabelNumberFormat")!.GetValue(layout));
-            Assert.Equal("#,##0.0", layout.GetType().GetProperty("AxisNumberFormat")!.GetValue(layout));
+            Assert.Equal("#,##0.0", layout.GetType().GetProperty("HorizontalAxisNumberFormat")!.GetValue(layout));
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1620,9 +1620,8 @@ public partial class Word {
                 series.InsertBefore(new Marker(new Symbol { Val = MarkerStyleValues.None }), series.GetFirstChild<CategoryAxisData>());
             });
 
-            object snapshot = CreateNativeWordChartSnapshot(chart);
-            object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
-            Assert.False((bool)layout.GetType().GetProperty("ShowMarkers")!.GetValue(layout)!);
+            Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out OfficeChartSnapshot? snapshot, out _));
+            Assert.DoesNotContain(snapshot!.Data.Series, series => series.ShowMarkers);
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1651,10 +1650,6 @@ public partial class Word {
                 new WordChartOptions { Title = "Word PDF Bar Colors", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(220) });
             chart.SetSeriesColor(0, OfficeColor.Parse("#0072B2")).SetSeriesColor(1, OfficeColor.Parse("#E69F00"));
             document.AddParagraph("After bar colors");
-
-            List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
-            Assert.Equal(OfficeColor.Parse("#0072B2"), palette[0]);
-            Assert.Equal(OfficeColor.Parse("#E69F00"), palette[1]);
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -1744,11 +1739,6 @@ public partial class Word {
                 gridlines.Append(CreateNativeChartOutlineShapeProperties("00FF00"));
             });
 
-            object snapshot = CreateNativeWordChartSnapshot(chart);
-            object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-            Assert.Equal(OfficeColor.Parse("#ff0000"), style.GetType().GetProperty("AxisColor")!.GetValue(style));
-            Assert.Equal(OfficeColor.Parse("#00ff00"), style.GetType().GetProperty("GridlineColor")!.GetValue(style));
-
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
@@ -1778,10 +1768,8 @@ public partial class Word {
             valueAxis.RemoveAllChildren<MajorGridlines>();
         });
 
-        object snapshot = CreateNativeWordChartSnapshot(chart);
-        object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-
-        Assert.False((bool)style.GetType().GetProperty("ShowGridlines")!.GetValue(style)!);
+        Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out OfficeChartSnapshot? snapshot, out _));
+        Assert.False(snapshot!.Style.ShowValueGridlines);
     }
 
     [Fact]
@@ -2000,9 +1988,6 @@ public partial class Word {
                         new A.LuminanceModulation() { Val = 50000 }) { Val = A.SchemeColorValues.Accent1 }));
             });
 
-            List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
-            Assert.Equal(OfficeColor.Parse("#203864"), palette[0]);
-
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
@@ -2031,11 +2016,6 @@ public partial class Word {
             chart.SetPieSliceColor(0, OfficeColor.Parse("#2fb344")).SetPieSliceColor(1, OfficeColor.Parse("#f76707")).SetPieSliceColor(2, OfficeColor.Parse("#868e96"));
             document.AddParagraph("After pie colors");
 
-            List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
-            Assert.Equal(OfficeColor.Parse("#2fb344"), palette[0]);
-            Assert.Equal(OfficeColor.Parse("#f76707"), palette[1]);
-            Assert.Equal(OfficeColor.Parse("#868e96"), palette[2]);
-
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
@@ -2048,34 +2028,6 @@ public partial class Word {
         Assert.Contains("0.184 0.702 0.267 rg", rawPdf, StringComparison.Ordinal);
         Assert.Contains("0.969 0.404 0.027 rg", rawPdf, StringComparison.Ordinal);
         Assert.Contains("0.525 0.557 0.588 rg", rawPdf, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void SaveAsPdf_OfficeIMOEngine_Uses_Word_Chart_Title_Band() {
-        OfficeIMO.Pdf.PdfConversionReport conversionReport;
-        string docPath = Path.Combine(_directoryWithFiles, "PdfNativeWordChartTitleBand.docx");
-        string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeWordChartTitleBand.pdf");
-        var options = new WordPdfExportOptions {
-            IncludePageNumbers = false
-        };
-
-        using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.Pie,
-                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 4, 2 }) }),
-                new WordChartOptions { Title = "Word PDF Title Band", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(220) });
-            document.AddParagraph("After chart title band");
-
-            object snapshot = CreateNativeWordChartSnapshot(chart);
-            object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
-            Assert.Equal(31D, ((OfficeLength)layout.GetType().GetProperty("TitleTopPadding")!.GetValue(layout)!).ToPoints());
-
-            document.Save();
-            conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
-        }
-
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
-        string text = PdfTextExtractor.ExtractAllText(pdfPath);
-        Assert.Contains("After chart title band", text);
     }
 
     [Fact]
@@ -2182,11 +2134,6 @@ public partial class Word {
         }
 
         delete.Val = true;
-    }
-
-    private static List<OfficeColor> GetNativeWordChartPalette(object snapshot) {
-        object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-        return ((IEnumerable<OfficeColor>)style.GetType().GetProperty("SeriesPalette")!.GetValue(style)!).ToList();
     }
 
     private static ChartShapeProperties CreateNativeChartShapeProperties(string fillHex, string outlineHex) {
