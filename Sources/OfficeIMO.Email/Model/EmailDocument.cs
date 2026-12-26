@@ -135,6 +135,9 @@ public sealed partial class EmailDocument {
     /// </summary>
     internal byte[]? StoredSource { get; set; }
 
+    /// <summary>Whether the header of <see cref="StoredSource"/> differs from the original in a field that a DKIM or ARC signature covers.</summary>
+    internal bool StoredSourceBreaksTransportSignatures { get; set; }
+
     internal byte[]? RawSourceModelFingerprint { get; set; }
 
     internal MimeSubjectEditSource? MimeSubjectEditSource { get; set; }

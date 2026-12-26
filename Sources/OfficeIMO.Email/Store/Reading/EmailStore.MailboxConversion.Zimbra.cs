@@ -75,7 +75,7 @@ public sealed partial class EmailStore {
             content.Position = 0;
             IEnumerable<EmailDiagnostic> reported;
             if (extension == ".eml") {
-                KeepSignedOriginal(reference, document, writer.Options, cancellationToken);
+                KeepSignedOriginal(reference, document, writer.Options, cancellationToken, "Status");
                 EmailSaveReport result = writer.Write(document, content, EmailFileFormat.Eml);
                 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
                 if (result.HasErrors) return -1;

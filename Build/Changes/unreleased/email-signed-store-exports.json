@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "Exports of an mbox, Maildir, EMLX, DBX or Zimbra store to EML, EMLX, Maildir, mbox or a Zimbra archive write a signed or encrypted message as the store holds it, so its signature stays valid. Only the header changes, for the read state and for Bcc recipients that the export leaves out. `Mboxo` and `Mboxcl` cannot keep a line that starts with `>From `, so such a message is reported there. `SaveAsPst` names the signature as the reason when it refuses a signed message.",
+  "description": "Exports of an mbox, Maildir, EMLX, DBX or Zimbra store to EML, EMLX, Maildir, mbox or a Zimbra archive write a signed or encrypted message as the store holds it, so its signature stays valid. Only the header can change, for the read state in EML and mbox files and for Bcc recipients that the export leaves out. `SignatureMutationPolicy` applies when a DKIM or ARC signature covers such a field. `Mboxo` and `Mboxcl` cannot keep a line that starts with `>From `, so such a message is reported there. `SaveAsPst` names the signature as the reason when it refuses a signed message.",
   "pr": 4949
 }

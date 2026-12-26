@@ -347,8 +347,10 @@ Console.WriteLine($"Apple Mail: {appleMail.SucceededCount} written, {appleMail.F
 ```
 
 Signed and encrypted messages of an mbox, Maildir, EMLX, DBX or Zimbra store are copied, not written again, in exports to EML,
-EMLX, Maildir, mbox and Zimbra archives, so their signatures stay valid. Only the header changes: it gets the read state, and
-Bcc recipients are left out unless `IncludeBccHeader` is set. Mailbox trees and Zimbra archives keep them. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
+EMLX, Maildir, mbox and Zimbra archives, so their signatures stay valid. Only the header can change: Bcc recipients are left out unless
+`IncludeBccHeader` is set, though mailbox trees and Zimbra archives keep them, and EML and mbox files get the read state. Maildir, EMLX and Zimbra archives
+keep the read state outside the message. When a DKIM or ARC signature covers a changed field, `SignatureMutationPolicy` decides whether the
+message is refused or the signatures that no longer match are removed or kept. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
 `Mboxo` and `Mboxcl` cannot tell `From ` from `>From ` at the start of a line, so a signed message with such a line is a loss
 there. A PST, OST, NSF or OLM file has no original to copy, and `SaveAsPst` reports the signature of an internet message as lost.
 

@@ -33,7 +33,7 @@ internal static class EmailStoreFidelityProjection {
         IEnumerable<EmailDiagnostic> diagnostics) =>
         Array.AsReadOnly(diagnostics.Select(static diagnostic => new global::OfficeIMO.OfficeDiagnostic(
             diagnostic.Code,
-            global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+            diagnostic.Severity,
             string.IsNullOrWhiteSpace(diagnostic.Message)
                 ? diagnostic.Code + " was reported without a diagnostic message."
                 : diagnostic.Message,

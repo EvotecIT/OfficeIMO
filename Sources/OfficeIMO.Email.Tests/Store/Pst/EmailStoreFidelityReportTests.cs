@@ -9,7 +9,9 @@ public sealed class EmailStoreFidelityReportTests {
         var reference = new EmailStoreItemReference("item-1", "folder-1", false, false);
         var skipped = EmailDiagnostic.ForStore("EMAIL_STORE_TEST_EXPORT_SKIPPED", "The selected source item was not exported.",
             OfficeDiagnosticSeverity.Warning, "item/item-1", OfficeConversionLossKind.Omission, operation: "export");
-        var failedEntry = new EmailStoreExportEntry(reference, null, 0, new[] { skipped });
+        var note = EmailDiagnostic.ForStore("EMAIL_STORE_TEST_NOTE", "The selected source item has a note.",
+            OfficeDiagnosticSeverity.Information, "item/item-1");
+        var failedEntry = new EmailStoreExportEntry(reference, null, 0, new[] { skipped, note });
         var directory = new EmailStoreExportReport(
             "export", true, manifestPath: null, new[] { failedEntry }, Array.Empty<EmailDiagnostic>());
         var mbox = new EmailStoreExportReport(
@@ -317,8 +319,8 @@ public sealed class EmailStoreFidelityReportTests {
 
     // Both lists tell the same story, so the typed one alone explains HasLoss.
     private static void AssertSameFindings(OfficeConversionReport report, IReadOnlyList<EmailDiagnostic> native) {
-        Assert.Equal(report.Diagnostics.Select(static finding => (finding.Code, finding.Location, finding.LossKind)),
-            native.Select(static finding => (finding.Code, finding.Location, finding.LossKind)));
+        Assert.Equal(report.Diagnostics.Select(static finding => (finding.Code, finding.Location, finding.LossKind, finding.Severity)),
+            native.Select(static finding => (finding.Code, finding.Location, finding.LossKind, finding.Severity)));
         Assert.Equal(report.HasLoss, native.Any(static finding => finding.LossKind != OfficeConversionLossKind.None));
     }
 }

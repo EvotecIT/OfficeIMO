@@ -16,11 +16,12 @@ public sealed class EmailStoreSignedExportTests {
         using EmailStore store = CreateStore(root, source, message);
 
         foreach (string output in Outputs) {
-            byte[] exported = Export(store, output, Path.Combine(root, output));
+            (byte[] exported, bool isRead) = Export(store, output, Path.Combine(root, output), PolicyFor(source, output));
 
             EmailDocument document = EmailDocument.Load(exported);
             Assert.True(document.Security.Verify(OfficeSecurityProvider.Default, EmailPgpTests.PublicKeys("bobPublic")).IsValid, output);
-            Assert.Equal(source != "maildir", document.MessageMetadata.IsRead == true);
+            // The Maildir message has no known read state, and a Zimbra archive can only say read or unread.
+            Assert.Equal(source != "maildir" || output == "zimbra", isRead);
             bool includesBcc = output is "mboxtree" or "maildirtree" or "zimbra";
             Assert.Equal(includesBcc, Encoding.ASCII.GetString(exported).Contains(Bcc));
         }
@@ -40,12 +41,14 @@ public sealed class EmailStoreSignedExportTests {
         foreach (string output in Outputs) {
             string destination = Path.Combine(root, output);
             if (output is "mboxo" or "mboxcl") {
-                OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => Export(store, output, destination));
-                Assert.Contains(EmailDiagnosticCodes.ProtectedContentRewrite, refused.Message, StringComparison.Ordinal);
+                OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => Export(store, output, destination, OfficeLossPolicy.Fail));
+                // The Apple Mail property list already stops the message before its lines are checked.
+                string reason = source == "emlx" ? "EMAIL_EMLX_METADATA_NOT_REPRESENTED" : EmailDiagnosticCodes.ProtectedContentRewrite;
+                Assert.Contains(refused.Report!.Diagnostics, diagnostic => diagnostic.Code == reason);
                 continue;
             }
 
-            EmailDocument document = EmailDocument.Load(Export(store, output, destination));
+            EmailDocument document = EmailDocument.Load(Export(store, output, destination, PolicyFor(source, output)).Message);
             Assert.True(document.Security.Verify(OfficeSecurityProvider.Default, EmailSmimeTests.TrustSelfSigned()).IsValid, output);
         }
     });
@@ -61,6 +64,80 @@ public sealed class EmailStoreSignedExportTests {
             new EmailStoreExportOptions { MessageOptions = { IncludeBccHeader = true } });
 
         Assert.Equal(message, File.ReadAllBytes(Assert.Single(report.Entries).DestinationPath!));
+    });
+
+    [Theory]
+    [InlineData(OfficeSignatureMutationPolicy.BlockSave)]
+    [InlineData(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures)]
+    [InlineData(OfficeSignatureMutationPolicy.PreserveSignatureMarkup)]
+    public void ATransportSignatureOverARemovedHeaderFollowsTheSignaturePolicy(OfficeSignatureMutationPolicy policy) => WithFolder(root => {
+        const string arcSet = "ARC-Seal: i=1; cv=none; d=arc.example; b=AAAA\r\nARC-Message-Signature: i=1; d=arc.example; h=from : bcc; bh=AAAA; b=AAAA\r\n" +
+            "ARC-Authentication-Results: i=1; arc.example; none\r\n";
+        byte[] message = Encoding.ASCII.GetBytes("DKIM-Signature: v=1; d=intact.example; h=From:Subject;\r\n bh=AAAA; b=AAAA\r\n" +
+            "DKIM-Signature: v=1; d=broken.example; h=From:Subject:\r\n Bcc; bh=AAAA; b=AAAA\r\n" + arcSet)
+            .Concat(WithHeaders(EmailPgpTests.MessageBytes("signed_rsa_sha256"))).ToArray();
+        using EmailStore store = CreateStore(root, "maildir", message);
+        var options = new EmailStoreExportOptions { MessageOptions = { SignatureMutationPolicy = policy } };
+
+        if (policy == OfficeSignatureMutationPolicy.BlockSave) {
+            EmailStoreExportReport blocked = store.SaveAsMessages(Path.Combine(root, "blocked"), options);
+            Assert.Contains(blocked.Diagnostics, IsSignatureLoss);
+            Assert.Null(Assert.Single(blocked.Entries).DestinationPath);
+
+            options.MessageOptions.IncludeBccHeader = true;
+            EmailStoreExportReport unchanged = store.SaveAsMessages(Path.Combine(root, "unchanged"), options);
+            Assert.DoesNotContain(unchanged.Diagnostics, IsSignatureLoss);
+            Assert.Equal(message, File.ReadAllBytes(Assert.Single(unchanged.Entries).DestinationPath!));
+            return;
+        }
+
+        EmailStoreExportReport report = store.SaveAsMessages(Path.Combine(root, "out"), options);
+
+        Assert.Contains(report.Diagnostics, IsSignatureLoss);
+        string text = File.ReadAllText(Assert.Single(report.Entries).DestinationPath!);
+        bool keeps = policy == OfficeSignatureMutationPolicy.PreserveSignatureMarkup;
+        Assert.DoesNotContain(Bcc, text, StringComparison.Ordinal);
+        Assert.Contains("DKIM-Signature: v=1; d=intact.example; h=From:Subject;\r\n bh=AAAA; b=AAAA\r\n", text, StringComparison.Ordinal);
+        Assert.Equal(keeps, text.Contains("broken.example"));
+        Assert.Equal(keeps, text.Contains(arcSet));
+        Assert.Equal(keeps, text.Contains("ARC-"));
+
+        static bool IsSignatureLoss(OfficeDiagnostic diagnostic) =>
+            diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED" && diagnostic.LossKind != OfficeConversionLossKind.None;
+    });
+
+    [Theory]
+    [InlineData("maildir")]
+    [InlineData("maildirtree")]
+    [InlineData("emlx")]
+    [InlineData("zimbra")]
+    public void AStoreWithItsOwnReadStateLeavesTheMessageUnchanged(string output) => WithFolder(root => {
+        byte[] message = Encoding.ASCII.GetBytes("DKIM-Signature: v=1; d=example.com; h=From:Status:X-Unsent; bh=AAAA; b=AAAA\r\n")
+            .Concat(EmailPgpTests.MessageBytes("signed_rsa_sha256")).ToArray();
+        using EmailStore store = CreateStore(root, "emlx", message);
+
+        (byte[] exported, bool isRead) = Export(store, output, Path.Combine(root, output), OfficeLossPolicy.Report);
+
+        Assert.Equal(message, exported);
+        Assert.True(isRead);
+    });
+
+    [Fact]
+    public void ASignedMessageReportsAppleMailValuesThatItsTargetCannotHold() => WithFolder(root => {
+        using EmailStore store = CreateStore(root, "emlx", EmailPgpTests.MessageBytes("signed_rsa_sha256"));
+
+        OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() =>
+            Export(store, "messages", Path.Combine(root, "refused"), OfficeLossPolicy.Fail));
+        EmailStoreExportReport mailbox = store.SaveAsMbox(Path.Combine(root, "mail.mbox"));
+        EmailStoreExportReport appleMail = store.SaveAsMailDirectory(Path.Combine(root, "emlx"),
+            new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Emlx });
+
+        Assert.Contains(refused.Report!.Diagnostics, IsAppleMailLoss);
+        Assert.Contains(mailbox.Diagnostics, IsAppleMailLoss);
+        Assert.DoesNotContain(appleMail.Diagnostics, IsAppleMailLoss);
+
+        static bool IsAppleMailLoss(OfficeDiagnostic diagnostic) =>
+            diagnostic.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED" && diagnostic.LossKind != OfficeConversionLossKind.None;
     });
 
     [Fact]
@@ -95,8 +172,10 @@ public sealed class EmailStoreSignedExportTests {
     [InlineData("Subject: a\rBcc: x@example.com\r\n\r\nText", null)]
     [InlineData("Subject: a\r\nBcc: x@example.com", null)]
     public void HeaderEditChangesOnlyTheNamedFields(string message, string? expected) {
-        byte[]? edited = MimeHeaderEdit.Apply(Latin1(message), new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Bcc", "Status" },
-            new[] { new EmailHeader("Status", "O") });
+        List<EmailHeader> stored = MimeHeaderEdit.Read(Latin1(message));
+        var removed = new HashSet<EmailHeader>(stored.Where(static field => field.Name.Trim().ToUpperInvariant() is "BCC" or "STATUS"));
+
+        byte[]? edited = MimeHeaderEdit.Apply(Latin1(message), stored, removed, new[] { new EmailHeader("Status", "O") });
 
         Assert.Equal(expected == null ? null : Latin1(expected), edited);
 
@@ -133,19 +212,23 @@ public sealed class EmailStoreSignedExportTests {
         return EmailStore.Open(directory);
     }
 
-    /// <summary>Exports the only message and returns its bytes as the new store holds them.</summary>
-    private static byte[] Export(EmailStore store, string output, string destination) {
-        var folders = new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+    /// <summary>Only another EMLX file holds the Apple Mail property list.</summary>
+    private static OfficeLossPolicy PolicyFor(string source, string output) =>
+        source == "emlx" && output != "emlx" ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+
+    /// <summary>Exports the only message and returns its bytes and read state as the new store holds them.</summary>
+    private static (byte[] Message, bool IsRead) Export(EmailStore store, string output, string destination, OfficeLossPolicy policy) {
+        var folders = new EmailStoreFolderExportOptions { LossPolicy = policy };
         switch (output) {
-            case "messages": store.SaveAsMessages(destination, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Fail }); break;
-            case "maildir": store.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions { LossPolicy = OfficeLossPolicy.Fail }); break;
-            case "emlx": store.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Emlx, LossPolicy = OfficeLossPolicy.Fail }); break;
+            case "messages": store.SaveAsMessages(destination, new EmailStoreExportOptions { LossPolicy = policy }); break;
+            case "maildir": store.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions { LossPolicy = policy }); break;
+            case "emlx": store.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Emlx, LossPolicy = policy }); break;
             case "mboxtree": store.SaveAsMboxTree(destination, folders); break;
             case "maildirtree": store.SaveAsMaildirTree(destination, folders); break;
             case "zimbra": store.SaveAsZimbraArchive(destination += ".tgz"); break;
             default:
                 store.SaveAsMbox(destination += ".mbox", new EmailStoreMboxExportOptions {
-                    LossPolicy = OfficeLossPolicy.Fail,
+                    LossPolicy = policy,
                     MboxVariant = (MboxVariant)Enum.Parse(typeof(MboxVariant), output, ignoreCase: true)
                 });
                 break;
@@ -154,8 +237,9 @@ public sealed class EmailStoreSignedExportTests {
         if (output.StartsWith("mbox", StringComparison.Ordinal) && output != "mboxtree")
             options.MboxVariant = (MboxVariant)Enum.Parse(typeof(MboxVariant), output, ignoreCase: true);
         using EmailStore exported = EmailStore.Open(destination, options);
-        Assert.True(exported.TryReadOriginalMessage(Assert.Single(exported.EnumerateItems()), out byte[]? message));
-        return message;
+        EmailStoreItemReference item = Assert.Single(exported.EnumerateItems());
+        Assert.True(exported.TryReadOriginalMessage(item, out byte[]? message));
+        return (message, exported.ReadItem(item).Document.MessageMetadata.IsRead == true);
     }
 
     private static void WithFolder(Action<string> test) {
