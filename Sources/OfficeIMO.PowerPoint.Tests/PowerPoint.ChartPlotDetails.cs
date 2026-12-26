@@ -173,12 +173,25 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData(16, "|317/433|511/583|100/111|239/242|98/99|100/101|203/204|")]
     [InlineData(19, "|1 1/9|1|2 2/7|3 1/7|13|0|5|-0|-0 2/7|-2 3/4|")]
     [InlineData(20, "|10/9|1/1|16/7|22/7|13/1|0/1|5/1|0/1|-2/7|-11/4|")]
+    [InlineData(25, "|-0/1/2|0/0/1|0/0/1|0/0/1|-0/3/2|-0/1/1|0/2/1|")]
+    [InlineData(26, "|-1 / 2|0 / 1|0 / 1|0 / 1|-3 / 2|-1 / 1|2 / 1|")]
+    [InlineData(28, "|-4/8|0/8|0/8|0/8|-12/8|-8/8|16/8|")]
     [InlineData(24, "|0|0|1/8|1/8|4/8|4/8|4/8|1|1|1|")]
     public void FractionsAreThoseOfOffice(int number, string expected) {
         string svg = Render(number, OfficeChartFidelity.Strict, out _, "Fractions", "fractions");
 
         // Unused digits of the format leave blanks before the fraction.
         Assert.Contains(expected, "|" + string.Join("|", Regex.Matches(svg, "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value.TrimStart())) + "|", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FractionsHaveTheNegativeSignOfTheCulture() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "Fractions", "fractions.pptx"));
+        Assert.True(document.Slides[18].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "~";
+
+        Assert.Contains(">~2 3/4<", OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot!, new OfficeChartRenderOptions { Culture = culture })), StringComparison.Ordinal);
     }
 
     // Labels with a key, everything, their own content, place, text and offset, and a series with its own settings.
@@ -190,6 +203,9 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData(59, 4, "30", "60", "40", "70")]
     [InlineData(61, 8, "1", "4", "9", "16", "80", "20", "90", "50")]
     [InlineData(64, 10, "30", "60", "40", "70", "9", "2", "4", "25")]
+    [InlineData(79, 4, "30", "Own text", "40", "70")]
+    [InlineData(81, 5, "30", "Own text", "40", "70")]
+    [InlineData(82, 4, "Own text")]
     public void BubbleLabelsKeepTheSettingsOfEachPoint(int number, int circles, params string[] labels) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "BubbleLabels", "bubble-labels");
 
@@ -210,13 +226,27 @@ public sealed class PowerPointChartPlotDetailsTests {
         }
     }
 
+    // A field is reported even when the label shows nothing else, and a caller can hide all labels.
+    [Fact]
+    public void BubbleLabelsAreNeverLeftOutSilently() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "BubbleLabels", "bubble-labels.pptx"));
+        Assert.False(document.Slides[79].Charts.Single().TryGetOfficeSnapshot(out _));
+        Render(80, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics, "BubbleLabels", "bubble-labels");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+
+        Assert.True(document.Slides[57].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Contains("Own text", OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot!)), StringComparison.Ordinal);
+        OfficeChartSnapshot hidden = snapshot! with { Layout = snapshot.Layout with { ShowDataLabels = false } };
+        Assert.DoesNotContain("Own text", OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(hidden)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void LogarithmicChartsBelowOneHaveTheLookOfOffice() {
         // Bars below the crossing are inverted, and the vertical axis of a scatter chart stands at 0.5 and not at 1.
         Assert.Equal(new[] { 1, 3, 3, 0 }, new[] { 61, 62, 93, 94 }.Select(number =>
             Regex.Matches(Frame(number), "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Count));
-        // In a stack the bars that end below the crossing are.
-        Assert.Equal(new[] { 4, 2 }, new[] { 100, 101 }.Select(number =>
+        // In a stack the value of each bar counts, not where it ends.
+        Assert.Equal(new[] { 4, 2, 10 }, new[] { 100, 101, 173 }.Select(number =>
             Regex.Matches(RenderDefaults(number), "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Count));
         double[] lines = Regex.Matches(Frame(74), "<line x1=\"([0-9.]+)\" y1=\"[0-9.]+\" x2=\"([0-9.]+)\"[^>]*stroke=\"#000000\"").Cast<Match>()
             .SelectMany(match => new[] { match.Groups[1].Value, match.Groups[2].Value }).Select(value => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).Distinct().OrderBy(value => value).ToArray();

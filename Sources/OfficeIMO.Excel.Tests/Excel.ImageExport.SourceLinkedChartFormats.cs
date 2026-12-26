@@ -253,6 +253,7 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(">6.0; 60%; 9.000<", svg);
         Assert.DoesNotContain("3.0; 80%", svg);
         Assert.DoesNotContain("FF00FF", svg, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("font-size=\"23", svg, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -103,13 +103,13 @@ namespace OfficeIMO.Excel {
             TryGetFirstImageExportTextFontStyle(GetImageExportLegendTextOwners(chart), out fontStyle);
 
         private static bool TryGetImageExportDataLabelFontSize(OfficeXmlNode plotArea, out double fontSize) =>
-            TryGetFirstImageExportTextFontSize(GetImageExportDataLabelTextOwners(plotArea), out fontSize);
+            TryGetFirstImageExportTextFontSize(GetImageExportSharedDataLabelTextOwners(plotArea), out fontSize);
 
         private static bool TryGetImageExportDataLabelFontFamily(OfficeXmlNode plotArea, out string? fontFamily) =>
-            TryGetFirstImageExportTextFontFamily(GetImageExportDataLabelTextOwners(plotArea), out fontFamily);
+            TryGetFirstImageExportTextFontFamily(GetImageExportSharedDataLabelTextOwners(plotArea), out fontFamily);
 
         private static bool TryGetImageExportDataLabelFontStyle(OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) =>
-            TryGetFirstImageExportTextFontStyle(GetImageExportDataLabelTextOwners(plotArea), out fontStyle);
+            TryGetFirstImageExportTextFontStyle(GetImageExportSharedDataLabelTextOwners(plotArea), out fontStyle);
 
         private static bool TryGetImageExportAxisLabelFontSize(OfficeXmlNode plotArea, out double fontSize) =>
             TryGetFirstImageExportAxisLabelTextFontSize(plotArea, out fontSize);
@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel {
             }
 
             IReadOnlyList<OfficeXmlNode> legendOwners = GetImageExportLegendTextOwners(chart).ToArray();
-            IReadOnlyList<OfficeXmlNode> dataLabelOwners = GetImageExportDataLabelTextOwners(plotArea).ToArray();
+            IReadOnlyList<OfficeXmlNode> dataLabelOwners = GetImageExportSharedDataLabelTextOwners(plotArea).ToArray();
             return HasConflictingImageExportTextColors(legendOwners, workbookPart) ||
                 HasConflictingImageExportTextColors(dataLabelOwners, workbookPart) ||
                 HasConflictingImageExportAxisLabelTextColors(axisLabelOwners, workbookPart) ||
@@ -203,6 +203,10 @@ namespace OfficeIMO.Excel {
                 yield return labels;
             }
         }
+
+        // The labels that share one look. Each bubble series keeps its own.
+        private static IEnumerable<OfficeXmlNode> GetImageExportSharedDataLabelTextOwners(OfficeXmlNode plotArea) =>
+            GetImageExportDataLabelTextOwners(plotArea).Where(labels => labels.Ancestor(C, "bubbleChart").IsNone);
 
         private static IEnumerable<OfficeXmlNode> GetImageExportBodyTextOwners(OfficeXmlNode chart, OfficeXmlNode plotArea) {
             foreach (OfficeXmlNode legend in GetImageExportLegendTextOwners(chart)) {

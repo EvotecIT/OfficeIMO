@@ -24,7 +24,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         internal string? Text;
         /// <summary>How far a bubble label is moved, as parts of the chart's size.</summary>
         internal double MovedRight, MovedDown;
-        internal bool Visible => Values || Categories || SeriesNames || Percentages || Sizes;
+        internal bool Visible => Values || Categories || SeriesNames || Percentages || Sizes || !string.IsNullOrWhiteSpace(Text);
         internal string? Separator;
         /// <summary>The number format of the values or percentages; null follows the plotted cells.</summary>
         internal string? NumberFormat;
@@ -172,8 +172,9 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                     bool customized = !point.Child(NsC, "tx").IsNone || !point.Child(NsC, "layout").Child(NsC, "manualLayout").IsNone;
                     if (customized && !bubble) ApproximateCustomLabel();
                     LabelLayout own = ReadLabelSet(chart, point, effective, radial, scheme);
+                    // Typed text is shown whatever parts the label turns off.
+                    if (bubble && customized && (own.Visible || !point.Child(NsC, "tx").IsNone)) ReadCustomLabel(chart, point, scheme, own);
                     if (bubble && own.Visible) {
-                        if (customized) ReadCustomLabel(chart, point, scheme, own);
                         if (effective.Visible) Qualify(own, radial);
                         else {
                             Select(own, radial, independent: true);
@@ -209,15 +210,15 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         return selected;
     }
 
-    private static void ApproximateCustomLabel() =>
+    private static void ApproximateCustomLabel(bool leftOut = false) =>
         OfficeOpenXmlChartFidelityScope.Approximate("Custom data label text or placement cannot be projected.",
-            "A data label with its own text or position is drawn as a standard label.");
+            leftOut ? "A data label with fields or text from cells is left out." : "A data label with its own text or position is drawn as a standard label.");
 
     // The text typed into a bubble label and the distance it was dragged. Text from cells and fields is not read.
     private static void ReadCustomLabel(OfficeXmlNode chart, OfficeXmlNode label, OfficeXmlNode scheme, LabelLayout current) {
         OfficeXmlNode text = label.Child(NsC, "tx"), rich = text.Child(NsC, "rich"), place = label.Child(NsC, "layout").Child(NsC, "manualLayout");
         if (!text.IsNone) {
-            if (rich.IsNone || !rich.FirstDescendant(NsA, "fld").IsNone) ApproximateCustomLabel();
+            if (rich.IsNone || !rich.FirstDescendant(NsA, "fld").IsNone) ApproximateCustomLabel(leftOut: !current.Visible);
             else {
                 IOfficeChartPart? part = ChartPartOf(chart);
                 NativeText own = ReadTextOrApproximate(() => ReadLabelRichText(label, scheme,

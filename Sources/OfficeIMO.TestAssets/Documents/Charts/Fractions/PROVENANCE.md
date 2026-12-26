@@ -10,7 +10,8 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. It shows t
   as the format. This is often not the nearest fraction: with `# ?/?`, 0.3 is `2/7` and 0.1 is `0`.
 - Fixed denominators, such as `# ?/8`, are rounded to the nearest fraction, halves away from zero, and not reduced.
 - Without a digit for whole numbers, zero is `0/1` and five is `5/1`. Otherwise a fraction of zero is left out.
-- A negative value that is rounded to zero keeps its sign in `# ?/?` (`-0`), but not in `?/?` (`0/1`).
+- A negative value that is rounded to zero keeps its sign in `# ?/?` (`-0`), but not without a digit for whole numbers
+  (`0/1`).
 - Unused digits leave blanks before the fraction, and none after it.
 
 Charts follow these rules. Cells and the `TEXT` function show the nearest fraction, because no Excel reference covers

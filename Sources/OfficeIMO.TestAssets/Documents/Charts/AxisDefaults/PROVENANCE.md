@@ -1,6 +1,6 @@
 # Categories, axis limits and looks that a chart leaves to Office
 
-`generate.py` writes `axis-defaults.pptx` with 172 charts, one per slide, using the helpers of the `SourceFormats`
+`generate.py` writes `axis-defaults.pptx` with 174 charts, one per slide, using the helpers of the `SourceFormats`
 fixtures.
 
 | Charts | Content |
@@ -9,7 +9,7 @@ fixtures.
 | 19-66 | Automatic limits of columns, lines, areas, bars, scatter and radar charts whose values lie close together |
 | 67-80 | Large and small numbers on value axes |
 | 81-93, 166, 167 | Stored minimum, maximum and unit |
-| 94-103, 164, 165 | Stacks on a logarithmic axis: 100%, negative and below 1 |
+| 94-103, 164, 165, 173, 174 | Stacks on a logarithmic axis: 100%, negative and below 1 |
 | 104-115, 168, 169 | Negative columns and bars with and without `c:invertIfNegative` |
 | 116-130 | Lines and scatter charts with and without `c:smooth`; automatic trendlines |
 | 131-154, 161-163, 170-172 | Outlines, line widths and markers of the chart styles |
@@ -35,7 +35,7 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. It shows t
 - 100% stacks run from 10% to 100%. Bars start at the axis minimum, areas at 1.
 - Negative values are not drawn. The positive value right after a leading negative one is not drawn either, but
   counts in the total.
-- Bars of a stack that end below 1 are white with an outline.
+- A bar whose own value is below 1 is white with an outline, also where the stack ends above 1.
 
 **Series**
 

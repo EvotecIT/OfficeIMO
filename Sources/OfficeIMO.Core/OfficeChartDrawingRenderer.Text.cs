@@ -907,7 +907,7 @@ public static partial class OfficeChartDrawingRenderer {
             return false;
         }
 
-        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatChartFraction(value, numberFormat) ??
+        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatChartFraction(value, numberFormat, LabelCulture) ??
             OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value,
             OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.ReplaceEraYears(numberFormat), LabelCulture, date1904);
         return formatted != null;

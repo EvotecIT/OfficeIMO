@@ -85,16 +85,12 @@ namespace OfficeIMO.OpenXml.Internal {
                     categoriesShortened || !forDataUpdate ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture)).ToArray();
             }
             var series = new List<Series>();
-            double[]? stack = kind is OfficeChartType.ColumnStacked or OfficeChartType.BarStacked && !forDataUpdate ? new double[categories.Count] : null;
             foreach (var item in populated) {
                 projectionBudget.Reserve(categories.Count);
                 double[] normalized = Enumerable.Repeat(missing, categories.Count).ToArray();
-                for (int index = 0; index < item.Values.Count; index++) {
-                    normalized[index] = item.Values[index];
-                    if (stack != null && !double.IsNaN(item.Values[index])) stack[index] += item.Values[index];
-                }
+                for (int index = 0; index < item.Values.Count; index++) normalized[index] = item.Values[index];
                 series.Add(ReadSeries(item.Element, normalized, null, kind, scheme, axisGroup, item.Position, maximumPoints,
-                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility, stack));
+                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility));
             }
             return series.Count == 0 ? null : new Result(categories, series) { GeneratedCategories = generated };
         }
@@ -176,7 +172,7 @@ namespace OfficeIMO.OpenXml.Internal {
             IReadOnlyList<double>? xValues, OfficeChartType kind, OfficeXmlNode scheme,
             OfficeChartAxisGroup axisGroup, int fallbackIndex, int maximumPoints, int maximumPointOverrides,
             bool forDataUpdate, OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext colorContext,
-            SourceVisibility? visibility = null, double[]? stack = null) {
+            SourceVisibility? visibility = null) {
             OfficeXmlNode properties = element.Child(NsC, "spPr");
             OfficeXmlNode outline = properties.Child(NsA, "ln");
             OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme);
@@ -316,7 +312,7 @@ namespace OfficeIMO.OpenXml.Internal {
             // the cached series. Native formatting remains in the source XML for the writer.
             IReadOnlyList<OfficeChartPointStyle?>? styles = unsupportedPoints ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(pointOverrides, cachedPoints, scheme, flatThreeDimensional));
             if (!forDataUpdate) {
-                styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name, shown, stack);
+                styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name, shown);
                 styles = OfficeOpenXmlChartPlotDetails.ApplySliceOutlines(element, values.Count, styles, scheme);
                 seriesPaint = OfficeChartPointStyle.Inherit(seriesPaint, OfficeOpenXmlChartPlotDetails.ReadAutomaticOutline(element, scheme, seriesColor));
             }

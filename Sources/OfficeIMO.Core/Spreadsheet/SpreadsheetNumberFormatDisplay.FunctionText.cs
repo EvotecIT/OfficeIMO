@@ -44,22 +44,22 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         // Beside an exponent, a percent sign and a comma are text: they do not scale the number.
         if (!scientific && magnitude != 0) magnitude = magnitude * Math.Pow(100, percents) / Math.Pow(1000, scalingCommas);
         if (double.IsNaN(magnitude) || double.IsInfinity(magnitude)) return null;
-        string? text = fraction ? FormatFractionFunctionText(magnitude, items)
+        string? text = fraction ? FormatFractionFunctionText(magnitude, items, out _)
             : scientific ? FormatScientificFunctionText(magnitude, items, grouped)
             : FormatFixedFunctionText(magnitude, items, grouped);
         return text == null ? null : sign + text;
     }
 
     /// <summary>Formats a number in a fraction format as the labels of an Office chart show it, or returns null for any other format.</summary>
-    internal static string? FormatChartFraction(double value, string formatCode) {
+    internal static string? FormatChartFraction(double value, string formatCode, CultureInfo culture) {
         if (formatCode.IndexOf('/') < 0 || double.IsNaN(value) || double.IsInfinity(value)) return null;
         string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out int selected);
         SpreadsheetNumberFormatSyntax syntax = SpreadsheetNumberFormatSyntax.Parse(section);
         if (!syntax.IsValid || !TryReadTextFormatItems(syntax, out List<TextFormatItem> items, out _, out _, out _, out bool fraction) || !fraction) return null;
-        string? text = FormatFractionFunctionText(Math.Abs(value), items, chart: true);
+        string? text = FormatFractionFunctionText(Math.Abs(value), items, out bool plainZero, chart: true);
         // A fraction without a whole number has no sign when it rounds to zero.
-        bool negative = value < 0 && selected != 1 && text?.TrimStart().StartsWith("0/", StringComparison.Ordinal) == false;
-        return text == null ? null : (negative ? "-" : string.Empty) + text.TrimEnd();
+        bool negative = value < 0 && selected != 1 && !plainZero;
+        return text == null ? null : (negative ? culture.NumberFormat.NegativeSign : string.Empty) + text.TrimEnd();
     }
 
     // "h""I" is two quoted texts side by side in a number format, not one with a quote in it.
@@ -218,9 +218,11 @@ internal static partial class SpreadsheetNumberFormatDisplay {
 
     /// <summary>
     /// Formats a fraction, such as <c># ??/??</c>, <c>#/#</c> or <c># ?/8</c>. The digits next to the slash are the
-    /// numerator and the denominator; digits before the numerator's own run show the whole number.
+    /// numerator and the denominator; digits before the numerator's own run show the whole number. Without such digits, <paramref name="plainZero"/> tells that the
+    /// fraction rounds to zero.
     /// </summary>
-    private static string? FormatFractionFunctionText(double magnitude, List<TextFormatItem> items, bool chart = false) {
+    private static string? FormatFractionFunctionText(double magnitude, List<TextFormatItem> items, out bool plainZero, bool chart = false) {
+        plainZero = false;
         int slash = items.FindIndex(item => item.Kind == TextFormatItemKind.Slash);
         int numeratorEnd = slash;
         while (numeratorEnd > 0 && items[numeratorEnd - 1].Kind != TextFormatItemKind.Digit) numeratorEnd--;
@@ -246,6 +248,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         if (wholeEnd == 0) {
             for (int index = 0; index < numerator; index++) text.Append(items[index].Text);
             shownTop += whole * bottom;
+            plainZero = shownTop == 0;
         } else {
             bool wholeAligns = HasPlaceholder(items, 0, wholeEnd, '?');
             bool numeratorAligns = HasPlaceholder(items, numerator, numeratorEnd, '?');

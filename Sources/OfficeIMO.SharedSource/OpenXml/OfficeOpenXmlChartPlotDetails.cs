@@ -54,17 +54,17 @@ internal static class OfficeOpenXmlChartPlotDetails {
     /// <summary>
     /// Applies the colour Office stores for inverted negative bars, or the white bar with a dark outline it draws without
     /// one. Bars are inverted unless <c>c:invertIfNegative</c> turns it off, and a stored data point answers for itself, not
-    /// its series. On a logarithmic axis every bar that ends below the crossing counts as negative,
-    /// also inside a stack, whose totals up to this series are given.
+    /// its series. On a logarithmic axis every bar whose value is below the crossing counts as
+    /// negative, also in a stack that ends above it.
     /// Inverted patterns and gradients keep the series fill and are reported. The offsets are the stored
     /// positions of the values when hidden cells are left out.
     /// </summary>
     internal static IReadOnlyList<OfficeChartPointStyle?>? ApplyNegativeFill(OfficeXmlNode series, IReadOnlyList<double> values,
-        IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, string seriesName, IReadOnlyList<int>? offsets = null, IReadOnlyList<double>? stack = null) {
+        IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, string seriesName, IReadOnlyList<int>? offsets = null) {
         // Bars without a fill stay transparent.
         if (!series.Parent.IsChart("barChart") || series.Child(NsC, "spPr").Child(NsA, "noFill").Exists) return styles;
         double crossing = ReadBarCrossing(series.Parent);
-        if (!Enumerable.Range(0, values.Count).Any(IsNegative)) return styles;
+        if (!values.Any(value => value < crossing)) return styles;
         bool all = InvertsNegativeValues(series);
         Dictionary<uint, bool>? own = null;
         foreach (OfficeXmlNode point in OfficeOpenXmlChartPointStyles.GetBoundedPoints(series))
@@ -82,13 +82,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
             : new OfficeChartPointStyle(OfficeColor.White, outlineColor: ReadDarkColor(scheme), outlineWidth: OfficeLength.Points(0.75D));
         for (int index = 0; index < values.Count; index++) {
             int source = offsets != null && index < offsets.Count ? offsets[index] : index;
-            if (IsNegative(index) && (own != null && own.TryGetValue((uint)source, out bool inverts) ? inverts : all))
+            if (values[index] < crossing && (own != null && own.TryGetValue((uint)source, out bool inverts) ? inverts : all))
                 result[index] = Invert(result[index], inverted);
         }
         return result;
-
-        bool IsNegative(int index) => values[index] < 0D || crossing > 0D && !double.IsNaN(values[index]) &&
-            (stack != null && index < stack.Count ? stack[index] : values[index]) < crossing;
 
         // The fill of an inverted bar replaces that of its point, which keeps its outline.
         static OfficeChartPointStyle Invert(OfficeChartPointStyle? point, OfficeChartPointStyle inverted) =>
@@ -183,11 +180,16 @@ internal static class OfficeOpenXmlChartPlotDetails {
     internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme,
         OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         // Labels without a number format of their own show those of their cells; beside a percentage their own belongs to that.
-        if (layout.ShowDataLabels)
-            foreach (OfficeChartLayout labels in (layout.DataLabelOverrides?.Values.Select(settings => settings.ApplyTo(layout)) ?? Enumerable.Empty<OfficeChartLayout>())
-                .Concat(new[] { layout }))
-                OfficeOpenXmlChartSourceFormats.QualifyLabels(plot, labels.ShowDataLabelValues && (labels.DataLabelNumberFormat == null || labels.ShowDataLabelPercentages),
-                    labels.ShowDataLabelCategoryNames, labels.DataLabelNumberFormat == null, labels.ShowDataLabelBubbleSizes, cells);
+        if (layout.ShowDataLabels) {
+            bool linked = layout.DataLabelNumberFormat == null;
+            // The cells are read once for all labels.
+            IEnumerable<OfficeChartLabelSettings> linkedLabels = layout.DataLabelOverrides?.Values.Where(labels => labels.NumberFormat == null) ?? Enumerable.Empty<OfficeChartLabelSettings>();
+            OfficeOpenXmlChartSourceFormats.QualifyLabels(plot,
+                values: layout.ShowDataLabelValues && (linked || layout.ShowDataLabelPercentages) || linkedLabels.Any(labels => labels.Values),
+                categories: layout.ShowDataLabelCategoryNames,
+                xValues: layout.ShowDataLabelCategoryNames && linked || linkedLabels.Any(labels => labels.Categories),
+                sizes: layout.ShowDataLabelBubbleSizes && linked || linkedLabels.Any(labels => labels.Sizes), cells);
+        }
         var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
         OfficeChartPlotDetails? secondary = null;
         var lineGroups = new Dictionary<int, OfficeChartPlotDetails>();

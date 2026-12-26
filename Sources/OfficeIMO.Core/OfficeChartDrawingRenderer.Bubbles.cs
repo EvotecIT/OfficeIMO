@@ -46,9 +46,9 @@ public static partial class OfficeChartDrawingRenderer {
     private const double BubbleLabelKeyLead = 3.5D;
     private const double BubbleLabelKeyGap = 5D;
 
-    /// <summary>The own settings of a bubble's label or of all labels of its series; null when it follows the chart.</summary>
+    /// <summary>The own settings of a bubble's label or of all labels of its series; null when it follows the chart or the chart shows no labels.</summary>
     private static OfficeChartLabelSettings? GetBubbleLabelSettings(OfficeChartLayout layout, int seriesIndex, int pointIndex) =>
-        layout.DataLabelOverrides is not { } overrides ? null
+        !layout.ShowDataLabels || layout.DataLabelOverrides is not { } overrides ? null
             : overrides.TryGetValue((seriesIndex, pointIndex), out OfficeChartLabelSettings? point) ? point
             : overrides.TryGetValue((seriesIndex, null), out OfficeChartLabelSettings? series) ? series : null;
 
