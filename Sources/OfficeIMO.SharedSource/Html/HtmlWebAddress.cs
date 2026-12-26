@@ -6,11 +6,13 @@ namespace OfficeIMO.Html;
 /// </summary>
 internal static class HtmlWebAddress {
     private static readonly char[] Skipped = { '\t', '\r', '\n' };
+    private static readonly char[] Unusual = { '\t', '\r', '\n', '\\' };
     private static readonly char[] QueryOrFragment = { '?', '#' };
 
     /// <summary>Returns the address with its host written as <c>//host</c> or <c>scheme://host</c>.</summary>
     /// <remarks>A path such as <c>\\server\share</c> names a file unless the page itself comes from the web.</remarks>
     internal static string Read(string value, Uri? baseUri) {
+        if (IsUsual(value)) return value;
         string address = RemoveSkipped(value);
         int start = 0;
         string prefix = string.Empty;
@@ -35,7 +37,8 @@ internal static class HtmlWebAddress {
         int end = address.IndexOfAny(QueryOrFragment, host);
         if (end < 0) end = address.Length;
         if (host - start == 2 && address.IndexOf('\\', start, end - start) < 0) return address;
-        return prefix + "//" + address.Substring(host, end - host).Replace('\\', '/') + address.Substring(end);
+        return new System.Text.StringBuilder(address.Length + 2).Append(prefix).Append("//").Append(address, host, address.Length - host)
+            .Replace('\\', '/', prefix.Length + 2, end - host).ToString();
     }
 
     /// <summary>Returns the scheme an address starts with, or null for a relative address.</summary>
@@ -51,6 +54,21 @@ internal static class HtmlWebAddress {
     }
 
     internal static bool IsUncPath(string address) => address.Length >= 2 && address[0] == '\\' && address[1] == '\\';
+
+    // Most addresses need no reading, and this finds that out without an allocation.
+    private static bool IsUsual(string value) {
+        if (value.Length == 0 || IsOuterSpace(value[0]) || IsOuterSpace(value[value.Length - 1]) || value.IndexOfAny(Unusual) >= 0) return false;
+        int host = 0;
+        if (value[0] is 'h' or 'H' or 'f' or 'F' or 'w' or 'W') {
+            int colon = value.IndexOf(':');
+            if (colon < 0) return true;
+            host = colon + 1;
+        } else if (value.Length < 2 || value[0] != '/' || value[1] != '/') {
+            return true;
+        }
+
+        return host + 1 < value.Length && value[host] == '/' && value[host + 1] == '/' && (host + 2 == value.Length || value[host + 2] != '/');
+    }
 
     private static bool IsSlash(char value) => value is '/' or '\\';
 

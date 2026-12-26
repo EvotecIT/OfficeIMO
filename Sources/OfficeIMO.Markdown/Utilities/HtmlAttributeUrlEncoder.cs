@@ -1,3 +1,5 @@
+using OfficeIMO.Html;
+
 namespace OfficeIMO.Markdown;
 
 internal static class HtmlAttributeUrlEncoder {
@@ -35,6 +37,24 @@ internal static class HtmlAttributeUrlEncoder {
 
         return string.Join(", ", encodedCandidates);
     }
+
+    /// <summary>
+    /// Returns the address a browser uses for a URL written by <see cref="Encode(string?)"/>. Backslashes and control
+    /// characters are written as percent escapes, so they no longer separate or hide a host.
+    /// </summary>
+    internal static string ReadAsBrowser(string url) {
+        string value = url.Trim();
+        if (!value.Any(IsEscapedSeparator)) return HtmlWebAddress.Read(value, null);
+        var builder = new System.Text.StringBuilder(value.Length + 8);
+        foreach (char current in value) {
+            if (IsEscapedSeparator(current)) AppendPercentEncodedByte(builder, (byte)current);
+            else builder.Append(current);
+        }
+
+        return HtmlWebAddress.Read(builder.ToString(), null);
+    }
+
+    private static bool IsEscapedSeparator(char value) => value <= ' ' || value == '\\';
 
     private static string NormalizeUrl(string value, bool normalizeHostsToIdn, bool percentEncodeTilde) {
         if (string.IsNullOrEmpty(value)) {

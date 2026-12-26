@@ -31,6 +31,7 @@
         <ProjectReference Include="..\OfficeIMO.Yaml\OfficeIMO.Yaml.csproj" />
         <ProjectReference Include="..\OfficeIMO.Toml\OfficeIMO.Toml.csproj" />
         <EmbeddedResource Include="Assets\OfficeTheme.css" />
+        <Compile Include="..\OfficeIMO.SharedSource\Html\HtmlWebAddress.cs" Link="SharedSource\Html\HtmlWebAddress.cs" />
     </ItemGroup>
 
     <ItemGroup>
