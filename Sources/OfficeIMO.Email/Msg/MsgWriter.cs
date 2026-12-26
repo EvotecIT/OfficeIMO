@@ -183,8 +183,14 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.RtfInSync, null);
         if (document.Body.Html != null) {
             properties.Set(BodyContentLocation, document.Body.HtmlContentLocation);
-            properties.Set(MapiKnownProperties.PidTag.Html, EncodeHtml(document.Body.Html, codePage,
-                diagnostics, string.Concat(location, "/html"), out htmlCodePage));
+            byte[]? html = MapiStringEncodingContext.EncodeHtml(document.Body.Html,
+                document.Mapi.GetNullableValue(MapiKnownProperties.PidTag.InternetCodepage), codePage, out htmlCodePage);
+            if (html == null) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_STRING8_ENCODING_INVALID",
+                    "The HTML body holds half of a surrogate pair, which no encoding can store.",
+                    OfficeDiagnosticSeverity.Error, string.Concat(location, "/html"), OfficeConversionLossKind.Omission));
+            }
+            properties.Set(MapiKnownProperties.PidTag.Html, html ?? Array.Empty<byte>());
             properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, 3);
         } else if (document.Body.Rtf != null) {
             properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, 2);
@@ -466,28 +472,6 @@ internal static partial class MsgWriter {
         int separator = Math.Max(fileName!.LastIndexOf('/'), fileName.LastIndexOf('\\'));
         int dot = fileName.LastIndexOf('.');
         return dot > separator && dot + 1 < fileName.Length ? fileName.Substring(dot) : string.Empty;
-    }
-
-    /// <summary>
-    /// Encodes the HTML body with the code page of the message, or as UTF-8 when that cannot hold every character.
-    /// PidTagInternetCodepage names the encoding of the HTML apart from the one of the 8-bit strings (MS-OXCMSG).
-    /// </summary>
-    private static byte[] EncodeHtml(string html, int messageCodePage, IList<EmailDiagnostic> diagnostics,
-        string location, out int htmlCodePage) {
-        htmlCodePage = messageCodePage;
-        try {
-            return MsgValueWriter.EncodeString8(html, messageCodePage);
-        } catch (EncoderFallbackException) {
-            htmlCodePage = 65001;
-        }
-        try {
-            return MsgValueWriter.EncodeString8(html, htmlCodePage);
-        } catch (EncoderFallbackException exception) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_STRING8_ENCODING_INVALID",
-                "The HTML body holds half of a surrogate pair, which no encoding can store: " + exception.Message,
-                OfficeDiagnosticSeverity.Error, location));
-            return Array.Empty<byte>();
-        }
     }
 
     internal static string ResolveMessageClass(EmailDocument document) {

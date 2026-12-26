@@ -204,6 +204,24 @@ public sealed class MsgSerializationRegressionTests {
         Assert.Equal("caf\u00e9", Read(0x66AD).Value);
     }
 
+    [Fact]
+    public void StringsAndHtmlKeepTheirSeparateCodePages() {
+        EmailDocument source = EmailDocument.Create().OutlookCodePage(1252).Subject("Two code pages");
+        source.Body.Html = "<p>\u0142\u00f3d\u017a</p>";
+        source.AddMapiProperty(new MapiProperty(0x66AD, MapiPropertyType.String8, "\u00c3\u00a9"));
+
+        for (int round = 0; round < 2; round++) {
+            EmailReadResult result = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
+            source = result.Document;
+
+            Assert.Empty(result.Diagnostics);
+            Assert.Equal(1252, source.OutlookCodePage);
+            Assert.Equal(65001, source.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.InternetCodepage));
+            Assert.Equal("<p>\u0142\u00f3d\u017a</p>", source.Body.Html);
+            Assert.Equal("\u00c3\u00a9", source.MapiProperties.Single(property => property.PropertyId == 0x66AD).Value);
+        }
+    }
+
     private static byte[] CreateMinimalTnef() {
         byte[] subject = Encoding.ASCII.GetBytes("nested\0");
         using var stream = new MemoryStream();

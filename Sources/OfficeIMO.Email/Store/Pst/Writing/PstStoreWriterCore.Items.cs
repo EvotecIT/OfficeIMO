@@ -58,10 +58,9 @@ internal sealed partial class PstStoreWriterCore {
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageSize, 0);
         TranslateDiagnostics(emailDiagnostics);
 
-        IReadOnlyList<MapiProperty> messageProperties =
-            _namedProperties.Map(messageBuilder.Properties, Report,
-                string.Concat("message/", FormatId(messageNid)));
-        int codePage = ResolveCodePage(document);
+        int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
+        IReadOnlyList<MapiProperty> messageProperties = MapProperties(messageBuilder, codePage,
+            string.Concat("message/", FormatId(messageNid)));
         var messageSubnodes = new List<PstWriterSubnode>();
 
         EmailRecipient[] recipients = document.Recipients
@@ -75,7 +74,7 @@ internal sealed partial class PstStoreWriterCore {
                     CreateObjectKey(checked((uint)index + 1)));
             PstWriterProjection.AddRecipientDefaults(recipientBuilder, recipient);
             recipientRows.Add(new PstWriterTableRow(checked((uint)index + 1),
-                _namedProperties.Map(recipientBuilder.Properties, Report,
+                MapProperties(recipientBuilder, codePage,
                     string.Concat("message/", FormatId(messageNid), "/recipient/",
                         index.ToString(CultureInfo.InvariantCulture)))));
         }
@@ -248,8 +247,7 @@ internal sealed partial class PstStoreWriterCore {
         TranslateDiagnostics(diagnostics);
         string location = string.Concat("attachment/0x",
             attachmentNid.ToString("X8", CultureInfo.InvariantCulture));
-        IReadOnlyList<MapiProperty> properties = _namedProperties.Map(
-            builder.Properties, Report, location);
+        IReadOnlyList<MapiProperty> properties = MapProperties(builder, codePage, location);
         return WriteAttachmentContext(properties, codePage, contentLength, subnodes,
             valueReferences, objectReferences, location);
     }
@@ -316,10 +314,8 @@ internal sealed partial class PstStoreWriterCore {
         }
     }
 
-    private static int ResolveCodePage(EmailDocument document) =>
-        document.OutlookCodePage.GetValueOrDefault(65001) > 0
-            ? document.OutlookCodePage.GetValueOrDefault(65001)
-            : 65001;
+    private IReadOnlyList<MapiProperty> MapProperties(MsgPropertyBuilder builder, int codePage, string location) =>
+        _namedProperties.Map(MapiStringEncodingContext.WithEncodableStrings(builder.Properties, codePage), Report, location);
 
     private static byte[]? CreateConversationId(IReadOnlyList<MapiProperty> properties) {
         byte[]? retained = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.ConversationId);

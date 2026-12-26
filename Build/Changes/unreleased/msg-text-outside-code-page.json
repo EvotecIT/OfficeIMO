@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "A message with an Outlook code page such as 1252 is saved as MSG and TNEF when its HTML has characters outside that code page. The HTML is then written as UTF-8. Text properties with such characters are written to MSG as Unicode."
+  "description": "A message with an Outlook code page such as 1252 keeps text that has characters outside that code page when it is saved as MSG or written to a PST. The HTML is then stored as UTF-8 and the affected text properties as Unicode. TNEF stores the HTML as UTF-8 too."
 }
