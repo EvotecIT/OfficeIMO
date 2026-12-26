@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 /// <summary>First-party managed CFF1/CFF2 measurement and outline program.</summary>
-internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeGlyphRunFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
+internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeGlyphRunFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
     private readonly byte[] _data;
     private readonly OfficeOpenTypeReader _reader;
     private readonly OfficeCffFontData _cff;
@@ -257,12 +257,6 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
                 : glyphs[index].AdvanceWidth));
         }
         return advance;
-    }
-
-    // A CFF2 or variable program has no static file that a PDF can embed.
-    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data) {
-        data = _data;
-        return !IsVariable;
     }
 
     bool IOfficeGlyphRunFontProgram.TryPlaceGlyphs(string text, OfficeTextShapingResult? result, double fontSize,
@@ -518,7 +512,9 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         using HashAlgorithm hash = SHA256.Create();
         byte[] identity = Encoding.UTF8.GetBytes("OfficeIMO.CFF.FontProgram.v1\n" + variationIdentity);
         hash.TransformBlock(identity, 0, identity.Length, identity, 0);
-        hash.TransformFinalBlock(data, 0, data.Length);
+        // The final call returns a copy of its input, which here would be the whole font.
+        hash.TransformBlock(data, 0, data.Length, data, 0);
+        hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
         return "sha256:" + ToLowerHex(hash.Hash!);
     }
 

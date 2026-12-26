@@ -36,6 +36,12 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     /// </param>
     /// <param name="requireBareCff">True to use the bare program even when it is not smaller, for files below PDF 1.6.</param>
     internal PdfOpenTypeCffCompactFontFile BuildCompactOpenTypeFontFilePlan(bool allowCidKeyedCff = false, bool requireBareCff = false) {
+        if (_instanceSource != null) {
+            IReadOnlyList<int> instanceGlyphs = GetUsedGlyphIds();
+            PdfOpenTypeCffFontProgram instance = Parse(_instanceSource.BuildInstanceWithGlyphs(instanceGlyphs), FontName);
+            foreach (int glyph in instanceGlyphs) instance.RecordGlyphUsage(glyph, string.Empty);
+            return instance.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff, requireBareCff);
+        }
         if (SubsettingForbidden) return BuildWholeOpenTypeFontFilePlan();
         var tables = new List<SubsetTable>();
         IReadOnlyList<int> usedGlyphIds = GetUsedGlyphIds();
