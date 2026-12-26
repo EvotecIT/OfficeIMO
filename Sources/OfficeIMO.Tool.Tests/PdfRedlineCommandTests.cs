@@ -73,6 +73,28 @@ public sealed class PdfRedlineCommandTests {
     }
 
     [Fact]
+    public void WritingStopsWhenTheOutputFolderIsRedirectedAfterItWasChecked() {
+        if (OperatingSystem.IsWindows()) return; // Windows symbolic-link creation requires separate host privilege.
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-pdf-redline-folder-" + Guid.NewGuid().ToString("N"));
+        string allowed = Path.Combine(root, "allowed"), outside = Path.Combine(root, "outside"), folder = Path.Combine(allowed, "output");
+        Directory.CreateDirectory(folder);
+        Directory.CreateDirectory(outside);
+        try {
+            var policy = new AgentPathPolicy([allowed]);
+            var service = new OfficeImoAgentService(policy);
+            string destination = policy.ResolveOutput(Path.Combine(folder, "redline.pdf"));
+            service.WriteRedlineOutput(destination, [1], overwrite: false);
+            Assert.True(File.Exists(destination));
+
+            Directory.Delete(folder, true);
+            Directory.CreateSymbolicLink(folder, outside);
+
+            Assert.Throws<UnauthorizedAccessException>(() => service.WriteRedlineOutput(destination, [1], overwrite: true));
+            Assert.Empty(Directory.GetFileSystemEntries(outside));
+        } finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public async Task StdioMcpRedlinesRegisteredSourcesAndReturnsCountsOnly() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-pdf-redline-mcp-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
