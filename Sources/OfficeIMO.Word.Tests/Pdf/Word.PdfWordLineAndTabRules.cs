@@ -175,6 +175,29 @@ public partial class Word {
         if (properties.Contains("w:numPr")) Assert.Equal(595.3D - 72D - 18D, RightEdge("1"), 1);
     }
 
+    // The stop counts from the right margin like the indent, which does not move it.
+    [Fact]
+    public void SaveAsPdf_RightToLeftTabStopsKeepTheirPlaceBesideAnIndent() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:tabs><w:tab w:val=\"left\" w:pos=\"2880\"/></w:tabs><w:bidi/><w:ind w:left=\"1440\"/></w:pPr><w:r><w:t>i</w:t><w:tab/><w:t>j</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(595.3D - 72D - 144D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "j").EndBaseLine.X, 1);
+    }
+
+    // The bottom border of a paragraph in a cell spans the paragraph's indents, which a right-to-left one counts from the right.
+    [Theory]
+    [InlineData("", 20D, 50D)]
+    [InlineData("<w:bidi/>", 50D, 20D)]
+    public void SaveAsPdf_CellParagraphBorderFollowsTheIndentsOfItsDirection(string direction, double left, double right) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"9026\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w=\"9026\"/></w:tblGrid><w:tr><w:tc>" +
+            $"<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>{direction}<w:ind w:left=\"1000\" w:right=\"1000\" w:hanging=\"600\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+            string.Format(TextFlowDefaults, string.Empty));
+        var rule = Assert.Single(pdf.GetPage(1).Paths, path => !path.IsClipping).GetBoundingRectangle()!.Value;
+        Assert.Equal(72D + left, rule.Left, 0);
+        Assert.Equal(595.3D - 72D - right, rule.Right, 0);
+    }
+
     // Runs take their direction from their own mark, not from their letters, and follow each other in the paragraph's direction.
     // A right-to-left run reads its numbers one by one around a slash, but a decimal comma holds its number together.
     [Theory]
@@ -219,6 +242,28 @@ public partial class Word {
         // The shape takes no room of its own in the text.
         Assert.InRange(TextFlowWord(pdf, "Beside").Y - TextFlowWord(pdf, "Below").Y, 10D, 13D);
         Assert.InRange(TextFlowWord(pdf, "Beside").Y, 841.9D - 72D - 13D, 841.9D - 72D);
+    }
+
+    // Ten points are free before the shape, less than the first line's indent of 18, so the line starts after the shape with its indent.
+    [Fact]
+    public void SaveAsPdf_FirstLineIndentPassesRoomBeforeAShapeThatIsNarrower() {
+        string shape = FloatingRectangle("<wp:wrapSquare wrapText=\"bothSides\"/>").Replace("relativeFrom=\"column\"><wp:posOffset>0<", "relativeFrom=\"column\"><wp:posOffset>127000<");
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:ind w:firstLine=\"360\"/></w:pPr>{shape}<w:r><w:t>I am</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(72D + 110D + 18D, TextFlowWord(pdf, "I").X, 1);
+    }
+
+    // The runs before the shape keep the order they have on a line of their own.
+    [Fact]
+    public void SaveAsPdf_StatedDirectionsHoldOnALineThatAShapeDivides() {
+        string shape = FloatingRectangle("<wp:wrapSquare wrapText=\"bothSides\"/>").Replace("relativeFrom=\"column\"><wp:posOffset>0<", "relativeFrom=\"column\"><wp:posOffset>1270000<");
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:bidi/></w:pPr>{shape}<w:r><w:rPr><w:rtl/></w:rPr><w:t>12</w:t></w:r><w:r><w:t>34 {new string('m', 11)}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var letters = pdf.GetPage(1).Letters;
+        double X(string value) => letters.First(letter => letter.Value == value).StartBaseLine.X;
+        Assert.Equal(letters.First(letter => letter.Value == "1").StartBaseLine.Y, letters.First(letter => letter.Value == "m").StartBaseLine.Y, 1);
+        Assert.True(Math.Abs(X("m") - X("1")) > 100D);
+        Assert.True(X("4") < X("1"), $"34 stands at {X("3"):F1} and 12 at {X("1"):F1}.");
     }
 
     // The shape starts 15 points below the line's top. Only a line with text raised or lowered by 5 points reaches it. Checked against Word.
@@ -318,6 +363,47 @@ public partial class Word {
         List<UglyToad.PdfPig.Content.Letter> runs = Render($"</w:t></w:r><w:r><w:t>{space}</w:t></w:r><w:r><w:t>");
         Assert.Equal(letters.Count, runs.Count);
         Assert.All(letters.Zip(runs, (together, apart) => apart.StartBaseLine.X - together.StartBaseLine.X), shift => Assert.InRange(shift, -1D, 1D));
+    }
+
+    // Word underlines the wide space that ends a line, but not past the edge of the text. Checked against Word.
+    [Theory]
+    [InlineData("Alpha ", false)]
+    [InlineData("", false)]
+    [InlineData("A ", true)]
+    [InlineData("AA", true)]
+    [InlineData("AA", true, "<w:jc w:val=\"both\"/>")]
+    [InlineData("", false, "<w:jc w:val=\"both\"/>")]
+    public void SaveAsPdf_UnderlineCoversAWideSpaceAtTheLineEndUpToTheEdge(string before, bool reachesEdge, string alignment = "") {
+        string text = before + string.Concat(Enumerable.Repeat("trial\u2003", 30));
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{alignment}</w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        double first = letters[0].StartBaseLine.Y;
+        double end = letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - first) < 1D).Max(letter => letter.EndBaseLine.X);
+        double underline = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()!.Value).Where(line => Math.Abs(line.Bottom - first) < 4D).Max(line => line.Right);
+        Assert.Equal(reachesEdge, end + 10D > 595.3D - 72D);
+        Assert.Equal(Math.Min(end + 10D, 595.3D - 72D), underline, 0);
+    }
+
+    // The underlined space hangs past a justified line, so the text before it reaches the edge.
+    [Fact]
+    public void SaveAsPdf_JustifiedLineBeforeAnUnderlinedWideSpaceReachesTheEdge() {
+        string text = "Alpha " + string.Concat(Enumerable.Repeat("trial\u2003", 30));
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:jc w:val=\"both\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        Assert.Equal(595.3D - 72D, letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - letters[0].StartBaseLine.Y) < 1D).Max(letter => letter.EndBaseLine.X), 1);
+    }
+
+    // The space before the tab stands inside the line, so the leader still reaches its stop.
+    [Fact]
+    public void SaveAsPdf_LeaderAfterAWideSpaceReachesItsStop() {
+        double LastDot(string space) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:pPr><w:tabs><w:tab w:val=\"left\" w:leader=\"dot\" w:pos=\"4000\"/></w:tabs></w:pPr><w:r><w:t>Name{space}</w:t><w:tab/></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            return pdf.GetPage(1).Letters.Where(letter => letter.Value == ".").Max(letter => letter.EndBaseLine.X);
+        }
+        Assert.Equal(LastDot(string.Empty), LastDot("\u2003"), 1);
     }
 
     // A page break inside a list item leaves the number where it is; the text after it keeps the item's indent.

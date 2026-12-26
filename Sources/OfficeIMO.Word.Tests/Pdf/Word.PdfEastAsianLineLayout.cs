@@ -77,7 +77,11 @@ public sealed class WordPdfEastAsianLineLayoutTests {
 
     // Every character is 20 points wide, a mark can give up 10 and the space beside a Latin letter 2.5 of its 5.
     // A justified line ends at the right edge, and a hanging mark stands past it.
+    // An opening mark gives up the room after the character before it, so one that starts the line or follows a space gives up none.
     [Theory]
+    [InlineData("\u300C\u6F22\u6F22\u6F22\u6F22\u6F22\u6F22", 74, true, true, 3, 74D)]
+    [InlineData("\u6F22\u300C\u6F22\u6F22\u6F22\u6F22\u6F22", 74, true, true, 4, 74D)]
+    [InlineData("\u6F22 \u300C\u6F22\u6F22\u6F22\u6F22\u6F22", 94, true, true, 3, 94D)]
     [InlineData("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", 118, true, true, 6, 118D)]
     [InlineData("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", 118, false, true, 5, 118D)]
     [InlineData("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", 126, true, true, 6, 126D)]
@@ -109,6 +113,14 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         var lines = letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key).ToList();
         Assert.Equal(new[] { 5, 3 }, lines.Select(line => line.Count()));
         Assert.Equal(lines[0].Min(letter => letter.StartBaseLine.X), lines[1].Min(letter => letter.StartBaseLine.X), 1);
+    }
+
+    // A combining mark belongs to the space before it, so the two start the next line together.
+    [Fact]
+    public void WideSpaceWithACombiningMarkStaysWhole() {
+        var letters = Letters("AAAAA\u2002\u0301AAA", false, null, justified: (100, false, true));
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        Assert.Equal("AAAAA", string.Concat(letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.Value)));
     }
 
     // Eight points are left on the first line. The spaces beside the Latin letter grow from 5 to 9 points before any other character moves.
@@ -158,7 +170,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x3000, 0x3001, 0x3002, 0x6F22, 0x20000)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x0301, 0x2002, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

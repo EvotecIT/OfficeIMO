@@ -416,7 +416,9 @@ internal static partial class PdfWriter {
 
         Func<string, double> PunctuationFitMeasure(string text, bool startsLine, Func<string, double> measure) {
             RichSeg style = CreateRunKerningProbe(text.Substring(0, 1), currentTextRun!, baseFont, fontSize, options);
-            PunctuationRoom room = startsLine ? default : MeasurePunctuationRoom(lines[lines.Count - 1], text, CurrentPunctuation(), compressWordSpaces, options!);
+            List<RichSeg> line = lines[lines.Count - 1];
+            PunctuationRoom room = startsLine ? default : MeasurePunctuationRoom(line, text, CurrentPunctuation(), compressWordSpaces, options!)
+                with { EndsWithCharacter = !pendingLeadingSeparator && EndsWithCharacter(line, line.Count) };
             PdfPunctuationFit punctuation = CurrentPunctuation();
             return part => MeasurePunctuationFit(part, style, punctuation, room, measure, options!);
         }
@@ -1422,7 +1424,8 @@ internal static partial class PdfWriter {
 
                         // Wide spaces hang past the end of the line, also when a font of their own makes them a run of their own.
                         if (breaksAtDashesOnly && (take > 0 || lastLine.Count > 0))
-                            while (pos + take < token.Length && PdfTextLineBreakRules.IsWideSpace(token[pos + take])) { take++; emergencyIndex++; }
+                            while (pos + take < token.Length && PdfTextLineBreakRules.IsWideSpace(token[pos + take]) &&
+                                (emergencyBoundaries == null || emergencyBoundaries[emergencyIndex + 1] == pos + take + 1)) { take++; emergencyIndex++; }
 
                         // Imported text ends the line at the last dash that fits, and between any characters only without one.
                         if (breaksAtDashesOnly && take > 0 && DashInside(pos, take) is > 0 and var dashed) {
@@ -1655,7 +1658,7 @@ internal static partial class PdfWriter {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             var line = (RichLine)lines[lineIndex];
             runKerning.Apply(line);
-            if (followsWordLines) HangEndingWideSpaces(line, options);
+            if (followsWordLines) HangEndingWideSpaces(line, admittedLineWidths[lineIndex], lineIndex < lines.Count - 1 && StretchesToTheEdge(line), options);
             if (compressWordSpaces || FitsPunctuationOnLine(line)) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], options, fixedCompression, compressWordSpaces);
             RefreshRichLinePlacementMetrics(line, baseFont, fontSize, options, lineSpacing);
         }
@@ -1664,6 +1667,9 @@ internal static partial class PdfWriter {
         if (lines.Count > 0 && lines[0] is RichLine firstParagraphBarLine) firstParagraphBarLine.IsFirstParagraphLine = true;
         if (lines.Count > 0 && lines[lines.Count - 1] is RichLine lastParagraphBarLine) lastParagraphBarLine.IsLastParagraphLine = true;
         return (lines, heights);
+
+        // A justified line without ordinary spaces or East Asian text keeps its own width.
+        bool StretchesToTheEdge(List<RichSeg> line) => wordJustificationMode == PdfJustificationMode.Words && (line.Any(IsWordExpansionSpace) || options != null && StretchesEastAsianText(line, 0, options));
 
         double MeasureLongTokenBoundary(string part) => runKerning.MeasureBoundary(lines[lines.Count - 1],
             CreateRunKerningProbe(part, currentTextRun!, baseFont, fontSize, options));

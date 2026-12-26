@@ -33,8 +33,9 @@ internal static partial class PdfWriter {
         }
 
         private void RenderTableCellParagraphRule(PdfTableCellParagraph paragraph, PdfTableCellParagraphRule rule, double left, double width, double textBottom) {
-            double x = left + paragraph.LeftIndent.ToPoints() + Math.Min(0D, paragraph.FirstLineIndent.ToPoints());
-            double right = left + width - paragraph.RightIndent.ToPoints(), y = textBottom - rule.Space;
+            double start = paragraph.LeftIndent.ToPoints() + Math.Min(0D, paragraph.FirstLineIndent.ToPoints()), end = paragraph.RightIndent.ToPoints();
+            double x = left + (paragraph.IndentsFromRight ? end : start);
+            double right = left + width - (paragraph.IndentsFromRight ? start : end), y = textBottom - rule.Space;
             if (right <= x) return;
             for (int index = 0; index < rule.Strokes.Count; index++) {
                 double stroke = rule.Strokes[index];
