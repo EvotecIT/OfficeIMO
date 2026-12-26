@@ -1,8 +1,9 @@
 ---
 title: "OfficeIMO Roadmap"
-description: "Open work in the OfficeIMO packages, PSWriteOffice and Studio, by area: what each format and tool does not do yet."
+description: "Open work in the OfficeIMO packages, PSWriteOffice and Studio, listed by area: what each document format, converter and tool does not do yet."
 layout: roadmap
 slug: roadmap
+meta.seo_title: "OfficeIMO Roadmap: Open Work by Area"
 meta.social_card_badge: "Roadmap"
 ---
 

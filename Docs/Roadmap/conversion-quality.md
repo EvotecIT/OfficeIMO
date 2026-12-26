@@ -28,7 +28,7 @@ This area covers checks that apply to conversions between all formats, HTML repo
 
 ## Platforms and installation
 
-- **Stand-alone command-line tool**: Publish self-contained native builds of `OfficeIMO.Tool` for Windows, Linux and macOS, x64 and Arm64, with checksums, a dependency and license list, provenance and install instructions. Keep the same commands as the NuGet tool.
+- **Stand-alone command-line tool**: Publish self-contained native builds of `OfficeIMO.Tool` for Windows, Linux and macOS, x64 and Arm64, with checksums, a software bill of materials, licenses, provenance and install instructions. Start each released file and run an HTML and a PDF task with it. Keep the same commands as the NuGet tool.
 - **Install from public NuGet**: Compile and run the documented HTML and PDF installation steps and package guide examples in new applications that use only the published packages.
 - **Containers and further platforms**: Run the [tagged report example](../../Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs) in container images, with optional providers and on the remaining operating system and processor combinations. Record versions, native files and licenses.
 - **Screen reader checks of tagged reports**: Check reading order and navigation of the tagged report example with assistive technology.

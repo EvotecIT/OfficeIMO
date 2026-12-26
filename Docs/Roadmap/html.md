@@ -4,7 +4,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Static conversion
 
-- **Provider updates**: Adopt AngleSharp and AngleSharp.Css updates after parsing, styling, resource, layout and packaged-application checks show unchanged or better output. Account for each local change to a provider or move it upstream.
+- **Provider updates**: Adopt AngleSharp and AngleSharp.Css updates after parsing, styling, resource, layout and packaged-application checks show unchanged or better output. Account for each local change to a provider or move it upstream, and retire the raw-rule recovery once the provider covers its cases.
 - **One conversion job**: Accept pasted HTML, files, MHTML and ZIP site bundles in the workbench and browser tools through the engine job that .NET and the command line use, with the same limits and report and no separate resource rules or rendering defaults.
 - **Trimming, AOT and WebAssembly**: Check parsing, editing, MHTML, PDF, SVG and image output of the published HTML packages in trimmed, NativeAOT and WebAssembly applications, beyond the current [static package checks](../../Build/Project/Evidence/2026-09-30/html-master-convergence/static-packed-consumers-20261003.json).
 - **Reviewed example gallery**: Build a gallery of invoices, books, forms, charts and browser-tool samples to compare page by page in HTML, PDF, SVG and images. Record each input, font and known limit, and review pages at normal reading size on Windows, Linux and macOS.
@@ -39,7 +39,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Responsive background images**: Pick the `image-set()` image that suits the output resolution instead of the first one, and report unsupported functions such as `paint()`.
 - **AVIF images**: Check AVIF pictures in the test pages against native decoders for color and transparency, within the memory and time limits on each platform. Check wider color profiles and image sequences separately.
 - **SVG filters**: Draw more SVG filter effects, color spaces and filter regions where documents use them, and size symbols without a `viewBox` from the containing drawing.
-- **Newer CSS where documents need it**: Support CSS Color 4, relational selectors, multilevel subgrid, floats that cross blocks and floats that meet footnotes when real documents use them, without a second general CSS engine.
+- **Newer CSS where documents need it**: Support the remaining CSS color forms, relational selectors, multilevel subgrid, floats that cross blocks and floats that meet footnotes when real documents use them, without a second general CSS engine.
 - **MathML layout**: Draw more [MathML](../officeimo.core-guide.md#structured-math) constructions, operators, attributes and variable math fonts with font metrics, aligned with the text beside them. Match browsers in placing ruby text above lines.
 
 ## Print production and accessibility
@@ -66,7 +66,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Yellowstone and NOAA pages**: Correct headers, cards, links and footers of the [Yellowstone page](../../Build/Project/Evidence/2026-09-29/html-h10-yellowstone-default-css/README.md), and the article and hidden menu of the [NOAA page](../../Build/Project/Evidence/2026-09-25/html-h10-noaa-coral/README.md), and measure their high memory use.
 - **CDC and NWS pages**: Correct final lists, tables and footers of the [CDC page](../../Build/Project/Evidence/2026-09-25/html-h10-cdc-drinking-water/README.md), and navigation, alerts and month tabs of the [NWS page](../../Build/Project/Evidence/2026-09-29/html-h10-nws-table-border/README.md), in print and screen modes.
 - **EPA and FWS pages**: Keep typography, links, repeated table headers, fixed controls and footers of the saved [EPA and FWS pages](../../Build/Project/Evidence/2026-09-26/html-h10-epa-fws-replacement/README.md), and report their conversion cost and losses.
-- **NIST and NASA science pages**: Keep fonts, chapters, table positions, figures, dark footers and responsive widths of the [saved pages](../../Build/Project/Evidence/2026-09-28/html-h10-nist-noaa-nasa/README.md), and check that their tagged PDFs read in the right order.
+- **NIST, NASA and Chesapeake pages**: Keep fonts, chapters, table positions, figures, dark footers and responsive widths of the [saved pages](../../Build/Project/Evidence/2026-09-28/html-h10-nist-noaa-nasa/README.md), and check that their tagged PDFs read in the right order.
 - **Standards and survey documents**: Match browser fonts, line spacing, footers and page breaks for RFC 8259, the UK Cyber Security Breaches surveys and the NASA Webb article, in print, screen and snapshot output on each platform.
 - **All PDF modes and platforms**: Extract moved, clipped or transformed text once and in the right place on all saved pages, in each PDF mode and on Windows, Linux and macOS.
 - **One job for saved pages**: Run the remaining saved pages through the same conversion job in .NET, the command line, the workbench and the browser, with explicit print, screen and snapshot modes.

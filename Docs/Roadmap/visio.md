@@ -30,5 +30,5 @@ Open work for Visio drawings, stencils and templates. The [Visio guide](../offic
 
 ## Speed and limits
 
-- **Large drawings**: Reduce the memory needed to create, load and inspect large VSDX files, which was about 49 MiB to create a 3.35 MB file and 60 MiB to load it. Pages, shapes, connectors, Shape Data and unknown content must stay the same.
+- **Large drawings**: Reduce memory allocation when creating, loading and inspecting large VSDX files. Creating a 3.35 MB file allocated about 49 MiB in total and loading it 60 MiB; peak memory was not part of these figures. Pages, shapes, connectors, Shape Data and unknown content must stay the same.
 - **Resource limits**: Test resource limits with fixed inputs, and measure large files in optional runs.

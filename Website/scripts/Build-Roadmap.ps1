@@ -128,6 +128,6 @@ if ($problems.Count) {
 }
 if ($ListAnchors) { return $anchors }
 
-$result.items = ($result.sections.areas.count | Measure-Object -Sum).Sum
+$result.items = ($result.sections | ForEach-Object { $_.areas } | ForEach-Object { $_.count } | Measure-Object -Sum).Sum
 [System.IO.File]::WriteAllText($OutputPath, ($result | ConvertTo-Json -Depth 10 -Compress), [System.Text.UTF8Encoding]::new($false))
 [pscustomobject]@{ Path = $OutputPath; Areas = $areas.Count; Items = $result.items }

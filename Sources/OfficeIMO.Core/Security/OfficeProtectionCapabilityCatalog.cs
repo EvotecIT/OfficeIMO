@@ -138,7 +138,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
             Boundary(OfficeProtectionOperation.Create, "Encrypted legacy DOC authoring is outside the adopted roadmap outcome."),
             Boundary(OfficeProtectionOperation.Remove, "Protection removal requires a supported encrypted-DOC open path first.")),
         Row("xls-password", "XLS", "OfficeIMO.Excel", OfficeProtectionKind.PasswordEncryption,
-            S(), S(), S(), N(), S(), S(), "ExcelDocument.Load / Save", "Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."),
+            S(), S(), S(), N(), S(), S(), "ExcelDocument.Load / Save", "Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."),
         Row("ppt-password", "PPT", "OfficeIMO.PowerPoint", OfficeProtectionKind.PasswordEncryption,
             S(), S(), S(), N(), S(), S(), "PowerPointDocument.Load / Save", "Legacy PPT RC4 password protection is format-owned."),
         Row("pdf-password", "PDF", "OfficeIMO.Pdf", OfficeProtectionKind.PasswordEncryption,

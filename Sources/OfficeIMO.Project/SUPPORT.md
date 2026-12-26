@@ -6,7 +6,7 @@ This matrix describes the `OfficeIMO.Project` file API. Microsoft Project 2024 b
 
 - Reading, creating, field editing, structural editing, saving, format conversion, calculation and rendering are separate support claims. Each one names the producer version, the tested features and the fixtures behind it. An unknown record that is kept unchanged is preserved, not validated.
 - Loading and saving never recalculate a schedule.
-- The package adds no external runtime dependencies. PDF, Excel, Word, PowerPoint, HTML and Reader output comes from optional adapters, which must not add dependencies to it.
+- The package adds no external runtime dependencies, apart from the `Microsoft.Bcl.AsyncInterfaces` compatibility package on `netstandard2.0` and .NET Framework 4.7.2. PDF, Excel, Word, PowerPoint, HTML and Reader output comes from optional adapters, which must not add dependencies to it.
 - File operations need no network. Project Server, Planner and online synchronization would be separate connectors.
 - Primavera XER and P6 XML, MPD and MDB archives, formats before Project 98, password-protected native files and creating signatures are outside the current scope. Unsupported protection is detected and rejected.
 
