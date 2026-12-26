@@ -9,13 +9,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // The margin-box width of a block that stands beside its siblings in a vertical box.
     private readonly Dictionary<IElement, double> _verticalFlowWidths = new();
     // Each box is laid out to measure it and again to paint it; without this, nested boxes would double that work per level.
-    private readonly Dictionary<(IElement Element, bool Atomic, bool Lines, double Available, double? Height, double Insets), double> _verticalMeasurements = new();
-    private readonly Dictionary<(IElement Element, INode? FirstNode, double Surface, double? Height, double Insets), double> _verticalCellWidths = new();
+    private readonly Dictionary<VerticalMeasurement, double> _verticalMeasurements = new();
+    private readonly Dictionary<(VerticalMeasurement Cell, INode? FirstNode), double> _verticalCellWidths = new();
     private readonly HashSet<string> _verticalTextSources = new(StringComparer.Ordinal);
     // Above zero while the length of vertical lines is measured instead of the width of their box.
     private int _verticalLineMeasurements;
     // An atomic box in a vertical line sizes itself, unlike a block that fills the length of the lines.
     private IElement? _verticalAtomicElement;
+
+    /// <summary>A measured box with everything outside it that decides how long its lines can get.</summary>
+    private readonly record struct VerticalMeasurement(IElement Element, bool Atomic, bool Lines, double Available, double? Height,
+        double? MinHeight, double? MaxHeight, double Insets, double? ParentHeight, double PageWidth, double PageHeight);
+
+    private VerticalMeasurement DescribeVerticalMeasurement(IElement element, HtmlRenderBoxStyle style, HtmlRenderBoxStyle? parentStyle,
+        double available, bool atomic, bool lines) =>
+        new(element, atomic, lines, available, style.ExplicitHeight, style.MinHeight, style.MaxHeight, style.VerticalInsets,
+            parentStyle == null ? null : ResolveContainingBlockHeight(parentStyle), _activePageGeometry.ContentWidth, _activePageGeometry.ContentHeight);
 
     private static bool StartsVerticalBlocksAtRight(string writingMode) => writingMode is "vertical-rl" or "sideways-rl";
 
@@ -73,7 +82,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double lines = MeasureVerticalLines(ResolveInFlowIntrinsicTextRuns(new FlexItem(element, style, 0), available, depth, includeDescendantInsets: true));
             return ConstrainVerticalLineLength(lines, style) + style.VerticalInsets + style.MarginTop + style.MarginBottom;
         }
-        var key = (element, atomic, true, available, style.ExplicitHeight, style.VerticalInsets);
+        VerticalMeasurement key = DescribeVerticalMeasurement(element, style, parentStyle, available, atomic, lines: true);
         if (_verticalMeasurements.TryGetValue(key, out double known)) return known;
         int measurements = _verticalLineMeasurements;
         _verticalLineMeasurements = 0;
@@ -97,10 +106,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Measures the content width of a vertical box from its laid out lines.</summary>
     private double MeasureVerticalContentWidth(IElement element, HtmlRenderBoxStyle style, double available, int depth) {
-        var key = (element, true, false, available, style.ExplicitHeight, style.VerticalInsets);
-        if (_verticalMeasurements.TryGetValue(key, out double measured)) return measured;
         HtmlRenderBoxStyle parentStyle = element.ParentElement != null
             && _layoutStyles.TryGetValue(element.ParentElement, out HtmlRenderBoxStyle? known) ? known : new HtmlRenderBoxStyle();
+        VerticalMeasurement key = DescribeVerticalMeasurement(element, style, parentStyle, available, atomic: true, lines: false);
+        if (_verticalMeasurements.TryGetValue(key, out double measured)) return measured;
         LayoutVerticalAtomic(element, Math.Max(1D, available), BlockifyFlexItemStyle(style.Clone()), parentStyle, depth);
         return _verticalMeasurements[key] = _verticalContentWidths.TryGetValue(element, out double width) ? width : 0D;
     }
@@ -143,7 +152,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Measures the width that the lines of a vertical table cell need. It follows from the surface, not from the column.</summary>
     private double MeasureVerticalCellWidth(TableFormattingCell cell, double containingWidth, HtmlRenderBoxStyle style, int depth) {
-        var key = (cell.Element, cell.Nodes?.FirstOrDefault(), ResolveVerticalCellSurface(containingWidth, style), style.ExplicitHeight, style.VerticalInsets);
+        var key = (DescribeVerticalMeasurement(cell.Element, style, null, ResolveVerticalCellSurface(containingWidth, style), atomic: false, lines: false),
+            cell.Nodes?.FirstOrDefault());
         if (_verticalCellWidths.TryGetValue(key, out double known)) return known;
         return _verticalCellWidths[key] = LayoutTableCellContent(cell, containingWidth, style, depth).VerticalContentWidth ?? 0D;
     }

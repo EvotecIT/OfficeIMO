@@ -67,7 +67,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (child.BreakBefore != HtmlPageBreakTarget.None) forcedBreaks.Add(new HtmlRenderForcedBreak(0D, child.BreakBefore));
             foreach (HtmlRenderForcedBreak forcedBreak in child.ForcedBreaks) forcedBreaks.Add(forcedBreak.Translate(childY));
             if (childIndex > 0 && child.OwnerElement != null) {
-                continuationBreakProgress.Add(new HtmlInlineBreakProgress(0D, 0, child.OwnerElement));
+                continuationBreakProgress.Add(new HtmlInlineBreakProgress(childY, 0, child.OwnerElement));
             }
 
             paintLayers.Add(new FlowPaintLayer(child, childX, childY, paintLayers.Count));
@@ -78,7 +78,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (HtmlRenderContinuationGroup group in child.ContinuationGroups) continuationGroups.Add(group.Translate(childX, childY));
             foreach (HtmlRenderTrailingGroup group in child.TrailingGroups) trailingGroups.Add(group.Translate(childX, childY));
             foreach (HtmlCssRunningStringAssignment assignment in child.RunningStringAssignments) runningStringAssignments.Add(assignment.Translate(childY));
-            foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) continuationBreakProgress.Add(progress);
+            foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) continuationBreakProgress.Add(progress.Translate(childY));
         }
         if (contentHeight > 0D) breakOffsets.Add(contentHeight);
     }
@@ -370,13 +370,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Turns the line of a visual where it stands when lines advance to the right.</summary>
     private static OfficeTransform ResolveVerticalLineTransform(HtmlRenderVisual visual, OfficeTransform axisTransform, IReadOnlyList<double>? lineBottoms) {
         if (lineBottoms == null) return axisTransform;
-        double center = visual.Y + visual.Height / 2D;
+        return OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(ResolveVerticalLineShift(visual.Y, visual.Height, lineBottoms), 0D));
+    }
+
+    /// <summary>The edges of the line around a box added up, which turns the box around the middle of that line.</summary>
+    private static double ResolveVerticalLineShift(double y, double height, IReadOnlyList<double> lineBottoms) {
+        double center = y + height / 2D;
         double top = 0D;
         foreach (double bottom in lineBottoms) {
-            if (center <= bottom) return OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(top + bottom, 0D));
+            if (center <= bottom) return top + bottom;
             top = bottom;
         }
-        return OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(2D * visual.Y + visual.Height, 0D));
+        return 2D * y + height;
     }
 
     private static double MaximumVerticalSourceRight(IEnumerable<HtmlRenderVisual> visuals) {

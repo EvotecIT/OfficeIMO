@@ -11,7 +11,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var turned = new InlinePaintCapture(this);
         turned.Visuals.AddRange(Turn(capture.Visuals));
         foreach (var item in capture.Owned) turned.Owned.Add(item.Key, Turn(item.Value).ToList());
-        foreach (var item in capture.Bounds) turned.Bounds.Add(item.Key, item.Value.Turn(style.WritingMode, inline.Height, lineLength));
+        foreach (var item in capture.Bounds) turned.Bounds.Add(item.Key, item.Value.Turn(style.WritingMode, inline, lineLength));
         return turned;
     }
 

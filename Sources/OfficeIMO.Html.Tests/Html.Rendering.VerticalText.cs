@@ -132,6 +132,50 @@ public sealed class HtmlVerticalTextTests {
     }
 
     [Theory]
+    [InlineData("vertical-rl")]
+    [InlineData("vertical-lr")]
+    public void HtmlRender_BackgroundOfAnInterruptedVerticalLineFollowsEachLine(string mode) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='font-size:20px;line-height:60px;writing-mode:" + mode + ";height:300px'><span style='background:red'>A long first line<br>Short<div>block</div></span></div>"));
+        List<Painted> painted = Paint(rendered);
+        OfficeRectangle[] backgrounds = painted.Where(item => item.Visual is HtmlRenderShape shape
+            && shape.Shape.FillColor == OfficeColor.Red).Select(item => item.Bounds).ToArray();
+
+        Assert.Equal(2, backgrounds.Length);
+        OfficeRectangle first = mode == "vertical-rl" ? backgrounds.OrderBy(box => box.Left).Last() : backgrounds.OrderBy(box => box.Left).First();
+        OfficeRectangle second = backgrounds.Single(box => box != first);
+        Assert.InRange(first.Height, second.Height * 2D, 300D);
+    }
+
+    [Theory]
+    [InlineData("vertical-rl")]
+    [InlineData("vertical-lr")]
+    public void HtmlRender_BackgroundOfASmallSpanStaysBehindItsText(string mode) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='font-size:60px;writing-mode:" + mode + ";height:300px'>Tall<span style='font-size:10px;line-height:10px;vertical-align:super;background:red'>z<div>block</div></span></div>"));
+        List<Painted> painted = Paint(rendered);
+        OfficeRectangle text = painted.Single(item => item.Visual is HtmlRenderText { Text: "z" }).Bounds;
+
+        Assert.Contains(painted, item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red
+            && item.Bounds.Left <= text.Left + 2D && item.Bounds.Right >= text.Right - 2D && item.Bounds.Width < 30D);
+    }
+
+    [Fact]
+    public void HtmlRender_VerticalBoxIsMeasuredForThePageItMovesTo() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>@page{size:600px 800px;margin:0}@page low{size:600px 200px;margin:0}body{margin:0}</style><p>first</p>"
+            + "<div style='page:low'><div style='display:inline-block;writing-mode:vertical-rl;background:red'>"
+            + string.Concat(Enumerable.Repeat("several words ", 12)) + "</div></div>"), new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        List<Painted> painted = Paint(rendered, 1);
+        OfficeRectangle box = Assert.Single(painted, item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red).Bounds;
+
+        Assert.All(painted.Where(item => item.Visual is HtmlRenderText), item => {
+            Assert.InRange(item.Bounds.Left, box.Left - 0.5D, box.Right);
+            Assert.InRange(item.Bounds.Bottom, box.Top, 200.5D);
+        });
+    }
+
+    [Theory]
     [InlineData("<div style='display:inline-block;writing-mode:vertical-rl'>", "</div>")]
     [InlineData("<table><tr><td style='writing-mode:vertical-rl'><div style='display:inline-block;writing-mode:vertical-rl'>", "</div></td></tr></table>")]
     [InlineData("<table><caption style='writing-mode:vertical-rl'>", "</caption><tr><td>x</td></tr></table>")]
@@ -162,9 +206,9 @@ public sealed class HtmlVerticalTextTests {
             parts.Max(part => part.Right), parts.Max(part => part.Bottom));
     }
 
-    private static List<Painted> Paint(HtmlRenderDocument document) {
+    private static List<Painted> Paint(HtmlRenderDocument document, int page = 0) {
         var result = new List<Painted>();
-        Visit(document.Pages[0].Scene, OfficeTransform.Identity, string.Empty);
+        Visit(document.Pages[page].Scene, OfficeTransform.Identity, string.Empty);
         return result;
 
         void Visit(IReadOnlyList<HtmlRenderVisual> visuals, OfficeTransform transform, string word) {

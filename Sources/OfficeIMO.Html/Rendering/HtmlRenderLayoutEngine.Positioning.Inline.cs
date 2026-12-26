@@ -309,12 +309,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (decorationFragment) IncludeFragment(x, y, width, height, relativePaintOffsetY);
         }
 
-        /// <summary>The bounds after their horizontal lines were turned into vertical ones.</summary>
-        internal InlineContainingBounds Turn(string writingMode, double linesHeight, double lineLength) {
-            var turned = new InlineContainingBounds(_owner);
-            if (_right < _left) return turned;
-            turned.Include(StartsVerticalBlocksAtRight(writingMode) ? linesHeight - _bottom : _top,
-                writingMode == "sideways-lr" ? lineLength - _right : _left, _bottom - _top, _right - _left);
+        /// <summary>The bounds after their horizontal lines were turned into vertical ones, with one fragment per line as before.</summary>
+        internal InlineContainingBounds Turn(string writingMode, HtmlInlineLayout lines, double lineLength) {
+            _owner.CheckCancellation();
+            _owner.ChargeLayoutOperations(_fragments.Count, "vertical inline paint fragments");
+            var turned = new InlineContainingBounds(_owner) { _retainDecorationFallback = _retainDecorationFallback };
+            foreach (InlineFragmentRect fragment in _fragments) {
+                double x = StartsVerticalBlocksAtRight(writingMode) ? lines.Height - fragment.Bottom
+                    : writingMode == "vertical-lr" ? ResolveVerticalLineShift(fragment.Y, fragment.Height, lines.LineBreakOffsets) - fragment.Bottom
+                    : fragment.Y;
+                turned.Include(x, writingMode == "sideways-lr" ? lineLength - fragment.Right : fragment.X, fragment.Height, fragment.Width);
+            }
+            turned._fontDecorationBounds = _fontDecorationBounds?.Turn(writingMode, lines, lineLength);
             return turned;
         }
 
