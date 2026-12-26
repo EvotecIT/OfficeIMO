@@ -62,16 +62,16 @@ public sealed class ArchiveCommandTests : IDisposable {
         using var rejectedOutput = new MemoryStream();
         using var error = new StringWriter();
         int rejected = await OfficeImoToolApp.RunAsync(
-            ["archive", "list", archive, "--max-zip-prefix-bytes", "192"], Stream.Null, rejectedOutput, error);
+            ["archive", "list", archive, "--max-prefix-bytes", "192"], Stream.Null, rejectedOutput, error);
         Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, rejected);
         Assert.Equal(0, rejectedOutput.Length);
 
-        using JsonDocument listing = await Run("archive", "list", archive, "--max-zip-prefix-bytes", "193");
+        using JsonDocument listing = await Run("archive", "list", archive, "--max-prefix-bytes", "193");
         Assert.Equal("late.bin", Assert.Single(listing.RootElement.GetProperty("members").EnumerateArray()).GetProperty("name").GetString());
 
         string output = Path.Combine(_directory, "prefix-output");
         using JsonDocument extracted = await Run(
-            "archive", "extract", archive, "--max-zip-prefix-bytes", "193", "--output-directory", output);
+            "archive", "extract", archive, "--max-prefix-bytes", "193", "--output-directory", output);
         Assert.Equal("late.bin", Assert.Single(extracted.RootElement.GetProperty("files").EnumerateArray()).GetString());
         Assert.Equal(6642, new FileInfo(Path.Combine(output, "late.bin")).Length);
     }

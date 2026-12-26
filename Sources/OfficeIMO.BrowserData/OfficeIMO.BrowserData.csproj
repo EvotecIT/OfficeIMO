@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageVersion>4.0.1</PackageVersion>
+    <Description>Reads, converts, merges, backs up and restores browser bookmarks per profile for Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari. Reads and exports their history and download lists.</Description>
+    <VersionPrefix>4.0.1</VersionPrefix>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <OfficeIMOFluent>true</OfficeIMOFluent>
+    <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <Company>Evotec</Company>
+    <Authors>Przemyslaw Klys</Authors>
+    <PackageTags>browser;bookmarks;favorites;history;downloads;chrome;edge;firefox;safari;chromium;netscape-bookmarks;backup;migration</PackageTags>
+    <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>OfficeIMO.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+    <IsPublishable>true</IsPublishable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <LangVersion>Latest</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Json\OfficeIMO.Json.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Opml\OfficeIMO.Opml.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\Assets\OfficeIMO.png" Pack="true" PackagePath="\" Link="OfficeIMO.png" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.BrowserData.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.Globalization" />
+    <Using Include="System.Text" />
+    <Using Include="OfficeIMO.Core.Internal" />
+    <Using Include="OfficeIMO.Internal" />
+    <Using Include="OfficeIMO.Json" />
+  </ItemGroup>
+</Project>

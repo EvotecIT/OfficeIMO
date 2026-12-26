@@ -52,6 +52,9 @@ internal static partial class IcsCalendarCodec {
             case "X-MICROSOFT-LOCATIONS":
                 string place = Unescape(GetValue(properties, "LOCATION")).Trim();
                 return value == "[]" || place.Length > 0 && Unescape(value).IndexOf(place, StringComparison.Ordinal) >= 0;
+            case "X-MS-OLK-SENDER":
+                // Outlook also writes it when the organizer sent the meeting.
+                return StripMailTo(value) is { } sender && string.Equals(sender, StripMailTo(GetValue(properties, "ORGANIZER")), StringComparison.OrdinalIgnoreCase);
             case "X-MICROSOFT-REQUESTEDATTENDANCEMODE":
                 return value == "DEFAULT";
             default:
@@ -106,17 +109,23 @@ internal static partial class IcsCalendarCodec {
 
     /// <summary>The event or task a message is about, with the changed occurrences of its series.</summary>
     internal sealed class CalendarItem {
-        private CalendarItem(ContentLineComponent root, ContentLineComponent component, IReadOnlyList<ContentLineComponent> overrides) {
+        private string? _description;
+
+        private CalendarItem(IcsDocument calendar, ContentLineComponent root, ContentLineComponent component, IReadOnlyList<ContentLineComponent> overrides) {
+            Calendar = calendar;
             Root = root;
             Component = component;
             Overrides = overrides;
             Properties = ToProperties(component);
         }
 
+        internal IcsDocument Calendar { get; }
         internal ContentLineComponent Root { get; }
         internal ContentLineComponent Component { get; }
         internal IReadOnlyList<ContentLineComponent> Overrides { get; }
         internal IReadOnlyList<IcsProperty> Properties { get; }
+        /// <summary>The text of the meeting, to compare the one of a changed occurrence with.</summary>
+        internal string Description => _description ??= CalendarComparison.NormalizeText(ReadDescription(Properties) ?? string.Empty);
         internal bool IsEvent => string.Equals(Component.Name, "VEVENT", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>The first event or task decides. Its series can follow a changed occurrence in the file.</summary>
@@ -132,8 +141,8 @@ internal static partial class IcsCalendarCodec {
                 : items.Where(item => string.Equals(item.Component.Name, items[0].Component.Name, StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(item.Component.GetFirstProperty("UID")?.Value, uid, StringComparison.Ordinal)).ToArray();
             int series = Array.FindIndex(related, item => item.Component.GetFirstProperty("RECURRENCE-ID") == null);
-            if (series < 0) return new CalendarItem(items[0].Root, items[0].Component, Array.Empty<ContentLineComponent>());
-            return new CalendarItem(related[series].Root, related[series].Component, related.Select(item => item.Component)
+            if (series < 0) return new CalendarItem(calendar, items[0].Root, items[0].Component, Array.Empty<ContentLineComponent>());
+            return new CalendarItem(calendar, related[series].Root, related[series].Component, related.Select(item => item.Component)
                 .Where(component => component.GetFirstProperty("RECURRENCE-ID") != null).ToArray());
         }
     }

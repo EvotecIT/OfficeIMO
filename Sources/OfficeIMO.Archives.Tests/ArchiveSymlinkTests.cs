@@ -4,6 +4,37 @@ namespace OfficeIMO.Archives.Tests;
 /// <summary>Protects extraction beneath normal Unix aliases and the controlled staging link boundary.</summary>
 public sealed class ArchiveSymlinkTests {
     [UnixSymlinkFact]
+    public void AFolderReachedThroughALinkDoesNotArchiveTheDestination() {
+        using var fixture = new ArchiveFixtures();
+        string source = Path.Combine(fixture.Root, "source"), alias = Path.Combine(fixture.Root, "alias"), archive = Path.Combine(source, "backup.zip");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "a.txt"), "a");
+        File.WriteAllText(archive, "an earlier backup");
+        Directory.CreateSymbolicLink(alias, source);
+
+        ArchiveWriter.CreateFromDirectory(alias, archive);
+
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+        Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
+    }
+
+    [LinuxFact]
+    public void AHardLinkOfTheDestinationThatDiffersOnlyInCaseIsArchived() {
+        using var fixture = new ArchiveFixtures();
+        string source = Path.Combine(fixture.Root, "source"), archive = Path.Combine(source, "backup.zip");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(archive, "an earlier backup");
+        Assert.Equal(0, HardLink(archive, Path.Combine(source, "BACKUP.zip")));
+
+        ArchiveWriter.CreateFromDirectory(source, archive);
+
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+        using var text = new StreamReader(reader.OpenRead("BACKUP.zip"));
+        Assert.Equal("an earlier backup", text.ReadToEnd());
+        Assert.Single(reader.Entries);
+    }
+
+    [UnixSymlinkFact]
     public void CallerSymlinkedAncestorCanHostPackageAndDestination() {
         using var fixture = new ArchiveFixtures();
         string physical = Path.Combine(fixture.Root, "physical");
@@ -90,6 +121,15 @@ public sealed class ArchiveSymlinkTests {
         Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
+    }
+
+    [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "link", SetLastError = true)]
+    private static extern int HardLink(string existing, string created);
+
+    private sealed class LinuxFactAttribute : FactAttribute {
+        public LinuxFactAttribute() {
+            if (!OperatingSystem.IsLinux()) Skip = "Needs a file system that distinguishes case.";
+        }
     }
 
     private sealed class UnixSymlinkFactAttribute : FactAttribute {

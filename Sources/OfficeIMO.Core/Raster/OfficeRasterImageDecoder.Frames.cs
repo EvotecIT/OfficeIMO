@@ -6,9 +6,9 @@ internal static partial class OfficeRasterImageDecoder {
     /// This eager operation succeeds only when every frame is supported and the complete sequence
     /// fits the frame-count, aggregate decoded-pixel, and retained working-memory limits. Cancellation
     /// propagates. FrameIndex must be zero; FrameLossPolicy does not reject animation because all frames
-    /// are retained. GIF/APNG frames contain the rendered canvas after blending and before disposal.
+    /// are retained. GIF, APNG, and WebP frames contain the rendered canvas after blending and before disposal.
     /// Source timing is retained without substituting a playback delay for zero-duration frames.
-    /// On success <see cref="OfficeRasterFrames.DecodeInfo"/> holds the source descriptors; returned GIF/APNG pixels are
+    /// On success <see cref="OfficeRasterFrames.DecodeInfo"/> holds the source descriptors; returned animation pixels are
     /// already composed canvases, so do not apply source blend or disposal instructions to them again.
     /// </remarks>
     /// <param name="bytes">Encoded raster container.</param>
@@ -45,6 +45,9 @@ internal static partial class OfficeRasterImageDecoder {
             info = FramesFailure(info, OfficeRasterDecodeFailure.DecodedLimit, "The sequence exceeds the requested decoded-pixel limit.");
             return false;
         }
+        if (count > 1 && (info.Format == OfficeImageFormat.Gif || info.Format == OfficeImageFormat.Webp)) {
+            return TryDecodeAnimation(bytes!, effective, count, ref info, out frames);
+        }
         bool normalized = info.OrientationNormalized;
         decoded[0] = new OfficeRasterFrame(first, GetDuration(info, 0));
         long retainedBytes = pixels * 4L + count * 64L;
@@ -72,6 +75,30 @@ internal static partial class OfficeRasterImageDecoder {
         info = new OfficeRasterDecodeInfo(info.Format, count, 0, true, null, info.Container) {
             DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation
         };
+        return true;
+    }
+
+    // Later frames build on earlier ones, so one pass over the file produces all of them.
+    private static bool TryDecodeAnimation(byte[] bytes, OfficeRasterDecodeOptions options, int count, ref OfficeRasterDecodeInfo info,
+        out OfficeRasterFrames? frames) {
+        frames = null;
+        OfficeRasterContainerInfo container = info.Container!;
+        if ((long)container.CanvasWidth * container.CanvasHeight > options.MaxDecodedPixels / count) {
+            info = FramesFailure(info, OfficeRasterDecodeFailure.DecodedLimit, "The sequence exceeds the requested aggregate decoded-pixel limit.");
+            return false;
+        }
+        var images = new OfficeRasterImage[count];
+        bool decoded = info.Format == OfficeImageFormat.Gif
+            ? OfficeGifReader.TryDecodeAllFrames(bytes, images, options.CancellationToken, options.RetainedManagedBytes)
+            : OfficeWebpCodec.TryDecodeAnimation(bytes, container, count - 1, images, options.RetainedManagedBytes, options.CancellationToken, out _);
+        if (!decoded) {
+            info = FramesFailure(info, OfficeRasterDecodeFailure.InvalidOrUnsupported, "An animation frame is damaged or exceeds the managed memory limit.");
+            return false;
+        }
+        var result = new OfficeRasterFrame[count];
+        for (int index = 0; index < count; index++) result[index] = new OfficeRasterFrame(images[index], container.Frames[index].Duration);
+        frames = new OfficeRasterFrames(result, container.PlayCount);
+        info = new OfficeRasterDecodeInfo(info.Format, count, 0, true, null, container) { DecodedAllFrames = true };
         return true;
     }
 

@@ -66,20 +66,4 @@ internal static partial class ManagedTextShapingTestAssets {
     /// <summary>The emoji sequence fixture with a weight axis: variable, with GSUB and no GPOS or feature variations.</summary>
     internal static byte[] CreateVariableEmojiSequenceFont() =>
         CreateEmojiSequenceFont(additionalTables: new[] { ("fvar", CreateWeightAxisFvar()) });
-
-    private static byte[] CreateWeightAxisFvar() {
-        var fvar = new byte[36];
-        WriteUInt16(fvar, 0, 1);
-        WriteUInt16(fvar, 4, 16);
-        WriteUInt16(fvar, 6, 2);
-        WriteUInt16(fvar, 8, 1);
-        WriteUInt16(fvar, 10, 20);
-        WriteUInt16(fvar, 14, 8);
-        WriteTag(fvar, 16, "wght");
-        WriteUInt32(fvar, 20, 100U << 16);
-        WriteUInt32(fvar, 24, 400U << 16);
-        WriteUInt32(fvar, 28, 900U << 16);
-        WriteUInt16(fvar, 34, 256);
-        return fvar;
-    }
 }

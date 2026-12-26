@@ -1,9 +1,12 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Archives;
 
 /// <summary>Enumerates a source folder into archive entries in ordinal path order.</summary>
 internal static class ArchiveWriteSource {
     internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes,
-        bool preserveUnixPermissions, string? archiveDirectory, bool storeSymbolicLinks, CancellationToken token) {
+        bool preserveUnixPermissions, string? archiveDirectory, bool storeSymbolicLinks, CancellationToken token,
+        string? excludedFile = null) {
 #if !NET6_0_OR_GREATER
         if (storeSymbolicLinks) throw new PlatformNotSupportedException("Storing symbolic links needs .NET 6 or later.");
 #endif
@@ -27,6 +30,7 @@ internal static class ArchiveWriteSource {
             string directory = pending.Pop();
             foreach (string child in Directory.EnumerateFileSystemEntries(directory)) {
                 token.ThrowIfCancellationRequested();
+                if (excludedFile != null && IsSameFile(child, excludedFile)) continue;
                 var info = new FileInfo(child);
                 string relative = prefix + child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');
@@ -50,6 +54,19 @@ internal static class ArchiveWriteSource {
             }
         }
         return entries.OrderBy(item => item.Path, StringComparer.Ordinal).Select(item => item.Entry).ToList();
+    }
+
+    // The source folder can be reached through a link, and a file system can ignore case. Comparing the folders as well
+    // keeps a hard link of the file in another folder. A folder that lists the file's exact name distinguishes case, so
+    // another spelling beside it is a hard link of its own and stays too.
+    private static bool IsSameFile(string child, string file) {
+        string name = Path.GetFileName(file), childName = Path.GetFileName(child);
+        if (!string.Equals(childName, name, StringComparison.OrdinalIgnoreCase)) return false;
+        string folder = Path.GetDirectoryName(child)!;
+        return OfficePathIdentity.AreEquivalent(folder, Path.GetDirectoryName(file)!)
+            && OfficePathIdentity.AreEquivalent(child, file)
+            && (string.Equals(childName, name, StringComparison.Ordinal)
+                || !Directory.EnumerateFileSystemEntries(folder).Any(sibling => string.Equals(Path.GetFileName(sibling), name, StringComparison.Ordinal)));
     }
 
     internal static ArchiveWriteEntry FromFile(string sourceFile, bool preserveFileTimes, bool preserveUnixPermissions,

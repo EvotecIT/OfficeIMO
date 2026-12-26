@@ -164,4 +164,146 @@ public sealed class DrawingColorEmojiGlyphTests {
         Assert.InRange(red, 3744 * 0.93D, 3744 * 1.07D);
         Assert.InRange(right - left + 1, 76, 80);
     }
+
+    // COLR v1 compositing: a red box of 600 units over, inside, outside or blended with a blue one of 400 units.
+    [Theory]
+    [InlineData(0, "00000000", "00000000")]
+    [InlineData(5, "FF0000FF", "00000000")]
+    [InlineData(7, "00000000", "FF0000FF")]
+    [InlineData(23, "000000FF", "FF0000FF")]
+    [InlineData(9, "FF000080", "00000000", 1D, 0.5D)]
+    [InlineData(9, "80007FFF", "00000000", 0.5D)]
+    [InlineData(10, "7F0080FF", "FF0000FF", 1D, 0.5D)]
+    [InlineData(1, "FF0000FF", "00000000", 1D, 1D, 300)]
+    public void CompositeColorGlyphCombinesItsLayers(byte mode, string overlap, string sourceOnly, double sourceAlpha = 1D, double backdropAlpha = 1D, short clipWidth = 0) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(
+            ManagedTextShapingTestAssets.CreateColrV1CompositeFont(0x1F600, mode, sourceAlpha, backdropAlpha, clipWidth))!;
+        Assert.True(font.TryGetGlyphMetrics(0x1F600, out int glyph, out _));
+
+        Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
+        string At(double x, double y) {
+            OfficeColor color = picture.GetPixel((int)((x - image.Left) / image.Width * picture.Width),
+                (int)((image.Bottom + image.Height - y) / image.Height * picture.Height));
+            return color.A == 0 ? "00000000" : $"{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2}";
+        }
+
+        Assert.Equal((overlap, sourceOnly), (At(200D, 350D), At(500D, 350D)));
+        Assert.False(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(glyph));
+    }
+
+    [Fact]
+    public void AtopModeWithTwoTranslucentLayersIsAnApproximation() {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1CompositeFont(0x1F600, 9, 0.5D, 0.5D))!;
+
+        Assert.True(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(1));
+    }
+
+    // The deltas of variable paints are not read, so they are exact only at the default weight.
+    [Theory]
+    [InlineData(400F, false)]
+    [InlineData(700F, true)]
+    public void VariableGradientIsAnApproximationAwayFromTheDefaultWeight(float weight, bool approximated) {
+        byte[] data = ManagedTextShapingTestAssets.CreateColrV1Font(0x1F600, variable: true);
+        OfficeFontVariationModel model = OfficeFontVariationModel.Create(OfficeOpenTypeReader.TryCreate(data)!,
+            new Dictionary<string, float> { ["wght"] = weight });
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data, model, out _)!;
+
+        Assert.True(font.TryGetBitmapGlyph(1, out _));
+        Assert.Equal(approximated, ((IOfficeColorFontProgram)font).IsColorGlyphApproximated(1));
+    }
+
+    // The period is the 400 units between the outer stops, also when the first period starts at a negative radius.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatingRadialGradientKeepsItsPeriodPastRadiusZero(bool shrinks) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1Font('A', repeatsRadially: true, shrinks: shrinks))!;
+        Assert.True(font.TryGetGlyphMetrics('A', out int glyph, out _));
+        Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
+        OfficeColor At(double x, double y) => picture.GetPixel((int)((x - image.Left) / image.Width * picture.Width),
+            (int)((image.Bottom + image.Height - y) / image.Height * picture.Height));
+
+        // Radius 150 is 7/8 of the way from red to blue and radius 250 is 1/8 of the way, or the other way around when the radii shrink.
+        Assert.InRange((int)At(shrinks ? 249D : 149D, 20D).B, 210, 235);
+        Assert.InRange((int)At(shrinks ? 149D : 249D, 20D).B, 20, 45);
+    }
+
+    [Fact]
+    public void RepeatedGradientEndsAtTheLastRepresentablePeriod() {
+        var stops = new[] { new OfficeGradientStop(0D, OfficeColor.Black), new OfficeGradientStop(1D, OfficeColor.White) };
+
+        Assert.NotNull(OfficeGradientSpread.Expand(stops, OfficeGradientSpreadMode.Repeat, int.MaxValue - 3D, int.MaxValue - 1D,
+            OfficeGradientColorInterpolation.Srgb, interpolateAlphaSeparately: false, maximumStops: 64));
+    }
+
+    // Every level paints the next one twice, so 40 small paints would need 2^40 fills.
+    [Fact]
+    public void NestedCompositesBeyondTheDrawingLimitHaveNoPicture() {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateNestedColrV1CompositeFont(0x1F600, 40))!;
+
+        Assert.True(((IOfficeColorFontProgram)font).HasColorGlyph(1));
+        Assert.False(font.TryGetBitmapGlyph(1, out _));
+        Assert.True(font.IsUnpaintableColorGlyph(1));
+        Assert.True(font.ContainsUnpaintableColorGlyph("\U0001F600"));
+    }
+
+    // Reading an element recurses into its children, and a stack overflow cannot be caught.
+    [Fact]
+    public void DeeplyNestedSvgGlyphHasNoPicture() {
+        const int levels = 100_000;
+        string document = "<svg xmlns='http://www.w3.org/2000/svg'><g id='glyph1'>" + string.Concat(Enumerable.Repeat("<g>", levels))
+            + "<rect width='800' height='800'/>" + string.Concat(Enumerable.Repeat("</g>", levels)) + "</g></svg>";
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
+
+        Assert.False(font.TryGetBitmapGlyph(1, out _));
+    }
+
+    // One sweep gradient becomes hundreds of regions, so fewer of them fit.
+    [Theory]
+    [InlineData(1, true, true)]
+    [InlineData(12, false, true)]
+    [InlineData(12, true, false)]
+    public void SweepGradientsCountTowardsTheDrawingLimitByTheirRegions(int levels, bool sweeps, bool drawn) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateNestedColrV1CompositeFont(0x1F600, levels, sweeps))!;
+
+        Assert.Equal(drawn, font.TryGetBitmapGlyph(1, out _));
+    }
+
+    // The red to blue gradient spans the em by default, not the 400 units that the glyph covers.
+    [Theory]
+    [InlineData("<linearGradient id='fill' gradientUnits='userSpaceOnUse'>{0}</linearGradient>")]
+    [InlineData("<linearGradient id='base' x2='100%'>{0}</linearGradient><linearGradient id='fill' gradientUnits='userSpaceOnUse' href='#base'/>")]
+    [InlineData("<linearGradient id='base' gradientUnits='userSpaceOnUse'>{0}</linearGradient><linearGradient id='fill' x2='100%' href='#base'/>")]
+    public void SvgGradientInUserSpaceSpansTheEmByDefault(string gradient) {
+        string document = "<svg xmlns='http://www.w3.org/2000/svg'><defs>"
+            + string.Format(gradient, "<stop stop-color='#f00'/><stop offset='1' stop-color='#00f'/>")
+            + "</defs><rect id='glyph1' y='-400' width='400' height='400' fill='url(#fill)'/></svg>";
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
+
+        Assert.True(font.TryGetBitmapGlyph(1, out OfficeBitmapGlyphImage? image));
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
+        OfficeColor color = picture.GetPixel((int)((300D - image.Left) / image.Width * picture.Width), picture.Height / 2);
+        Assert.InRange(color.R, 0.7D * 255D - 8D, 0.7D * 255D + 8D);
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' transform='translate(0 -800)'><rect id='glyph1' width='800' height='800' fill='currentColor'/></svg>", "0000FF80")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='context-fill'/></svg>", "0000FF80")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='none'/></svg>", null)]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-80%' width='80%' height='80%' fill='context-fill'/></svg>", "0000FF80")]
+    public void SvgGlyphKeepsItsTransformAndTheTextColorOrStaysBlank(string document, string? expected) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
+
+        Assert.True(font.TryGetBitmapGlyph(1, null, OfficeColor.FromRgba(0, 0, 255, 128), out OfficeBitmapGlyphImage? image));
+        if (expected == null) {
+            Assert.Empty(image!.Drawing!.Elements);
+            return;
+        }
+        Assert.InRange(image!.Bottom, -30D, 0D);
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image.Png)!;
+        OfficeColor color = picture.GetPixel(picture.Width / 2, picture.Height / 2);
+        Assert.Equal(expected, $"{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2}");
+    }
 }

@@ -16,7 +16,7 @@ public sealed partial class OfficeTrueTypeFont {
     /// <summary>Marks a file that has no outlines yet, and tells instances with equal metrics apart.</summary>
     internal const string InstanceIdentityTable = "oIMO";
     private const int MaximumInstanceGlyphPoints = 65_535;
-    private static readonly ConditionalWeakTable<byte[], OfficeTrueTypeFont> InstanceSources = new();
+    private static readonly ConditionalWeakTable<byte[], OfficeTrueTypeFont> StaticFontSources = new();
     private readonly object _staticDataSync = new();
     private readonly ConcurrentDictionary<int, InstanceGlyph?> _instanceGlyphs = new();
     private byte[]? _staticData;
@@ -31,7 +31,7 @@ public sealed partial class OfficeTrueTypeFont {
             if (_staticData == null && !_staticDataUnavailable) {
                 try {
                     _staticData = _variationModel.IsVariable ? BuildInstance(glyphIds: null) : CopyCollectionFace();
-                    if (_variationModel.IsVariable) InstanceSources.Add(_staticData, this);
+                    if (_variationModel.IsVariable) StaticFontSources.Add(_staticData, this);
                 } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
                     _staticDataUnavailable = true;
                 }
@@ -42,8 +42,8 @@ public sealed partial class OfficeTrueTypeFont {
     }
 
     /// <summary>Finds the font that wrote this array as the file of a variable instance.</summary>
-    internal static bool TryGetInstanceSource(byte[] staticData, out OfficeTrueTypeFont? source) =>
-        InstanceSources.TryGetValue(staticData, out source);
+    internal static bool TryGetStaticFontSource(byte[] staticData, out OfficeTrueTypeFont? source) =>
+        StaticFontSources.TryGetValue(staticData, out source);
 
     /// <summary>
     /// Tells whether <see cref="BuildInstanceWithGlyphs"/> can write this glyph. Expanded composites of a valid font can
@@ -260,11 +260,11 @@ public sealed partial class OfficeTrueTypeFont {
         return copy;
     }
 
-    private static byte[] WriteFontFile(SortedDictionary<string, byte[]> tables) {
+    internal static byte[] WriteFontFile(SortedDictionary<string, byte[]> tables, int signature = 0x00010000) {
         int offset = 12 + tables.Count * 16;
         int length = offset + tables.Values.Sum(table => (table.Length + 3) & ~3);
         var file = new byte[length];
-        PutInt32(file, 0, 0x00010000);
+        PutInt32(file, 0, signature);
         PutUInt16(file, 4, tables.Count);
         int powerOfTwo = 1, selector = 0;
         while (powerOfTwo * 2 <= tables.Count) {
@@ -302,7 +302,7 @@ public sealed partial class OfficeTrueTypeFont {
         return sum;
     }
 
-    private static void PutUInt16(byte[] data, int offset, int value) {
+    internal static void PutUInt16(byte[] data, int offset, int value) {
         data[offset] = unchecked((byte)(value >> 8));
         data[offset + 1] = unchecked((byte)value);
     }

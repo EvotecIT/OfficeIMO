@@ -55,17 +55,9 @@ public static partial class OfficeSvgDrawingReader {
 
         var repeated = new OfficeDrawing(drawing.Width, drawing.Height);
         try {
-            repeated.AddTilingPattern(
-                tile,
-                new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height),
-                tileWidth,
-                tileHeight,
-                repeatX: true,
-                repeatY: true,
-                patternTransform,
-                originX - viewX,
-                originY - viewY,
-                MaximumSvgPatternTiles);
+            AddPatternTiles(repeated, tile,
+                ResolvePatternArea(drawing, strokeClip!, shape.X + clipOffset.X, shape.Y + clipOffset.Y),
+                patternTransform, originX - viewX, originY - viewY);
         } catch (ArgumentException) {
             unsupported++;
             ClearShapeStroke(shape.Shape);

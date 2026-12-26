@@ -472,6 +472,49 @@ public sealed class CalendarOutlookConversionTests {
     }
 
     [Fact]
+    public void ResponseThatIsNamedOnlyByItsKindKeepsWhoAnswered() {
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), Organizer = new EmailAddress("owner@example.com", "Owner")
+        });
+        document.MessageClass = null;
+        document.MeetingCommunication = new OutlookMeetingCommunication { Kind = OutlookMeetingCommunicationKind.ResponseDeclined };
+        document.From = new EmailAddress("alice@example.com", "Alice");
+        document.AddRecipient(EmailRecipientKind.To, new EmailAddress("owner@example.com", "Owner"));
+
+        ContentLineComponent component = Assert.Single(EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VEVENT"));
+
+        Assert.Equal("alice@example.com", ThroughMsg(document).From!.Address);
+        ContentLineProperty attendee = Assert.Single(component.GetProperties("ATTENDEE"));
+        Assert.Equal("mailto:alice@example.com DECLINED", attendee.Value + " " + Assert.Single(attendee.GetParameter("PARTSTAT")!.Values));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OrganizerWithoutAMailAddressIsReportedAlsoWhenNobodyElseTakesPart(bool isNamed) {
+        var directoryName = new EmailAddress("/o=Example/cn=Recipients/cn=owner", "Owner", "EX");
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), MeetingStatus = 1, Organizer = isNamed ? directoryName : null
+        });
+        document.From = isNamed ? null : directoryName;
+
+        if (isNamed) Assert.Contains("ORGANIZER", Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(document)).Message, StringComparison.OrdinalIgnoreCase);
+        else Assert.Null(Value(EmailPortableContentExport.ToCalendar(document).Document, "ORGANIZER"));
+    }
+
+    [Fact]
+    public void WholeDaysWrittenWithTimesStayWholeWhenTheClocksChange() {
+        const string zone = "BEGIN:VTIMEZONE\nTZID:Europe/Warsaw\nBEGIN:STANDARD\nDTSTART:19701025T030000\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\nEND:STANDARD\n" +
+            "BEGIN:DAYLIGHT\nDTSTART:19700329T020000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\nEND:DAYLIGHT\nEND:VTIMEZONE\n";
+        IcsDocument source = Parse(zone, Event("days@example.com", "DTSTART;TZID=Europe/Warsaw:20260328T000000\nDTEND;TZID=Europe/Warsaw:20260330T000000\n" +
+            "X-MICROSOFT-CDO-ALLDAYEVENT:TRUE\nRRULE:FREQ=WEEKLY;COUNT=3\n"));
+
+        IcsDocument written = EmailPortableContentExport.ToCalendar(ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value))).Document;
+
+        Assert.Equal("20260328 20260330", Value(written, "DTSTART") + " " + Value(written, "DTEND"));
+    }
+
+    [Fact]
     public void CounterProposalKeepsBothTimes() {
         IcsDocument source = Parse("", Event("counter@example.com", "DTSTART:20261201T130000Z\nDTEND:20261201T140000Z\n" +
             "X-MS-OLK-ORIGINALSTART:20261201T090000Z\nX-MS-OLK-ORIGINALEND:20261201T100000Z\nORGANIZER:mailto:ann@example.com\n" +

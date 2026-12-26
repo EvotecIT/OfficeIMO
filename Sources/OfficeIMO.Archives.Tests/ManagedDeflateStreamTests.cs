@@ -45,6 +45,45 @@ public sealed class ManagedDeflateStreamTests {
         Assert.Throws<InvalidDataException>(() => inflater.CopyTo(Stream.Null));
     }
 
+#if NET8_0_OR_GREATER
+    [Fact]
+    public void AStreamDisposedTwiceGivesItsBuffersBackOnce() {
+        byte[] compressed = { 0x73, 0x04, 0x00, 0x00 };
+        Stream inflater = OfficeDeflateStreamValidator.OpenInflateStream(new MemoryStream(compressed), 1, default);
+        Assert.Equal('A', inflater.ReadByte());
+        inflater.Dispose();
+        inflater.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => inflater.ReadByte());
+        // Content this small uses the pool's 16-byte arrays. An array returned twice would be handed to two users.
+        byte[][] rented = Enumerable.Range(0, 8).Select(_ => System.Buffers.ArrayPool<byte>.Shared.Rent(16)).ToArray();
+        Assert.Equal(rented.Length, rented.Distinct().Count());
+    }
+
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void CheckingAStreamReusesItsInputBuffer() {
+        var writer = new FixedDeflateWriter();
+        for (int index = 0; index < 100_000; index++) writer.Literal((byte)index);
+        (byte[] compressed, byte[] data) = writer.Finish();
+        byte[] damaged = (byte[])compressed.Clone();
+        damaged[0] = 0x07; // A reserved block type.
+        using MemoryStream valid = new(compressed), invalid = new(damaged);
+        Check();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int run = 0; run < 50; run++) Check();
+        long perRun = (GC.GetAllocatedBytesForCurrentThread() - before) / 50;
+        // Three checks used to leave a buffer of 128 KB each to the garbage collector.
+        Assert.True(perRun < 100_000, $"Three checks allocated {perRun} bytes.");
+
+        void Check() {
+            Assert.True(OfficeDeflateStreamValidator.TryValidateExact(valid, data.Length));
+            Assert.True(OfficeDeflateStreamValidator.TryMeasure(valid, compressed.Length, data.Length, out _, out _, out _));
+            Assert.False(OfficeDeflateStreamValidator.TryValidateExact(invalid, data.Length));
+        }
+    }
+#endif
+
     [Fact]
     public void ReadsTheOldestHistoryRightAfterAShortMatchOnceTheHistoryHasWrapped() {
         // One random 32 KiB window of literals, then repeated units: 20 literals, a 17-byte match at distance 20 and a

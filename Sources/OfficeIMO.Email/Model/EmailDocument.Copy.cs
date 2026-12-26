@@ -65,13 +65,7 @@ public sealed partial class EmailDocument {
         target.FollowUp.FlagString = source.FollowUp.FlagString;
         target.FollowUp.ValidRequestProof = source.FollowUp.ValidRequestProof;
         target.FollowUp.ToDoItemFlags = source.FollowUp.ToDoItemFlags;
-        target.Reminder.IsSet = source.Reminder.IsSet;
-        target.Reminder.DeltaMinutes = source.Reminder.DeltaMinutes;
-        target.Reminder.Time = source.Reminder.Time;
-        target.Reminder.SignalTime = source.Reminder.SignalTime;
-        target.Reminder.Override = source.Reminder.Override;
-        target.Reminder.PlaySound = source.Reminder.PlaySound;
-        target.Reminder.SoundFile = source.Reminder.SoundFile;
+        source.Reminder.CopyTo(target.Reminder);
         if (source.Voting.OptionsClearRequested) target.Voting.ClearOptions();
         target.Voting.Response = source.Voting.Response;
         target.Voting.RawVerbStream = (byte[]?)source.Voting.RawVerbStream?.Clone();

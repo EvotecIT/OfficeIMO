@@ -10,4 +10,10 @@ Update every OfficeIMO package reference to 4.1 together, rebuild, and work thro
 
 | Area | Packages |
 | --- | --- |
+| [Changes across packages](general.md) | every package |
+| [OfficeIMO.Core and JSON](core.md) | `OfficeIMO.Core`, `OfficeIMO.Json` |
+| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` |
+| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` |
+| [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
+| [OfficeIMO.Tool](tool.md) | `OfficeIMO.Tool` |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email`, `OfficeIMO.Email.Html` |

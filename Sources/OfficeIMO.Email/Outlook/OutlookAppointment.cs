@@ -4,6 +4,18 @@ namespace OfficeIMO.Email;
 public sealed class OutlookAppointment {
     /// <summary>Appointment reminder.</summary>
     public OutlookReminder Reminder { get; } = new OutlookReminder();
+    /// <summary>
+    /// The iCalendar UID of the meeting, which its request, updates, cancellation and responses share. It is stored in the two native
+    /// identifiers. Setting it names the whole meeting and not one occurrence. Null when the item has no identifier yet.
+    /// </summary>
+    public string? Uid {
+        get => OutlookMeetingIdentity.GetUid(this);
+        set {
+            string? uid = value?.Trim();
+            GlobalObjectId = string.IsNullOrEmpty(uid) ? null : OutlookMeetingIdentity.Create(uid!);
+            CleanGlobalObjectId = (byte[]?)GlobalObjectId?.Clone();
+        }
+    }
     /// <summary>Native PidLidGlobalObjectId used to correlate a meeting and its lifecycle messages.</summary>
     public byte[]? GlobalObjectId { get; set; }
     /// <summary>
@@ -80,6 +92,44 @@ public sealed class OutlookAppointment {
     public byte[]? RecurrenceTimeZoneDefinition { get; set; }
     /// <summary>Typed recurring-series time-zone definition.</summary>
     public OutlookTimeZoneDefinition? RecurrenceTimeZone { get; set; }
+
+    internal OutlookAppointment Clone() {
+        var copy = new OutlookAppointment {
+            GlobalObjectId = (byte[]?)GlobalObjectId?.Clone(),
+            CleanGlobalObjectId = (byte[]?)CleanGlobalObjectId?.Clone(),
+            Start = Start,
+            End = End,
+            Location = Location,
+            IsAllDay = IsAllDay,
+            BusyStatus = BusyStatus,
+            MeetingStatus = MeetingStatus,
+            Organizer = EmailDocument.CopyAddress(Organizer),
+            ResponseStatus = ResponseStatus,
+            Sequence = Sequence,
+            DurationMinutes = DurationMinutes,
+            AllAttendees = AllAttendees,
+            RequiredAttendees = RequiredAttendees,
+            OptionalAttendees = OptionalAttendees,
+            NotAllowPropose = NotAllowPropose,
+            RecurrenceType = RecurrenceType,
+            RecurrencePattern = RecurrencePattern,
+            RecurrenceState = (byte[]?)RecurrenceState?.Clone(),
+            Recurrence = Recurrence?.Clone(),
+            IsRecurring = IsRecurring,
+            ClientIntentFlags = ClientIntentFlags,
+            TimeZoneDescription = TimeZoneDescription,
+            TimeZoneStructure = (byte[]?)TimeZoneStructure?.Clone(),
+            LegacyTimeZone = LegacyTimeZone?.Clone(),
+            StartTimeZoneDefinition = (byte[]?)StartTimeZoneDefinition?.Clone(),
+            StartTimeZone = StartTimeZone?.Clone(),
+            EndTimeZoneDefinition = (byte[]?)EndTimeZoneDefinition?.Clone(),
+            EndTimeZone = EndTimeZone?.Clone(),
+            RecurrenceTimeZoneDefinition = (byte[]?)RecurrenceTimeZoneDefinition?.Clone(),
+            RecurrenceTimeZone = RecurrenceTimeZone?.Clone()
+        };
+        Reminder.CopyTo(copy.Reminder);
+        return copy;
+    }
 
     /// <summary>Compares the legacy and definition-based time-zone properties without host-zone assumptions.</summary>
     public OutlookTimeZoneConsistencyReport CheckTimeZoneConsistency(int? localYear = null) {

@@ -25,8 +25,8 @@ public sealed class EmailCompositionResult {
     internal EmailCompositionResult(EmailDocument document, IReadOnlyList<EmailDiagnostic> diagnostics) {
         Document = document; Diagnostics = diagnostics;
     }
-    /// <summary>Composed draft. Source headers, signatures, Bcc and MAPI metadata are not copied, and attachments only
-    /// into a forward with <see cref="EmailCompositionOptions.IncludeAttachments"/>.</summary>
+    /// <summary>Composed draft. Source headers, signatures and MAPI metadata are not copied. Attachments go
+    /// into a meeting update, and into a forward with <see cref="EmailCompositionOptions.IncludeAttachments"/>.</summary>
     public EmailDocument Document { get; }
     /// <summary>Unresolved recipients, missing plain text, omitted attachments, and bounded quotation/threading decisions.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }

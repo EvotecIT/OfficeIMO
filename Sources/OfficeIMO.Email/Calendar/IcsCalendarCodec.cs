@@ -51,7 +51,8 @@ internal static partial class IcsCalendarCodec {
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 
-    internal static bool HasOpaqueAppointmentState(OutlookAppointment appointment) {
+    internal static bool HasOpaqueAppointmentState(EmailDocument document) {
+        OutlookAppointment appointment = document.Appointment!;
         if (appointment.Recurrence != null && !HasUsableTypedRecurrence(appointment.Recurrence)) return true;
         if (appointment.RecurrenceState != null && appointment.Recurrence == null) return true;
         // The start and end of a single timed appointment can be written in UTC, which is exact without its time zone.
@@ -69,17 +70,19 @@ internal static partial class IcsCalendarCodec {
         if (appointment.Recurrence != null) {
             bool dateOnly = appointment.IsAllDay == true;
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
+            var descriptions = new OccurrenceDescriptions(document, timeZone);
             return timeZone == null && timeZoneId != null && !dateOnly ||
-                ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly).Report.HasLoss;
+                ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly,
+                    exception => WritesOccurrence(document, descriptions, exception)).Report.HasLoss;
         }
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
             !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
     }
 
     private static OutlookRecurrenceIcsExportResult ExportRecurrence(OutlookRecurrence recurrence,
-        OutlookTimeZoneDefinition? timeZone, string? timeZoneId, bool dateOnly) =>
+        OutlookTimeZoneDefinition? timeZone, string? timeZoneId, bool dateOnly, Func<OutlookRecurrenceException, bool>? writesExtension = null) =>
         OutlookRecurrenceIcsConverter.Export(recurrence, new OutlookRecurrenceIcsExportOptions {
-            TimeZone = timeZone, TimeZoneId = timeZoneId, DateOnly = dateOnly
+            TimeZone = timeZone, TimeZoneId = timeZoneId, DateOnly = dateOnly, WritesExtension = writesExtension
         });
 
     internal static bool HasOpaqueTaskState(OutlookTask task) {
@@ -147,6 +150,7 @@ internal static partial class IcsCalendarCodec {
                 AppendTemporal(output, "EXDATE", excluded);
         }
         AppendText(output, "LOCATION", appointment.Location);
+        WriteOnlineMeetingLink(output, document);
         if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
             appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
         if (appointment.BusyStatus.HasValue) {
@@ -166,7 +170,7 @@ internal static partial class IcsCalendarCodec {
         WriteAlarm(output, appointment.ReminderIsSet, appointment.ReminderDeltaMinutes,
             appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document), HasSound(appointment.Reminder));
         AppendLine(output, "END:VEVENT");
-        WriteExceptionEvents(output, document, appointment, exceptions);
+        WriteExceptionEvents(output, document, appointment, exceptions, recurrence == null ? null : ResolveSeriesTimeZone(appointment, recurrence, out _));
     }
 
     /// <summary>DTSTART is an occurrence even when the rule skips its date, so it has to be the first one of the rule.</summary>
@@ -279,9 +283,12 @@ internal static partial class IcsCalendarCodec {
         isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
-        OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions) {
+        OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions, OutlookTimeZoneDefinition? timeZone) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
+        var descriptions = new OccurrenceDescriptions(document, timeZone);
+        // The changed occurrences of an all-day series can still have a time.
+        ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetKey(value.OriginalStart));
         foreach (IcsRecurrenceOverride exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
@@ -291,7 +298,10 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "DTEND", exception.End);
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
-            AppendText(output, "DESCRIPTION", document.Body.Text);
+            OutlookRecurrenceException? changed = changes[GetKey(exception.OriginalStart.Value)].FirstOrDefault();
+            if (changed == null || !descriptions.TryGet(changed, out string? description)) AppendText(output, "DESCRIPTION", document.Body.Text);
+            else if (string.IsNullOrWhiteSpace(description)) AppendLine(output, "DESCRIPTION:"); // This occurrence has no text.
+            else AppendText(output, "DESCRIPTION", description);
             WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
             else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
@@ -308,6 +318,8 @@ internal static partial class IcsCalendarCodec {
                 absoluteTime: null, exception.Subject ?? GetSummary(document), HasSound(appointment.Reminder));
             AppendLine(output, "END:VEVENT");
         }
+
+        DateTime GetKey(DateTime original) => appointment.IsAllDay == true ? original.Date : original;
     }
 
     private static void AppendTemporal(EmailContentLineOutput output, string propertyName, IcsTemporalValue value) {

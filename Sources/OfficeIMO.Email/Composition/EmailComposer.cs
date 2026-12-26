@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Creates new reply and forward drafts over the format-neutral email model.</summary>
-internal static class EmailComposer {
+/// <summary>Creates new reply, forward and meeting drafts over the format-neutral email model.</summary>
+internal static partial class EmailComposer {
     /// <summary>Replies to Reply-To recipients, or From when Reply-To is absent. Own addresses are excluded.</summary>
     public static EmailCompositionResult Reply(EmailDocument original, EmailAddress from, string text,
         EmailCompositionOptions? options = null) => Compose(original, from, text, false, false, options);
@@ -109,7 +109,7 @@ internal static class EmailComposer {
                 EmbeddedDocument = attachment.EmbeddedDocument
             };
             foreach (KeyValuePair<string, string> parameter in attachment.ContentTypeParameters) copy.ContentTypeParameters[parameter.Key] = parameter.Value;
-            copy.KeepOriginalMessage();
+            copy.KeepOriginalMessage(attachment);
             draft.AttachmentList.Add(copy);
         }
     }

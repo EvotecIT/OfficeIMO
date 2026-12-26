@@ -55,21 +55,17 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         var repeated = new OfficeDrawing(drawing.Width, drawing.Height);
+        if (!TryCreateShapeClipPath(shape.Shape, out OfficeClipPath? clipPath)) {
+            unsupported++;
+            ClearShapeFill(shape.Shape);
+            return false;
+        }
         double localOriginX = originX - viewX;
         double localOriginY = originY - viewY;
         OfficeTransform repeatTransform = patternTransform;
         try {
-            repeated.AddTilingPattern(
-                tile,
-                new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height),
-                tileWidth,
-                tileHeight,
-                repeatX: true,
-                repeatY: true,
-                repeatTransform,
-                localOriginX,
-                localOriginY,
-                MaximumSvgPatternTiles);
+            AddPatternTiles(repeated, tile, ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
+                repeatTransform, localOriginX, localOriginY);
         } catch (ArgumentException) {
             unsupported++;
             ClearShapeFill(shape.Shape);
@@ -80,11 +76,6 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
 
-        if (!TryCreateShapeClipPath(shape.Shape, out OfficeClipPath? clipPath)) {
-            unsupported++;
-            ClearShapeFill(shape.Shape);
-            return false;
-        }
         var clipped = new OfficeDrawing(drawing.Width, drawing.Height);
         try {
             clipped.AddClippedDrawingForRendering(repeated, shape.X, shape.Y, clipPath!, -shape.X, -shape.Y);
@@ -105,6 +96,47 @@ public static partial class OfficeSvgDrawingReader {
             Math.Max(0D, Math.Min(1D, style.FillOpacity * style.Opacity)));
         ClearShapeFill(shape.Shape);
         return true;
+    }
+
+    private static void AddPatternTiles(OfficeDrawing repeated, OfficeDrawing tile, OfficeImagePlacement area,
+        OfficeTransform transform, double originX, double originY) {
+        // Tiles of nested patterns multiply, so the limit then counts the tiles of the whole drawing.
+        if (ContainsPattern(tile)) {
+            new OfficeDrawing(repeated.Width, repeated.Height).AddTilingPattern(tile,
+                new OfficeImagePlacement(0D, 0D, repeated.Width, repeated.Height), tile.Width, tile.Height,
+                repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
+        }
+        repeated.AddTilingPattern(tile, area, tile.Width, tile.Height,
+            repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
+    }
+
+    private static bool ContainsPattern(OfficeDrawing drawing) {
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            if (element is OfficeDrawingTilingPattern
+                || element is OfficeDrawingGroup group && ContainsPattern(group.InnerDrawing)
+                || element is OfficeDrawingEffectGroup effect && (ContainsPattern(effect.InnerDrawing)
+                    || effect.SoftMask != null && ContainsPattern(effect.SoftMask.InnerDrawing))) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The part of the drawing a pattern has to cover to fill the clip, so a small shape does not repeat its tile
+    /// over the whole drawing. The margin keeps the edge of this area away from the edge of the shape.
+    /// </summary>
+    private static OfficeImagePlacement ResolvePatternArea(OfficeDrawing drawing, OfficeClipPath clip, double clipX, double clipY) {
+        double marginX = drawing.Width / 100D, marginY = drawing.Height / 100D;
+        double left = Math.Max(0D, clipX - marginX), top = Math.Max(0D, clipY - marginY);
+        double right = Math.Min(drawing.Width, clipX + clip.Width + marginX), bottom = Math.Min(drawing.Height, clipY + clip.Height + marginY);
+        return right > left && bottom > top
+            ? new OfficeImagePlacement(left, top, ExtentWithin(left, right), ExtentWithin(top, bottom))
+            : new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height);
+    }
+
+    /// <summary>The distance between two edges, never rounded so far up that adding it to the start passes the end.</summary>
+    private static double ExtentWithin(double start, double end) {
+        double extent = end - start;
+        return start + extent > end ? extent - end * 1e-15D : extent;
     }
 
     internal static bool TryCreateShapeClipPath(OfficeShape shape, out OfficeClipPath? clipPath) {

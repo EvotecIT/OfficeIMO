@@ -36,9 +36,8 @@ internal static partial class ArchiveExtractor {
                     ReadLinkTarget(payload, record.UncompressedSize, limits, token), "ZIP");
                 return;
             }
-            WriteStream(staging, path, payload, record.UncompressedSize, limits, files, ref written, token);
-            ApplyFileMetadata(staging, path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
-                ZipArchiveContent.UnixMode(record), limits);
+            WriteStream(staging, path, payload, record.UncompressedSize, limits, files, ref written, token,
+                ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime), ZipArchiveContent.UnixMode(record));
         }, token, (path, record) => directories.Add((path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime))), volumeStarts);
         PublishDirectories(staging, directories, token);
         total = written;

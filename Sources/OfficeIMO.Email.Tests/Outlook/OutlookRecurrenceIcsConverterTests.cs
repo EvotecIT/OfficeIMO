@@ -42,6 +42,22 @@ public sealed class OutlookRecurrenceIcsConverterTests {
     }
 
     [Fact]
+    public void ExportNamesTheTextOfAChangedOccurrenceAndImportKeepsIt() {
+        OutlookRecurrence recurrence = OutlookRecurrenceBinary.DecodeAppointment(FromHex(MicrosoftWeeklyWithException));
+        recurrence.Exceptions[0].Description = "Only today";
+
+        OutlookRecurrenceIcsExportResult result = OutlookRecurrenceIcsConverter.Export(recurrence);
+
+        OfficeDiagnostic issue = Assert.Single(result.Report.Diagnostics);
+        Assert.Equal("ICAL_EXCEPTION_DESCRIPTION_OMITTED", issue.Code);
+        Assert.Equal(OfficeConversionLossKind.Omission, issue.LossKind);
+        Assert.True(result.Report.HasLoss);
+        var options = new OutlookRecurrenceIcsImportOptions { Start = IcsTemporalValue.Floating(recurrence.Start), Duration = recurrence.Duration };
+        options.Exceptions.Add(result.Exceptions[0]);
+        Assert.Equal("Only today", OutlookRecurrenceIcsConverter.Import(result.Rule!, options).Recurrence!.Exceptions[0].Description);
+    }
+
+    [Fact]
     public void ImportsExportedRuleExceptionsAndZoneSemantics() {
         OutlookTimeZoneDefinition timeZone = OutlookTimeZoneBinary.DecodeDefinition(
             FromHex(MicrosoftPacificRecurrenceDefinition));

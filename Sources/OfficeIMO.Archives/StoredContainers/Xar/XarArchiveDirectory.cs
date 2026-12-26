@@ -318,7 +318,7 @@ internal static class XarArchiveDirectory {
                 Node node = _nodes[i];
                 ArchiveEntryKind kind = Kind(node);
                 XarData? content = kind == ArchiveEntryKind.File ? Data(node) : null;
-                ArchiveInspectionDiagnostic? diagnostic = null;
+                ArchiveDiagnostic? diagnostic = null;
                 string? target = null;
                 if (kind == ArchiveEntryKind.SymbolicLink) {
                     target = node.Target ?? throw Corrupt("a target for every symbolic link");
@@ -329,9 +329,9 @@ internal static class XarArchiveDirectory {
                     target = paths[source];
                 }
                 if (kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory)) {
-                    diagnostic = new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
+                    diagnostic = new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
                 } else if (content?.Compression == ArchiveCompression.Unknown) {
-                    diagnostic = new ArchiveInspectionDiagnostic(UnsupportedEncoding, "The member encoding " + node.Encoding + " is not supported.");
+                    diagnostic = new ArchiveDiagnostic(UnsupportedEncoding, "The member encoding " + node.Encoding + " is not supported.");
                 }
                 var entry = new ArchiveEntry(i, paths[i], null, paths[i], content?.Size ?? 0, null, null, null,
                     content?.Compression ?? ArchiveCompression.Stored, null, null, null, null, null, null, diagnostic,

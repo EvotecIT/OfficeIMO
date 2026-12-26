@@ -351,11 +351,12 @@ public sealed partial class IcsDocument {
                     start = WithLocal(schedule.Start, local);
                 }
                 if (IsOmitted(start, instant)) return;
-                if (change != null || !periodEnds.TryGetValue(identity, out long endTicks))
-                    endTicks = schedule.Span.GetEnd(clock, local, utcTicks);
+                long endTicks = 0;
+                bool hasPeriodEnd = change == null && periodEnds.TryGetValue(identity, out endTicks);
+                if (!hasPeriodEnd) endTicks = schedule.Span.GetEnd(clock, local, utcTicks);
                 // Changes can move two occurrences to the same time, so the original start tells them apart.
                 if (!Overlaps(utcTicks, endTicks) || !seen.Add(identity)) return;
-                Emit(schedule, clock, original, start, utcTicks, endTicks, change != null);
+                Emit(schedule, clock, original, start, utcTicks, endTicks, change != null, hasPeriodEnd);
             }
         }
 
@@ -555,7 +556,7 @@ public sealed partial class IcsDocument {
             : start >= _windowStart && start < _windowEnd;
 
         private void Emit(Schedule schedule, IcsClock clock, IcsTemporalValue recurrenceId, IcsTemporalValue start,
-            long startTicks, long endTicks, bool isOverride) {
+            long startTicks, long endTicks, bool isOverride, bool hasPeriodEnd = false) {
             if (startTicks > _collector.LatestUsefulStart) {
                 _collector.IsTruncated = true;
                 return;
@@ -569,7 +570,7 @@ public sealed partial class IcsDocument {
                     ? WithLocal(schedule.EndForm, schedule.EndClock.ToLocal(endTicks))
                     : WithLocal(start, clock.ToLocal(endTicks));
             var occurrence = new IcsOccurrence(schedule.Source.Component, recurrenceId, shownStart, end,
-                ToDateTimeOffset(startTicks, clock), ToDateTimeOffset(endTicks, clock), isOverride);
+                ToDateTimeOffset(startTicks, clock), ToDateTimeOffset(endTicks, clock), isOverride, hasPeriodEnd);
             // Once the limit is reached the time-zone rules may be incomplete, so the offsets can't be trusted.
             if (!_budget.IsExhausted) _collector.Add(occurrence);
         }

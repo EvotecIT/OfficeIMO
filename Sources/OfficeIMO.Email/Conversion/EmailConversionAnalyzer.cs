@@ -169,6 +169,13 @@ internal static class EmailConversionAnalyzer {
                     " do not fit and are left out of the series."),
                 "appointment/recurrence");
         }
+        if (IcsCalendarCodec.FindSeparateDescriptions(document) is { Count: > 0 } described) {
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_OCCURRENCE_TEXT_NOT_REPRESENTED",
+                string.Concat("Outlook keeps the text of a changed occurrence in an item of its own, which a message about the series does not have. The occurrences of ",
+                    string.Join(", ", described.Select(exception => exception.OriginalStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+                    " get the text of the series."),
+                "appointment/recurrence");
+        }
     }
 
     /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content.</summary>
@@ -332,7 +339,7 @@ internal static class EmailConversionAnalyzer {
                     "EMAIL_ICALENDAR_START_REQUIRED",
                     "An appointment needs a start time before it can be represented as an iCalendar VEVENT.",
                     "appointment/start"));
-            } else if (document.Appointment != null && IcsCalendarCodec.HasOpaqueAppointmentState(document.Appointment) &&
+            } else if (document.Appointment != null && IcsCalendarCodec.HasOpaqueAppointmentState(document) &&
                 !HasUnchangedMimeSemanticSource(document)) {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_ICALENDAR_OPAQUE_RECURRENCE",
@@ -503,10 +510,12 @@ internal static class EmailConversionAnalyzer {
         if (displayValues.Length > recipients.Count) return true;
 
         var used = new bool[recipients.Count];
-        foreach (string displayValue in displayValues) {
+        // Outlook puts some names in quotes here that the recipient has without them, or the other way round.
+        string[] names = recipients.Select(recipient => MsgAddressProjection.Unquote(recipient.Address.DisplayName ?? string.Empty)).ToArray();
+        foreach (string displayValue in displayValues.Select(MsgAddressProjection.Unquote)) {
             int match = -1;
             for (int index = 0; index < recipients.Count; index++) {
-                if (used[index] || !AttendeeDisplayMatches(displayValue, recipients[index].Address)) continue;
+                if (used[index] || !AttendeeDisplayMatches(displayValue, names[index], recipients[index].Address)) continue;
                 match = index;
                 break;
             }
@@ -516,8 +525,8 @@ internal static class EmailConversionAnalyzer {
         return false;
     }
 
-    private static bool AttendeeDisplayMatches(string displayValue, EmailAddress address) {
-        if (string.Equals(displayValue, address.DisplayName, StringComparison.OrdinalIgnoreCase) ||
+    private static bool AttendeeDisplayMatches(string displayValue, string name, EmailAddress address) {
+        if (string.Equals(displayValue, name, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(displayValue, address.Address, StringComparison.OrdinalIgnoreCase)) return true;
         return !string.IsNullOrWhiteSpace(address.Address) &&
             displayValue.EndsWith(string.Concat("<", address.Address, ">"), StringComparison.OrdinalIgnoreCase);
@@ -526,7 +535,7 @@ internal static class EmailConversionAnalyzer {
     private static bool HasNonPortableCalendarRecipient(EmailDocument document) => document.Recipients.Any(recipient =>
         (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
          recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
-        IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
+        !IcsCalendarCodec.IsOrganizerOrDeleted(recipient) && IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
 
     /// <summary>A task owner without an address is written as a name.</summary>
     private static bool HasNonPortableTaskOwner(EmailDocument document) =>

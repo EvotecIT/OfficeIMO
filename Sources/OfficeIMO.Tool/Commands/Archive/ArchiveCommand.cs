@@ -8,15 +8,15 @@ namespace OfficeIMO.Tool.Commands.Archive;
 internal static class ArchiveCommand {
     internal const string Usage = """
           officeimo archive list <path> [--volume <path>]...
-            [--max-zip-prefix-bytes <bytes>] [--password-env <name>]
+            [--max-prefix-bytes <bytes>] [--password-env <name>]
           officeimo archive verify <path> [--volume <path>]...
-            [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]...
+            [--max-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]...
           officeimo archive extract <path> --output-directory <directory> [--volume <path>]...
-            [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]...
+            [--max-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]...
             [--unsupported-members <fail|skip|rename>]
 
           --volume <path>                 Add a later volume in archive order. The format is detected from the first volume.
-          --max-zip-prefix-bytes <bytes>  Allow up to this many prepended bytes on a supported single-disk ZIP. Default is zero.
+          --max-prefix-bytes <bytes>      Allow up to this many bytes, such as a self-extractor, before a ZIP or 7z archive. Default is zero.
           --password-env <name>          Read the password for ZIP, 7z or RAR5 from a named environment variable.
           --unsupported-members <policy> How to extract repeated names, names this platform does not allow and device records. Default is fail.
         """;
@@ -52,7 +52,7 @@ internal static class ArchiveCommand {
 
     private static int Inspect(Request request, string? password, Stream output, CancellationToken token) {
         var options = new ArchiveReaderOptions {
-            MaxZipPrefixBytes = request.MaxZipPrefixBytes,
+            MaxPrefixBytes = request.MaxPrefixBytes,
             Password = password
         };
         using ArchiveReader inspection = request.Paths.Count > 1
@@ -109,7 +109,7 @@ internal static class ArchiveCommand {
     private static int Extract(Request request, string? password, Stream output, CancellationToken token) {
         var options = new ArchiveExtractionOptions {
             IncludeFile = request.Entries.Count == 0 ? null : request.Entries.Contains,
-            MaxZipPrefixBytes = request.MaxZipPrefixBytes,
+            MaxPrefixBytes = request.MaxPrefixBytes,
             Password = password,
             UnsupportedMembers = request.UnsupportedMembers
         };
@@ -148,7 +148,7 @@ internal static class ArchiveCommand {
         var entries = new HashSet<string>(StringComparer.Ordinal);
         string? destination = null;
         string? passwordEnvironmentVariable = null;
-        int? maxZipPrefixBytes = null;
+        int? maxPrefixBytes = null;
         ArchiveUnsupportedMember? unsupportedMembers = null;
         for (int index = 2; index < args.Length; index++) {
             string key = args[index];
@@ -158,9 +158,9 @@ internal static class ArchiveCommand {
             switch (key) {
                 case "--volume": paths.Add(value); break;
                 case "--password-env" when passwordEnvironmentVariable == null: passwordEnvironmentVariable = value; break;
-                case "--max-zip-prefix-bytes" when maxZipPrefixBytes == null &&
+                case "--max-prefix-bytes" when maxPrefixBytes == null &&
                     int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int limit):
-                    maxZipPrefixBytes = limit;
+                    maxPrefixBytes = limit;
                     break;
                 case "--ordinal" when action == "verify" && int.TryParse(value, NumberStyles.None,
                     CultureInfo.InvariantCulture, out int ordinal): ordinals.Add(ordinal); break;
@@ -179,11 +179,11 @@ internal static class ArchiveCommand {
         }
         if (action == "extract" && string.IsNullOrWhiteSpace(destination))
             throw new ArgumentException("Archive extraction requires --output-directory.");
-        return new Request(action, paths, ordinals, entries, destination, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable,
+        return new Request(action, paths, ordinals, entries, destination, maxPrefixBytes ?? 0, passwordEnvironmentVariable,
             unsupportedMembers ?? ArchiveUnsupportedMember.Fail);
     }
 
     private sealed record Request(string Action, List<string> Paths, List<int> Ordinals, HashSet<string> Entries,
-        string? Destination, int MaxZipPrefixBytes, string? PasswordEnvironmentVariable,
+        string? Destination, int MaxPrefixBytes, string? PasswordEnvironmentVariable,
         ArchiveUnsupportedMember UnsupportedMembers);
 }

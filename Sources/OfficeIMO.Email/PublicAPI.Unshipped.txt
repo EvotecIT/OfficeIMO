@@ -5818,3 +5818,11 @@ static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxNestedMessageDepth(this 
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.MaxValueBytes(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferLoadOptionsFluent.String8CodePage(this OfficeIMO.Email.FastTransferLoadOptions! fastTransferLoadOptions, int value) -> OfficeIMO.Email.FastTransferLoadOptions!
 static OfficeIMO.Email.FastTransferMessage.Load(System.IO.Stream! stream, OfficeIMO.Email.FastTransferLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.FastTransferMessage!
+static OfficeIMO.Email.EmailCompositionOptionsFluent.IncludeAttachments(this OfficeIMO.Email.EmailCompositionOptions! emailCompositionOptions, bool value = true) -> OfficeIMO.Email.EmailCompositionOptions!
+OfficeIMO.Email.OutlookAppointment.Uid.get -> string?
+OfficeIMO.Email.OutlookAppointment.Uid.set -> void
+static OfficeIMO.Email.EmailComposer.MeetingCancellation(OfficeIMO.Email.EmailDocument! request, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.EmailComposer.MeetingRequest(OfficeIMO.Email.EmailAddress! organizer, string! subject, OfficeIMO.Email.OutlookAppointment! appointment, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.EmailComposer.MeetingResponse(OfficeIMO.Email.EmailDocument! request, OfficeIMO.Email.EmailAddress! attendee, OfficeIMO.Email.OutlookMeetingCommunicationKind response, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.EmailComposer.MeetingUpdate(OfficeIMO.Email.EmailDocument! request, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.OutlookAppointmentFluent.Uid(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, string? value) -> OfficeIMO.Email.OutlookAppointment!

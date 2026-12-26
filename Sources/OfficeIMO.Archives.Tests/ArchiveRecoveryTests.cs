@@ -434,7 +434,11 @@ public sealed class ArchiveRecoveryTests {
 
     private static byte[] Write(ArchiveFormat format, params (string Path, byte[] Content, int Mode)[] files) {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, new ArchiveWriterOptions { LeaveOpen = true })) {
+        // Stored 7z content, so that a test can damage one member by its bytes.
+        ArchiveWriterOptions options = format == ArchiveFormat.SevenZip
+            ? new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored, LeaveOpen = true }
+            : new ArchiveWriterOptions { LeaveOpen = true };
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, options)) {
             writer.Add(ArchiveWriteEntry.Directory("docs", Time, 0x1ed));
             foreach (var file in files) writer.Add(ArchiveWriteEntry.File(file.Path, file.Content, Time, file.Mode));
             writer.Complete();
@@ -771,7 +775,7 @@ public sealed class ArchiveRecoveryTests {
         byte[] archive = Write(ArchiveFormat.SevenZip, ("large.txt", new byte[] { 1, 2 }, 0x1a4), ("small.txt", new byte[] { 3 }, 0x1a4));
 
         ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
-            options: new ArchiveExtractionOptions { MaxEntryBytes = 1, DeferSevenZipEntrySizeLimitUntilRead = true });
+            options: new ArchiveExtractionOptions { MaxEntryBytes = 1, DeferSizeLimitsUntilRead = true });
         Assert.Contains(report.Members, member => member.Path == "small.txt");
         Assert.Equal(new[] { "large.txt" }, report.SkippedMembers.Select(member => member.Path));
     }

@@ -26,7 +26,8 @@ internal sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRep
     private static OfficeConversionLossKind ResolveLossKind(string code, OfficeDiagnosticSeverity severity) => severity switch {
         OfficeDiagnosticSeverity.Information => OfficeConversionLossKind.None,
         OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
-        _ when code == "ICAL_EXCEPTION_EXTENSION_REQUIRED" || code == "ICAL_RRULE_PART_UNSUPPORTED" => OfficeConversionLossKind.Omission,
+        _ when code is "ICAL_EXCEPTION_EXTENSION_REQUIRED" or "ICAL_EXCEPTION_DESCRIPTION_OMITTED" or "ICAL_RRULE_PART_UNSUPPORTED" =>
+            OfficeConversionLossKind.Omission,
         _ => OfficeConversionLossKind.Approximation
     };
 
@@ -61,6 +62,8 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     public OutlookAmbiguousTimePolicy AmbiguousTimePolicy { get; set; } = OutlookAmbiguousTimePolicy.EarlierUtc;
     /// <summary>Names the zone of local values when the caller resolved it from the item.</summary>
     internal string? TimeZoneId { get; set; }
+    /// <summary>Tells which changed occurrences the caller writes with everything their Outlook-only fields say.</summary>
+    internal Func<OutlookRecurrenceException, bool>? WritesExtension { get; set; }
 
     /// <summary>Creates a copy. <see cref="TimeZone"/> is source data and is shared, not copied.</summary>
     public OutlookRecurrenceIcsExportOptions Clone() => (OutlookRecurrenceIcsExportOptions)CloneCore();
@@ -68,7 +71,7 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new OutlookRecurrenceIcsExportOptions { TimeZone = TimeZone, DateOnly = DateOnly, AmbiguousTimePolicy = AmbiguousTimePolicy,
-            TimeZoneId = TimeZoneId };
+            TimeZoneId = TimeZoneId, WritesExtension = WritesExtension };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -102,6 +105,8 @@ public sealed class IcsRecurrenceOverride {
     public int? BusyStatus { get; set; }
     /// <summary>Replacement all-day state.</summary>
     public bool? IsAllDay { get; set; }
+    /// <summary>Replacement description, which Outlook does not keep in the recurrence.</summary>
+    internal string? Description { get; set; }
 }
 
 /// <summary>Exported RRULE, exclusions, exceptions, and conversion evidence.</summary>

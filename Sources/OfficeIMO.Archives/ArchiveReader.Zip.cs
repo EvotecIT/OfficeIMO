@@ -16,7 +16,7 @@ namespace OfficeIMO.Archives {
             foreach (var record in _zipRecords) {
                 token.ThrowIfCancellationRequested();
                 string name = ArchiveZipNames.Decode(record, _limits.ZipLegacyCodePage);
-                if (!_limits.DeferZipExpansionLimitsUntilRead) {
+                if (!_limits.DeferSizeLimitsUntilRead) {
                     _limits.CheckEntry(record.UncompressedSize);
                     ArchiveLimits.Add(ref total, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
                 }
