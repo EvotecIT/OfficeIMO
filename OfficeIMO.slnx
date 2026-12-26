@@ -396,8 +396,6 @@
   <Project Path="Sources/OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj" />
   <Project Path="Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Word/OfficeIMO.Word.csproj" />
-  <Project Path="Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj" />
-  <Project Path="Sources/OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
   <Project Path="Sources/OfficeIMO.Workflows.Tests/OfficeIMO.Workflows.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
   <Project Path="Sources/OfficeIMO.Xps.Pdf/OfficeIMO.Xps.Pdf.csproj" />

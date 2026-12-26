@@ -223,6 +223,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         "odt-pdf", "ods-pdf", "odp-pdf", "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "epub-epub", "markdown-docx", "html-docx", "rtf-docx",
         "docx-epub", "markdown-epub", "html-epub", "txt-epub", "rtf-epub", "odt-epub", "web-articles-epub", "epub-docx", "epub-html", "epub-azw3", "docx-azw3", "markdown-azw3", "html-azw3", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
         "csv-xlsx", "xlsx-csv", "mdb-accdb", "accdb-mdb",
+        "pages-docx", "pages-pdf", "numbers-xlsx", "numbers-pdf", "keynote-pptx", "keynote-pdf",
         "ebook-cb7-epub", "ebook-cb7-pdf", "ebook-cb7-html", "ebook-cb7-markdown", "ebook-cb7-cbz",
         "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-cbz",
         "ebook-cbt-epub", "ebook-cbt-pdf", "ebook-cbt-html", "ebook-cbt-markdown", "ebook-cbt-cbz",
@@ -684,7 +685,7 @@ public static partial class OfficeConversionCapabilityCatalog {
 
         void AddPdf(string id, string source, string extension) => routes.Add(Route(
             id, source, "PDF", OfficeConversionInputKind.File, new[] { extension }, ".pdf",
-            "OfficeIMO.Workflows.IWork", "IWorkWorkflow.CreateRunner().RunAsync(request)",
+            "OfficeIMO.Workflows", "new OfficeWorkflowRunner().RunAsync(request)",
             "Create a PDF when all supported source content can be reconstructed. Review reported font, layout, and rendering approximations.",
             OfficeConversionFidelityKind.FixedLayout, "OfficeWorkflowResult"));
     }

@@ -51,7 +51,7 @@ The [iWork guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officei
 | Word from Pages | [OfficeIMO.Word.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.IWork/README.md) |
 | Excel from Numbers | [OfficeIMO.Excel.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.IWork/README.md) |
 | PowerPoint from Keynote | [OfficeIMO.PowerPoint.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.IWork/README.md) |
-| Conversion workflows | [OfficeIMO.Workflows.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows.IWork/README.md) |
+| Conversion workflows | [OfficeIMO.Workflows](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows/README.md) |
 
 ## Limits
 

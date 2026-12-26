@@ -32,7 +32,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.IWork.Tests" />
-    <InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
 
 </Project>

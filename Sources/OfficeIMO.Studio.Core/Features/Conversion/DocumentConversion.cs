@@ -1,5 +1,4 @@
 using OfficeIMO.Workflows;
-using OfficeIMO.Workflows.IWork;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Studio.Features.Conversion;
@@ -24,7 +23,7 @@ internal sealed record ConversionResult(string Route, string Source, long Output
 /// PowerPoint, Pages, Numbers, Keynote, OpenDocument, web, e-book and email files.
 /// </summary>
 internal static class DocumentConversion {
-    private static readonly OfficeWorkflowRunner Runner = IWorkWorkflow.CreateRunner();
+    private static readonly OfficeWorkflowRunner Runner = new();
 
     // The formats people ask for most come first, whatever the source.
     private static readonly string[] TargetOrder = [".pdf", ".docx", ".xlsx", ".pptx", ".html", ".md", ".epub", ".csv", ".txt"];

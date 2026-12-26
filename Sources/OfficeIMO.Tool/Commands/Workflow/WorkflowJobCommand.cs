@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OfficeIMO.Workflows;
-using OfficeIMO.Workflows.IWork;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
 
@@ -52,7 +51,6 @@ internal static class WorkflowJobCommand {
         }
         OfficeBatchOptions job = OfficeBatchOptions.Load(fullPath);
         OfficeWorkflow.RegisterConversions();
-        IWorkWorkflow.RegisterConversions();
         if (command == "plan") {
             OfficeBatchPlan plan = await OfficeConverter.PlanAsync(job, cancellationToken: token).ConfigureAwait(false);
             await output.WriteLineAsync(JsonSerializer.Serialize(plan, WorkflowJobJsonContext.Default.OfficeBatchPlan)).ConfigureAwait(false);

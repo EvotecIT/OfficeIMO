@@ -187,8 +187,7 @@
     "OfficeIMO.Word.IWork",
     "OfficeIMO.Word.OpenDocument",
     "OfficeIMO.Word.GoogleDocs",
-    "OfficeIMO.Workflows",
-    "OfficeIMO.Workflows.IWork"
+    "OfficeIMO.Workflows"
   ],
   "exclusions": [
     { "package": "OfficeIMO.Data.Generators", "reason": "A Roslyn source generator: it ships no runtime assembly and no authoring types." },

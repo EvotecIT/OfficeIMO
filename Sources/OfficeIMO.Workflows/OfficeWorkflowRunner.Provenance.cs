@@ -22,7 +22,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         IEnumerable<IOfficeProvenanceSignalDetector>? provenanceSignalDetectors = null)
         : this(provenanceVerifier, provenanceSignalDetectors, null) { }
 
-    // Adds opt-in canonical conversion implementations, such as the iWork adapter's.
+    // Takes converters with their own settings, such as an iWork acceptance policy, in place of the default ones.
     internal OfficeWorkflowRunner(
         IOfficeProvenanceVerifier? provenanceVerifier,
         IEnumerable<IOfficeProvenanceSignalDetector>? provenanceSignalDetectors,

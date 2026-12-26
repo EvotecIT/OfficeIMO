@@ -770,7 +770,7 @@ table-per-worksheet projection and splits the wide first table by columns;
 Apple's positioned-sheet export has two pages. Opaque source-record fidelity,
 native typography/pagination equivalence, additional scripts/producers and
 composed-PDF NativeAOT/platform acceptance remain separate qualification work.
-Use the [workflow font example](../../../OfficeIMO.Workflows.IWork/README.md) and
+Use the [workflow font example](../../../../Docs/officeimo.workflows-guide.md#apple-iwork-files) and
 the manifest's routes and reproduction commands to regenerate and inspect the
 outputs.
 

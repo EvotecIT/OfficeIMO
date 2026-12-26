@@ -10,7 +10,7 @@ using OfficeIMO.Word.IWork;
 
 namespace OfficeIMO.Workflows.IWork;
 
-/// <summary>Opt-in Apple iWork conversion using the bounded source reader and existing Office destination owners.</summary>
+/// <summary>Apple iWork conversion through the bounded source reader and the Office destination owners. Use it for a runner with its own read limits or acceptance policy; every <see cref="OfficeWorkflowRunner"/> runs these routes with the defaults.</summary>
 public static partial class IWorkWorkflow {
     /// <summary>Creates a runner with iWork-to-Office and complete-editable-subset PDF routes.</summary>
     /// <remarks>Defaults reject partial editable reconstruction and visual previews without known full-document coverage. Local ZIP files and directory bundles, and provider ZIP streams, use captured inputs and publication-time source verification.</remarks>

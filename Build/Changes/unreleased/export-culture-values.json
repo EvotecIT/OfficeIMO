@@ -29,7 +29,6 @@
     "OfficeIMO.IWork",
     "OfficeIMO.Word.IWork",
     "OfficeIMO.PowerPoint.IWork",
-    "OfficeIMO.Workflows.IWork",
     "OfficeIMO.Adf",
     "OfficeIMO.Confluence",
     "OfficeIMO"
