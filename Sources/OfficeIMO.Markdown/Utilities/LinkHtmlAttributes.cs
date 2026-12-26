@@ -23,19 +23,18 @@ internal static class LinkHtmlAttributes {
     }
 
     internal static string BuildExternalLinkAttributes(MarkdownHtmlExportOptions? o, string? url) {
-        if (o == null) return string.Empty;
-        var u = (url ?? string.Empty).Trim();
-        if (u.Length == 0) return string.Empty;
+        if (o == null || string.IsNullOrWhiteSpace(url)) return string.Empty;
+        if (!o.ExternalLinksTargetBlank
+            && string.IsNullOrWhiteSpace(o.ExternalLinksRel)
+            && string.IsNullOrWhiteSpace(o.ExternalLinksReferrerPolicy)) return string.Empty;
 
         // Only apply to absolute HTTP(S) and protocol-relative links. (Not fragments, not relative paths, not mailto/data.)
+        string u = HtmlAttributeUrlEncoder.ReadAsBrowser(url!, o);
         bool externalHttp =
             u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("//", StringComparison.OrdinalIgnoreCase);
-        if (!externalHttp
-            || (!o.ExternalLinksTargetBlank
-                && string.IsNullOrWhiteSpace(o.ExternalLinksRel)
-                && string.IsNullOrWhiteSpace(o.ExternalLinksReferrerPolicy))) return string.Empty;
+        if (!externalHttp) return string.Empty;
 
         var sb = new System.Text.StringBuilder();
 
