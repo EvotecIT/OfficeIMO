@@ -1754,7 +1754,6 @@ namespace OfficeIMO.Word.Markdown {
                 return externalSource;
             }
 
-            if (image.HasContent) ReportChangedImage(image, options);
             if (options.ImageExportMode == OfficeImageExportMode.Files) {
                 string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
                     string fileExtension = Path.GetExtension(image.FilePath);
@@ -1766,11 +1765,14 @@ namespace OfficeIMO.Word.Markdown {
 
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
+                using Stream content = image.OpenRead();
+                ReportChangedImage(image, content, options);
 
                 return BuildImageLink(fileName, options);
             }
 
             byte[] bytes = ReadEmbeddedImageBytes(image, options);
+            ReportChangedImage(image, new MemoryStream(bytes, writable: false), options);
             string imageExtension = Path.GetExtension(image.FilePath);
             string mime = imageExtension switch {
                 ".jpg" => "image/jpeg",
@@ -1784,10 +1786,9 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         /// <summary>Reports a picture that Markdown shows uncropped or in another size, since a picture in text has no size there.</summary>
-        private static void ReportChangedImage(WordImage image, WordMarkdownExportOptions options) {
+        private static void ReportChangedImage(WordImage image, Stream content, WordMarkdownExportOptions options) {
             if (ReportCrop(image, options)) return;
 
-            using Stream content = image.OpenRead();
             if (OfficeImageReader.TryIdentifyByContent(content, null, out OfficeImageInfo info) && OfficePictureSize.Differs(info, image.Width, image.Height)) {
                 options.Warn($"Markdown shows the image '{image.FileName}' in its own size instead of the size the document gives it.");
             }

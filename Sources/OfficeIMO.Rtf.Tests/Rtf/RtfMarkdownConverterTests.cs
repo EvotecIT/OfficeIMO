@@ -1048,6 +1048,11 @@ public class RtfMarkdownConverterTests {
         AssertLoss(Picture(@"\picwgoal2000000000\picscalex1000000000"), saving);
         AssertLoss(own, new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail });
 
+        // A scale without a size applies to the picture's own size.
+        RtfDocument scaled = RtfDocument.Create();
+        scaled.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red))).ScaleXPercent = 200;
+        Assert.Contains("{width=40 height=10}", scaled.ToMarkdown(saving).ToMarkdown(), StringComparison.Ordinal);
+
         string Picture(string size) => @"{\pict\pngblip\picw20\pich10" + size + " " + payload + "}";
         static RtfDocument Load(string body) => RtfDocument.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(@"{\rtf1\ansi " + body + "}")));
         static void AssertLoss(string body, RtfMarkdownExportOptions options) =>

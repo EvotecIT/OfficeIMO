@@ -899,25 +899,30 @@ internal static class RtfToMarkdownConverter {
     /// the visible part, which would distort the whole picture.
     /// </summary>
     private static (bool Resolved, OfficeLength? Width, OfficeLength? Height) GetShownSize(RtfImage image) {
-        bool sized = image.DesiredWidth.HasValue || image.DesiredHeight.HasValue || image.ScaleXPercent.HasValue || image.ScaleYPercent.HasValue;
-        if (!sized || IsCropped(image)) return (true, null, null);
+        bool scaled = (image.ScaleXPercent ?? 100) != 100 || (image.ScaleYPercent ?? 100) != 100;
+        if (!scaled && !image.DesiredWidth.HasValue && !image.DesiredHeight.HasValue || IsCropped(image)) return (true, null, null);
         try {
-            RtfImageLayout layout = image.ResolveLayout();
-            return (true, layout.VisibleWidth, layout.VisibleHeight);
+            // A scale without a size applies to the picture's own size.
+            OfficeImageInfo? own = scaled ? GetOwnSize(image) : null;
+            RtfImageLayout layout = image.ResolveLayout(own == null ? null : OfficeLength.Pixels(own.Width), own == null ? null : OfficeLength.Pixels(own.Height));
+            return (!scaled || layout.VisibleWidth != null && layout.VisibleHeight != null, layout.VisibleWidth, layout.VisibleHeight);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException) {
             return (false, null, null);
         }
     }
 
     private static bool DiffersFromOwnSize(RtfImage image, OfficeLength? width, OfficeLength? height) {
-        if (width == null && height == null) return false;
+        return (width != null || height != null) && OfficePictureSize.Differs(GetOwnSize(image), width, height);
+    }
+
+    private static OfficeImageInfo? GetOwnSize(RtfImage image) {
         if (!OfficeImageReader.TryIdentifyByContent(image.Data, null, out OfficeImageInfo? info) || info.Width <= 0 || info.Height <= 0) {
             // A metafile states its size in hundredths of a millimeter, every other picture in pixels.
             double dpi = image.Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf ? 2540D : 96D;
             info = image.SourceWidth > 0 && image.SourceHeight > 0
                 ? new OfficeImageInfo(image.Format, image.SourceWidth.Value, image.SourceHeight.Value, dpi, dpi) : null;
         }
-        return OfficePictureSize.Differs(info, width, height);
+        return info;
     }
 
     private static void ReportFlattened(RtfToMarkdownConversionContext context, string code, string message, string source) =>
