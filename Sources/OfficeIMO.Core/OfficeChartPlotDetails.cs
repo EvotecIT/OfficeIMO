@@ -145,6 +145,18 @@ internal sealed record OfficeChartPlotDetails {
     /// <summary>Whether automatic value axes use Office's intervals.</summary>
     internal bool OfficeAxisSteps { get; init; }
 
+    /// <summary>Whether bubbles of a negative size are drawn, in white with a black outline.</summary>
+    internal bool ShowNegativeBubbles { get; init; }
+
+    /// <summary>Whether the bubbles of a chart that varies colours by point keep the stored fill of their series.</summary>
+    internal bool KeepsBubbleFill { get; init; }
+
+    /// <summary>The diameter of the largest bubble, set while the chart is rendered.</summary>
+    internal double? BubbleDiameter { get; init; }
+
+    /// <summary>How far automatic axes reach past the bubbles, as a part of their range; set while the chart is rendered.</summary>
+    internal double? BubbleAxisMargin { get; init; }
+
     /// <summary>The most rows a legend above or below the plot gets, set while the chart is rendered.</summary>
     internal int? MaximumLegendRows { get; init; }
 

@@ -303,7 +303,7 @@ public static partial class OfficeChartDrawingRenderer {
             plotHeight = Math.Max(minimumPlotHeight, placedHeight - insetTop - insetBottom);
         }
         double maximumBubbleDiameter = IsScatterChart(snapshot.ChartType)
-            ? GetBubbleMaximumDiameter(snapshot, plotWidth, plotHeight)
+            ? layout.PlotDetails?.BubbleDiameter ?? GetBubbleMaximumDiameter(snapshot, plotWidth, plotHeight)
             : 0D;
         GetBubblePlotPadding(snapshot, maximumBubbleDiameter,
             plotWidth, plotHeight, out double horizontalBubblePadding,
@@ -1882,7 +1882,8 @@ public static partial class OfficeChartDrawingRenderer {
         // Office draws the labels of bubbles over all bubbles.
         bool labelsOnTop = clipPlot || layout.PlotDetails?.OfficeAxisSteps == true && allRangeSeries.Any(item => item.BubbleSizes != null);
         OfficeDrawing labels = labelsOnTop ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
-        double maximumBubbleSize = GetMaximumBubbleSize(allRangeSeries);
+        bool showNegativeBubbles = layout.PlotDetails?.ShowNegativeBubbles == true;
+        double maximumBubbleSize = GetMaximumBubbleSize(allRangeSeries, showNegativeBubbles);
         double maximumBubbleDiameter = maximumBubbleDiameterOverride ??
             (maximumBubbleSize > 0D
             ? GetMaximumBubbleDiameter(plotWidth, plotHeight,
@@ -1958,7 +1959,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (currentSeries.BubbleSizes != null) {
                     AddBubbleMarker(geometry, currentSeries, points[i].SourceIndex, point,
                         maximumBubbleSize, maximumBubbleDiameter,
-                        snapshot.BubbleSizeMode, pointColor);
+                        snapshot.BubbleSizeMode, pointColor, showNegativeBubbles);
                 } else if (layout.ShowMarkers && currentSeries.ShowMarkers) {
                         AddMarker(geometry, currentSeries, point, 5D, pointColor, 1.25D, GetPointStyle(currentSeries.PointStyles, points[i].SourceIndex));
                 }
@@ -1975,7 +1976,7 @@ public static partial class OfficeChartDrawingRenderer {
                     : pointIndex < categories.Count ? categories[pointIndex] : string.Empty;
                 if (currentSeries.BubbleSizes != null && layout.PlotDetails?.OfficeAxisSteps == true) {
                     AddBubbleDataLabel(labels, snapshot, layout, style, labelCategory, currentSeries, point,
-                        GetBubbleDiameter(currentSeries, pointIndex, maximumBubbleSize, maximumBubbleDiameter, snapshot.BubbleSizeMode) / 2D,
+                        GetBubbleDiameter(currentSeries, pointIndex, maximumBubbleSize, maximumBubbleDiameter, snapshot.BubbleSizeMode, showNegativeBubbles) / 2D,
                         sourceSeriesIndex, pointIndex);
                     continue;
                 }

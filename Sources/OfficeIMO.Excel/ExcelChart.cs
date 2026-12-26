@@ -229,6 +229,7 @@ namespace OfficeIMO.Excel {
                     if (!ReferenceEquals(chartData, allPoints)) selectVisibleAmountsFrom = sheet;
                     if (cells != null && selectVisibleAmountsFrom != null) cells.VisibleOffsets = ExcelChartUtils.CreateVisibleOffsetReader(sheet);
                 }
+                chartData = ExcelChartUtils.PairBubbles(chartData);
                 chartData = ApplyImageExportSeriesStyles(chartPart, chartData, ExcelPartRef.Workbook(_document),
                     selectVisibleAmountsFrom == null ? null : ExcelChartUtils.CreateVisibleNodeAmountSelector(selectVisibleAmountsFrom),
                     cells?.Cells);
@@ -292,7 +293,7 @@ namespace OfficeIMO.Excel {
                 (OfficeLength anchorWidth, OfficeLength anchorHeight) = GetAnchorSize(geometry);
                 OfficeXmlNode plot = ChartSpaceNode().Child(C, "chart").Child(C, "plotArea");
                 OfficeOpenXmlChartSecondaryAxis.QualifyLinearProjection(plot);
-                var bubble = ReadBubbleImageSettings(plot, data);
+                var bubble = ReadBubbleImageSettings(plot);
                 OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, cells.HiddenSeries);
                 OfficeChartLayout? layout = CreateImageExportLayout(cells);
                 IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics(cells).Concat(bubble.Diagnostics)

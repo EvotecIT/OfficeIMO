@@ -53,14 +53,14 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         // Exercise the worksheet PNG path as well as standalone chart export.
         AssertRasterBubbleRatio(document.Sheets[0].Range("A1:M28").ToImage().Bytes, color, ratio);
 
-        // Compare scale to the same input at 100%, independently in PDF and raster output.
+        // Compare with the same input at 100%, independently in PDF and raster output. Office draws 200% as 1.625 times the diameter.
         if (scale == 200) {
             using var normalDocument = ReloadBubbleConversion(document, native => native.GetFirstChild<C.BubbleScale>()!.Val = 100U);
             double[] normal = PdfBubbleDiameters(normalDocument.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), color);
-            Assert.InRange(diameters[1] / normal[1], 1.999D, 2.001D);
+            Assert.InRange(diameters[1] / normal[1], 1.624D, 1.626D);
             double[] normalRaster = RasterBubbleDiameters(BubbleConversionChart(normalDocument).ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes, color);
             double[] enlargedRaster = RasterBubbleDiameters(png.Bytes, color);
-            Assert.InRange(enlargedRaster[1] / normalRaster[1], 1.85D, 2.15D);
+            Assert.InRange(enlargedRaster[1] / normalRaster[1], 1.5D, 1.75D);
         }
     }
 
@@ -68,7 +68,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void BubbleConversions_NegativeSizesRetainSourceAndReportRequestedUnsupportedPainting(bool show, bool defaultAttribute) {
+    public void BubbleConversions_NegativeSizesRetainSourceAndAreDrawnOnRequest(bool show, bool defaultAttribute) {
         using var created = ExcelDocument.Create();
         using var built = CreateConversionBubble(created);
         using var document = ReloadBubbleConversion(built, native => {
@@ -83,12 +83,9 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         OfficeColor color = snapshot.Data.Series[0].Color!.Value;
         var pdf = document.ConvertToPdfWithEvidence(WideBubblePage());
         Assert.Single(PdfBubbleDiameters(pdf.ToBytes(), color));
-        Assert.Equal(show, pdf.Warnings.Any(warning => warning.Code == ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported));
-        Assert.All(pdf.Warnings.Where(warning => warning.Code == ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported),
-            warning => Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind));
+        Assert.Equal(show ? 1 : 0, PdfBubbleDiameters(pdf.ToBytes(), OfficeColor.White).Length);
         var png = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
         Assert.Single(RasterBubbleDiameters(png.Bytes, color));
-        Assert.Equal(show, png.Diagnostics.Any(diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported && diagnostic.LossKind == OfficeConversionLossKind.Omission));
     }
 
     [Fact]

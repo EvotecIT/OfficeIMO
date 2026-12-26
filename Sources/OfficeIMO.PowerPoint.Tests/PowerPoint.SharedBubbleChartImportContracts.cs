@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests;
 
 public class PowerPointSharedBubbleChartImportContractTests {
     [Fact]
-    public void BubbleChart_RejectsInheritedSeriesOutline() {
+    public void BubbleChart_DrawsNoOutlineWhenNoneIsStored() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         C.BubbleChartSeries series = markup
@@ -20,7 +20,8 @@ public class PowerPointSharedBubbleChartImportContractTests {
             .RemoveAllChildren<A.Outline>();
 
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.False(snapshot.Data.Series[0].ShowMarkerOutline);
     }
 
     [Fact]

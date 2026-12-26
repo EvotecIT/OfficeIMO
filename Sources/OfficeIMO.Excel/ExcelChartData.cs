@@ -14,7 +14,8 @@ internal sealed class ExcelChartData {
         foreach (ExcelChartSeries item in Series) {
             if (item.Values.Count != Categories.Count && item.XValues == null)
                 throw new ArgumentException("Each series must match the categories count.", nameof(series));
-            if (item.XValues != null && item.XValues.Count != item.Values.Count)
+            // The lists of a bubble series are cut to the shortest one once its hidden cells are left out.
+            if (item.XValues != null && item.BubbleSizes == null && item.XValues.Count != item.Values.Count)
                 throw new ArgumentException("Each series X values collection must match the series values count.", nameof(series));
         }
     }
