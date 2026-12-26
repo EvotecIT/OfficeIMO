@@ -112,7 +112,8 @@ public sealed partial class TableBlock {
             }
 
             for (int i = blocks.Length * 4; i < rest.Length; i++) hash = (hash ^ rest[i]) * 0x100000001B3UL;
-            return (int)(hash ^ (hash >> 32));
+            // The upper half of a product depends on every bit of the hash; folding again would undo the last fold.
+            return (int)((hash * 0x9E3779B97F4A7C15UL) >> 32);
         }
     }
 

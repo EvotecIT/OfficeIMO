@@ -84,14 +84,11 @@ internal sealed class MarkdownPendingBinding {
             try {
                 var objects = new MarkdownObjectSequence();
                 MarkdownObjectTreeBinder.BindDocument(_document, syntaxTree: null, objects);
-                MarkdownDeferredSourceCapture.DeferOrCapture(_document, _markdown, _options, objects);
-                objects.Complete();
+                MarkdownDeferredSourceCapture.PublishBinding(_document, _markdown, _options, objects);
                 _completed = true;
             } finally {
                 _completing = false;
             }
-
-            _document.ClearPendingBinding();
         }
     }
 }

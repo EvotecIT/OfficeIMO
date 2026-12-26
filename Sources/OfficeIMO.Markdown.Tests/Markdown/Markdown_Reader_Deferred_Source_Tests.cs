@@ -205,6 +205,55 @@ public sealed class Markdown_Reader_Deferred_Source_Tests {
         }
     }
 
+    [Fact]
+    public void Parse_Blocks_And_Source_Of_The_Document_Can_Be_Read_First_At_The_Same_Time() {
+        var expected = MarkdownReader.ParseWithSyntaxTree(RichMarkdown).Document;
+        var expectedSpans = expected.Descendants().Select(item => item.SourceSpan).ToList();
+
+        for (int attempt = 0; attempt < 300; attempt++) {
+            var document = MarkdownDocument.Parse(RichMarkdown);
+            using var start = new Barrier(4);
+            var failures = new Exception?[4];
+            var threads = Enumerable.Range(0, 4)
+                .Select(worker => new Thread(() => {
+                    start.SignalAndWait();
+                    try {
+                        if (worker % 2 == 0) {
+                            Assert.Equal(expectedSpans, document.Descendants().Select(item => item.SourceSpan).ToList());
+                        } else {
+                            Assert.Equal(expected.SourceSpan, document.SourceSpan);
+                            Assert.NotNull(document.ParseInfo);
+                        }
+                    } catch (Exception exception) {
+                        failures[worker] = exception;
+                    }
+                }))
+                .ToList();
+            threads.ForEach(thread => thread.Start());
+            threads.ForEach(thread => thread.Join());
+
+            Assert.All(failures, Assert.Null);
+        }
+    }
+
+    [Theory]
+    [InlineData("abcd", "abef")]
+    [InlineData("abcdefgh", "abcdefxy")]
+    [InlineData("abcde", "abcdf")]
+    [InlineData("abcd", "xycd")]
+    public void Table_Cell_Edited_After_It_Was_Read_Shows_The_New_Text(string before, string after) {
+        var document = MarkdownDocument.Parse($"| h |\n| --- |\n| {before} |\n");
+        var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
+        Assert.Contains(before, document.ToHtml());
+        Assert.Equal(before, InlinePlainText.Extract(table.RowInlines[0][0]));
+
+        table.RemoveRow(0);
+        table.AddRow(new[] { after });
+
+        Assert.Equal(after, InlinePlainText.Extract(table.RowInlines[0][0]));
+        Assert.Contains($">{after}</td>", document.ToHtml());
+    }
+
     private static string NodeSignature(MarkdownSyntaxNode? node) =>
         node == null ? "<none>" : node.Kind + "|" + node.SourceSpan?.ToString() + "|" + node.Literal;
 }

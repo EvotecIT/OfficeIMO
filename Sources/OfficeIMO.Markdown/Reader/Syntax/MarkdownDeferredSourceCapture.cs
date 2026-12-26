@@ -110,21 +110,34 @@ internal sealed class MarkdownDeferredSourceCapture {
     }
 
     /// <summary>
-    /// Defers source capture for a document nothing has read yet, or captures it now when an object
+    /// Ends the postponed binding of a document. Its source capture is deferred, or done now when an object
     /// carries attributes, which a deferred object does not report.
     /// </summary>
-    internal static void DeferOrCapture(MarkdownDocument document, string markdown, MarkdownLoadOptions? options, MarkdownObjectSequence objects) {
+    /// <remarks>
+    /// Other threads may wait to read the document. The recorded objects are complete before any of them can
+    /// reach the capture. The blocks become readable once each object holds the capture. The document itself,
+    /// the only object others already hold, gets it last: a thread that captures then never needs the binding.
+    /// </remarks>
+    internal static void PublishBinding(MarkdownDocument document, string markdown, MarkdownLoadOptions? options, MarkdownObjectSequence objects) {
+        AppendDetachedObjects(objects);
+        objects.Complete();
         var capture = new MarkdownDeferredSourceCapture(document, markdown, options, objects);
-        // A reader on another thread that already sees a deferred object waits until all of them are.
         lock (capture._sync) {
             bool hasAttributes = false;
-            AppendDetachedObjects(objects);
             foreach (MarkdownObject markdownObject in objects) {
                 hasAttributes |= markdownObject.HasMetadata && !markdownObject.Attributes.IsEmpty;
-                markdownObject.DeferSourceInformation(capture);
+                if (!ReferenceEquals(markdownObject, document)) markdownObject.DeferSourceInformation(capture);
             }
 
-            if (hasAttributes) capture.Capture();
+            // Attributes are read without the capture, so they have to be there before the blocks are.
+            if (hasAttributes) {
+                document.DeferSourceInformation(capture);
+                capture.Capture();
+                document.ClearPendingBinding();
+            } else {
+                document.ClearPendingBinding();
+                document.DeferSourceInformation(capture);
+            }
         }
     }
 

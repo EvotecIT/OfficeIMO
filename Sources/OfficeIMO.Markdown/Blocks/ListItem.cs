@@ -123,8 +123,15 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
 
         int additionalParagraphCount = _rare?.AdditionalParagraphs?.Count ?? 0;
         if (index < additionalParagraphCount) {
-            SyncAdditionalParagraphBlocks();
-            return _rare!.AdditionalParagraphBlocks![index];
+            // Matching every paragraph again for each child would take quadratic time for a long item.
+            ListItemRareState rare = _rare!;
+            List<ParagraphBlock>? blocks = rare.AdditionalParagraphBlocks;
+            if (blocks == null || blocks.Count != additionalParagraphCount || !ReferenceEquals(blocks[index].Inlines, rare.AdditionalParagraphs![index])) {
+                SyncAdditionalParagraphBlocks();
+                blocks = rare.AdditionalParagraphBlocks!;
+            }
+
+            return blocks[index];
         }
 
         return _nestedBlocks![index - additionalParagraphCount];

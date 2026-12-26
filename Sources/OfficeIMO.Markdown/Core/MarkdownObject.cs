@@ -64,7 +64,7 @@ public abstract class MarkdownObject {
 
     internal bool HasMetadata => _metadata != null;
 
-    internal void DeferSourceInformation(MarkdownDeferredSourceCapture capture) => _metadata = capture;
+    internal void DeferSourceInformation(MarkdownDeferredSourceCapture capture) => System.Threading.Volatile.Write(ref _metadata, capture);
 
     internal void DeferSourceInformation(MarkdownPendingBinding binding) => _metadata = binding;
 
