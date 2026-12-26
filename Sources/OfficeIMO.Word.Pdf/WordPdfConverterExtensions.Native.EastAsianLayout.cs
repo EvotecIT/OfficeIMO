@@ -7,16 +7,20 @@ namespace OfficeIMO.Word.Pdf {
         private const double NativeEastAsianTextSpacing = .25D;
 
         /// <summary>
-        /// Word uses East Asian typography (line breaks between ideographs, and space between ideographs and Latin
-        /// text) when the compatibility settings ask for East Asian layout or the document's default language is East
-        /// Asian. Otherwise an unspaced stretch of ideographs is one word.
+        /// Word breaks lines between ideographs from the Word 2010 layout on, and in older ones when the default East Asian font is an East Asian one.
+        /// Otherwise an unspaced stretch of ideographs is one word.
         /// </summary>
-        private static bool UsesNativeEastAsianLayout(WordDocument document) {
-            OfficeXmlNode settings = document.SettingsNode();
-            if (settings.WChild("compat").WChild("useFELayout") is { Exists: true } option) return option.IsOn();
-            return GetNativeThemeEastAsianScript(settings.WChild("themeFontLang").WAttr("eastAsia")) != null ||
-                GetNativeThemeEastAsianScript(document.StylesNode().WChild("docDefaults").WChild("rPrDefault")
-                    .WChild("rPr").WChild("lang").WAttr("eastAsia")) != null;
+        private static bool UsesNativeEastAsianLayout(WordDocument document) =>
+            document.SourceFormat != WordFileFormat.Doc && !UsesNativeWord2007Layout(document) || HasNativeEastAsianDefaultFont(document);
+
+        // The document's default font decides, whatever fonts its styles and runs name. The font table describes one Word does not know.
+        private static bool HasNativeEastAsianDefaultFont(WordDocument document) {
+            string? family = GetNativeRunFontFamilies(document, document.StylesNode().WChild("docDefaults").WChild("rPrDefault")
+                .WChild("rPr").WChild("rFonts")).EastAsia;
+            return NativeLineBreaks.IsEastAsianFont(family) || !string.IsNullOrWhiteSpace(family) &&
+                !PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(family!), out _) &&
+                document.FontTableNode().WElements("font").Any(font => string.Equals(font.WAttr("name"), family, StringComparison.OrdinalIgnoreCase) &&
+                    font.WChild("charset").WAttr("val") is "80" or "81" or "82" or "86" or "88");
         }
 
         /// <summary>
@@ -59,7 +63,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphSpacing spacing = ResolveNativeParagraphSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table);
             bool letters = spacing.AutoSpaceLetters ?? true;
             bool digits = spacing.AutoSpaceDigits ?? true;
-            if (!letters && !digits) return runs;
+            if (!letters && !digits || !HasNativeEastAsianDefaultFont(paragraph._document)) return runs;
 
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
             string? previous = null;

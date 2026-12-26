@@ -9,7 +9,8 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class WordPdfEastAsianLineLayoutTests {
-    private const string Family = "OfficeIMO Asian";
+    // Word asks whether the default font is an East Asian one, which a name in an East Asian script tells.
+    private const string Family = "OfficeIMO \u6F22";
 
     [Theory]
     [InlineData(true, null, 5D, 5D)]
@@ -55,15 +56,17 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(18D, starts[1] - starts[0], 1);
     }
 
-    // Without East Asian layout an unspaced stretch of ideographs is one word, so it starts on the next line.
+    // Up to Word 2007 an unspaced stretch of ideographs is one word without an East Asian default font, so it starts on the next line.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void LinesBreakBetweenIdeographsOnlyInEastAsianLayout(bool eastAsian) {
+    [InlineData(true, null, true)]
+    [InlineData(false, null, false)]
+    [InlineData(false, "14", true)]
+    [InlineData(false, "15", true)]
+    public void LinesBreakBetweenIdeographsUnlessAnOlderDocumentHasALatinDefaultFont(bool eastAsian, string? mode, bool breaks) {
         string text = new string('A', 15) + " " + new string('\u6F22', 20);
-        var letters = Letters(text, eastAsian, null);
+        var letters = Letters(text, eastAsian, null, mode: mode);
         double firstLine = letters.Max(letter => letter.StartBaseLine.Y);
-        Assert.Equal(eastAsian, letters.Any(letter => letter.Value == "\u6F22" && letter.StartBaseLine.Y > firstLine - 1D));
+        Assert.Equal(breaks, letters.Any(letter => letter.Value == "\u6F22" && letter.StartBaseLine.Y > firstLine - 1D));
         Assert.Equal(20, letters.Count(letter => letter.Value == "\u6F22"));
     }
 
@@ -192,6 +195,18 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         }
     }
 
+    // Word does not know this default font, so its character set in the font table tells whether it is an East Asian one.
+    [Theory]
+    [InlineData("86", 5D)]
+    [InlineData("00", 0D)]
+    public void FontTableTellsWhetherAnUnknownDefaultFontIsEastAsian(string charset, double gap) {
+        double Step(string text) {
+            double[] starts = Letters(text, false, null, defaultFont: ("Contoso Kaiti", charset)).Select(letter => letter.StartBaseLine.X).ToArray();
+            return starts[1] - starts[0];
+        }
+        Assert.Equal(gap, Step("\u6F22A") - Step("\u6F22\u6F22"), 1);
+    }
+
     private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {
         var all = letters.ToList();
         double first = all.Max(letter => letter.StartBaseLine.Y);
@@ -201,7 +216,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false) {
+        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -210,14 +225,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
                 settings.RemoveAllChildren<W.CharacterSpacingControl>();
                 settings.AddChild(new W.CharacterSpacingControl { Val = marks.Compress ? W.CharacterSpacingValues.CompressPunctuation : W.CharacterSpacingValues.DoNotCompress });
             }
-            if (eastAsian) settings.AddChild(balanced
-                ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
-                : new W.Compatibility(new W.UseFarEastLayout()));
-            if (modern) settings.GetFirstChild<W.Compatibility>()!.AppendChild(new W.CompatibilitySetting {
-                Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = "15"
+            settings.AddChild(balanced ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth()) : new W.Compatibility());
+            if (modern || mode is not null) settings.GetFirstChild<W.Compatibility>()!.AppendChild(new W.CompatibilitySetting {
+                Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = mode ?? "15"
             });
             if (wordPerfect) settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification());
         });
+        WordPartXml.EditStyles(document, styles => {
+            W.RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+            defaults.RunFonts = new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = defaultFont?.Name ?? (eastAsian ? Family : "Arial") };
+            defaults.Languages = new W.Languages { Val = "en-US", EastAsia = language };
+        });
+        if (defaultFont is { } unknown) WordPartXml.EditFonts(document, fonts =>
+            fonts.AppendChild(new W.Font(new W.FontCharSet { Val = unknown.Charset }) { Name = unknown.Name }));
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
@@ -230,8 +250,9 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         }
         if (justified is { } frame) paragraph.Edit(p => {
             W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+            if (kinsoku is { } keepsMarks) properties.AddChild(new W.Kinsoku { Val = keepsMarks });
             properties.AddChild(new W.OverflowPunctuation { Val = frame.Overflow });
-            properties.AddChild(new W.Justification { Val = distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
+            properties.AddChild(new W.Justification { Val = left ? W.JustificationValues.Left : distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
         });
         if (afterEmptyRun != null) paragraph.Edit(p => {
             W.Run first = p.GetFirstChild<W.Run>()!;

@@ -88,12 +88,12 @@ public partial class Word {
         Assert.Equal(moves, TextFlowWord(pdf, "Alpha").Y > course + 5D);
     }
 
-    // Without East Asian line breaking (no East Asian language in the document), ideographs are the letters of one word: it starts
+    // Up to Word 2007 and without an East Asian default font, ideographs are the letters of one word: it starts
     // on a line of its own when it is wider than the line, and breaks wherever the line is full.
     [Fact]
-    public void SaveAsPdf_IdeographsWithoutAnEastAsianLanguageWrapAsOneWord() {
+    public void SaveAsPdf_IdeographsWithoutAnEastAsianDefaultFontWrapAsOneWordInWord2007Layout() {
         string part = string.Concat(Enumerable.Repeat("\u5DE5\u7A0B\u9020\u4EF7\uFF0C", 6)), word = part + part;
-        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {part}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{part}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {part}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{part}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty), compatibilityMode: 12);
         var lines = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))
             .GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key).Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value))).ToList();
         Assert.Equal("Alpha", lines[0]);
