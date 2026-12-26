@@ -50,6 +50,7 @@ internal static partial class PdfWriter {
         /// <summary>Ordinary body tables use the same accepted nested-table plans as note stories.</summary>
         private void RenderContainedCellTable(TableBlock table, PdfTableStyle style, IList<IPdfBlock> blocks, int index, IPdfBlock? nextBlock) {
             double frameWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
+            if (style.Position != null) style = WithoutFlowSpacing(style);
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             style = geometry.Style;
             if (style.Position is { } position) {
@@ -128,9 +129,11 @@ internal static partial class PdfWriter {
             bool staysOnPage = isRunningContent || KeepsFloatOnPage(position), pageBounded = position.VerticalAnchor == PdfTableAnchor.Page;
             double Bottom() => staysOnPage ? -currentOpts.PageHeight.ToPoints() : pageBounded ? 0D : FootnoteBodyBottom;
             double fullHeight = staysOnPage ? 2D * currentOpts.PageHeight.ToPoints() : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
+            // Margins, columns and the inner side of the page can change from one frame to the next.
+            double Left() => PositionTableX(position, geometry.Width, table, style) + style.HorizontalOffset.ToPoints();
             double left = 0D;
             void Place() {
-                left = PositionTableX(position, geometry.Width, table, style) + style.HorizontalOffset.ToPoints();
+                left = Left();
                 y = PositionTableY(position, Math.Min(fullHeight, height));
                 if (staysOnPage) y = Math.Max(y, Math.Min(height, currentOpts.PageHeight.ToPoints()));
                 AvoidFloatingTable(position, left, geometry.Width, height);
@@ -145,6 +148,7 @@ internal static partial class PdfWriter {
                     NewPage();
                     (flowTop, flowPage, moved) = (y, currentPage, true);
                     if (cursor == null) Place();
+                    else left = Left();
                     continue;
                 }
                 fragment ??= PlanTableFragment(geometry, cursor, double.PositiveInfinity, fullHeight, minimumOnly: true);
@@ -155,6 +159,7 @@ internal static partial class PdfWriter {
                 cursor = fragment.Next;
                 if (!fragment.Continues) break;
                 NewPage();
+                left = Left();
                 moved = false;
             }
             y = ReferenceEquals(currentPage, flowPage) ? ResolveFlowAfterFloat(position, flowTop) : GetCurrentFramePageStartY();

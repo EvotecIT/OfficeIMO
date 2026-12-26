@@ -94,18 +94,35 @@ public partial class Word {
         Assert.Equal(new[] { 1, expected, 2, 2 }, new[] { Page("NOTE1"), Page("NOTED"), Page("AFTER"), Page("NOTE2") });
     }
 
+    // The note of the first line does not fit on any page and waits for the next one. The note of the line after it comes later.
+    [Theory]
+    [InlineData(14)]
+    [InlineData(15)]
+    public void SaveAsPdf_NoteAfterOneThatWaitsForTheNextPageKeepsItsPlaceInTheOrder(int mode) {
+        string Line(string word, int id) => $"<w:p><w:r><w:t>{word}</w:t></w:r><w:r><w:footnoteReference w:id=\"{id}\"/></w:r></w:p>";
+        string Note(int id, string word, string properties) => $"<w:footnote w:id=\"{id}\"><w:p><w:pPr>{properties}</w:pPr><w:r><w:t>{word}</w:t></w:r></w:p></w:footnote>";
+        using PdfPigDocument pdf = RenderTextFlow(Line("FIRST", 1) + Line("SECOND", 2), string.Format(TextFlowDefaults, string.Empty), compatibilityMode: mode,
+            footnotes: Note(1, "TALL", "<w:spacing w:line=\"15000\" w:lineRule=\"exact\"/>") + Note(2, "SHORT", ""));
+
+        Assert.Equal(new[] { "TALL", "SHORT" }, pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).Where(text => text is "TALL" or "SHORT"));
+    }
+
     // The paragraph that ends the first section follows a page break. The next section is continuous but on other paper, so it
-    // starts a page anyway. An empty mark then needs no page of its own; one with text does.
+    // starts a page anyway. An empty mark then needs no page of its own; one with text does. When the export sets one paper
+    // for both sections, the page break is the only thing that starts the page.
     [Theory]
     [InlineData("", 2)]
     [InlineData("<w:r><w:t>MARK</w:t></w:r>", 3)]
-    public void SaveAsPdf_EmptySectionMarkAfterAPageBreakLeavesNoBlankPageBeforeOtherPaper(string content, int pages) {
+    [InlineData("", 2, true)]
+    public void SaveAsPdf_EmptySectionMarkAfterAPageBreakLeavesNoBlankPageBeforeOtherPaper(string content, int pages, bool onePaper = false) {
         const string margins = "<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
         using WordDocument document = LoadReviewMarkupDocument(
             "<w:p><w:r><w:t>FIRST</w:t></w:r><w:r><w:br w:type=\"page\"/></w:r></w:p>" +
             "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/>" + margins + "</w:sectPr></w:pPr>" + content + "</w:p><w:p><w:r><w:t>LAST</w:t></w:r></w:p>",
             sectionXml: "<w:type w:val=\"continuous\"/><w:pgSz w:w=\"15840\" w:h=\"12240\" w:orient=\"landscape\"/>" + margins);
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, PageSize = onePaper ? OfficePageSizes.Letter : null
+        }).ToBytes());
 
         Assert.Equal(pages, pdf.NumberOfPages);
         Assert.Contains(pdf.GetPage(pages).GetWords(), word => word.Text == "LAST");
@@ -139,13 +156,15 @@ public partial class Word {
     }
 
     // A document that updates its styles on opening and names no template shows Word's own Normal style, 12 point text
-    // with 8 points after it, whatever the document stores.
+    // with 8 points after it, whatever the document stores. Another style keeps its own look, also as the default one.
     [Theory]
-    [InlineData("<w:linkStyles/>", 12D, 24D)]
-    [InlineData(null, 10D, 11.5D)]
-    public void SaveAsPdf_AutomaticallyUpdatedNormalStyleComesFromWordsTemplate(string? settings, double size, double advance) {
+    [InlineData("<w:linkStyles/>", "Normal", 12D, 24D)]
+    [InlineData("<w:linkStyles/>", "normal", 12D, 24D)]
+    [InlineData("<w:linkStyles/>", "Letter Text", 10D, 11.5D)]
+    [InlineData(null, "Normal", 10D, 11.5D)]
+    public void SaveAsPdf_AutomaticallyUpdatedNormalStyleComesFromWordsTemplate(string? settings, string defaultStyle, double size, double advance) {
         using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>FIRST</w:t></w:r></w:p><w:p><w:r><w:t>SECOND</w:t></w:r></w:p>",
-            string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>", settings: settings);
+            string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Default\"><w:name w:val=\"" + defaultStyle + "\"/></w:style>", settings: settings);
 
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(size, letter.PointSize, 1));
         Assert.InRange(TextFlowWord(pdf, "FIRST").Y - TextFlowWord(pdf, "SECOND").Y, advance - 1D, advance + 2D);

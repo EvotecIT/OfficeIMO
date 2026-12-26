@@ -115,6 +115,28 @@ public class PdfLayoutPageOverlayTests {
         Assert.Equal(new[] { "r;c=1^,2", "r;c=2", "r;c=2,3!" }, anchors.OrderBy(anchor => anchor.Top).Select(anchor => anchor.Anchor).Distinct());
     }
 
+    // The space that leads a line belongs to it: once when it is thinner than the tolerance for touching the line, and only
+    // from the top of the line's own page when it started on the one before. The page's text area runs from 72 to 192.
+    [Theory]
+    [InlineData(0D, 0.005D, 72D)]
+    [InlineData(80D, 60D, 72D)]
+    [InlineData(20D, 60D, 92D)]
+    public void SpaceThatLeadsALine_CountsOnceAndOnItsOwnPage(double filler, double space, double expected) {
+        var anchors = new List<PdfLayoutAnchorRectangle>();
+        var options = new PdfCreateOptions {
+            PageSetup = { Size = new OfficePageSize(OfficeLength.Points(300D), OfficeLength.Points(264D)), Margins = { Left = OfficeLength.Points(72D), Right = OfficeLength.Points(72D), Top = OfficeLength.Points(72D), Bottom = OfficeLength.Points(72D) } },
+            PageOverlay = context => { anchors.AddRange(context.Anchors); return null; }
+        };
+        PdfDocument document = PdfDocument.Create(options);
+        if (filler > 0D) document.Paragraph(paragraph => paragraph.AddText("FILLER"), style: new PdfParagraphStyle {
+            LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(filler)), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero });
+        document.Spacer(space, leadsLine: true).Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("LINE").WithLayoutAnchor("a") }),
+            style: new PdfParagraphStyle { SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero });
+
+        Assert.True(Task.Run(() => document.ToBytes()).Wait(TimeSpan.FromMinutes(1)), "The layout does not end.");
+        Assert.Equal(expected, Assert.Single(anchors).LineTop, 1);
+    }
+
     private static long PeakRetainedPageContent(PdfCreateOptions options, string? expectedText = null) {
         using var output = new MemoryStream();
         PdfSaveResult result = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("Body text")).SaveWithEvidence(output);

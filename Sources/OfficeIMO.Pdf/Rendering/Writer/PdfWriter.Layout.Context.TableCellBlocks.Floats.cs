@@ -64,7 +64,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private bool TryAppendFloatingCellTable(TableBlock table, PdfTablePosition position, double frameWidth, List<FootnoteUnit> units) {
             if (orderedCellFloats is not { } floats || GetTableColumnCount(table) == 0) return false;
-            PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, table.Style!), frameWidth);
+            PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, WithoutFlowSpacing(table.Style!)), frameWidth);
             double height = position.BorderOutsets.Top + GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap) +
                 position.BorderOutsets.Bottom;
             if (height > GetFullPageContentHeight()) return false;

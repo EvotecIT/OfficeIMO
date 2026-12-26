@@ -32,7 +32,7 @@ internal static partial class PdfWriter {
                     ParagraphLine = index, ParagraphLines = wrapped.Lines.Count, ParagraphBidiLevels = bidiLevels,
                     MinimumOrphanLines = style == null ? 1 : Math.Max(1, ResolveMinimumOrphanLines(style)),
                     MinimumWidowLines = style == null ? 1 : Math.Max(1, ResolveMinimumWidowLines(style)),
-                    KeepParagraphTogether = style?.KeepTogether == true, FrameX = frameX, Panels = panels
+                    KeepParagraphTogether = style?.KeepTogether == true, FrameX = frameX, FrameWidth = frameWidth, Panels = panels
                 });
             }
         }
@@ -71,6 +71,11 @@ internal static partial class PdfWriter {
                 paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                 paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<BidiParagraphLine?>?)null : new ArraySegment<BidiParagraphLine?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
+            if (last.ParagraphLine + 1 == last.ParagraphLines && paragraph.Style is { CellBottomRule: { } rule } ruled) {
+                double left = (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX;
+                RenderTableCellParagraphRule(rule, left + ruled.IndentStart.ToPoints() + Math.Min(0D, ruled.FirstLineIndent.ToPoints()),
+                    left + first.FrameWidth - ruled.IndentEnd.ToPoints(), top - advance);
+            }
             top -= advance + last.After;
         }
     }

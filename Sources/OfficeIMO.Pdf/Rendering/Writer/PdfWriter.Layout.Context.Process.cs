@@ -145,9 +145,12 @@ internal static partial class PdfWriter {
                 }
                 if (block is SpacerBlock spacer) {
                     double spaceTop = y;
+                    var spaceFrame = (currentPage, activeColumnFlow?.ColumnIndex);
                     if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
                     else if (spacer.PrecedesParagraph && y >= GetCurrentFramePageStartY() - .001D) continue;
                     else if (!IsSpaceUnderRunningPicture(spacer.Height)) ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    // Only the part that reached the line's own page or column belongs to it.
+                    if (spaceFrame != (currentPage, activeColumnFlow?.ColumnIndex)) spaceTop = GetCurrentFramePageStartY();
                     if (spacer.LeadsLine) AddLineSpace(spaceTop, y, aboveLine: true);
                     continue;
                 }

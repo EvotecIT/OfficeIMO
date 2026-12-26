@@ -43,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
                     RenderNativeHyperlink(pdf, link, nativeDefaults.BookmarkTargets);
                     break;
                 case WordBreak wordBreak:
-                    RenderNativeBreak(pdf, wordBreak);
+                    RenderNativeBreak(pdf, wordBreak, options);
                     break;
                 case WordShape shape:
                     int shapePictures = 0;
@@ -80,12 +80,12 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static void RenderNativeBreak(INativePdfFlow pdf, WordBreak wordBreak) {
+        private static void RenderNativeBreak(INativePdfFlow pdf, WordBreak wordBreak, WordPdfExportOptions? options) {
             if (wordBreak.BreakType == WordBreakType.Page) {
                 // A paragraph that ends a section before one starting on a new page lets the section break
                 // start that page, so its page break adds none of its own.
                 OfficeXmlNode paragraph = wordBreak.Paragraph.Node();
-                if (paragraph.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(paragraph)) return;
+                if (paragraph.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(wordBreak.Paragraph._document, paragraph, options)) return;
                 pdf.PageBreak(preserveEmptyPage: true);
             } else if (wordBreak.BreakType == WordBreakType.Column) {
                 pdf.ColumnBreak();

@@ -19,10 +19,10 @@ internal static partial class PdfWriter {
             double top = annotation.Y2 + annotation.LineAbove, bottom = annotation.Y1 - annotation.LineBelow;
             for (int index = 0; index < spaces.Count; index++) {
                 LinkAnnotation space = spaces[index];
-                if (space.LayoutAnchor == SpaceAboveLineAnchor && Math.Abs(space.Y1 - top) < 0.01D) top = space.Y2;
-                else if (space.LayoutAnchor == SpaceBelowLineAnchor && Math.Abs(space.Y2 - bottom) < 0.01D) bottom = space.Y1;
+                if (space.LayoutAnchor == SpaceAboveLineAnchor && space.Y2 > top && Math.Abs(space.Y1 - top) < 0.01D) top = space.Y2;
+                else if (space.LayoutAnchor == SpaceBelowLineAnchor && space.Y1 < bottom && Math.Abs(space.Y2 - bottom) < 0.01D) bottom = space.Y1;
                 else continue;
-                // Another space can touch the line now.
+                // Another space can touch the line now. Each one has to extend it, so a space thinner than the tolerance counts once.
                 index = -1;
             }
             return (top, bottom);

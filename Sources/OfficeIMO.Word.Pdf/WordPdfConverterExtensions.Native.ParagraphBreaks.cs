@@ -71,8 +71,8 @@ public static partial class WordPdfConverterExtensions {
             // break, or in a paragraph that holds one itself, adds no page of its own: Word lets the section
             // break start the next page.
             if (after == null && breakType == "page" && !splitsMark &&
-                (IsNativeEmptyNextPageSectionParagraph(source.NextSibling) ||
-                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source))) {
+                (IsNativeEmptyNextPageSectionParagraph(paragraph._document, source.NextSibling, options) ||
+                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(paragraph._document, source, options))) {
                 // The bookmarks point to the page the next section starts.
                 if (options != null) options.CarriedBookmarks.AddRange(trailingBookmarks);
                 else foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
@@ -157,7 +157,7 @@ public static partial class WordPdfConverterExtensions {
     /// Whether <paramref name="node"/> is an empty paragraph that only ends its section, and the section after it
     /// starts on a new page.
     /// </summary>
-    private static bool IsNativeEmptyNextPageSectionParagraph(OfficeXmlNode node) {
+    private static bool IsNativeEmptyNextPageSectionParagraph(WordDocument document, OfficeXmlNode node, WordPdfExportOptions? options) {
         if (!node.IsW("p") || node.WChild("pPr").WChild("sectPr").IsNone) return false;
         foreach (OfficeXmlNode element in node.DescendantElements()) {
             if (element.IsW("t") || element.IsW("delText") || element.IsW("drawing") || element.IsW("pict") ||
@@ -166,22 +166,24 @@ public static partial class WordPdfConverterExtensions {
                 element.IsW("footnoteReference") || element.IsW("endnoteReference") || element.IsW("noBreakHyphen") || element.IsW("ptab") ||
                 element.Is(WordXml.M, "oMath") || element.Is(WordXml.M, "oMathPara")) return false;
         }
-        return NextNativeSectionStartsOnNewPage(node);
+        return NextNativeSectionStartsOnNewPage(document, node, options);
     }
 
     /// <summary>
     /// A section's own type says how it starts, so the following section's properties decide. A continuous section on
     /// paper of another size cannot share the page either.
     /// </summary>
-    private static bool NextNativeSectionStartsOnNewPage(OfficeXmlNode sectionParagraph) {
-        OfficeXmlNode endingSize = sectionParagraph.WChild("pPr").WChild("sectPr").WChild("pgSz");
+    private static bool NextNativeSectionStartsOnNewPage(WordDocument document, OfficeXmlNode sectionParagraph, WordPdfExportOptions? options) {
+        OfficeXmlNode ending = sectionParagraph.WChild("pPr").WChild("sectPr");
         for (OfficeXmlNode next = sectionParagraph.NextSibling; !next.IsNone; next = next.NextSibling) {
             OfficeXmlNode sectionProperties = next.IsW("sectPr") ? next : next.IsW("p") ? next.WChild("pPr").WChild("sectPr") : default;
             if (!sectionProperties.Exists) continue;
-            OfficeXmlNode size = sectionProperties.WChild("pgSz");
-            return sectionProperties.WChild("type").WAttr("val") is null or "nextPage" ||
-                sectionProperties.WChild("type").WAttr("val") == "continuous" &&
-                (size.WAttr("w") != endingSize.WAttr("w") || size.WAttr("h") != endingSize.WAttr("h"));
+            string? type = sectionProperties.WChild("type").WAttr("val");
+            if (type != "continuous") return type is null or "nextPage";
+            // The export options can give both sections the same paper.
+            return document.Sections.FirstOrDefault(section => section.Node() == ending) is { } previous &&
+                document.Sections.FirstOrDefault(section => section.Node() == sectionProperties) is { } current &&
+                !NativePageSizesEquivalent(GetNativePageSize(previous, options), GetNativePageSize(current, options));
         }
         return false;
     }

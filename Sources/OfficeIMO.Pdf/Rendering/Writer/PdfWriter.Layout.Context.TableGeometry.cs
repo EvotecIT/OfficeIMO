@@ -62,6 +62,14 @@ internal static partial class PdfWriter {
             return new PreparedTableGeometry(table, style, rows, columnLayout.Widths, columnLayout.Width, radius, cellFlows, spanFlows);
         }
 
+        /// <summary>The style of a table that its position alone places, where the spacing of the text flow does not count.</summary>
+        private static PdfTableStyle WithoutFlowSpacing(PdfTableStyle style) {
+            if (style.SpacingBefore.ToPoints() <= 0D && style.SpacingAfter.ToPoints() <= 0D) return style;
+            style = style.Clone();
+            style.SpacingBefore = style.SpacingAfter = OfficeLength.Zero;
+            return style;
+        }
+
         /// <summary>The height a table's row can have on a page of its own. Floating tables may use the margins too.</summary>
         private double GetTablePageHeight(PdfTableStyle style) =>
             style.Position != null || isRunningContent ? currentOpts.PageHeight.ToPoints() : GetMaximumBlockContinuationHeight();
@@ -84,7 +92,9 @@ internal static partial class PdfWriter {
             double limit = GetTablePageHeight(style) + .001D;
             bool StartsPage(int row) => heights[row] > limit &&
                 (row < GetTableRepeatHeaderRowCount(style) || !GetTableRowAllowBreakAcrossPages(style, row));
-            bool cutsHeaders = GetTableRepeatHeaderRowCount(style) > 0 && heights.Take(GetTableRepeatHeaderRowCount(style)).Sum() > limit;
+            int repeated = GetTableRepeatHeaderRowCount(style);
+            bool cutsHeaders = repeated > 0 && Enumerable.Range(0, repeated).Sum(row =>
+                heights[row] + GetTableRowGapAfter(row, heights.Length, GetTableCellSpacing(style))) > limit;
             if (!cutsHeaders && !Enumerable.Range(0, heights.Length).Any(StartsPage)) return style;
             PdfTableStyle fitted = style.Clone();
             if (cutsHeaders) fitted.RepeatHeaderRowCount = 0;
