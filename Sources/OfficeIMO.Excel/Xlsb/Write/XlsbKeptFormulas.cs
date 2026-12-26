@@ -47,6 +47,7 @@ internal static class XlsbKeptFormulas {
         XlsbSourceFormulas sourceFormulas, Func<uint, XlsbFormulaRecordRebinder.TokenHandler> handler) {
         using var archive = new ZipArchive(new MemoryStream(source.OriginalPackageBytes, writable: false), ZipArchiveMode.Read);
         byte[] Read(string name) => XlsbNativePackageWriter.ReadPart(archive, name, source.MaxPartBytes);
+        XlsbCellTextRuns textRuns = XlsbCellTextRuns.ForWorkbook(document, source.Stylesheet);
         XlsbFormulaRecordRebinder.TokenHandler formula = handler(0U), ignore = static (_, _, _) => { };
         foreach (ExcelLegacySheetBindings.Binding binding in document.NativeXlsbPreservation.ReadCurrent(document)) {
             if (binding.Original == null || source.Sheets[binding.Original.NativeIndex] is not { IsChartSheet: false, PartName: { } partName } sheet) continue;
@@ -54,8 +55,9 @@ internal static class XlsbKeptFormulas {
             Dictionary<(int Row, int Column), XlsbCell> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
             // The text as stored, which the cell extractor compares too: GetFormulaText puts file names in place of link numbers.
             IReadOnlyDictionary<string, string> texts = current.BuildResolvedFormulaTextMap();
-            bool Stays(XlsbCell cell) => cell.FormulaText == null
-                || texts.TryGetValue(ExcelA1.CellReference(cell.Row, cell.Column), out string? text) && sourceFormulas.Matches(cell.FormulaText, text);
+            ISet<(int Row, int Column)> unread = XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(document, current, sheet, textRuns);
+            bool Stays(XlsbCell cell) => cell.FormulaText == null ? unread.Contains((cell.Row, cell.Column))
+                : texts.TryGetValue(ExcelA1.CellReference(cell.Row, cell.Column), out string? text) && sourceFormulas.Matches(cell.FormulaText, text);
             int row = 0, column = 0;
             // An edited collection is written anew, unless the edit has to be left out.
             HashSet<string> replaced = new(XlsbWorksheetFeatureRewritePlan.FormulaFeatures.Where(code =>

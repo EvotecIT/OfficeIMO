@@ -36,6 +36,7 @@ namespace OfficeIMO.Excel {
                 var sparklineHandles = _excelDocument.Sheets.Append(this).Distinct()
                     .Select(sheet => (Sheet: sheet, Positions: sheet.CaptureSparklineHandlePositions())).ToArray();
                 var defaultWidthColumns = _excelDocument.CaptureDefaultWidthColumns();
+                var movedXlsbCells = _excelDocument.CaptureMovedXlsbCells();
                 try {
                     int affectedCells = operation(cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
@@ -61,6 +62,7 @@ namespace OfficeIMO.Excel {
                         }
                         RestoreDynamicSpillMutationState(dynamicSpillState);
                         _excelDocument.RestoreDefaultWidthColumns(defaultWidthColumns);
+                        _excelDocument.RestoreMovedXlsbCells(movedXlsbCells);
                     }
                     throw;
                 }

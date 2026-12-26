@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 }
                 if (!decoded || string.IsNullOrEmpty(text)) {
                     // The native part keeps the formula; the projection omits it and the table counts as partial.
-                    formula.Table.HasUnsupportedContent = true;
+                    formula.Table.HasUnsupportedContent = formula.Table.HasUnreadFormula = true;
                     continue;
                 }
                 OfficeXmlNode element = formula.Column.CreateElement(Spreadsheet,

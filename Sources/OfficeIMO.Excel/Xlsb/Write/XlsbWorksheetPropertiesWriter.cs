@@ -100,7 +100,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void WriteColor(Stream output, OfficeXmlNode color, string sheetName) {
             byte type = 0;
-            byte index = 0;
+            // Excel stores 64 for the automatic color and 255 beside an RGB value.
+            byte index = 64;
             byte red = 0;
             byte green = 0;
             byte blue = 0;
@@ -119,6 +120,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     throw new NotSupportedException($"Native XLSB generation cannot encode tab color '{rgb}' on worksheet '{sheetName}'.");
                 }
                 type = 2;
+                index = byte.MaxValue;
                 alpha = (byte)(argb >> 24);
                 red = (byte)(argb >> 16);
                 green = (byte)(argb >> 8);

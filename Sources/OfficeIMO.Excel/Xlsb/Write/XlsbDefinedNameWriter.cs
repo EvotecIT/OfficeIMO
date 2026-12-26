@@ -151,7 +151,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbDefinedNameRecord(flags, localSheetIndex, recordName, formulaTokens!, formulaExtra, comment);
         }
 
-        private static bool IsFilterDatabaseName(string? name) =>
+        internal static bool IsFilterDatabaseName(string? name) =>
             string.Equals(name, "_FilterDatabase", StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, "_xlnm._FilterDatabase", StringComparison.OrdinalIgnoreCase);
 

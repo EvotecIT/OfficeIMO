@@ -136,7 +136,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
+      "note":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
     },
     {
       "id":"Excel.Xlsb.Data.Validation",
