@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
-    <Compile Remove="*.cs" />
+    <Compile Remove="**\*.cs" />
     <Compile Include="Program.cs;EmailMimeComparisonCorpus.cs;EmailWorkflowLanes.cs;EmailWorkflowRunner.cs" />
   </ItemGroup>
 

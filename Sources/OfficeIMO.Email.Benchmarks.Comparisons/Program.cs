@@ -1,9 +1,9 @@
 #if NET10_0_OR_GREATER
 using System.Text.Json;
 using BenchmarkDotNet.Running;
+using OfficeIMO.Email.Benchmarks.Comparisons.ParserComparison;
 #endif
 using OfficeIMO.Email.Benchmarks.Comparisons;
-using OfficeIMO.Email.Benchmarks.Comparisons.ParserComparison;
 
 if (args.Length > 0 && args[0] == "workflows") {
     Environment.ExitCode = EmailWorkflowRunner.Run(args.Skip(1).ToArray());
