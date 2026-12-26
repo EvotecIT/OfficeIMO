@@ -61,7 +61,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Counts, and once known fills, the space between two paragraphs of a vertically justified page.</summary>
         private void AlignParagraphGap() {
-            if (isRunningContent || currentPage == null || activeColumnFlow != null || activeContainerScopes.Count > 0 ||
+            if (isRunningContent || currentPage == null || activeColumnFlow != null || activeContainerScopes.Count > 0 || isolatedFrameDepth > 0 ||
                 y >= lastGapY - .001D) return;
             pageGapCount++;
             if (pageGapCount <= pageGapLimit) {

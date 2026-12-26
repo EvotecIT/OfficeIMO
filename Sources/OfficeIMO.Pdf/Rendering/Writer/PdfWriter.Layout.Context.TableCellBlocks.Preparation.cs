@@ -106,7 +106,7 @@ internal static partial class PdfWriter {
             double objects = MeasureTableCellObjectStackHeight(cell, width);
             if (objects > 0D)
                 units.Add(new FootnoteUnit {
-                    ObjectCell = cell, ObjectAlignment = GetTableCellAlignment(style, row, cell.Column, cell.Text), Advance = objects,
+                    ObjectCell = cell, ObjectAlignment = GetTableCellAlignment(style, row, cell.Column, cell.ColumnSpan, cell.Text), Advance = objects,
                     Before = units.Count == 0 ? 0D : TableCellCheckBoxGap, Width = width
                 });
             CompleteFootnoteUnitMeasurements(units);
@@ -122,7 +122,7 @@ internal static partial class PdfWriter {
             IReadOnlyList<IPdfBlock> captured = cell.Blocks.Count > 0 ? cell.Blocks : cell.Paragraphs.Count > 0
                 ? cell.Paragraphs.Select(paragraph => (IPdfBlock)paragraph.ToBlock()).ToArray()
                 : new IPdfBlock[] { new RichParagraphBlock(cell.Runs,
-                    MapTableCellAlignment(GetTableCellAlignment(tableStyle, row, cell.Column, cell.Text)), null) };
+                    MapTableCellAlignment(GetTableCellAlignment(tableStyle, row, cell.Column, cell.ColumnSpan, cell.Text)), null).InheritRightToLeft(tableStyle.IsRightToLeft) };
             return captured.Select(ApplyCellDefaults).ToArray();
 
             IPdfBlock ApplyCellDefaults(IPdfBlock block) {

@@ -90,7 +90,7 @@ public sealed class AddOfficePdfFormFieldCommand : PSCmdlet
 
     /// <summary>Field alignment.</summary>
     [Parameter]
-    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
+    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Start;
 
     /// <summary>Emit the updated document.</summary>
     [Parameter(ParameterSetName = ParameterSetDocument)]

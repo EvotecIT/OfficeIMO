@@ -5,7 +5,7 @@ internal static partial class PdfWriter {
         /// <summary>Measures a fresh row-column frame with the same reservations and consumed top padding as group resumption.</summary>
         private (double Height, double ConsumedBefore) GetRowColumnContinuationFrame(IReadOnlyList<ColumnGroup> groups) {
             var padding = MeasureColumnGroupContinuationPadding(groups);
-            return (Math.Max(0D, GetMeasuredContinuationFrameHeight() - padding.Total), padding.Top);
+            return (Math.Max(0D, GetMeasuredContinuationFrameHeight() - padding.Total - ActiveColumnRepeatHeight), padding.Top);
         }
 
         // A row completes on its first visual when each column holds one visual

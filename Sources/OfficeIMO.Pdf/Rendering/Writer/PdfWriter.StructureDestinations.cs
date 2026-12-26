@@ -13,7 +13,7 @@ internal static partial class PdfWriter {
                 if (!structureId.HasValue && required)
                     throw new InvalidOperationException("PDF/UA-2 internal links require a named destination inside tagged content: " + link.DestinationName);
                 ReplaceObject(objects, link.ObjectId, PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(
-                    link.X1, link.Y1, link.X2, link.Y2, link.DestinationName!, link.Contents, link.StructParentIndex, structureId));
+                    link.X1, link.Y1, link.X2, link.Y2, link.DestinationName!, link.Contents, link.StructParentIndex, structureId, link.Quad));
             }
         }
     }

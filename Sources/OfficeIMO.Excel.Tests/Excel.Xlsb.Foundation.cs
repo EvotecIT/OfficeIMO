@@ -446,7 +446,7 @@ namespace OfficeIMO.Tests {
                 cell => string.Equals(cell.Reference, "B2", StringComparison.Ordinal));
             Assert.Equal("SUM(A3,A4)", formulaCell.CellFormula?.Text);
             AssertFormulaPayloadEqual(original, rewritten, "xl/worksheets/sheet1.bin", (2, 2));
-            AssertPackageEntriesEqualExcept(original, rewritten, "xl/worksheets/sheet1.bin");
+            AssertPackageEntriesEqualExcept(original, rewritten, PartsOfAnEditedCellTable);
         }
 
         [Fact]
@@ -640,7 +640,7 @@ namespace OfficeIMO.Tests {
                 1,
                 1,
                 "https://example.org/updated?source=xlsb&mode=rewrite",
-                display: "Updated external link",
+                display: document.Sheets[0].Cell(1, 1).GetValue<string>(),
                 style: false,
                 tooltip: "Updated external screen tip");
 
@@ -676,9 +676,7 @@ namespace OfficeIMO.Tests {
             AssertPackageEntriesEqualExcept(
                 original,
                 rewritten,
-                "xl/worksheets/sheet1.bin",
-                "xl/worksheets/_rels/sheet1.bin.rels",
-                "xl/styles.bin");
+                PartsOfAnEditedCellTable.Append("xl/styles.bin").ToArray());
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             ExcelHyperlinkInfo hyperlink = Assert.Single(reloaded.Sheets[0].GetHyperlinks()).Value;
             Assert.True(hyperlink.IsExternal);
@@ -767,7 +765,7 @@ namespace OfficeIMO.Tests {
                 1,
                 1,
                 "https://example.org/collision-safe",
-                display: "Collision-safe hyperlink",
+                display: document.Sheets[0].Cell(1, 1).GetValue<string>(),
                 style: false,
                 tooltip: "Relationship collision");
 
@@ -939,7 +937,7 @@ namespace OfficeIMO.Tests {
             for (int row = 1; row <= 8; row++) {
                 AssertFormulaPayloadEqual(original, rewritten, "xl/worksheets/sheet1.bin", (row, 2));
             }
-            AssertPackageEntriesEqualExcept(original, rewritten, "xl/worksheets/sheet1.bin");
+            AssertPackageEntriesEqualExcept(original, rewritten, PartsOfAnEditedCellTable);
         }
 
         [Fact]
@@ -1078,7 +1076,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             Assert.True(reloaded.Sheets[0].TryGetCellText(2, 2, out string? value));
             Assert.Equal("43", value);
-            AssertPackageEntriesEqualExcept(original, rewritten, "xl/worksheets/sheet1.bin");
+            AssertPackageEntriesEqualExcept(original, rewritten, PartsOfAnEditedCellTable);
             AssertWorksheetCellRecordsEqualExcept(original, rewritten, "xl/worksheets/sheet1.bin", (2, 2));
         }
 
@@ -1173,15 +1171,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Xlsb_UnsupportedStructuralMutation_RejectsBeforeWriting() {
+        public void Xlsb_UnsupportedMutation_RejectsBeforeWriting() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            document.Sheets[0].Range("A1:B1").Merge();
+            document.Sheets[0].Cell(1, 1).Formula("LET(x,1,x+1)");
             using var destination = new MemoryStream();
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(destination, ExcelFileFormat.Xlsb));
 
-            Assert.Contains("merged ranges", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(exception.Report.Diagnostics, finding => finding.Code == "xlsb-write-formula");
             Assert.Equal(0, destination.Length);
         }
 
@@ -1939,6 +1937,11 @@ namespace OfficeIMO.Tests {
             return Assert.IsType<ExcelNativeCellValueInfo>(value);
         }
 
+        // The index of the first sheet holds byte offsets of its cells, so it goes when one of them changes.
+        internal static readonly string[] PartsOfAnEditedCellTable = {
+            "xl/worksheets/sheet1.bin", "xl/worksheets/binaryIndex1.bin", "xl/worksheets/_rels/sheet1.bin.rels", "[Content_Types].xml"
+        };
+
         private static void AssertPackageEntriesEqualExcept(
             byte[] expectedPackage,
             byte[] actualPackage,
@@ -1948,8 +1951,8 @@ namespace OfficeIMO.Tests {
             using var actualStream = new MemoryStream(actualPackage, writable: false);
             using var expectedArchive = new ZipArchive(expectedStream, ZipArchiveMode.Read, leaveOpen: false);
             using var actualArchive = new ZipArchive(actualStream, ZipArchiveMode.Read, leaveOpen: false);
-            string[] expectedNames = expectedArchive.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal).ToArray();
-            string[] actualNames = actualArchive.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            string[] expectedNames = expectedArchive.Entries.Select(entry => entry.FullName).Where(name => !excluded.Contains(name)).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            string[] actualNames = actualArchive.Entries.Select(entry => entry.FullName).Where(name => !excluded.Contains(name)).OrderBy(name => name, StringComparer.Ordinal).ToArray();
             Assert.Equal(expectedNames, actualNames);
 
             foreach (ZipArchiveEntry expectedEntry in expectedArchive.Entries.Where(entry => !excluded.Contains(entry.FullName))) {

@@ -31,12 +31,12 @@ internal static partial class PdfWriter {
             // Continuing stories start at the top of each new physical fragment;
             // vertical alignment applies only when the complete source cell fits.
             OfficeTextVerticalAlignment align = whole
-                ? GetTableCellVerticalAlignment(style, row, cell.Column) : OfficeTextVerticalAlignment.Top;
+                ? GetTableCellVerticalAlignment(style, row, cell.Column, cell.ColumnSpan) : OfficeTextVerticalAlignment.Top;
             double offset = align == OfficeTextVerticalAlignment.Center ? unused / 2D : align == OfficeTextVerticalAlignment.Bottom ? unused : 0D;
             double contentTop = top - padTop - offset + style.RowBaselineOffset.ToPoints(), textTop = contentTop;
             string headerScope = GetTableCellHeaderScope(style, row, cell.Column, header);
             int? structure = RegisterStructureContainer(headerScope.Length != 0 ? "TH" : "TD", rowStructure,
-                headerScope, cell.ColumnSpan, rowSpan, logicalOrder: cell.Column);
+                headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(cell.Column));
             TableCellContentFrame clip = GetTableCellInkClipFrame(style, row, cell.Column, left, top, width, height);
             int annotationStart = currentPage!.Annotations.Count;
             var canvases = orderedCellCanvases;

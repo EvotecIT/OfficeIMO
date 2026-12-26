@@ -11,6 +11,18 @@ internal sealed class ContainerBlock : IPdfBlock {
     public IReadOnlyList<IPdfBlock> Blocks { get; }
     public PdfPanelStyle Style { get; }
     public bool UseDefaultPanelStyle { get; }
+    /// <summary>Whether Start and End in the page default style count from the right. A style of its own is already resolved.</summary>
+    public bool IsRightToLeft { get; set; }
+
+    /// <summary>The style of this container, or the page default that applies when it is laid out.</summary>
+    internal PdfPanelStyle ResolveStyle(PdfCreateOptions options) {
+        if (!UseDefaultPanelStyle || options.DefaultPanelStyleSnapshot is not { } style) return Style;
+        OfficeAlignment alignment = IsRightToLeft ? PdfDocument.MirrorLogical(style.LogicalAlignment) : style.LogicalAlignment;
+        if (alignment == style.LogicalAlignment) return style;
+        PdfPanelStyle directed = style.Clone();
+        directed.Alignment = alignment;
+        return directed;
+    }
 
     internal TableBlock? FrameTable { get; }
     /// <summary>The table with its frame that this container was made from.</summary>

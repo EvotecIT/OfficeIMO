@@ -64,6 +64,9 @@ internal abstract class PdfListBlock : IPdfBlock {
 
     public OfficeAlignment Alignment { get; }
 
+    /// <summary>Whether markers are on the right with their text to the left.</summary>
+    internal bool IsRightToLeft { get; set; }
+
     public global::OfficeIMO.OfficeColor? Color { get; }
 
     public PdfListStyle? Style { get; }
@@ -80,7 +83,7 @@ internal abstract class PdfListBlock : IPdfBlock {
         RichItems[itemIndex].Marker ?? GetDefaultMarker(itemIndex);
 
     internal OfficeAlignment GetMarkerAlign(PdfListStyle? style) =>
-        style?.MarkerAlignment ?? (IsNumbered ? OfficeAlignment.Right : OfficeAlignment.Left);
+        style?.MarkerAlignment ?? (IsNumbered != IsRightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left);
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<string> CreateTextSnapshot(
         System.Collections.Generic.List<PdfListItem> items) {

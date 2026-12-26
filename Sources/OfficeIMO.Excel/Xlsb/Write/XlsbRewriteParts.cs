@@ -77,6 +77,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Commit(parts, removed);
         }
 
+        /// <summary>
+        /// Drops an optional part that lists cells or rows by position, such as the calculation chain, once it no longer
+        /// matches them. Excel makes a new one.
+        /// </summary>
+        internal void RemovePositionList(string owner, string relationshipType) {
+            string[] removed = Read(XlsbWorksheetPackageParts.RelationshipPartName(owner))?.Root!.Elements()
+                .Where(element => ((string?)element.Attribute("Type") ?? string.Empty).EndsWith("/" + relationshipType, StringComparison.Ordinal))
+                .Select(static element => (string?)element.Attribute("Id") ?? string.Empty).ToArray() ?? Array.Empty<string>();
+            if (removed.Length != 0) Commit(Open(owner, removed), removed);
+        }
+
         private IEnumerable<string> RelationshipIds(string owner) =>
             Read(XlsbWorksheetPackageParts.RelationshipPartName(owner))?.Root!.Elements().Select(static element => (string?)element.Attribute("Id") ?? string.Empty)
                 ?? Enumerable.Empty<string>();

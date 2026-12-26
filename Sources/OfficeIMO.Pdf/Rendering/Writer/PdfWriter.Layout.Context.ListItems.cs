@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             double markerX = currentOpts.MarginLeft.ToPoints() + markerPlacement.X;
             double markerWidth = markerPlacement.Width;
             OfficeAlignment markerAlign = markerPlacement.Align;
-            double textX = currentOpts.MarginLeft.ToPoints() + prepared.ListLeftIndent + prepared.MarkerWidth + prepared.MarkerGap;
+            double textX = currentOpts.MarginLeft.ToPoints() + prepared.TextX;
             double textWidth = prepared.AlignmentWidth;
             OfficeAlignment textAlign = prepared.Block.Alignment;
             double size = prepared.Size;
@@ -72,6 +72,8 @@ internal static partial class PdfWriter {
                         cancellationToken: cancellationToken);
                     lineIndex = 0;
                     wrappedWidth = width;
+                    if (firstSegment) markerOffset = GetListMarkerPlacement(prepared, preparedItem,
+                        GetListFirstLineOffset(prepared.Block, lines, textWidth), width).X;
                 }
             }
             PageStructElement? listItemElement = null;
@@ -211,7 +213,7 @@ internal static partial class PdfWriter {
                     ? RegisterTextStructureElement("LBody", listItemElementIndex)
                     : RegisterTextStructureElement("LBody", listItemElement);
                 int annotationStart = currentPage!.Annotations.Count;
-                WriteRichParagraph(sb, new RichParagraphBlock(runs, textAlign, color, prepared.TextStyle), segmentLines, segmentHeights, currentOpts, baselineY, size, leading, currentPage!.Annotations, currentOpts.MarginLeft.ToPoints() + textOffset, textWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
+                WriteRichParagraph(sb, new RichParagraphBlock(runs, textAlign, color, prepared.TextStyle).InheritRightToLeft(prepared.Block.IsRightToLeft), segmentLines, segmentHeights, currentOpts, baselineY, size, leading, currentPage!.Annotations, currentOpts.MarginLeft.ToPoints() + textOffset, textWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                     hasFollowingParagraphLines: lineIndex + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 MarkRichFonts(runs);
                 SetLineFlow(annotationStart);

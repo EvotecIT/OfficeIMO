@@ -38,7 +38,7 @@ internal static partial class PdfWriter {
         }
 
         private void RenderTableFlowBlock(TableBlock tb, IPdfBlock? nextBlock, System.Collections.Generic.IList<IPdfBlock> blockList, int blockIndex, bool skipInitialHeaderRows = false, int bodyRowOffset = 0, bool logicalTopBoundary = true, bool logicalBottomBoundary = true, bool restoreVerticalFlow = true, PdfTableStyle? preparedPairedStyle = null, StringBuilder? deferredPairedBorders = null) {
-            PdfTableStyle style = AlignNumericColumnHeaders(tb, tb.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light());
+            PdfTableStyle style = AlignNumericColumnHeaders(tb, tb.GetLayoutStyle(currentOpts));
             if (HasContainedCellBlocks(tb)) {
                 ThrowIfTablePageSummaryUnsupported(style, "tables with block content in cells");
                 if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)
@@ -524,7 +524,7 @@ internal static partial class PdfWriter {
                 MarkRichFonts(captionRuns);
                 if (style!.Position == null) RecordFlowPlacement(y);
                 else ResolveFloatingBookmarks(y);
-                WriteRichParagraph(sb, new RichParagraphBlock(captionRuns, style.CaptionAlignment, style.CaptionColor), captionLines, captionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, y), captionSize, captionLeading, currentPage!.Annotations, xOrigin, tableWidth, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                WriteRichParagraph(sb, new RichParagraphBlock(captionRuns, style.CaptionAlignment, style.CaptionColor).InheritRightToLeft(style.IsRightToLeft), captionLines, captionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, y), captionSize, captionLeading, currentPage!.Annotations, xOrigin, tableWidth, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 if (style.Position is { } captionPosition)
                     ReserveFloatingTable(captionPosition, xOrigin, y, tableWidth, captionHeight + style.CaptionSpacingAfter.ToPoints(), tb, style, flowYBeforeTable);
                 y -= captionHeight + style.CaptionSpacingAfter.ToPoints();

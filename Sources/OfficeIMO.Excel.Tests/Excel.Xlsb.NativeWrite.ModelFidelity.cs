@@ -448,7 +448,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Run_edits_with_unchanged_text_in_a_loaded_xlsb_are_refused(bool sourceHasRuns) {
+    public void Run_edits_with_unchanged_text_in_a_loaded_xlsb_are_written(bool sourceHasRuns) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             if (sourceHasRuns) sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
@@ -465,9 +465,10 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument edited = ExcelDocument.Load(new MemoryStream(xlsb));
         edited["Data"].Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Italic = true }, new ExcelRichTextRun(" plain"));
-        NotSupportedException refused = Assert.Throws<NotSupportedException>(() =>
-            edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("rich text runs", refused.Message);
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        IReadOnlyList<ExcelRichTextRun> runs = saved["Data"].Cell(1, 1).GetRichText();
+        Assert.Equal(new[] { ("Bold", false, true), (" plain", false, false) }, runs.Select(run => (run.Text, run.Bold, run.Italic)));
+        Assert.True(saved["Data"].Cell(2, 1).GetRichText()[0].Italic);
     }
 
     [Fact]

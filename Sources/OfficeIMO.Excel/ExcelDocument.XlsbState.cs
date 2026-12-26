@@ -21,6 +21,44 @@ namespace OfficeIMO.Excel {
 
         internal XlsbProjectionPreservationGuard NativeXlsbPreservation => _xlsbPreservationGuard
             ?? throw new InvalidOperationException("The XLSB source bindings are unavailable.");
+
+        // Worksheets whose cells moved, and whether an unreadable formula was among those cells.
+        private Dictionary<string, bool> _sheetsWithMovedXlsbCells = new(StringComparer.Ordinal);
+
+        /// <summary>Notes that rows, columns or cells of a worksheet moved, so native records that name cells by position no longer fit.</summary>
+        internal void NoteMovedXlsbCells(ExcelSheet sheet) {
+            if (_xlsbAdvancedWorkbook == null) return;
+            string name = ExcelPartRef.WorksheetForMetadata(sheet).Name;
+            _sheetsWithMovedXlsbCells.TryGetValue(name, out bool unreadable);
+            _sheetsWithMovedXlsbCells[name] = unreadable || HasKeptUnreadableXlsbFormulas(sheet, name);
+        }
+
+        // After the move, a formula whose text is unknown can't be told from a cell that only holds its result.
+        private bool HasKeptUnreadableXlsbFormulas(ExcelSheet sheet, string partName) {
+            XlsbWorkbook source = _xlsbAdvancedWorkbook!;
+            if (!source.Sheets.Any(static item => item.Cells.Any(static cell => cell.FormulaBytes != null && cell.FormulaText == null))) return false;
+            var binding = NativeXlsbPreservation.ReadCurrent(this).FirstOrDefault(item => item.Part.Name == partName);
+            return binding?.Original != null && XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(this, sheet, source.Sheets[binding.Original.NativeIndex],
+                XlsbCellTextRuns.ForWorkbook(this, source.Stylesheet)).Count != 0;
+        }
+
+        /// <summary>Whether a worksheet had formulas that could not be read when its cells moved.</summary>
+        internal bool HasMovedUnreadableXlsbFormulas(ExcelSheet sheet) =>
+            _sheetsWithMovedXlsbCells.TryGetValue(ExcelPartRef.WorksheetForMetadata(sheet).Name, out bool unreadable) && unreadable;
+
+        /// <summary>Whether cells of a worksheet moved after its unreadable formulas were gone, so that no cell can still hold one.</summary>
+        internal bool MovedXlsbCellsWithoutUnreadableFormulas(ExcelSheet sheet) =>
+            _sheetsWithMovedXlsbCells.TryGetValue(ExcelPartRef.WorksheetForMetadata(sheet).Name, out bool unreadable) && !unreadable;
+
+        internal IReadOnlyDictionary<string, bool> CaptureMovedXlsbCells() => new Dictionary<string, bool>(_sheetsWithMovedXlsbCells, StringComparer.Ordinal);
+
+        internal void RestoreMovedXlsbCells(IReadOnlyDictionary<string, bool> captured) =>
+            _sheetsWithMovedXlsbCells = captured.ToDictionary(static item => item.Key, static item => item.Value, StringComparer.Ordinal);
+
+        /// <summary>Whether cells moved since the source was read, in <paramref name="sheet"/> or, when it is null, in any worksheet.</summary>
+        internal bool HasMovedXlsbCells(ExcelSheet? sheet) => sheet == null ? _sheetsWithMovedXlsbCells.Count != 0
+            : _sheetsWithMovedXlsbCells.ContainsKey(ExcelPartRef.WorksheetForMetadata(sheet).Name);
+
         internal void ValidateNativeXlsbProjection() =>
             _xlsbPreservationGuard?.Validate(this);
 
@@ -371,6 +409,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void RestoreNativeXlsbProjectionIdentity(XlsbWorkbook workbook) {
+            _sheetsWithMovedXlsbCells.Clear();
             XlsbDefinedNameProjector.SynchronizeExisting(XlsbWorkbookMarkup.Root(this), workbook.DefinedNames);
             if (workbook.VbaProjectPartName != null
                 && ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.VbaProject) is { Exists: true } vbaProject) {

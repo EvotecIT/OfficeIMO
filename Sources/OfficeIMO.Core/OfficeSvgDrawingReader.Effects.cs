@@ -212,6 +212,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeDrawing source,
         SvgFilterEffect? effect,
         SvgElementReferenceRegistry references,
+        long contentTiles,
         OfficeTransform transform,
         int maximumElements,
         ref int visited,
@@ -240,10 +241,17 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return false;
         }
+        // Every blur sample paints the nested patterns of the source again.
+        var filterBudget = references.CaptureSurfaceBudget();
+        if (!references.TryChargeNestedPatternTileCopies(contentTiles, copyCount)) {
+            unsupported++;
+            return false;
+        }
         // The caller already reserves the outer effect drawing surface.
         int surfaceCount = effect.Kind == SvgFilterEffectKind.Offset ? 1
             : samples.Count + (effect.Kind == SvgFilterEffectKind.DropShadow ? 2 : 1);
         if (!references.TryChargeIntermediateSurface(source.Width, source.Height, surfaceCount)) {
+            references.RestoreSurfaceBudget(filterBudget);
             unsupported++;
             return false;
         }

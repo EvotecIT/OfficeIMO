@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
             TableCellContentFrame contentFrame = textFrame.Content;
             double innerW = textFrame.InnerWidth;
             double cellBottom = cellTop - cellHeight;
-            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.Text);
+            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.ColumnSpan, cell.Text);
             var cellFont = GetTableRowFont(currentOpts, rowUsesBold);
             // A neighboring horizontal cell can continue the row after the
             // turned cell's content has already been painted on its first fragment.
@@ -88,7 +88,7 @@ internal static partial class PdfWriter {
                 double textClipX = inkClip.Left - textClipBleed;
                 double textClipWidth = inkClip.Width + (textClipBleed * 2D);
                 if (cell.Viewport == null && !style.ClipTextToCellBounds) ExpandTableCellTextClip(cellX + cellPadLeft, visibleXOffsets, visibleWidths, ref textClipX, ref textClipWidth);
-                var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor);
+                var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor).InheritRightToLeft(style.IsRightToLeft);
                 string structureType = renderAsHeader ? "TH" : "TD";
                 int tableColumnSpan = cell.ColumnSpan > 1 ? cell.ColumnSpan : 1;
                 int tableRowSpan = fragmentRowSpan ?? (wholeRowSegment && cell.RowSpan > 1 ? cell.RowSpan : 1);
@@ -98,9 +98,9 @@ internal static partial class PdfWriter {
                 if (cellHasLinkTarget && emitGeneratedStructure && currentPage != null) {
                     PageStructElement? cellElement = rowStructureElement == null
                         ? null
-                        : RegisterStructureContainer(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c);
+                        : RegisterStructureContainer(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c));
                     int? cellElementIndex = cellElement == null
-                        ? RegisterStructureContainer(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c)
+                        ? RegisterStructureContainer(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c))
                         : null;
                     markedStructureType = "Link";
                     markedContentId = cellElement == null
@@ -109,8 +109,8 @@ internal static partial class PdfWriter {
                     cellLinkStructElementIndex = FindStructElementIndex(currentPage, markedContentId, markedStructureType);
                 } else {
                     markedContentId = rowStructureElement == null
-                        ? RegisterTextStructureElement(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c)
-                        : RegisterTextStructureElement(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c);
+                        ? RegisterTextStructureElement(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c))
+                        : RegisterTextStructureElement(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c));
                 }
 
                 if (cell.AnchoredImages.Count > 0) textStructElementIndex = FindStructElementIndex(currentPage, markedContentId, markedStructureType);
@@ -157,11 +157,11 @@ internal static partial class PdfWriter {
                     int rowSpan = fragmentRowSpan ?? (wholeRowSegment ? cell.RowSpan : 1);
                     if (rowStructureElement == null) {
                         int? cellIndex = RegisterStructureContainer(structureType, rowStructureElementIndex,
-                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: c);
+                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(c));
                         cellLinkStructElementIndex = RegisterStructureContainer("Link", cellIndex);
                     } else {
                         PageStructElement? cellElement = RegisterStructureContainer(structureType, rowStructureElement,
-                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: c);
+                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(c));
                         PageStructElement? linkElement = RegisterStructureContainer("Link", cellElement);
                         if (linkElement != null) cellLinkStructElementIndex = currentPage.StructElements.IndexOf(linkElement);
                     }

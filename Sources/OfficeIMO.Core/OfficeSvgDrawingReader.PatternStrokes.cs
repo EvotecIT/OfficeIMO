@@ -43,6 +43,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeTransform contentTransform = objectBoundingBoxContent
             ? OfficeTransform.Scale(shape.Shape.Width, shape.Shape.Height)
             : OfficeTransform.Identity;
+        long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
@@ -57,7 +58,7 @@ public static partial class OfficeSvgDrawingReader {
         try {
             AddPatternTiles(repeated, tile,
                 ResolvePatternArea(drawing, strokeClip!, shape.X + clipOffset.X, shape.Y + clipOffset.Y),
-                patternTransform, originX - viewX, originY - viewY);
+                patternTransform, originX - viewX, originY - viewY, references, chargedTiles);
         } catch (ArgumentException) {
             unsupported++;
             ClearShapeStroke(shape.Shape);

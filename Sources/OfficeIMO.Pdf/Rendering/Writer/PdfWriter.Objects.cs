@@ -233,11 +233,31 @@ internal static partial class PdfWriter {
     private static string AllocateInlineImageDrawToken(LayoutResult.Page page) =>
         InlineImageDrawTokenPrefix + (++page.NextInlineImageTokenId).ToString("D6", System.Globalization.CultureInfo.InvariantCulture) + "\n";
 
-    private sealed class LinkAnnotation {
+    private abstract class PageAnnotation {
+        /// <summary>Belongs to a repeated copy that is a pagination artifact, so it stays out of the structure tree.</summary>
+        public bool IsArtifact { get; set; }
         public double X1 { get; set; }
         public double Y1 { get; set; }
         public double X2 { get; set; }
         public double Y2 { get; set; }
+        private PdfHighlightQuad? _quad;
+
+        /// <summary>The turned corners, in the order that /QuadPoints uses, or null for an upright rectangle. Moving or clipping the rectangle on its own drops them.</summary>
+        public PdfHighlightQuad? Quad => _quad is { } quad && quad.HasBounds(X1, Y1, X2, Y2) ? quad : null;
+
+        /// <summary>The turned corners inside an appearance that starts at the lower left of the rectangle; empty for an upright one.</summary>
+        public PdfHighlightQuad[] GetAppearanceQuads() =>
+            Quad is { } quad ? new[] { quad.Transform(OfficeTransform.Translate(-X1, -Y1)) } : Array.Empty<PdfHighlightQuad>();
+
+        /// <summary>Turns the corners and fits the rectangle around them.</summary>
+        public void Transform(OfficeTransform transform) {
+            PdfHighlightQuad quad = (Quad ?? new PdfHighlightQuad(X1, Y2, X2, Y2, X1, Y1, X2, Y1)).Transform(transform);
+            (X1, Y1, X2, Y2) = quad.GetBounds();
+            _quad = quad.IsUpright ? null : quad;
+        }
+    }
+
+    private sealed class LinkAnnotation : PageAnnotation {
         public string? Uri { get; set; }
         public string? DestinationName { get; set; }
         public string? Contents { get; set; }
@@ -255,11 +275,7 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
     }
 
-    private sealed class TextAnnotation {
-        public double X1 { get; set; }
-        public double Y1 { get; set; }
-        public double X2 { get; set; }
-        public double Y2 { get; set; }
+    private sealed class TextAnnotation : PageAnnotation {
         public string Contents { get; set; } = string.Empty;
         public PdfTextAnnotationIcon Icon { get; set; }
         public global::OfficeIMO.OfficeColor? Color { get; set; }
@@ -267,11 +283,7 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
     }
 
-    private sealed class FreeTextAnnotation {
-        public double X1 { get; set; }
-        public double Y1 { get; set; }
-        public double X2 { get; set; }
-        public double Y2 { get; set; }
+    private sealed class FreeTextAnnotation : PageAnnotation {
         public string Contents { get; set; } = string.Empty;
         public double FontSize { get; set; }
         public global::OfficeIMO.OfficeColor TextColor { get; set; }
@@ -284,11 +296,7 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
     }
 
-    private sealed class HighlightAnnotation {
-        public double X1 { get; set; }
-        public double Y1 { get; set; }
-        public double X2 { get; set; }
-        public double Y2 { get; set; }
+    private sealed class HighlightAnnotation : PageAnnotation {
         public string Contents { get; set; } = string.Empty;
         public global::OfficeIMO.OfficeColor Color { get; set; }
         public int ObjectId { get; set; }
@@ -313,6 +321,11 @@ internal static partial class PdfWriter {
         public double FontSize { get; set; }
         // Keep appearance streams in authored coordinates; the widget rectangle scales them.
         public double AppearanceScale { get; set; } = 1D;
+        /// <summary>Counterclockwise quarter turn of the widget on the page.</summary>
+        public int WidgetRotation { get; set; }
+        public bool IsSideways => WidgetRotation is 90 or 270;
+        public double AppearanceWidth => (IsSideways ? Y2 - Y1 : X2 - X1) / AppearanceScale;
+        public double AppearanceHeight => (IsSideways ? X2 - X1 : Y2 - Y1) / AppearanceScale;
         public bool IsChecked { get; set; }
         public string CheckedValueName { get; set; } = "Yes";
         public string ExportValue { get; set; } = string.Empty;
@@ -347,6 +360,9 @@ internal static partial class PdfWriter {
         public double Y1 { get; set; }
         public double X2 { get; set; }
         public double Y2 { get; set; }
+        /// <summary>Scale and clockwise turn of this button; buttons of one field can be transformed separately.</summary>
+        public double AppearanceScale { get; set; } = 1D;
+        public int Rotation { get; set; }
         public string Option { get; set; } = string.Empty;
         public PdfFormFieldStyle Style { get; set; } = new PdfFormFieldStyle();
         public int? StructureParentElementIndex { get; set; }
@@ -397,14 +413,12 @@ internal static partial class PdfWriter {
             }
 
             ValidateCompatibleRadioFieldStyle(group.Style, candidate.Style, candidate.Name);
-            RadioButtonWidgetAnnotation next = candidate.RadioWidgets[0];
-            string option = candidate.Options[0];
-            if (group.Options.Contains(option, StringComparer.Ordinal)) {
+            if (group.Options.Intersect(candidate.Options, StringComparer.Ordinal).Any()) {
                 throw new ArgumentException("Canvas radio button options must be unique within one field name.");
             }
             group.Options = group.Options.Concat(candidate.Options).ToArray();
             group.ExportValues = group.ExportValues.Concat(candidate.ExportValues).ToArray();
-            group.RadioWidgets.Add(next);
+            group.RadioWidgets.AddRange(candidate.RadioWidgets);
             if (candidate.Style.IsRequired) group.Style.IsRequired = true;
             if (!string.Equals(candidate.Value, "Off", StringComparison.Ordinal)) group.Value = candidate.Value;
             group.X1 = Math.Min(group.X1, candidate.X1);

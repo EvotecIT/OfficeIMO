@@ -182,14 +182,17 @@ internal static partial class PdfWriter {
             currentPage.HasDynamicRunningContent = usesPageContext;
             yStart = source.PageHeight.ToPoints() - top;
             y = yStart;
-            if (header != null && (headerHeight > 0D || headerHasNonFlowTablePaint))
+            if (header != null && (headerHeight > 0D || headerHasNonFlowTablePaint || HasSkippedOccurrence(headerBlocks!)))
                 RenderRunningContent(source, headerBlocks!, source.PageHeight.ToPoints() - header.DistanceFromEdge, headerHeight,
                     isHeader: true, headerHasNonFlowTablePaint);
-            if (footer != null && (footerHeight > 0D || footerHasNonFlowTablePaint))
+            if (footer != null && (footerHeight > 0D || footerHasNonFlowTablePaint || HasSkippedOccurrence(footerBlocks!)))
                 RenderRunningContent(source, footerBlocks!, footer.DistanceFromEdge + footerHeight, footerHeight,
                     isHeader: false, footerHasNonFlowTablePaint);
 
         }
+
+        private static bool HasSkippedOccurrence(IReadOnlyList<IPdfBlock> blocks) =>
+            blocks.SelectMany(PdfFootnoteTraversal.Descendants).Any(block => block is FlowBlock { Options.Occurrence: PdfFlowOccurrence.SkipOnce });
 
         private static double GetRunningContentExclusion(PdfRunningContent? content, double height, double physicalMargin) =>
             content == null || (height <= 0D && !content.ReserveDistanceWhenEmpty) ? physicalMargin
@@ -363,6 +366,8 @@ internal static partial class PdfWriter {
             measure.yStart = start;
             measure.y = start;
             measure.SetPictureStory(isHeader ? "Header" : "Footer", PicturePage, start);
+            measure.firstOccurrences = firstOccurrences;
+            measure.flowOccurrence = PicturePage;
             double? height = measure.MeasureBlockSequence(blocks, frame.MarginLeft.ToPoints(), measure.width, frame.DefaultFontSize.ToPoints());
             hasNonFlowTablePaint = measure.measuredNonFlowTablePaint;
             paintBottom = measure.measuredRunningPaintBottom;
@@ -388,8 +393,12 @@ internal static partial class PdfWriter {
             story.SetPictureStory(isHeader ? "Header" : "Footer", PicturePage, start);
             story.currentVisiblePageNumber = currentVisiblePageNumber;
             story.currentPageGroupId = currentPageGroupId;
+            story.firstOccurrences = firstOccurrences;
+            story.flowOccurrence = PicturePage;
             int firstImage = currentPage!.Images.Count;
             story.ProcessBlocks(blocks);
+            // Nothing but content that is skipped here: its first occurrence is recorded and the page stays empty.
+            if (height <= 0D && !hasNonFlowTablePaint) return;
             for (int index = firstImage; index < currentPage.Images.Count; index++)
                 runningAssets.Share(currentPage.Images[index], cancellationToken);
             if (story.y < start - height - .001D)

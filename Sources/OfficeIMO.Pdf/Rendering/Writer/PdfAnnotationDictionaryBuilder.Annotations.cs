@@ -57,7 +57,11 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             " >>\n";
     }
 
-    internal static string BuildHighlightAnnotation(double x1, double y1, double x2, double y2, string contents, global::OfficeIMO.OfficeColor? color = null, int normalAppearanceId = 0, int? structParentIndex = null) {
+    private static string BuildQuadPointsEntry(PdfHighlightQuad? quad) => quad is not { } corners ? string.Empty :
+        " /QuadPoints [" + string.Join(" ", new[] { corners.X1, corners.Y1, corners.X2, corners.Y2, corners.X3, corners.Y3, corners.X4, corners.Y4 }
+            .Select(FormatCoordinate)) + "]";
+
+    internal static string BuildHighlightAnnotation(double x1, double y1, double x2, double y2, string contents, global::OfficeIMO.OfficeColor? color = null, int normalAppearanceId = 0, int? structParentIndex = null, PdfHighlightQuad? quad = null) {
         ValidateRectangle(x1, y1, x2, y2);
         Guard.NotNullOrWhiteSpace(contents, nameof(contents));
         global::OfficeIMO.OfficeColor resolvedColor = color ?? global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0.92D, 0.2D);
@@ -71,16 +75,8 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             PdfSyntaxEscaper.TextString(contents) +
             " /C [" +
             FormatColor(resolvedColor) +
-            "] /QuadPoints [" +
-            FormatCoordinate(x1) + " " +
-            FormatCoordinate(y2) + " " +
-            FormatCoordinate(x2) + " " +
-            FormatCoordinate(y2) + " " +
-            FormatCoordinate(x1) + " " +
-            FormatCoordinate(y1) + " " +
-            FormatCoordinate(x2) + " " +
-            FormatCoordinate(y1) +
             "]" +
+            BuildQuadPointsEntry(quad ?? new PdfHighlightQuad(x1, y2, x2, y2, x1, y1, x2, y1)) +
             BuildNormalAppearanceEntry(normalAppearanceId) +
             BuildStructParentEntry(structParentIndex) +
             " >>\n";

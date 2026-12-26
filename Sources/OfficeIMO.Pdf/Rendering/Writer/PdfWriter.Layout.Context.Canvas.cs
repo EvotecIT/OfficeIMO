@@ -52,7 +52,7 @@ internal static partial class PdfWriter {
                         break;
                     case PdfCanvasTextItem text:
                         ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - text.Y);
-                        RenderCanvasText(text);
+                        itemIndex = RenderCanvasTextLine(items, itemIndex);
                         break;
                     case PdfCanvasGlyphRunsItem glyphRuns:
                         ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - glyphRuns.Y);
@@ -412,40 +412,29 @@ internal static partial class PdfWriter {
         }
 
         private void RenderCanvasText(PdfCanvasTextItem item) {
+            if (item.PreservePositionedText) {
+                RenderPositionedCanvasText(MeasureCanvasText(item));
+                return;
+            }
             ValidateCanvasBox(item.X, item.Y, item.Width, item.Height, "Canvas text");
             double size = item.FontSize ?? currentOpts.DefaultFontSize.ToPoints();
             double leading = item.LineHeight ?? size * 1.2D;
             var block = new RichParagraphBlock(item);
-            var wrap = item.PreservePositionedText
-                ? CreatePositionedTextLine(item.Runs, size, leading, currentOpts, item.PositionedFontMetricScale)
-                : WrapRichRunsCore(item.Runs, item.Width, size, ChooseNormal(currentOpts.DefaultFont), leading, null, DefaultParagraphTabStopWidth, currentOpts, cancellationToken: cancellationToken);
+            var wrap = WrapRichRunsCore(item.Runs, item.Width, size, ChooseNormal(currentOpts.DefaultFont), leading, null, DefaultParagraphTabStopWidth, currentOpts, cancellationToken: cancellationToken);
             if (wrap.Lines.Count == 0) {
                 return;
             }
 
-            if (!item.PreservePositionedText)
-                ReportFullyClippedFrameLine("canvas-text-content-clipped", "PdfCanvasText",
-                    wrap.Lines, wrap.LineHeights,
-                    FirstTextBaselineFromTop(ChooseNormal(currentOpts.DefaultFont), size, currentOpts.PageHeight.ToPoints() - item.Y),
-                    size, leading, ChooseNormal(currentOpts.DefaultFont), currentOpts.PageHeight.ToPoints() - item.Y - item.Height,
-                    item.Height, item.X, currentOpts.PageHeight.ToPoints() - item.Y, item.Width, item.Height);
-
-            double scaleX = 1D;
-            if (item.PreservePositionedText && item.PositionedAdvanceWidth is double advance && advance > 0D && !double.IsInfinity(advance)) {
-                double writtenWidth = MeasureRichLineWidth(wrap.Lines[0], currentOpts);
-                if (writtenWidth > 0D && !double.IsInfinity(writtenWidth)) scaleX = advance / writtenWidth;
-            }
-            // Keep the adapter's line geometry when final fallback-font selection changes its metrics.
-            if (Math.Abs(scaleX - 1D) > 0.000001D) {
-                RenderOpaqueEffectGroupInline(new OfficeTransform(scaleX, 0D, 0D, 1D, item.X * (1D - scaleX), 0D),
-                    () => WriteCanvasText(item, size, leading, block, wrap.Lines, wrap.LineHeights, item.Width / scaleX));
-            } else {
-                WriteCanvasText(item, size, leading, block, wrap.Lines, wrap.LineHeights, item.Width);
-            }
+            ReportFullyClippedFrameLine("canvas-text-content-clipped", "PdfCanvasText",
+                wrap.Lines, wrap.LineHeights,
+                FirstTextBaselineFromTop(ChooseNormal(currentOpts.DefaultFont), size, currentOpts.PageHeight.ToPoints() - item.Y),
+                size, leading, ChooseNormal(currentOpts.DefaultFont), currentOpts.PageHeight.ToPoints() - item.Y - item.Height,
+                item.Height, item.X, currentOpts.PageHeight.ToPoints() - item.Y, item.Width, item.Height);
+            WriteCanvasText(item, size, leading, block, wrap.Lines, wrap.LineHeights, item.Width, null);
         }
 
         private void WriteCanvasText(PdfCanvasTextItem item, double size, double leading, RichParagraphBlock block,
-            List<List<RichSeg>> lines, List<double> lineHeights, double width) {
+            List<List<RichSeg>> lines, List<double> lineHeights, double width, IReadOnlyList<PdfTextRun>? resolvedRuns) {
             double topY = currentOpts.PageHeight.ToPoints() - item.Y;
             double bottomY = topY - item.Height;
             string? structureType = _suppressCanvasAccessibilityWrappers ? null : MapCanvasTextStructureType(item.StructureRole);
@@ -476,7 +465,8 @@ internal static partial class PdfWriter {
                 structurePage: _suppressCanvasStructureRegistration ? null : currentPage,
                 suppressActualText: _suppressCanvasActualTextChildren,
                 clipToFrame: !item.PreservePositionedText, fontPage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
-            MarkRichFonts(item.Runs);
+            if (resolvedRuns != null) MarkResolvedRichFonts(resolvedRuns);
+            else MarkRichFonts(item.Runs);
             DrawDebugCanvasItemBox(item.X, bottomY, width, item.Height);
             pageDirty = true;
         }

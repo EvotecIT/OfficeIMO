@@ -27,8 +27,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
         byte[] saved = destination.ToArray();
         using var before = new ZipArchive(new MemoryStream(original), ZipArchiveMode.Read);
         using var after = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
-        Assert.Equal(before.Entries.Select(item => item.FullName).OrderBy(item => item), after.Entries.Select(item => item.FullName).OrderBy(item => item));
-        foreach (var entry in before.Entries.Where(item => item.FullName != "xl/worksheets/sheet1.bin"))
+        Assert.Equal(Unedited(before).Select(item => item.FullName).OrderBy(item => item), Unedited(after).Select(item => item.FullName).OrderBy(item => item));
+        foreach (var entry in Unedited(before))
             Assert.Equal(Read(entry), Read(after.GetEntry(entry.FullName)!));
         Assert.NotEqual(Read(before.GetEntry("xl/worksheets/sheet1.bin")!), Read(after.GetEntry("xl/worksheets/sheet1.bin")!));
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
@@ -36,6 +36,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
         Assert.Equal(4, ExcelPartRef.ChartsheetParts(reloaded).Count());
         Assert.True(reloaded.HasVbaProject);
         Assert.Equal(saved, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+
+        static IEnumerable<ZipArchiveEntry> Unedited(ZipArchive archive) => archive.Entries.Where(item => !Excel.PartsOfAnEditedCellTable.Contains(item.FullName));
     }
 
     [Theory]

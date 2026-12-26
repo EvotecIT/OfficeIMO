@@ -70,7 +70,7 @@ internal static partial class PdfWriter {
                     case TableBlock table:
                         if (GetTableColumnCount(table) == 0) break;
                         PdfTableStyle tableStyle = PreparePairedTableBorders(table,
-                            table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light());
+                            table.GetLayoutStyle(currentOpts));
                         PreparedTableGeometry geometry = PrepareTableGeometry(table, tableStyle, frameWidth);
                         double tableHeight = tableStyle.SpacingBefore.ToPoints() + GetTableRowsHeight(geometry.Rows.Heights,
                             0, table.Rows.Count, geometry.Gap) + tableStyle.SpacingAfter.ToPoints();

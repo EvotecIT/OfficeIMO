@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private PdfPanelStyle ResolveContainerStyle(ContainerBlock container) {
-            PdfPanelStyle style = container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style;
+            PdfPanelStyle style = container.ResolveStyle(currentOpts);
             if (style.FrameStartPaddingTopOverride.HasValue && Math.Abs(y - GetCurrentFramePageStartY()) <= .001D) {
                 style = style.Clone();
                 style.PaddingTopOverride = style.FrameStartPaddingTopOverride;
@@ -261,7 +261,13 @@ internal static partial class PdfWriter {
                 currentOpts = scope.NestedOptions;
                 width = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
                 scope.IsContinuation = true;
+                if (scope.Repeated != null) {
+                    scope.Style.RepeatedContentHeight = PrepareRepeatedCopies(scope.Repeated, currentOpts.MarginLeft.ToPoints(), width);
+                    EnsureRepeatedContentFits(scope.Style.RepeatedContentHeight, y - currentOpts.MarginBottom.ToPoints());
+                }
                 BeginContainerFragment(scope);
+                if (scope.Repeated != null)
+                    PaintRepeatedCopies(scope.Repeated, currentOpts.MarginLeft.ToPoints(), y + scope.Style.RepeatedContentHeight, width);
             }
         }
 
@@ -353,7 +359,8 @@ internal static partial class PdfWriter {
                 tableFrames.Add((options, left, width, options.DefaultFontSize.ToPoints(), x, outerWidth));
             }
 
-            public PdfPanelStyle Style { get; }
+            public PdfPanelStyle Style { get; set; }
+            public List<RepeatedFlow>? Repeated { get; set; }
             public ContainerBlock? Container { get; }
             public double OuterX { get; set; }
             public double OuterWidth { get; set; }

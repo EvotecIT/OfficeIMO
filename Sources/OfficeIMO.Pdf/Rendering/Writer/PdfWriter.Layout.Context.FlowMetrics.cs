@@ -89,7 +89,7 @@ internal static partial class PdfWriter {
             }
         }
 
-        private PdfParagraphStyle? EffectiveParagraphStyle(RichParagraphBlock paragraph) => paragraph.Style ?? currentOpts.DefaultParagraphStyleSnapshot;
+        private PdfParagraphStyle? EffectiveParagraphStyle(RichParagraphBlock paragraph) => paragraph.GetLayoutStyle(currentOpts.DefaultParagraphStyleSnapshot);
 
         private static double MeasureParagraphFirstLinesFrameFitHeight(
             IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, double leading, int count,
@@ -270,7 +270,7 @@ internal static partial class PdfWriter {
                     deepest = Math.Min(deepest, y - paintHeight);
                     bool restoresTableFlow = false;
                     if (block is TableBlock overlay) {
-                        PdfTableStyle style = overlay.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+                        PdfTableStyle style = overlay.GetLayoutStyle(currentOpts);
                         if (!style.ConsumesVerticalFlow && style.Position == null)
                             restoresTableFlow = RestoresMeasuredTableFlow(style,
                                 MeasureTableBlockHeight(overlay, frameWidth, fontSize, firstVisualOnly: false),
@@ -333,6 +333,9 @@ internal static partial class PdfWriter {
                 return MeasureDrawingBlockHeight(drawing, frameWidth);
             }
 
+            if (block is TransformBlock transform) {
+                return MeasureTransformHeight(transform, frameWidth);
+            }
 
             if (block is RowBlock row) {
                 return MeasureRowBlockHeight(row, frameX, frameWidth, fontSize, firstVisualOnly: false);
@@ -382,7 +385,7 @@ internal static partial class PdfWriter {
 
         private bool KeepsTogetherAsWhole(IPdfBlock block) => block switch {
             RowBlock row => row.StyleSnapshot?.KeepTogether == true,
-            ContainerBlock container => (container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style).KeepTogether,
+            ContainerBlock container => container.ResolveStyle(currentOpts).KeepTogether,
             RichParagraphBlock paragraph => EffectiveParagraphStyle(paragraph)?.KeepTogether == true,
             _ => false
         };
@@ -401,7 +404,7 @@ internal static partial class PdfWriter {
             }
 
             if (block is TableBlock table) {
-                return (table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light()).KeepWithNext;
+                return (table.GetLayoutStyle(currentOpts)).KeepWithNext;
             }
 
             if (block is HorizontalRuleBlock rule) {
@@ -420,6 +423,9 @@ internal static partial class PdfWriter {
                 return ResolveDrawingStyle(drawing, currentOpts).KeepWithNext;
             }
 
+            if (block is TransformBlock transform) {
+                return transform.KeepWithNext;
+            }
 
             if (block is RowBlock row) {
                 return (row.StyleSnapshot ?? currentOpts.DefaultRowStyleSnapshot)?.KeepWithNext == true;
@@ -511,8 +517,9 @@ internal static partial class PdfWriter {
             }
 
             if (block is FlowBlock flow && IsStaticFlow(flow)) {
+                if (IsHiddenOccurrence(flow)) return (0D, reject);
                 // A kept flow arrives whole, like a kept panel, so a preceding keep reserves all of it.
-                if (flow.Options.KeepTogether && MeasureWholeBlockHeight(flow, frameX, frameWidth, fontSize) is double whole &&
+                if ((flow.Options.KeepTogether || flow.Options.Occurrence == PdfFlowOccurrence.Repeat) && MeasureWholeBlockHeight(flow, frameX, frameWidth, fontSize) is double whole &&
                     whole <= GetMaximumBlockContinuationHeight() + .001D) {
                     return (whole, reject);
                 }
@@ -612,6 +619,10 @@ internal static partial class PdfWriter {
 
             if (block is DrawingBlock drawing) {
                 return MeasureDrawingBlockHeight(drawing, frameWidth);
+            }
+
+            if (block is TransformBlock transform) {
+                return MeasureTransformHeight(transform, frameWidth);
             }
 
             if (block is RowBlock row) {
@@ -716,7 +727,7 @@ internal static partial class PdfWriter {
 
         private double MeasureTableBlockHeight(TableBlock table, double frameWidth, double fontSize, bool firstVisualOnly,
             bool allowTableFragments = false, ContainerClosingSpace closingSpace = default) {
-            PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             if (HasContainedCellBlocks(table)) {
                 PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
                 if (firstVisualOnly && allowTableFragments) {

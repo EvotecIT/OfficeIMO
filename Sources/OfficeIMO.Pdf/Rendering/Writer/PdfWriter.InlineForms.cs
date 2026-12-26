@@ -127,8 +127,8 @@ internal static partial class PdfWriter {
         // and carries its replaceable appearance when the field is toggled.
         var appearance = new InlineFormAppearance {
             Left = 0D, Bottom = 0D,
-            Right = (field.X2 - field.X1) / field.AppearanceScale,
-            Top = (field.Y2 - field.Y1) / field.AppearanceScale,
+            Right = field.AppearanceWidth,
+            Top = field.AppearanceHeight,
             Baseline = field.InlineWidgetBaseline.Value
         };
         double x = field.InlineWidgetTextX;

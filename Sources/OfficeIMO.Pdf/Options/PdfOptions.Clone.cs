@@ -6,6 +6,7 @@ public sealed partial class PdfCreateOptions {
         ValidateEmbeddedFileLimits();
         var clone = new PdfCreateOptions {
             PageWidth = PageWidth,
+            _contentDirection = _contentDirection,
             PageHeight = PageHeight,
             _backgroundColor = _backgroundColor,
             _hasExplicitBackgroundColor = _hasExplicitBackgroundColor,

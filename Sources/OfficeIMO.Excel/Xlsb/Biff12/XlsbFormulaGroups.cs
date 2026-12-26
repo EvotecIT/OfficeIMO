@@ -50,7 +50,7 @@ internal sealed class XlsbFormulaGroup {
         }
     }
     internal static IReadOnlyList<XlsbFormulaGroup> ReadGroups(IReadOnlyList<XlsbRecord> records) {
-        var formulas = new List<(int Row, int Column)>();
+        var formulas = new List<(int Row, int Column, byte[] Payload)>();
         var groups = new List<XlsbFormulaGroup>(); int row = 0, column = 0, futureDepth = 0; bool inData = false, previousFormula = false;
         foreach (var record in records) {
             if (record.Type == 35) { futureDepth++; continue; }
@@ -64,7 +64,7 @@ internal sealed class XlsbFormulaGroup {
                 column = checked((int)Read(record.Data, 0) + 1); previousFormula = record.Type is >= 8 and <= 11;
                 if (previousFormula) {
                     int offset = record.Type switch { 8 => checked(12 + (int)Read(record.Data, 8) * 2), 9 => 16, _ => 9 };
-                    if (offset <= record.Data.Length - 15 && Read(record.Data, offset + 2) == 5 && record.Data[offset + 6] == 1) formulas.Add((row, column));
+                    if (offset <= record.Data.Length - 15 && Read(record.Data, offset + 2) == 5 && record.Data[offset + 6] == 1) formulas.Add((row, column, record.Data.Skip(offset).ToArray()));
                 }
             } else if (record.Type is 426 or 427) {
                 if (!previousFormula) throw new InvalidDataException("The XLSB formula group has no preceding formula owner.");
@@ -72,16 +72,33 @@ internal sealed class XlsbFormulaGroup {
                 groups.Add(group); previousFormula = false;
             } else previousFormula = false;
         }
-        var groupIndex = new ExcelCellRangeIndex<XlsbFormulaGroup>(groups.Select(group =>
-            (group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn, group)));
-        foreach (var group in groups)
-            if (groupIndex.Intersect(group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn).Skip(1).Any())
-                throw new InvalidDataException("The XLSB formula group ranges overlap.");
+        // A shared formula's range can hold cells with formulas of their own, so only array ranges have to be apart.
+        var arrays = groups.Where(static group => group.Type == 426).ToArray();
+        var arrayIndex = CreateRangeIndex(arrays);
+        if (arrays.Any(group => arrayIndex.Intersect(group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn).Skip(1).Any()))
+            throw new InvalidDataException("The XLSB array formula ranges overlap.");
+        var index = CreateRangeIndex(groups);
         foreach (var cell in formulas) {
-            var group = groupIndex.At(cell.Row, cell.Column).FirstOrDefault();
+            XlsbFormulaGroup? group = FindOwner(index, cell.Row, cell.Column, cell.Payload);
             if (group != null) group.SourceMemberCount++;
         }
         return groups;
+    }
+
+    internal static ExcelCellRangeIndex<XlsbFormulaGroup> CreateRangeIndex(IEnumerable<XlsbFormulaGroup> groups) => new(groups.Select(static group =>
+        (group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn, group)));
+
+    /// <summary>The group a cell belongs to: the one that starts at the cell its PtgExp names, or else one whose range covers it.</summary>
+    internal static XlsbFormulaGroup? FindOwner(ExcelCellRangeIndex<XlsbFormulaGroup> groups, int row, int column, byte[]? payload) {
+        if (!IsGroupReference(payload)) return null;
+        // PtgExp holds the row; its extra data holds the column.
+        uint ownerRow = Read(payload!, 7), ownerColumn = payload!.Length >= 19 ? Read(payload, 15) : uint.MaxValue;
+        XlsbFormulaGroup? covering = null;
+        foreach (XlsbFormulaGroup group in groups.At(row, column)) {
+            if (group.AnchorRow - 1 == ownerRow && group.AnchorColumn - 1 == ownerColumn) return group;
+            covering ??= group;
+        }
+        return covering;
     }
     internal static bool IsGroupReference(byte[]? payload) => payload != null && payload.Length >= 15 && Read(payload, 2) == 5 && payload[6] == 1;
     internal static uint Read(byte[] data, int offset) => XlsbFormulaTokenScanner.ReadUInt32(data, offset);

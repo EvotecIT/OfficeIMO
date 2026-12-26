@@ -200,10 +200,10 @@ internal static partial class PdfWriter {
         return OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).ParagraphLevel;
     }
 
-    private static bool CanReorderRichBidiLine(List<RichSeg> segments) {
+    private static bool CanReorderRichBidiLine(List<RichSeg> segments, bool reorderTabs = false) {
         foreach (RichSeg segment in segments) {
-            // Tab stops and inline objects keep logical placement.
-            if (segment.InlineElement != null || segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None) return false;
+            // Tab stops and inline objects keep logical placement. In right-to-left content, tab stops count from the right edge.
+            if (segment.InlineElement != null || !reorderTabs && (segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None)) return false;
         }
         return segments.Count != 0;
     }
@@ -262,8 +262,8 @@ internal static partial class PdfWriter {
     // L2 can place another style between two visual pieces of the same segment.
     // Split only those segments, keeping their parts in logical order for PDF text extraction.
     private static List<RichSeg> SplitInterleavedBidiSegments(List<RichSeg> segments, BidiParagraphLine? line,
-        bool retainGlyphLevels, PdfCreateOptions options) {
-        if (line == null || segments.Count < 2 || !line.Stated && (!retainGlyphLevels || !CanReorderRichBidiLine(segments))) return segments;
+        bool retainGlyphLevels, PdfCreateOptions options, bool reorderTabs) {
+        if (line == null || segments.Count < 2 || !line.Stated && (!retainGlyphLevels || !CanReorderRichBidiLine(segments, reorderTabs))) return segments;
         byte[] levels = ResolveRichBidiLineLevels(segments, line, true,
             out _, out int[] starts, out int[] ends);
         var itemSegments = new int[levels.Length];
@@ -356,10 +356,10 @@ internal static partial class PdfWriter {
     }
 
     private static BidiLineLayout? CreateBidiLineLayout(List<RichSeg> segments, BidiParagraphLine line, double wordSpacing,
-        bool authoredDirection, PdfCreateOptions options) {
+        bool authoredDirection, PdfCreateOptions options, bool reorderTabs) {
         if (segments.Count == 0) return null;
         authoredDirection |= line.Stated;
-        bool anchoredLine = !line.Stated && !CanReorderRichBidiLine(segments);
+        bool anchoredLine = !line.Stated && !CanReorderRichBidiLine(segments, reorderTabs);
         byte[] levels = ResolveRichBidiLineLevels(segments, line, true,
             out int[] gapIndex, out int[] textStart, out int[] textEnd);
 

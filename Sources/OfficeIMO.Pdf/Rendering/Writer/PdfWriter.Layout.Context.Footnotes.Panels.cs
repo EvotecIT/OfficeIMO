@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
 
         private bool AppendFootnotePanel(ContainerBlock container, double frameX, double frameWidth,
             FootnotePanel[] ancestors, List<FootnoteUnit> units) {
-            PdfPanelStyle style = (container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style).Clone();
+            PdfPanelStyle style = container.ResolveStyle(currentOpts).Clone();
             var frame = ResolveContainerFrame(container, style, frameX, frameWidth);
             int start = units.Count;
             var panel = new FootnotePanel(style, frame.X, frame.Width, start, container);
