@@ -138,10 +138,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
             Boundary(OfficeProtectionOperation.Create, "Encrypted legacy DOC authoring is outside the adopted roadmap outcome."),
             Boundary(OfficeProtectionOperation.Remove, "Protection removal requires a supported encrypted-DOC open path first.")),
         Row("xls-password", "XLS", "OfficeIMO.Excel", OfficeProtectionKind.PasswordEncryption,
-            S(), S(), NS(), N(), NS(), NS(), "ExcelDocument.Load", "Encrypted legacy XLS read is supported; encrypted legacy authoring is not.",
-            Roadmap(OfficeProtectionOperation.Create, "Encrypted-XLS authoring"),
-            Roadmap(OfficeProtectionOperation.Mutate, "Encrypted-XLS authoring and round-trip"),
-            Roadmap(OfficeProtectionOperation.Remove, "Encrypted-XLS authoring and explicit plaintext output")),
+            S(), S(), S(), N(), S(), S(), "ExcelDocument.Load / Save", "Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."),
         Row("ppt-password", "PPT", "OfficeIMO.PowerPoint", OfficeProtectionKind.PasswordEncryption,
             S(), S(), S(), N(), S(), S(), "PowerPointDocument.Load / Save", "Legacy PPT RC4 password protection is format-owned."),
         Row("pdf-password", "PDF", "OfficeIMO.Pdf", OfficeProtectionKind.PasswordEncryption,
@@ -191,7 +188,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
         string api, string limitation, params OfficeProtectionUnsupportedOperation[] unsupportedOperations) =>
         new OfficeProtectionCapability(id, format, package, kind, inspect, open,
             create, validate, mutate, remove, api, limitation, unsupportedOperations);
-    private const string SecurityRoadmapReference = "../../ROADMAP.md#security-and-protected-content";
+    private const string SecurityRoadmapReference = "../../Roadmap/security.md";
     private static OfficeProtectionUnsupportedOperation Roadmap(OfficeProtectionOperation operation, string rationale) =>
         new OfficeProtectionUnsupportedOperation(operation, OfficeProtectionUnsupportedDisposition.RoadmapTracked,
             rationale, SecurityRoadmapReference);

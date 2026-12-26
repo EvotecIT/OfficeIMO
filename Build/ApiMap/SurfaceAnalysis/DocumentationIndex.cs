@@ -44,6 +44,7 @@ internal sealed class DocumentationIndex {
         if (file.Equals("README.md", StringComparison.Ordinal) || file.Equals($"Sources/{package}/README.md", StringComparison.Ordinal)) return true;
         if (file.StartsWith($"Sources/OfficeIMO.{format}.", StringComparison.Ordinal) && file.EndsWith("/README.md", StringComparison.Ordinal)) return true;
         if (!file.StartsWith("Docs/", StringComparison.Ordinal) && !file.StartsWith("Website/content/docs/", StringComparison.Ordinal)) return false;
+        if (file.StartsWith("Docs/Roadmap/", StringComparison.Ordinal)) return false;
         if (file.Contains("/generated/", StringComparison.OrdinalIgnoreCase) || file.Contains("/api/", StringComparison.OrdinalIgnoreCase) || file.Contains("/reference/", StringComparison.OrdinalIgnoreCase)) return false;
         string name = Path.GetFileName(file);
         if (name.Equals("ROADMAP.md", StringComparison.OrdinalIgnoreCase) || name.Contains("design", StringComparison.OrdinalIgnoreCase)

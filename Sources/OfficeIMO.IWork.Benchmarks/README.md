@@ -212,4 +212,4 @@ Synthetic ZIP inputs isolate scaling behavior; the pinned native inputs exercise
 independent producers. The lane does not qualify Apple export equivalence, rendering,
 native-memory retention, managed/resident peaks, trimming/AOT, sandbox/device
 acceptance or portable resource ceilings. Those contracts
-remain in [I5](../../Docs/ROADMAP.md#i5-runtime-and-apple-host-acceptance).
+remain in [I5](../../Docs/Roadmap/iwork.md#speed-memory-and-platforms).

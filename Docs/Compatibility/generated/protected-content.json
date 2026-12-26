@@ -30,7 +30,7 @@
       "remove":"NotSupported",
       "api":"WordDocument.Load",
       "limitation":"Legacy DOC encryption is detected only; encrypted content is not exposed.",
-      "unsupportedOperations":[{"operation":"Open","disposition":"RoadmapTracked","rationale":"Legacy encrypted-DOC import","roadmapReference":"../../ROADMAP.md#security-and-protected-content"},{"operation":"Create","disposition":"IntentionalBoundary","rationale":"Encrypted legacy DOC authoring is outside the adopted roadmap outcome."},{"operation":"Remove","disposition":"IntentionalBoundary","rationale":"Protection removal requires a supported encrypted-DOC open path first."}]
+      "unsupportedOperations":[{"operation":"Open","disposition":"RoadmapTracked","rationale":"Legacy encrypted-DOC import","roadmapReference":"../../Roadmap/security.md"},{"operation":"Create","disposition":"IntentionalBoundary","rationale":"Encrypted legacy DOC authoring is outside the adopted roadmap outcome."},{"operation":"Remove","disposition":"IntentionalBoundary","rationale":"Protection removal requires a supported encrypted-DOC open path first."}]
     },
     {
       "id":"xls-password",
@@ -39,13 +39,13 @@
       "kind":"PasswordEncryption",
       "inspect":"Supported",
       "open":"Supported",
-      "create":"NotSupported",
+      "create":"Supported",
       "validate":"NotApplicable",
-      "mutate":"NotSupported",
-      "remove":"NotSupported",
-      "api":"ExcelDocument.Load",
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not.",
-      "unsupportedOperations":[{"operation":"Create","disposition":"RoadmapTracked","rationale":"Encrypted-XLS authoring","roadmapReference":"../../ROADMAP.md#security-and-protected-content"},{"operation":"Mutate","disposition":"RoadmapTracked","rationale":"Encrypted-XLS authoring and round-trip","roadmapReference":"../../ROADMAP.md#security-and-protected-content"},{"operation":"Remove","disposition":"RoadmapTracked","rationale":"Encrypted-XLS authoring and explicit plaintext output","roadmapReference":"../../ROADMAP.md#security-and-protected-content"}]
+      "mutate":"Supported",
+      "remove":"Supported",
+      "api":"ExcelDocument.Load / Save",
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption.",
+      "unsupportedOperations":[]
     },
     {
       "id":"ppt-password",
@@ -90,7 +90,7 @@
       "remove":"Blocked",
       "api":"PdfLoadOptions.PublicKeyDecryption; PdfDocument.Security.EncryptForRecipients(PdfPublicKeyEncryptionOptions)",
       "limitation":"Adobe.PubSec adbe.pkcs7.s3/s4/s5 files with RC4, AESV2 or AESV3 open for a matching recipient certificate; the recipient's permission bits apply and removing encryption needs owner authorization, which recipients do not have. Encryption writes adbe.pkcs7.s5 with AES-256 for RSA recipient certificates.",
-      "unsupportedOperations":[{"operation":"Mutate","disposition":"RoadmapTracked","rationale":"PDF certificate-recipient encryption","roadmapReference":"../../ROADMAP.md#security-and-protected-content"}]
+      "unsupportedOperations":[{"operation":"Mutate","disposition":"RoadmapTracked","rationale":"PDF certificate-recipient encryption","roadmapReference":"../../Roadmap/security.md"}]
     },
     {
       "id":"odf-password",
@@ -255,7 +255,7 @@
       "remove":"NotSupported",
       "api":"OneNoteSectionReader.Read",
       "limitation":"An encrypted current revision or dependency fails closed; an older plaintext revision is never substituted.",
-      "unsupportedOperations":[{"operation":"Open","disposition":"RoadmapTracked","rationale":"Encrypted OneNote revision materialization","roadmapReference":"../../ROADMAP.md#security-and-protected-content"},{"operation":"Create","disposition":"IntentionalBoundary","rationale":"Encrypted OneNote authoring is outside the adopted materialization outcome."},{"operation":"Remove","disposition":"IntentionalBoundary","rationale":"Protection removal is outside the adopted materialization outcome."}]
+      "unsupportedOperations":[{"operation":"Open","disposition":"RoadmapTracked","rationale":"Encrypted OneNote revision materialization","roadmapReference":"../../Roadmap/security.md"},{"operation":"Create","disposition":"IntentionalBoundary","rationale":"Encrypted OneNote authoring is outside the adopted materialization outcome."},{"operation":"Remove","disposition":"IntentionalBoundary","rationale":"Protection removal is outside the adopted materialization outcome."}]
     },
     {
       "id":"pst-password",

@@ -48,7 +48,7 @@ in the [comparison runner](../../../../../Sources/OfficeIMO.Pdf.Benchmarks.Compa
 This is diagnostic evidence from two documentation pages, not an H10 corpus
 acceptance claim or a general PeachPDF parity claim. The open corpus, editable
 format, resource-report and cross-platform gates remain in the
-[roadmap](../../../../../Docs/ROADMAP.md#unfamiliar-page-conversion-qualification).
+[roadmap](../../../../../Docs/Roadmap/html.md#unfamiliar-pages-h10).
 
 ## W3C follow-up on the same frozen bytes
 

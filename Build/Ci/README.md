@@ -20,10 +20,10 @@ A PR is compared with the first parent of the merge commit that CI checks out, s
 only its own changes count. `fetch-pr-base.sh` confirms that the merge belongs to
 the PR; if it cannot confirm or fetch the base, every check runs.
 
-The `documentation_only` list records reviewed prose paths whose mentions in
+The `documentation_only` list records reviewed prose paths and patterns whose mentions in
 source or evidence do not establish a build or test dependency. Linked inputs
 and fixture rules still take precedence. Website routing is independent, so a
-roadmap edit still checks the site's links to roadmap sections.
+roadmap edit still checks the roadmap page and the site's links to it.
 
 Ordinary PRs run affected Windows .NET Framework contracts and the newest Linux
 TFM. The smaller platform matrices retain Windows, Linux and macOS on the newest

@@ -1,6 +1,6 @@
 # OfficeIMO paginated reporting and Crystal Reports design
 
-This is the design for OfficeIMO.Reporting, the shared first-party engine for paginated reports. It reads RDL/RDLC definitions and native Crystal .rpt definitions, binds application data, paginates once and writes PDF, page images, HTML, Excel, CSV, Word, RTF and data outputs from the same prepared result. RDL/RDLC and Access use the same reporting foundations and retain their own execution semantics. The [reporting roadmap](ROADMAP.md#paginated-reports-and-crystal-reports) owns open milestones. Delivered contracts belong in each package README and support matrix.
+This is the design for OfficeIMO.Reporting, the shared first-party engine for paginated reports. It reads RDL/RDLC definitions and native Crystal .rpt definitions, binds application data, paginates once and writes PDF, page images, HTML, Excel, CSV, Word, RTF and data outputs from the same prepared result. RDL/RDLC and Access use the same reporting foundations and retain their own execution semantics. The [reporting roadmap](Roadmap/reporting.md) owns open milestones. Delivered contracts belong in each package README and support matrix.
 
 ## Product contract
 

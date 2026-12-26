@@ -9837,12 +9837,12 @@
       "targetFormatId":"",
       "capabilityId":"xls-password",
       "operation":"Create",
-      "state":"Unsupported",
-      "publicApi":"ExcelDocument.Load",
+      "state":"Supported",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:open",
@@ -9852,11 +9852,11 @@
       "capabilityId":"xls-password",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"ExcelDocument.Load",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:mutate",
@@ -9865,12 +9865,12 @@
       "targetFormatId":"",
       "capabilityId":"xls-password",
       "operation":"Edit",
-      "state":"Unsupported",
-      "publicApi":"ExcelDocument.Load",
+      "state":"Supported",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:inspect",
@@ -9880,11 +9880,11 @@
       "capabilityId":"xls-password",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"ExcelDocument.Load",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:validate",
@@ -9894,11 +9894,11 @@
       "capabilityId":"xls-password",
       "operation":"Validate",
       "state":"NotApplicable",
-      "publicApi":"ExcelDocument.Load",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:remove",
@@ -9907,12 +9907,12 @@
       "targetFormatId":"",
       "capabilityId":"xls-password",
       "operation":"Remove",
-      "state":"Unsupported",
-      "publicApi":"ExcelDocument.Load",
+      "state":"Supported",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"conversion:xlsx-jpeg",
