@@ -30,13 +30,14 @@ public sealed partial class PdfReadPage {
             }
             List<PdfTextSpan> runs = shown.Where(static element => element.TextSpan is { IsVisible: true, IsType3Font: false, TextRenderingMode: 0 or 4 })
                 .Select(static element => element.TextSpan!).ToList();
+            var replaceable = new HashSet<PdfTextSpan>(runs);
             bool replaced = false;
             if (runs.Count > 0 && runCount++ < MaximumPatternTextRuns &&
                 TextClipReplay.TryCreateOutlineClip(drawing, pageHeight, runs, budget, out OfficeClipPath glyphs)) {
                 result.Add(pattern.WithTextClip(glyphs));
                 replaced = true;
             }
-            result.AddRange(shown.Where(element => !IsTextPattern(element) && !(replaced && element.TextSpan != null && runs.Contains(element.TextSpan))));
+            result.AddRange(shown.Where(element => !IsTextPattern(element) && !(replaced && element.TextSpan != null && replaceable.Contains(element.TextSpan))));
         }
         return result;
     }

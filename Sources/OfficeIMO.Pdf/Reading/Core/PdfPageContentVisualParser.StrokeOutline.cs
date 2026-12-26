@@ -2,6 +2,20 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
+/// <summary>Limits the points of all stroke outlines of a page, because dashes let a short operator describe very many.</summary>
+internal sealed class PdfStrokeOutlineBudget {
+    private int _remainingPoints = 4_000_000;
+
+    /// <summary>A stroke given up at its own limit costs its work without leaving points.</summary>
+    internal void ChargeFailure() => _remainingPoints = Math.Max(0, _remainingPoints - 100_000);
+
+    internal bool IsSpent => _remainingPoints <= 0;
+
+    internal void Charge(List<List<OfficePoint>> outline) {
+        foreach (List<OfficePoint> piece in outline) _remainingPoints = Math.Max(0, _remainingPoints - piece.Count);
+    }
+}
+
 internal static partial class PdfPageContentVisualParser {
     private sealed partial class Parser {
         // Outlines are flattened in page units; eight steps per point stay below a pixel at print resolution.
@@ -21,6 +35,8 @@ internal static partial class PdfPageContentVisualParser {
         /// Readers that look for rules and boxes leave it off and keep the authored path.
         /// </summary>
         internal bool OutlinesStrokes { get; init; }
+
+        internal PdfStrokeOutlineBudget StrokeOutlineBudget { get; init; } = new();
 
         /// <summary>
         /// Paints fill and stroke of one operator as a single object. A translucent stroke replaces the fill beneath it
@@ -50,7 +66,7 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private bool TryPaintStrokeOutline(double paintOrder) {
-            if (!OutlinesStrokes || _requireExactType3ShadingProjection || !(_state.StrokeWidth > 0D) ||
+            if (!OutlinesStrokes || StrokeOutlineBudget.IsSpent || _requireExactType3ShadingProjection || !(_state.StrokeWidth > 0D) ||
                 double.IsInfinity(_state.StrokeWidth)) return false;
             Matrix2D matrix = _state.Transform;
             var userToPage = new OfficeTransform(matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F)
@@ -78,6 +94,7 @@ internal static partial class PdfPageContentVisualParser {
             }
             // Beyond the projection limit the ordinary stroke still shows the path.
             if (outline == null) return false;
+            StrokeOutlineBudget.Charge(outline);
             if (outline.Count > 0) PaintStrokeOutline(outline, userToPage, opacity, paintOrder);
             return true;
 
@@ -85,6 +102,7 @@ internal static partial class PdfPageContentVisualParser {
                 try {
                     return CreateStrokeOutline(userToPage, pageToUser, dots, hasSegments, applied);
                 } catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException) {
+                    StrokeOutlineBudget.ChargeFailure();
                     return null;
                 }
             }

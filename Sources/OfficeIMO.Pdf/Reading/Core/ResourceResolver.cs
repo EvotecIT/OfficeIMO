@@ -1470,7 +1470,7 @@ internal static partial class ResourceResolver {
                     hasSupportedOutputIntent, imageMaskColor, colorizeImageMask, maxDecodedStreamBytes, renderingIntent,
                     outputIntentColorTransform, colorFunctionEvaluationBudget, functionResolutionContext, indexedSoftMaskMemo: null,
                     compositeSoftMasks: false, cancellationToken),
-                out PdfExtractedImagePayload? composite, cancellationToken)) return composite!;
+                functionResolutionContext, out PdfExtractedImagePayload? composite, cancellationToken)) return composite!;
 
         // An ICC default can pass structural checks yet have neither a readable
         // profile nor a usable alternate. Resolve it only inside the image budget.

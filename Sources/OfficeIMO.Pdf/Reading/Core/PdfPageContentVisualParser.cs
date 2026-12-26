@@ -74,14 +74,16 @@ internal static partial class PdfPageContentVisualParser {
         Action<int>? strokeDashProjectionConsumer = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
         Matrix2D? contentTransform = null,
-        bool outlineStrokes = false) {
+        bool outlineStrokes = false,
+        PdfStrokeOutlineBudget? strokeOutlineBudget = null) {
         if (content.IsNullOrEmpty) {
             return Array.Empty<PdfPageVisualPrimitive>();
         }
 
         var parser = new Parser(content, pageWidth, pageHeight, graphicsStates, colorSpaces, shadings, shadingPatterns, tilingPatterns, optionalContentVisibility, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialFillColor, initialFillColorSpace, initialFillOpacity, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, patternBaseColorSpaces, maxNestingDepth, maxOperands, primitiveVisitor, retainPrimitiveData, scaleStrokeWidthWithTransform, unsupportedShadingTransformVisitor, requireExactType3ShadingProjection, authoredShadingInvocationVisitor, unrenderedShadingVisitor, unsupportedOperatorVisitor, initialFillPattern, initialStrokePattern, textClippingBudget, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, initialStrokeDashPattern, operationCheck, initialMiterLimit, maxGraphicsStateDepth) {
             PatternBaseTransform = contentTransform ?? Matrix2D.Identity,
-            OutlinesStrokes = outlineStrokes
+            OutlinesStrokes = outlineStrokes,
+            StrokeOutlineBudget = strokeOutlineBudget ?? new PdfStrokeOutlineBudget()
         };
         parser.SetStrokeDashProjectionConsumer(strokeDashProjectionConsumer);
         return parser.Parse();

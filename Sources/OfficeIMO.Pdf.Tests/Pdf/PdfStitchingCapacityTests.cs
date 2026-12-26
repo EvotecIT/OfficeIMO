@@ -40,7 +40,7 @@ public sealed partial class PdfColorFunctionTests {
         PdfDictionary root = Dictionary(("FunctionType", Number(3)), ("Domain", Numbers(0D, 1D)), ("Functions", functions),
             ("Bounds", Numbers(Enumerable.Range(1, parents - 1).Select(i => (double)i / parents).ToArray())),
             ("Encode", Numbers(new double[parents * 2])));
-        Assert.Throws<PdfReadLimitException>(() => PdfColorSpaceFunctionResolver.TryCreateFunction(root, 1, 1,
+        Assert.Throws<OfficeLimitExceededException>(() => PdfColorSpaceFunctionResolver.TryCreateFunction(root, 1, 1,
             new Dictionary<int, PdfIndirectObject>(), 256 * 1024, out _));
     }
 

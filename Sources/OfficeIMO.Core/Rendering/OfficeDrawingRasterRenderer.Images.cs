@@ -315,7 +315,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (available <= 0L) return false;
         int reduction = OfficeRasterReducedDecoder.ChooseReduction(format, width, height, targetWidth, targetHeight,
             Math.Min(OfficeRasterGuards.MaxPixels, available));
-        if (reduction == 0) return false;
+        if (reduction == 0 || !transformedTextBudget.TryChargeReducedSource(Math.Max((long)width * height, bytes.Length))) return false;
         if (!OfficeRasterReducedDecoder.TryDecode(bytes, format, reduction, cancellationToken, out image) || image == null) return false;
         transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
         if (reduction > 1 && (image.Width < targetWidth || image.Height < targetHeight)) {

@@ -16,6 +16,8 @@ internal sealed class PdfColorFunctionResolutionContext {
     internal int ParsedFunctionNodes;
     internal long RetainedFunctionBytes;
     internal long RemainingCalculatorValidationWork;
+    // Many small images can name one large mask, and each result is as large as the mask.
+    internal long RemainingFineMaskPixels = 3L * OfficeIMO.Drawing.OfficeRasterGuards.MaxPixels;
     internal PdfIccProfileRetentionBudget IccProfileRetentionBudget { get; }
     internal Dictionary<PdfObject, Dictionary<long, PdfColorFunction>> FunctionCache { get; } =
         new Dictionary<PdfObject, Dictionary<long, PdfColorFunction>>(PdfColorSpaceFunctionResolver.PdfObjectReferenceComparer.Instance);
@@ -28,6 +30,8 @@ internal static partial class PdfColorSpaceFunctionResolver {
     private const int MaxSampledInputs = 4;
     // Repeating gradients converted to CMYK need several hundred steps; the node limit bounds them.
     private const int MaxStitchingFunctions = MaxParsedFunctionNodes - 1;
+    // Up to this many parts, the node limit alone keeps the arrays of all stitching functions small.
+    private const int MaxUnchargedStitchingParts = 128;
     private const int MaxSuggestedSampleBreakpoints = 128;
     // Parts can share one child, so their points add up long before the parsed nodes do.
     private const int MaxMappedStitchingPoints = 262_144;
@@ -469,12 +473,14 @@ internal static partial class PdfColorSpaceFunctionResolver {
             previous = bounds[index];
         }
 
-        // Shared arrays make a small file describe many large functions: count the bounds, encoding and children of each.
-        long totalRetainedBytes = retainedFunctionBytes + functions.Items.Count * 4L * sizeof(double);
-        if (totalRetainedBytes > maxDecodedStreamBytes) {
-            throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maxDecodedStreamBytes, totalRetainedBytes);
+        // Shared arrays let a small file describe many large functions: count the bounds, encoding and children they keep.
+        if (functions.Items.Count > MaxUnchargedStitchingParts) {
+            long totalRetainedBytes = retainedFunctionBytes + functions.Items.Count * 4L * sizeof(double);
+            if (totalRetainedBytes > maxDecodedStreamBytes) {
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maxDecodedStreamBytes, totalRetainedBytes);
+            }
+            retainedFunctionBytes = totalRetainedBytes;
         }
-        retainedFunctionBytes = totalRetainedBytes;
         var children = new PdfColorFunction[functions.Items.Count];
         for (int index = 0; index < children.Length; index++) {
             if (!TryCreateFunction(

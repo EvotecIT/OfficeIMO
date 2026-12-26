@@ -10,7 +10,7 @@ internal static partial class ResourceResolver {
     /// </summary>
     private static bool TryCompositeFineMask(PdfStream stream, int width, int height, string? maskKind,
         Dictionary<int, PdfIndirectObject> objects, int maximumBytes, Func<PdfStream, PdfExtractedImagePayload> buildUnmasked,
-        out PdfExtractedImagePayload? composite, CancellationToken cancellationToken) {
+        PdfColorFunctionResolutionContext? context, out PdfExtractedImagePayload? composite, CancellationToken cancellationToken) {
         composite = null;
         bool explicitMask = maskKind == "explicit-mask-image";
         if (!explicitMask && maskKind != "soft-mask" || width <= 0 || height <= 0 ||
@@ -24,7 +24,8 @@ internal static partial class ResourceResolver {
             mask.Dictionary.Items.TryGetValue("Matte", out PdfObject? matte) && ResolveObject(matte, objects) is not PdfNull)) return false;
         int outputWidth = Math.Max(width, maskWidth), outputHeight = Math.Max(height, maskHeight);
         if (!PdfImageBufferLimits.TryGetScanlineBufferSize(outputWidth, outputHeight, 4, maximumBytes, out int pixelCount, out _) ||
-            pixelCount > OfficeRasterGuards.MaxPixels) return false;
+            pixelCount > OfficeRasterGuards.MaxPixels || context != null && pixelCount > context.RemainingFineMaskPixels) return false;
+        if (context != null) context.RemainingFineMaskPixels -= pixelCount;
 
         byte[] opacity;
         if (!explicitMask) {

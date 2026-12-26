@@ -6,6 +6,8 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 internal sealed class PdfVerticalMetrics {
     private const int MaximumRanges = 4096;
+    // Lists can be shared, so the entries read are counted rather than the glyphs kept.
+    private const int MaximumListedGlyphs = 262_144;
     private readonly double _defaultOriginY;
     private readonly double _defaultAdvance;
     private readonly Dictionary<int, (double Advance, double OriginX, double OriginY)> _glyphs = new();
@@ -35,9 +37,12 @@ internal sealed class PdfVerticalMetrics {
     // "c [w1y vx vy ...]" lists consecutive glyphs, "first last w1y vx vy" gives a range one set of values.
     private void ReadWidths(PdfArray widths, Dictionary<int, PdfIndirectObject> objects) {
         PdfObject? At(PdfArray array, int index) => index < array.Items.Count ? PdfObjectLookup.ResolveChain(objects, array.Items[index]) : null;
+        int listedGlyphs = 0;
         for (int index = 0; index + 1 < widths.Items.Count;) {
             if (At(widths, index) is not PdfNumber { Value: >= 0D and <= 65535D } first) return;
             if (At(widths, index + 1) is PdfArray listed) {
+                listedGlyphs += 1 + listed.Items.Count / 3;
+                if (listedGlyphs > MaximumListedGlyphs) return;
                 for (int item = 0; item + 2 < listed.Items.Count; item += 3) {
                     if (At(listed, item) is PdfNumber advance && At(listed, item + 1) is PdfNumber x && At(listed, item + 2) is PdfNumber y) {
                         _glyphs[(int)first.Value + item / 3] = (advance.Value, x.Value, y.Value);

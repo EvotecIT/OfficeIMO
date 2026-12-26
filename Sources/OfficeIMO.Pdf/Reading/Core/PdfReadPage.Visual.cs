@@ -1362,7 +1362,8 @@ public sealed partial class PdfReadPage {
             operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
             contentTransform: baseTransform,
             initialMiterLimit: initialStrokeMiterLimit,
-            outlineStrokes: outlineStrokes && !requireSupportedType3Content);
+            outlineStrokes: outlineStrokes && !requireSupportedType3Content,
+            strokeOutlineBudget: pageContentBudget.StrokeOutlineBudget);
 
         // Primitive extraction already applied the graphics state and clipping.
         // Without invoked forms, Type 3 paint or observers this pass has no output.
