@@ -12,6 +12,8 @@ internal static partial class PdfWriter {
             public TableFragmentPlan? FloatingTable { get; init; }
             /// <summary>How far above its place in the flow the floating table starts.</summary>
             public double Rise { get; init; }
+            /// <summary>The unit at whose depth the floating table starts, which can be before the one it is anchored to.</summary>
+            public int FloatStart { get; set; }
             public List<RichSeg>? Line { get; init; }
             public double Advance { get; init; }
             public double Before { get; init; }

@@ -405,12 +405,14 @@ internal static partial class PdfWriter {
                     firstLineWidth: sliceStartsAtFirstLine ? textFrame.FirstLineWidth : null,
                     topGaps: floatingLineGaps?.GetRange(lineIndex, take),
                     hasFollowingParagraphLines: lineIndex + take < lines.Count, bidiLevels: sliceBidiLevels);
+                int annotationStart = currentPage!.Annotations.Count;
                 WriteRichParagraph(sb, rpb, sliceLines, sliceHeights, currentOpts, FirstTextBaselineFromTop(paragraphFont, size, y), size, leading, currentPage!.Annotations, textFrame.X, textFrame.Width, sliceStartsAtFirstLine ? textFrame.FirstLineX : null, sliceStartsAtFirstLine ? textFrame.FirstLineWidth : null, rpb.StructureType, markedContentId, currentPage,
                     lineTopGaps: floatingLineGaps?.GetRange(lineIndex, take),
                     hasFollowingParagraphLines: lineIndex + take < lines.Count,
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: segmentSpacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                     paragraphBidiLevels: sliceBidiLevels);
+                SetLineFlow(annotationStart);
                 NumberLines(sliceLines, sliceHeights, FirstTextBaselineFromTop(paragraphFont, size, y), size,
                     paragraphStyle?.SuppressLineNumbers == true, gaps: floatingLineGaps?.GetRange(lineIndex, take));
                 y -= heightSum;

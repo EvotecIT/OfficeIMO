@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
             var rowLeadings = preparedRows.Leadings;
             var rowBold = preparedRows.Bold;
             int rowIndex = slice.Row, startLine = slice.StartLine, lineCount = slice.LineCount;
-            bool renderAsHeader = slice.IsHeader, suppressCellObjects = slice.IsRepeatedHeader;
+            bool renderAsHeader = slice.IsHeader, suppressCellObjects = slice.IsRepeatedHeader && slice.CellFragments == null;
             double y = top;
             bool renderAsFooter = rowIndex >= footerStartRowIndex;
             bool rowUsesBold = rowBold[rowIndex];

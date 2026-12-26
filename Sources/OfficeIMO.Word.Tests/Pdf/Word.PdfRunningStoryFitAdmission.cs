@@ -80,18 +80,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void SaveAsPdf_OrdinaryRunningHeaderRetainsRoomForTheFirstBodyLine(bool afterPageBreak) {
+        [InlineData(false, 13000, 40)]
+        [InlineData(true, 13000, 40)]
+        // The page has 56 points below this header, which hold only the smaller line.
+        [InlineData(false, 14000, 40)]
+        [InlineData(false, 14000, 90)]
+        [InlineData(true, 14000, 90)]
+        public void SaveAsPdf_OrdinaryRunningHeaderRetainsRoomForTheFirstBodyLine(bool afterPageBreak, int headerLine, int fontSize) {
             using WordDocument document = CreateJoinedParagraphDocument();
             document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
             document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(36D);
             WordParagraph header = document.PageSetup.Header.AddParagraph("HEADER");
             header.Edit(xml => xml.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines {
-                Before = "0", After = "0", Line = "13000", LineRule = W.LineSpacingRuleValues.Exact }));
+                Before = "0", After = "0", Line = headerLine.ToString(), LineRule = W.LineSpacingRuleValues.Exact }));
             if (afterPageBreak) document.AddParagraph("FIRST").AddBreak(WordBreakType.Page);
-            document.AddParagraph("BODY").FontSize = global::OfficeIMO.OfficeLength.Points(40);
+            document.AddParagraph("BODY").FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
 
             using var pdf = OpenJoinedParagraphPdf(document);
             Assert.Equal(afterPageBreak ? 2 : 1, pdf.NumberOfPages);

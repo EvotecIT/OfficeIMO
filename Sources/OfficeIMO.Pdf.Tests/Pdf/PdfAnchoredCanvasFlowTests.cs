@@ -59,6 +59,31 @@ public sealed class PdfAnchoredCanvasFlowTests {
         Assert.Equal(anchoredLater ? lastPage : 1, Assert.Single(reopened.Images.GetPlacements()).PageNumber);
     }
 
+    // The first line hangs 20 points before the others, and the border below the paragraph starts there on every page.
+    [Fact]
+    public void CellRewrappedForTheNextColumnsKeepsTheHangingStartOfItsBottomBorder() {
+        PdfTextRun[] text = { new(string.Join(" ", Enumerable.Repeat("Cell continuation text", 40))) };
+        var cell = new PdfTableCell(text, new[] { new PdfTableCellParagraph(text, leftIndent: OfficeLength.Points(20D), firstLineIndent: OfficeLength.Points(-20D)) {
+            BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) } });
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = {
+                Size = new OfficePageSize(OfficeLength.Points(460), OfficeLength.Points(140)),
+                Margins = { Left = OfficeLength.Points(20), Right = OfficeLength.Points(20), Top = OfficeLength.Points(20), Bottom = OfficeLength.Points(20) }
+            }, DefaultFontSize = OfficeLength.Points(12)
+        }).Columns(content => content.Table(new[] { new[] { cell } }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0 } }), new PdfMultiColumnOptions {
+            ColumnDefinitions = new[] { new PdfFlowColumn(PdfColumnWidth.Fixed(OfficeLength.Points(300)), OfficeLength.Points(20)), new PdfFlowColumn(PdfColumnWidth.Fixed(OfficeLength.Points(100))) },
+            BalanceLastPage = false
+        }).ToBytes();
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        Assert.True(pdf.NumberOfPages > 1);
+        var page = pdf.GetPage(pdf.NumberOfPages);
+        var rule = Assert.Single(page.Paths, path => path.IsStroked && path.StrokeColor!.ToRGBValues() is { r: 1, g: 0, b: 0 }).GetBoundingRectangle()!.Value;
+        double textLeft = page.GetWords().Where(word => word.BoundingBox.Bottom > rule.Top && word.BoundingBox.Left > rule.Left && word.BoundingBox.Left < rule.Right)
+            .Min(word => word.Letters[0].StartBaseLine.X);
+        Assert.Equal(20D, textLeft - rule.Left, 1);
+    }
+
     [Theory]
     [InlineData(1U, 2L, true)]
     [InlineData(3U, 2L, false)]

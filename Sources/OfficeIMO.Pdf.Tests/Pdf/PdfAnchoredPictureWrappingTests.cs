@@ -238,6 +238,30 @@ public sealed class PdfAnchoredPictureWrappingTests {
             Assert.Equal(expectedPage, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == token)).Number);
     }
 
+    // The table goes below the picture, from 114 to 134 points, and the text after it goes on beside the picture. The
+    // text area of 140 points holds that, but not the text below the table.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeptGroupContinuesAboveATableThatTakesNoRoom(bool keepWithNext) {
+        var tableStyle = new PdfTableStyle {
+            HeaderRowCount = 0, ConsumesVerticalFlow = false, KeepWithNext = keepWithNext, MinRowHeight = OfficeLength.Points(20D),
+            FontSize = OfficeLength.Points(8D), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+        };
+        PdfParagraphStyle Text(bool keep) { PdfParagraphStyle style = TextStyle(); style.KeepWithNext = keepWithNext && keep; return style; }
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(200D)).Spacer(60D)
+            .Paragraph(p => p.AddText("ANCHOR"), style: PictureStyle(PdfImageTextWrapKind.Square))
+            .Flow(flow => flow.Paragraph(p => p.AddText("GROUP"), style: Text(true))
+                .Table(new[] { new[] { new PdfTableCell("CELL") } }, new PdfTableOptions { Style = tableStyle })
+                .Paragraph(p => p.AddText("A1"), style: Text(true)).Paragraph(p => p.AddText("A2"), style: Text(true))
+                .Paragraph(p => p.AddText("A3"), style: Text(false)), new PdfFlowOptions { KeepTogether = !keepWithNext }).ToBytes());
+
+        var page = Assert.Single(pdf.GetPages());
+        double Baseline(string text) => Assert.Single(page.GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+        Assert.Equal(45D, Baseline("GROUP") - Baseline("A3"), 1);
+        Assert.True(Baseline("CELL") < 200D - 30D - 114D);
+    }
+
     [Fact]
     public void PageContinuationReflowsWithoutOldPageFragmentGeometry() {
         string[] tokens = Enumerable.Range(1, 60).Select(index => "T" + index.ToString("00")).ToArray();

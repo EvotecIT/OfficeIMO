@@ -5,7 +5,7 @@ internal static partial class PdfWriter {
         /// <summary>Fits each cell independently to one shared physical row fragment.</summary>
         private TableRowSlice? PlanContainedCellRow(PreparedTableGeometry geometry, int row,
             IReadOnlyDictionary<int, CellFlowCursor>? positions, double available, double fullHeight,
-            bool minimumOnly, out Dictionary<int, CellFlowCursor> next, double reservedHeight = 0D) {
+            bool minimumOnly, out Dictionary<int, CellFlowCursor> next, double reservedHeight = 0D, bool repeatedHeader = false) {
             next = new Dictionary<int, CellFlowCursor>();
             var fragments = new Dictionary<int, NoteFlowFragment?>();
             double height = 0D;
@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
             if (complete && !fixedHeight.HasValue && !minimumOnly) height = Math.Max(height, Math.Min(reservedHeight, available));
             if (height > available + .001D) return null;
             return new TableRowSlice(row, positions == null ? 0 : 1,
-                complete ? geometry.Rows.LineCounts[row] : 0, height, row < geometry.Style.HeaderRowCount) {
+                complete ? geometry.Rows.LineCounts[row] : 0, height, row < geometry.Style.HeaderRowCount, repeatedHeader) {
                 CellFragments = fragments, CompletesCellRow = complete
             };
         }

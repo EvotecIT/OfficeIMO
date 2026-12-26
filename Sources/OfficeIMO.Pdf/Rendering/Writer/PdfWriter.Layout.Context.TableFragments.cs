@@ -32,7 +32,9 @@ internal static partial class PdfWriter {
             public double After { get; }
             public double Height { get; }
             public Dictionary<(int Row, int Column), int> FinalSpans { get; }
+            // The tallest frame for body rows below the repeated headers, and for the repeated headers themselves.
             public double FullHeight { get; }
+            public double HeaderFullHeight { get; init; }
             public bool Continues => Next.Row < Geometry.Table.Rows.Count;
         }
 
@@ -91,12 +93,12 @@ internal static partial class PdfWriter {
                 double headerGap = GetTableRowGapAfter(header, table.Rows.Count, gap);
                 TableRowSlice headerSlice;
                 if (geometry.CellFlows.ContainsKey(header)) {
-                    headerSlice = PlanContainedCellRow(geometry, header, null, rows.Heights[header], textFrameHeight,
-                        false, out _) ?? throw new ArgumentException("A repeating nested-table header exceeds its measured frame.");
+                    headerSlice = PlanContainedCellRow(geometry, header, null, rows.Heights[header], fullHeight,
+                        false, out _, rows.Heights[header], repeatedHeader: true) ?? throw new ArgumentException("A repeating nested-table header exceeds its measured frame.");
                 } else headerSlice = new TableRowSlice(header, 0, rows.LineCounts[header], rows.Heights[header], true, true);
                 headerSlice.GapAfter = headerGap;
                 headerSpans!.AdmitRow(header, -used, -used - rows.Heights[header], gap);
-                headerSlice.CompletedSpans = AdvancePlannedTableSpans(headerSpans, style, rows, prepared.Widths, gap, textFrameHeight, GetCompletedHeaderRow(headerSpans, header, repeated));
+                headerSlice.CompletedSpans = AdvancePlannedTableSpans(headerSpans, style, rows, prepared.Widths, gap, fullHeight, GetCompletedHeaderRow(headerSpans, header, repeated));
                 slices.Add(headerSlice);
                 used += rows.Heights[header] + headerGap;
             }
@@ -224,7 +226,7 @@ internal static partial class PdfWriter {
             if (used + after + (row == table.Rows.Count ? finalOutset : 0D) > available + .001D) return null;
             if (keepWhole && row < table.Rows.Count) return null;
             return new TableFragmentPlan(geometry, start, new TableFlowCursor(row, line, spans, tail, cellsPosition), slices,
-                before, after, used + after, finalSpans, textFrameHeight);
+                before, after, used + after, finalSpans, textFrameHeight) { HeaderFullHeight = fullHeight };
         }
 
         // The last repeated header row also ends merged cells that reach into header rows that are not repeated.
@@ -268,7 +270,8 @@ internal static partial class PdfWriter {
                 int completedRow = slice.IsRepeatedHeader ? GetCompletedHeaderRow(spans, slice.Row, GetTableRepeatHeaderRowCount(style)) : slice.Row;
                 if (slice.CompletedSpans != null)
                     FlushTableSpanFragments(table, style, spans, geometry.Rows, geometry.Widths, geometry.Gap, geometry.Gap,
-                        left, structure, ref paired, completedRow, geometry.CornerRadius, plan.FullHeight,
+                        left, structure, ref paired, completedRow, geometry.CornerRadius,
+                        slice.IsRepeatedHeader ? plan.HeaderFullHeight : plan.FullHeight,
                         acceptedLineCounts: slice.CompletedSpans, collapsedBorders: collapsedBorders);
                 top -= slice.Height + slice.GapAfter;
             }

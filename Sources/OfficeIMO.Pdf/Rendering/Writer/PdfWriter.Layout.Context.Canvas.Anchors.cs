@@ -36,7 +36,7 @@ internal static partial class PdfWriter {
         // The start of a right-to-left paragraph is on the right.
         private void RenderTableCellParagraphRule(PdfTableCellParagraphRule rule, double frameLeft, double frameWidth, OfficeLength indentStart,
             OfficeLength firstLineIndent, OfficeLength indentEnd, bool indentsFromRight, double textBottom) {
-            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()), end = indentEnd.ToPoints();
+            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()) - rule.Hanging, end = indentEnd.ToPoints();
             double left = frameLeft + (indentsFromRight ? end : start), right = frameLeft + frameWidth - (indentsFromRight ? start : end);
             double y = textBottom - rule.Space;
             if (right <= left) return;
