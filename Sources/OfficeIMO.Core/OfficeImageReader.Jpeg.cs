@@ -86,7 +86,8 @@ public static partial class OfficeImageReader {
                     return false;
                 }
                 info = new OfficeImageInfo(OfficeImageFormat.Jpeg, width, height, dpiX, dpiY) {
-                    JpegComponentCount = data[segmentStart + 5]
+                    JpegComponentCount = data[segmentStart + 5],
+                    JpegSampleBits = data[segmentStart]
                 };
                 return true;
             }
