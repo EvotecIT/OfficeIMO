@@ -5,6 +5,9 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
+    // Two centimeters, which spreadsheet applications use for a page layout without margins.
+    private const double UsualPageMarginPoints = 56.69291338582677D;
+
     /// <summary>Moves the paper, margins, scaling and printed parts of the sheet's master page to the Excel page setup.</summary>
     /// <returns>The number of settings that Excel cannot hold.</returns>
     private static int ApplyOdsPageLayout(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, ref int converted) {
@@ -32,19 +35,14 @@ public static partial class ExcelOdsConverterExtensions {
             else unsupported++;
         }
 
-        ExcelSheetPageMargins? existing = setup.Margins;
-        double Margin(string side, OfficeLength? fallback) => Math.Max(0D,
-            ReadPagePoints(properties, OdfNamespaces.Fo + ("margin-" + side)) ?? ReadPagePoints(properties, OdfNamespaces.Fo + "margin")
-            ?? fallback?.ToPoints() ?? 0D);
-        if (properties.Attributes().Any(static attribute => attribute.Name.Namespace == OdfNamespaces.Fo &&
-                attribute.Name.LocalName.StartsWith("margin", StringComparison.Ordinal))) {
-            double top = Margin("top", existing?.Top), bottom = Margin("bottom", existing?.Bottom);
-            // An ODF page margin ends where the header starts; Excel measures the cells from the edge of the paper.
-            setup.SetMargins(OfficeLength.Points(Margin("left", existing?.Left)), OfficeLength.Points(Margin("right", existing?.Right)),
-                OfficeLength.Points(top + ReadHeaderExtent(master!, layout!, "header", "bottom")),
-                OfficeLength.Points(bottom + ReadHeaderExtent(master!, layout!, "footer", "top")),
-                OfficeLength.Points(top), OfficeLength.Points(bottom));
-        }
+        double Margin(string side) => Math.Max(0D, ReadPagePoints(properties, OdfNamespaces.Fo + ("margin-" + side))
+            ?? ReadPagePoints(properties, OdfNamespaces.Fo + "margin") ?? UsualPageMarginPoints);
+        double top = Margin("top"), bottom = Margin("bottom");
+        // An ODF page margin ends where the header starts; Excel measures the cells from the edge of the paper.
+        setup.SetMargins(OfficeLength.Points(Margin("left")), OfficeLength.Points(Margin("right")),
+            OfficeLength.Points(top + ReadHeaderExtent(master!, layout!, "header", "bottom")),
+            OfficeLength.Points(bottom + ReadHeaderExtent(master!, layout!, "footer", "top")),
+            OfficeLength.Points(top), OfficeLength.Points(bottom));
 
         uint? pagesWide = ReadPageCount(properties, "scale-to-X"), pagesHigh = ReadPageCount(properties, "scale-to-Y");
         uint? pages = ReadPageCount(properties, "scale-to-pages");
