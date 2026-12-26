@@ -1,0 +1,10 @@
+{
+  "kind": "performance",
+  "pr": 4905,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "HTML pages with CSS filters, masks, blend modes or 3D transforms convert to PDF with less processor time and memory, because effects are drawn once for the final page layout instead of for every trial layout. Pages that repeat words in right-to-left and other complex scripts also take less."
+}

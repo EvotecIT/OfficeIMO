@@ -19,16 +19,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             positionedOverflowCap = Math.Min(positionedOverflowCap, firstFitWidth);
         }
         double overflowWidth = contentWidth;
-        foreach (HtmlRenderPage page in rendered.Pages) {
-            CheckCancellation();
-            overflowWidth = Math.Max(overflowWidth,
-                HtmlRenderScrollableOverflow.MeasureRight(page.Scene, _cancellationToken,
-                    page.Margins.Left + positionedOverflowCap) - page.Margins.Left);
+        bool mayFit = _printFitPasses < 2;
+        if (mayFit) {
+            overflowWidth = MeasureOverflow(MeasurePaintEffects(rendered.Pages));
+            if (HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) return FitAgain();
         }
-        if (_printFitPasses < 2 && HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) {
-            ++_printFitPasses;
-            ResetLayoutPassState();
-            return RenderSinglePass();
+        HtmlDiagnostic[] reported = _diagnostics.ToArray();
+        rendered = DrawPaintEffects(rendered);
+        // An effect that could not be drawn shows its content unchanged, which can be wider than the measured effect.
+        if (!mayFit || _leftEffectUndrawn) overflowWidth = MeasureOverflow(rendered.Pages);
+        if (mayFit && _leftEffectUndrawn && HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) {
+            // The next pass draws and reports these effects itself.
+            _diagnostics.Clear();
+            _diagnostics.AddRange(reported);
+            return FitAgain();
         }
         if (overflowWidth > contentWidth + 0.5D) {
             var diagnostic = new HtmlDiagnostic(ComponentName, HtmlRenderDiagnosticCodes.PrintFitOverflowUnresolved,
@@ -42,5 +46,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         return rendered.Project(rendered.Pages.Select(page => page.WithScene(
             HtmlRenderScrollableOverflow.RemoveLayoutBoxes(page.Scene, _cancellationToken))), rendered.Mode);
+
+        double MeasureOverflow(IReadOnlyList<HtmlRenderPage> pages) {
+            double width = contentWidth;
+            foreach (HtmlRenderPage page in pages) {
+                CheckCancellation();
+                width = Math.Max(width, HtmlRenderScrollableOverflow.MeasureRight(page.Scene, _cancellationToken,
+                    page.Margins.Left + positionedOverflowCap) - page.Margins.Left);
+            }
+            return width;
+        }
+
+        HtmlRenderDocument FitAgain() {
+            ++_printFitPasses;
+            ResetLayoutPassState();
+            return RenderSinglePass();
+        }
+    }
+
+    private HtmlRenderDocument DrawPaintEffects(HtmlRenderDocument rendered) {
+        _leftEffectUndrawn = false;
+        return !_projectsEffects ? rendered
+            : new HtmlRenderDocument(rendered.Mode, ProjectPaintEffects(rendered.Pages), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 }
