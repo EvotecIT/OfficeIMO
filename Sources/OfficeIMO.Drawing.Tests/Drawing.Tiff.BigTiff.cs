@@ -74,12 +74,26 @@ public sealed class BigTiffTests {
         // Three tags share one 80 MiB value, so a copy of the metadata cannot fit in the working memory.
         const int size = 80 * 1024 * 1024;
         byte[] encoded = AddTags(Read("profiles.tif"), (700, size), (33723, -size), (33432, -size));
+        encoded[FindEntry(encoded, 262) + 12] = 5; // device CMYK
 
         OfficeImageMetadataSnapshot snapshot = OfficeImageMetadataInspector.Inspect(encoded, OfficeImageFormat.Tiff);
         Assert.True(snapshot.HasColorRenderingMetadata);
         Assert.True((snapshot.Kinds & OfficeImageMetadataKinds.Icc) != 0);
-        Assert.True(OfficeImageOrientationNormalizer.TryRead(encoded, out OfficeImageOrientation orientation));
-        Assert.Equal(OfficeImageOrientation.Rotate90Clockwise, orientation);
+        Assert.True(snapshot.HasDeviceCmyk);
+        Assert.Equal(OfficeImageOrientation.Rotate90Clockwise, snapshot.Orientation);
+        Assert.True((snapshot.Kinds & OfficeImageMetadataKinds.Orientation) != 0);
+    }
+
+    [Fact]
+    public void EmptyExifDirectoryDoesNotHideTheOtherProfiles() {
+        byte[] encoded = Read("profiles.tif");
+        int exif = BitConverter.ToInt32(encoded, FindEntry(encoded, 34665) + 12);
+        Array.Clear(encoded, exif, 16);
+
+        OfficeImageMetadata metadata = OfficeImageMetadata.Read(encoded);
+
+        Assert.Equal(588, metadata.IccProfile!.Length);
+        Assert.Null(metadata.GetExifValue(OfficeExifTag.DateTimeOriginal));
     }
 
     [Fact]

@@ -50,7 +50,7 @@ internal static partial class OfficeTiffCodec {
     private static bool TryCollectMetadata(byte[] data, TiffLayout layout, int directory, int parentTag, CancellationToken cancellationToken,
         out List<MetadataValue> values) {
         values = new List<MetadataValue>();
-        if (!layout.TryReadDirectory(directory, cancellationToken, out Dictionary<int, TiffEntry> entries, out _)) return false;
+        if (!layout.TryReadDirectory(directory, cancellationToken, out Dictionary<int, TiffEntry> entries, out _, allowEmpty: parentTag != 0)) return false;
         foreach (KeyValuePair<int, TiffEntry> pair in entries.OrderBy(pair => pair.Key)) {
             int tag = pair.Key;
             TiffEntry entry = pair.Value;

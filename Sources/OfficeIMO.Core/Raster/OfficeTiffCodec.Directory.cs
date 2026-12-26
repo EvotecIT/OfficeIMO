@@ -32,11 +32,11 @@ internal static partial class OfficeTiffCodec {
         private int PointerSize => IsBig ? 8 : 4;
 
         /// <summary>Checks that a whole directory lies inside the file and returns its entry count and the next directory.</summary>
-        internal bool TryMeasureDirectory(int offset, out int entryCount, out int nextDirectory) {
+        internal bool TryMeasureDirectory(int offset, out int entryCount, out int nextDirectory, bool allowEmpty = false) {
             entryCount = nextDirectory = 0;
             if (offset < 8 || !HasBytes(_data, offset, CountSize)) return false;
             ulong count = IsBig ? ReadUInt64(_data, offset, LittleEndian) : (ulong)ReadUInt16(_data, offset, LittleEndian);
-            if (count == 0 || count > (ulong)_data.Length / (uint)EntrySize) return false;
+            if (count == 0 && !allowEmpty || count > (ulong)_data.Length / (uint)EntrySize) return false;
             entryCount = (int)count;
             int table = checked(entryCount * EntrySize);
             if (!HasBytes(_data, offset + CountSize, checked(table + PointerSize))) return false;
@@ -45,9 +45,9 @@ internal static partial class OfficeTiffCodec {
         }
 
         /// <summary>Reads the entries of a directory and locates their values, which short values keep inside the entry.</summary>
-        internal bool TryReadDirectory(int offset, CancellationToken cancellationToken, out Dictionary<int, TiffEntry> entries, out int nextDirectory) {
+        internal bool TryReadDirectory(int offset, CancellationToken cancellationToken, out Dictionary<int, TiffEntry> entries, out int nextDirectory, bool allowEmpty = false) {
             entries = new Dictionary<int, TiffEntry>();
-            if (!TryMeasureDirectory(offset, out int entryCount, out nextDirectory)) return false;
+            if (!TryMeasureDirectory(offset, out int entryCount, out nextDirectory, allowEmpty)) return false;
             int entry = offset + CountSize;
             for (int index = 0; index < entryCount; index++, entry += EntrySize) {
                 if ((index & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
