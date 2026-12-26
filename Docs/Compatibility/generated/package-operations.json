@@ -9842,7 +9842,7 @@
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:open",
@@ -9856,7 +9856,7 @@
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:mutate",
@@ -9870,7 +9870,7 @@
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:inspect",
@@ -9884,7 +9884,7 @@
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:validate",
@@ -9898,7 +9898,7 @@
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:remove",
@@ -9912,7 +9912,7 @@
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"conversion:xlsx-jpeg",

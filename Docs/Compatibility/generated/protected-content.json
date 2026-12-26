@@ -44,7 +44,7 @@
       "mutate":"Supported",
       "remove":"Supported",
       "api":"ExcelDocument.Load / Save",
-      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 characters; choose XLSX or XLSB for modern encryption.",
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units; choose XLSX or XLSB for modern encryption.",
       "unsupportedOperations":[]
     },
     {
