@@ -303,6 +303,40 @@ public class PdfLayoutControlTests {
         Assert.InRange(FindText(bytes, 1, "1").X - item.X - item.Advance, 0D, 12D);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TurnedElementTooTallForTheFirstPageHeaderMovesToALaterPage(bool sameHeaderEverywhere) {
+        byte[] Render() => PdfDocument.Create(document => document.Page(page => page
+            .Header(header => {
+                if (sameHeaderEverywhere) header.Content(content => content.Spacer(Points(80)), Points(4), Points(4));
+                else header.FirstPageContent(content => content.Spacer(Points(80)), Points(4), Points(4));
+            })
+            .Content(content => content.Element(element => element.Rotate(180).Content(box => box
+                .Rectangle(Points(20), Points(100), OfficeColor.Black).Paragraph("Turned"))))), Options()).ToBytes();
+
+        if (sameHeaderEverywhere) Assert.Contains("does not fit", Assert.Throws<ArgumentException>(Render).Message, StringComparison.Ordinal);
+        else Assert.Equal(new[] { false, true }, PageTexts(Render()).Select(text => text.Contains("Turned", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void CellAlignmentsChangedOneByOneSurviveTheStyleSnapshot() {
+        var style = new PdfTableStyle {
+            HeaderRowCount = 0,
+            ColumnWidths = new List<OfficeLength?> { Points(160) },
+            CellAlignments = new Dictionary<(int Row, int Column), OfficeAlignment> { [(0, 0)] = OfficeAlignment.Right }
+        };
+        style.SetCellAlignment(0, 0, null).SetCellAlignment(1, 0, OfficeAlignment.End);
+        PdfTableCell[][] rows = { new[] { new PdfTableCell("One") }, new[] { new PdfTableCell("Two") } };
+
+        byte[] leftToRight = Create(content => content.Table(rows, new PdfTableOptions { Style = style }));
+        Assert.InRange(FindText(leftToRight, 1, "One").X, 20D, 40D);
+        Assert.InRange(FindText(leftToRight, 1, "Two").X, 140D, 180D);
+        byte[] rightToLeft = CreateRightToLeft(content => content.Table(rows, new PdfTableOptions { Style = style }));
+        Assert.InRange(FindText(rightToLeft, 1, "One").X, 140D, 180D);
+        Assert.InRange(FindText(rightToLeft, 1, "Two").X, 20D, 40D);
+    }
+
     [Fact]
     public void TransformsAndDirectionRejectValuesTheyCannotLayOut() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { ContentDirection = OfficeTextDirection.TopToBottom });

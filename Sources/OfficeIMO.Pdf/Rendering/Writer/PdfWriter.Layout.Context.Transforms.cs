@@ -112,11 +112,18 @@ internal static partial class PdfWriter {
         private void RenderTransformBlock(TransformBlock block, IPdfBlock? nextBlock, IList<IPdfBlock> blockList, int blockIndex) {
             double before = ResolveTopLevelSpacingBefore(block.SpacingBefore);
             double after = block.SpacingAfter + GetClosingContainerPadding();
-            double full = GetMaximumBlockContinuationHeight() - after;
-            if (activeColumnFlow == null && PlanTransform(block, width, full) == null) throw TransformDoesNotFit(block);
+            RunningFrameAdmissionAttempt? runningAdmission = null;
+            // A later page can have a smaller header or footer than this one.
+            void RequireLaterFrame() {
+                if (isolatedFrameDepth > 0 || !TryAdvanceForRunningContent(ref runningAdmission, GetMaximumBlockContinuationHeight() + 1D,
+                    preserve => NewBlockFrame(preserveEmptyPage: preserve))) throw TransformDoesNotFit(block);
+                before = 0D;
+            }
+            while (activeColumnFlow == null && PlanTransform(block, width, GetMaximumBlockContinuationHeight() - after) == null) RequireLaterFrame();
             int moves = 0;
             TransformPlan? plan;
             while (true) {
+                double full = GetMaximumBlockContinuationHeight() - after;
                 double available = y - FootnoteBodyBottom - before - after;
                 bool canMove = isolatedFrameDepth == 0 && (HasPageFootnotes || y < GetCurrentFramePageStartY() - .001D || IsPartialPhysicalColumnFrame() ||
                     activeColumnFlow is { } columns && moves < columns.Widths.Length);
@@ -131,7 +138,10 @@ internal static partial class PdfWriter {
                         plan = PlanTransform(block, width, available - next, requiredWidth) ?? (canMove ? null : plan);
                 }
                 if (plan != null) break;
-                if (!canMove) throw TransformDoesNotFit(block);
+                if (!canMove) {
+                    RequireLaterFrame();
+                    continue;
+                }
                 NewBlockFrame();
                 moves++;
                 before = 0D;

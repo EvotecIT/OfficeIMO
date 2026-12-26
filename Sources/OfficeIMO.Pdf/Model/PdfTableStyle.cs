@@ -324,17 +324,18 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var alignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
+            var logical = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
+            var resolved = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell alignment coordinates cannot be negative.", nameof(CellAlignments));
                 }
 
-                alignments[cellAlignment.Key] = Guard.TableColumnAlign(cellAlignment.Value, nameof(CellAlignments));
+                StoreCellAlignment(logical, resolved, cellAlignment.Key, cellAlignment.Value, nameof(CellAlignments));
             }
 
-            _cellAlignments = alignments;
-            _logicalCellAlignments = CopyCells(value);
+            _logicalCellAlignments = logical;
+            _cellAlignments = resolved;
         }
     }
     /// <summary>Optional per-cell vertical alignment overrides keyed by zero-based row and column.</summary>
