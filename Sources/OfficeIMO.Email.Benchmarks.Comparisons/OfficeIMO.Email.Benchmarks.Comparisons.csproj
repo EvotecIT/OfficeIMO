@@ -3,28 +3,40 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFrameworks>net10.0</TargetFrameworks>
+    <!-- .NET Framework measures only the workflows command. -->
+    <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="MimeKit" Version="5.1.1" />
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="MimeKit" Version="5.2.0" />
+    <PackageReference Include="MsgReader" Version="6.2.3" />
   </ItemGroup>
 
   <!-- OneMail and Meziantou.Framework.Email target net10.0 and later, so their lanes compile only for that target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="Meziantou.Framework.Email" Version="1.0.4" />
-    <PackageReference Include="RecursiveAI.OneMail" Version="1.0.1" />
+    <PackageReference Include="RecursiveAI.OneMail" Version="1.0.5" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <Compile Remove="*.cs" />
+    <Compile Include="Program.cs;EmailMimeComparisonCorpus.cs;EmailWorkflowLanes.cs;EmailWorkflowRunner.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Email\OfficeIMO.Email.csproj" />
+    <Using Include="System.Text" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\Benchmarks\BenchmarkOutputValidationLog.cs" Link="Shared\BenchmarkOutputValidationLog.cs" />
+    <Compile Include="..\Benchmarks\LaneTimer.cs" Link="Shared\LaneTimer.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\AddressBook\OabV4Fixture.cs" Link="Shared\OabV4Fixture.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\AddressBook\OabPropertyTags.cs" Link="Shared\OabPropertyTags.cs" />
   </ItemGroup>
 
 </Project>

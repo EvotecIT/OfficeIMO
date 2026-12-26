@@ -198,7 +198,6 @@ internal static class GZipContent {
         return text.ToString();
     }
 
-#if NET8_0_OR_GREATER
     // A standalone in-memory member can use the same bounded decoder as package parts.
     // ISIZE is only a hint. Never grow the caller's buffer from it. A concatenated
     // stream, padding or an inexact hint goes back through the member scanner.
@@ -212,12 +211,12 @@ internal static class GZipContent {
         var target = (MemoryStream)destination;
         if (!target.CanWrite || target.Length != 0 || target.Position != 0 || !target.TryGetBuffer(out var segment)
             || segment.Offset != 0) return false;
-        Span<byte> trailer = stackalloc byte[8];
+        var trailer = new byte[8];
         source.Position = start + payload;
-        int read = source.Read(trailer);
+        int read = ReadFully(source, trailer);
         source.Position = start;
         if (read != 8) return false;
-        size = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(trailer.Slice(4));
+        size = (int)ArchiveLittleEndian.Read32(trailer, 4);
         if (size <= 0 || size > remaining || size > target.Capacity || payload + size > limits.DecompressionWork.MaxBytes)
             return false;
 
@@ -234,7 +233,7 @@ internal static class GZipContent {
                 return false;
             budget.Charge(size, 0, size);
             source.Position = start + payload + 8;
-            if (OfficeCrc32.Compute(output, 0, size) != System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(trailer))
+            if (OfficeCrc32.Compute(output, 0, size) != ArchiveLittleEndian.Read32(trailer, 0))
                 throw ArchiveCorruption.At(start + payload, "The gzip member checksum does not match.");
             target.Position = size;
             complete = true;
@@ -247,7 +246,6 @@ internal static class GZipContent {
             }
         }
     }
-#endif
 
     /// <summary>Decodes one gzip member that fills the source from its current position, in a single pass sized by the
     /// member's stored length.</summary>
@@ -276,16 +274,13 @@ internal static class GZipContent {
             if (size == 0 || size > 1032 * packed || size > maximumOutput || !budget.Allows(size, packed + size)) return null;
             attempted = packed + size;
             uint crc;
-#if NET8_0_OR_GREATER
             if (size <= memoryLimit && source is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> input)) {
                 byte[] output = ArchiveBuffers.Allocate((int)size);
                 if (!OfficeDeflateStreamValidator.TryInflateExact(input.Array!, input.Offset + (int)start, (int)packed, output, output.Length,
                         publish: count => decoded = count, token)) return null;
                 crc = OfficeCrc32.Compute(output, 0, output.Length);
                 content = output;
-            } else
-#endif
-            {
+            } else {
                 crc = OfficeCrc32.Begin();
                 var buffer = new byte[81920];
                 using Stream inflater = OfficeDeflateStreamValidator.OpenInflateStream(
@@ -336,10 +331,8 @@ internal static class GZipContent {
             members++;
             long start = source.Position;
             long remaining = maximumOutput - total;
-#if NET8_0_OR_GREATER
             if (singleBuffer && members == 1 && TrySingleMember(source, destination, remaining, limits, budget, token, out int size))
                 return new GZipReadResult(header.FileName, header.ModificationTime, 1, size);
-#endif
             buffer ??= new byte[81920];
             long consumed = 0, expected = 0;
             bool valid, charged = false;

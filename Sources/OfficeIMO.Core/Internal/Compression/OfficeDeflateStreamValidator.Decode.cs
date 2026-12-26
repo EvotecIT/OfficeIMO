@@ -1,4 +1,3 @@
-#if NET8_0_OR_GREATER
 using System.Buffers;
 
 namespace OfficeIMO.Core.Internal {
@@ -57,5 +56,3 @@ namespace OfficeIMO.Core.Internal {
         }
     }
 }
-
-#endif

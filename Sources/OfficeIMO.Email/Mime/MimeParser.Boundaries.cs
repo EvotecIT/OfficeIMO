@@ -12,17 +12,10 @@ internal static partial class MimeParser {
 
         while (lineStart < end) {
             state.ThrowIfCancellationRequested();
-#if NET8_0_OR_GREATER
             lineStart = FindBoundaryCandidate(data, lineStart, offset, end, state);
             if (lineStart == end) break;
-#endif
-            int lineEnd = lineStart;
-#if NET8_0_OR_GREATER
             int newline = data.AsSpan(lineStart, end - lineStart).IndexOfAny((byte)'\r', (byte)'\n');
-            lineEnd = newline < 0 ? end : lineStart + newline;
-#else
-            while (lineEnd < end && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
-#endif
+            int lineEnd = newline < 0 ? end : lineStart + newline;
             if (IsBoundaryLine(data, lineStart, lineEnd, marker, out bool closing)) {
                 if (partStart >= 0) {
                     int partEnd = TrimLineEndingBefore(data, partStart, lineStart);
@@ -56,7 +49,6 @@ internal static partial class MimeParser {
         return parts;
     }
 
-#if NET8_0_OR_GREATER
     // Skip runs without delimiter candidates instead of visiting every wrapped line,
     // then retain the existing complete-line predicate.
     private static int FindBoundaryCandidate(byte[] data, int position, int start, int end, MimeParserState state) {
@@ -76,7 +68,6 @@ internal static partial class MimeParser {
         }
         return end;
     }
-#endif
 
     private static bool IsBoundaryLine(byte[] data, int start, int end, byte[] marker, out bool closing) {
         closing = false;

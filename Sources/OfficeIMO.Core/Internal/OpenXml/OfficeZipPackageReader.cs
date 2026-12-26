@@ -7,7 +7,7 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// <summary>
 /// Read-only ZIP container for Open XML packages. The central directory is scanned once by
 /// <see cref="OfficeArchiveSafety"/>, which rejects layouts other readers could resolve differently; members are
-/// inflated on demand with the runtime's <see cref="DeflateStream"/> into exactly sized buffers and checked against
+/// inflated on demand into exactly sized buffers and checked against
 /// their declared length and CRC-32.
 /// </summary>
 internal sealed class OfficeZipPackageReader : IDisposable {
@@ -278,7 +278,6 @@ internal sealed class OfficeZipPackageReader : IDisposable {
     private void Inflate(long payload, long compressedLength, byte[] target, int length) {
         if (compressedLength > int.MaxValue) throw new InvalidDataException("A package member is larger than the reader accepts.");
         int count = (int)compressedLength;
-#if NET8_0_OR_GREATER
         // One managed pass decodes the member and proves its Deflate framing ends exactly at the compressed length,
         // which DeflateStream does not report: it stops at the final block and also stops quietly at the end of
         // truncated input.
@@ -298,23 +297,6 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         } finally {
             System.Buffers.ArrayPool<byte>.Shared.Return(compressed);
         }
-#else
-        Stream compressed = _buffer != null
-            ? new MemoryStream(_buffer, checked(_bufferOrigin + (int)payload), count, writable: false)
-            : new SeekableReadWindowStream(_source, payload, compressedLength);
-        bool exact = _buffer != null
-            ? OfficeDeflateStreamValidator.TryValidateExact(_buffer, checked(_bufferOrigin + (int)payload), count, length)
-            : OfficeDeflateStreamValidator.TryValidateExact(compressed, length);
-        if (!exact) {
-            compressed.Dispose();
-            throw new InvalidDataException("A package member has invalid or incomplete Deflate framing.");
-        }
-        using var inflater = new DeflateStream(compressed, CompressionMode.Decompress, leaveOpen: false);
-        ReadExactly(inflater, target, length);
-        // A member that inflates past its declared length is corrupt or crafted; reading one more byte proves the end.
-        var probe = new byte[1];
-        if (inflater.Read(probe, 0, 1) != 0) throw new InvalidDataException("A package member inflates past its declared length.");
-#endif
     }
 
     private static void ReadExactly(Stream stream, byte[] target, int length) {

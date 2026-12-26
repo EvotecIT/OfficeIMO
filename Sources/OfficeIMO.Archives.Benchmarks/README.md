@@ -13,7 +13,7 @@ platform API provides equivalent protections. This workload remains an opt-in
 policy-overhead diagnostic and is excluded from the published library-comparison
 catalog.
 
-On `net10.0` a OneArchive 1.2.1 lane (the package ships `net10.0` only) lists
+On `net10.0` a OneArchive 1.3.2 lane (the package ships `net10.0` only) lists
 the same archive through `Archive.Open` with `Format = ArchiveFormat.Zip` and
 `EnumerateEntries()`, keeping regular files and sorting them ordinally. It runs
 with OneArchive's default `ArchiveLimits` (entry count, declared total size,

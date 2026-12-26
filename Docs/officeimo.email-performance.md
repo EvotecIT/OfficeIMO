@@ -45,6 +45,70 @@ All EML, MSG/OFT, and TNEF streaming tests also reject whole-payload source read
 
 For realistic deployments, measure representative `.msg`, `.eml`, TNEF, and mbox corpora with the same reader options used by the application. In particular, `IncludeAttachmentContent = false` changes retained memory materially when callers only need metadata.
 
+## Compared with other libraries
+
+Time and allocated memory for one message in memory. "Open" returns the subject, sender, bodies and attachment names; "read"
+also returns every attachment byte. Every library returned the same content before it was timed. Normal messages have
+attachments of tens of kilobytes, large ones of several megabytes.
+
+.NET 10, with MimeKit 5.2.0, MsgReader 6.2.3, RecursiveAI.OneMail 1.0.5 and Meziantou.Framework.Email 1.0.4:
+
+| Work | OfficeIMO | MimeKit | MsgReader | OneMail | Meziantou |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Open EML, small | 11 us, 32 KB | 11 us, 33 KB | 271 us, 200 KB | 33 us, 32 KB | 6 us, 19 KB |
+| Open EML, normal | 48 us, 164 KB | 52 us, 160 KB | 3.5 ms, 4.4 MB | 42 us, 136 KB | 19 us, 75 KB |
+| Open EML, large | 776 us, 151 KB | 1.3 ms, 8.2 MB | 100 ms, 174 MB | 221 us, 112 KB | 124 us, 67 KB |
+| Read EML, small | 12 us, 36 KB | 14 us, 60 KB | 153 us, 201 KB | 11 us, 62 KB | 12 us, 37 KB |
+| Read EML, normal | 91 us, 292 KB | 138 us, 808 KB | 2.9 ms, 4.5 MB | 77 us, 537 KB | 83 us, 295 KB |
+| Read EML, large | 3.4 ms, 6.1 MB | 5.0 ms, 38 MB | 96.5 ms, 174 MB | 3.3 ms, 28 MB | 3.0 ms, 10 MB |
+| Open MSG, small | 19 us, 56 KB | - | 314 us, 218 KB | 47 us, 150 KB | 11 us, 96 KB |
+| Open MSG, normal | 40 us, 394 KB | - | 665 us, 661 KB | 62 us, 274 KB | 28 us, 356 KB |
+| Open MSG, large | 310 us, 6.5 MB | - | 244 us, 540 KB | 204 us, 1.6 MB | 37 us, 387 KB |
+| Read MSG, small | 17 us, 64 KB | - | 387 us, 238 KB | 41 us, 174 KB | 12 us, 117 KB |
+| Read MSG, normal | 56 us, 649 KB | - | 772 us, 1.0 MB | 109 us, 656 KB | 72 us, 922 KB |
+| Read MSG, large | 2.0 ms, 18 MB | - | 3.3 ms, 23 MB | 2.9 ms, 24 MB | 1.9 ms, 23 MB |
+
+.NET Framework 4.8, where OneMail and Meziantou.Framework.Email are not available:
+
+| Work | OfficeIMO | MimeKit | MsgReader |
+| --- | ---: | ---: | ---: |
+| Open EML, small | 23 us, 35 KB | 16 us, 34 KB | 316 us, 315 KB |
+| Open EML, normal | 208 us, 169 KB | 172 us, 162 KB | 6.7 ms, 4.7 MB |
+| Open EML, large | 5.3 ms, 155 KB | 4.8 ms, 8.3 MB | 267 ms, 181 MB |
+| Read EML, small | 28 us, 39 KB | 30 us, 61 KB | 300 us, 317 KB |
+| Read EML, normal | 369 us, 297 KB | 412 us, 811 KB | 6.4 ms, 4.7 MB |
+| Read EML, large | 13.3 ms, 6.2 MB | 19.2 ms, 38 MB | 230 ms, 181 MB |
+| Open MSG, small | 49 us, 70 KB | - | 632 us, 3.1 MB |
+| Open MSG, normal | 135 us, 415 KB | - | 987 us, 6.1 MB |
+| Open MSG, large | 543 us, 6.5 MB | - | 722 us, 3.6 MB |
+| Read MSG, small | 76 us, 78 KB | - | 772 us, 3.2 MB |
+| Read MSG, normal | 221 us, 671 KB | - | 1.3 ms, 6.7 MB |
+| Read MSG, large | 1.8 ms, 18 MB | - | 3.1 ms, 30 MB |
+
+OfficeIMO workflows without a counterpart in the other libraries:
+
+| Work | .NET 10 | .NET Framework |
+| --- | ---: | ---: |
+| Load a series with 2,000 changed occurrences and 400 KB of text | 110 ms, 111 MB | 190 ms, 160 MB |
+| Load a series with 20 attendees and 3,000 dates | 4.0 ms, 5.5 MB | 8.4 ms, 9.1 MB |
+| Load a series with 20 attendees and 3,000 changed occurrences | 631 ms, 608 MB | 1.2 s, 801 MB |
+| Search an address book of 20,000 people | 52.6 ms, 74 MB | 143 ms, 77 MB |
+| Index the same address book | 208 ms, 129 MB | 291 ms, 149 MB |
+| 1,000 lookups in the index | 472 us, 852 KB | 1.2 ms, 1.3 MB |
+
+Measured on 26 December 2026 on a Windows 11 computer with a Ryzen 9 9950X3D2 that was busy with other work. Each time is the
+lowest of two runs of 15 rounds and varied by 10 to 50% between runs, and once by a factor of three, so treat differences
+below a third as a tie. Allocations are stable. Run it with the
+[`workflows` command](../Sources/OfficeIMO.Email.Benchmarks.Comparisons/README.md#everyday-workflows).
+
+Where another library is faster:
+
+- **Opening a message without its attachments.** Meziantou.Framework.Email needs a tenth to three quarters of the time, and OneMail is faster too for
+  large files. OfficeIMO reads the whole message to report damaged attachment data and the exact decoded size.
+- **Opening a large MSG from a byte array.** OfficeIMO copies the attachment data, which takes more memory than any other
+  library here. Loading from a path or stream doesn't.
+- **Opening mail on .NET Framework.** MimeKit is somewhat faster at opening EML files, with much more memory for large ones.
+
 ## Listing messages without attachment content
 
 `new EmailLoadOptions { IncludeAttachmentContent = false }` keeps the name, type and size of each attachment and leaves

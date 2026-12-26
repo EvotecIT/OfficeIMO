@@ -445,13 +445,10 @@ internal static class MimeHeaderParser {
         separatorLength = GetLineEndingLength(data, offset, end);
         if (separatorLength != 0) return offset;
         for (int i = Math.Max(offset, scanStart); i < end; i++) {
-#if NET8_0_OR_GREATER
             int newline = data.AsSpan(i, end - i).IndexOfAny((byte)'\r', (byte)'\n');
             if (newline < 0) break;
             i += newline;
-#endif
             int first = GetLineEndingLength(data, i, end);
-            if (first == 0) continue;
             int next = i + first;
             int second = GetLineEndingLength(data, next, end);
             if (second != 0 && (data[next + second - 1] == '\n' || data[next - 1] == '\r')) {

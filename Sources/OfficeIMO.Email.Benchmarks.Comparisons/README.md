@@ -1,7 +1,7 @@
 # OfficeIMO.Email MIME comparisons
 
 This opt-in BenchmarkDotNet project compares complete EML read and write
-workflows through OfficeIMO.Email and MimeKit 5.1.1. It stays outside `OfficeIMO.slnx`
+workflows through OfficeIMO.Email and MimeKit 5.2.0. It stays outside `OfficeIMO.slnx`
 so MimeKit does not enter OfficeIMO runtime restore, build, or packages.
 
 The 2026-11-11 evidence
@@ -12,7 +12,7 @@ includes parsing, body access, decoding every attachment, and consuming every
 decoded payload byte. The write lane starts from equivalent prepared models
 and serializes the complete message to a new in-memory byte array.
 
-On `net10.0` the project also runs a OneMail 1.0.1 lane (the package ships
+On `net10.0` the project also runs a OneMail 1.0.5 lane (the package ships
 `net10.0` only). Its read lane parses the same input with `Mail.Parse` over the
 in-memory bytes, reads both bodies through `ReadText()`, and copies every
 decoded attachment from `IMailAttachment.Open()`. Its write lane starts from a
@@ -40,6 +40,28 @@ dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparis
 dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- --filter '*EmailMimeReadBenchmarks*' --job Short
 dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- --filter '*EmailMimeWriteBenchmarks*' --job Short
 ```
+
+## Everyday workflows
+
+The `workflows` command answers what an application notices: opening a message for its subject, sender and text, and
+reading it completely with every attachment, for small, normal and large EML and MSG files. MsgReader 6.2.3 takes part
+beside the libraries above. Each library must return the expected subject, sender, bodies, attachment names and, for
+complete reads, attachment bytes before it is timed. One that doesn't is listed under the table instead. The command also
+times OfficeIMO workflows that the other libraries don't have: long meeting series, series with many attendees or
+changed occurrences, and searching and indexing an offline address book.
+
+It runs on .NET 10 and on .NET Framework, where only MimeKit and MsgReader are available:
+
+```powershell
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- workflows --output workflows-net10.md
+dotnet run -c Release -f net472 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- workflows --case eml
+```
+
+`--case` limits the run to workflows that start with the given text. Times and allocations are the minimum of 15 rounds
+with the libraries in rotating order. The [recorded results](../../Docs/officeimo.email-performance.md#compared-with-other-libraries)
+include the cases where another library is faster.
+
+## Recorded evidence
 
 Use the shared library-comparison runner for provenance-backed evidence. Raw
 BenchmarkDotNet output and machine-specific traces remain local.
