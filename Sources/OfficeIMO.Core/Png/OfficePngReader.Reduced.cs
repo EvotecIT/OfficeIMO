@@ -57,10 +57,19 @@ internal static partial class OfficePngReader {
         // Counted first, so the list never has to grow: a file can consist of millions of tiny chunks.
         int chunks = 0;
         for (long at = Signature.Length; at <= bytes.Length - 12; at += 12L + ReadBigEndianInt32(bytes, (int)at)) {
-            if (ReadBigEndianInt32(bytes, (int)at) < 0) return false;
-            if (bytes[at + 4] == 'I' && bytes[at + 5] == 'D') chunks++;
+            int length = ReadBigEndianInt32(bytes, (int)at);
+            if (length < 0) return false;
+            if (length > 0 && bytes[at + 4] == 'I' && bytes[at + 5] == 'D') chunks++;
         }
-        if (chunks * 8L > OfficeRasterGuards.MaxDecodedBytes) return false;
+        int bitsPerPixel = GetBitsPerPixel(colorType, bitDepth);
+        int bytesPerPixel = Math.Max(1, (bitsPerPixel + 7) / 8);
+        int stride = OfficeRasterGuards.EnsureByteCount(((long)width * bitsPerPixel + 7L) / 8L, "PNG scanline dimensions exceed size limits.");
+        int outputWidth = (int)OfficeRasterReducedDecoder.ReducedLength(width, reduction);
+        int outputHeight = (int)OfficeRasterReducedDecoder.ReducedLength(height, reduction);
+        // The image, the list of data chunks and two filter rows are held together. A reduced image also needs one expanded row and its
+        // sums. The file counts when it is read at full size; reduced ones may be larger than the limit.
+        long workingBytes = reduction == 1 ? bytes.LongLength + retainedManagedBytes + 64L * 1024L : width * 4L + outputWidth * 32L;
+        if ((long)outputWidth * outputHeight * 4L + stride * 2L + chunks * 8L + workingBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         var data = new List<(int Offset, int Length)>(chunks);
         int offset = Signature.Length;
         while (bytes.Length - offset >= 12) {
@@ -83,15 +92,6 @@ internal static partial class OfficePngReader {
         }
         if (!IsSupportedColorLayout(colorType, bitDepth, palette) || !TryRemoveZlibFrame(bytes, data, out uint expectedChecksum)) return false;
 
-        int bitsPerPixel = GetBitsPerPixel(colorType, bitDepth);
-        int bytesPerPixel = Math.Max(1, (bitsPerPixel + 7) / 8);
-        int stride = OfficeRasterGuards.EnsureByteCount(((long)width * bitsPerPixel + 7L) / 8L, "PNG scanline dimensions exceed size limits.");
-        int outputWidth = (int)OfficeRasterReducedDecoder.ReducedLength(width, reduction);
-        int outputHeight = (int)OfficeRasterReducedDecoder.ReducedLength(height, reduction);
-        // The image, the list of data chunks and two filter rows are held together. A reduced image also needs one expanded row and its
-        // sums. The file counts when it is read at full size; reduced ones may be larger than the limit.
-        long workingBytes = reduction == 1 ? bytes.LongLength + retainedManagedBytes + 64L * 1024L : width * 4L + outputWidth * 32L;
-        if ((long)outputWidth * outputHeight * 4L + stride * 2L + data.Capacity * 8L + workingBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         using var source = new ImageDataStream(bytes, data);
         // The same rules as for a picture whose rows are inflated at once: exactly these rows and nothing after them.
         if (reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
