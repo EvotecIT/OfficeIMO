@@ -45,17 +45,37 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     [Fact]
     public void ScatterAxisTitlesOfSeveralLinesAreDrawnInStrictMode() {
         const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed</a:t></a:r></a:p><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
-        string Axis(int id, int other, string position, string text) => "<c:valAx><c:axId val=\"" + id + "\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"" + position +
-            "\"/>" + text + "<c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"" + other + "\"/><c:crosses val=\"autoZero\"/></c:valAx>";
-        string plot = "<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() +
-            Values().Replace("c:val>", "c:xVal>") + Values().Replace("c:val>", "c:yVal>") + "<c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>" +
-            Axis(1, 2, "b", title) + Axis(2, 1, "l", string.Empty);
 
-        string svg = RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        string svg = RenderSvg(ScatterChart(title), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains("Speed", svg, StringComparison.Ordinal);
         Assert.Contains("per hour", svg, StringComparison.Ordinal);
+    }
+
+    // The renderer cannot express these, but they never kept a scatter chart out of a strict export.
+    [Theory]
+    [InlineData("<c:roundedCorners val=\"0\"/>", "<c:roundedCorners val=\"1\"/>")]
+    [InlineData("<c:crossAx val=\"2\"/>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr><c:crossAx val=\"2\"/>")]
+    public void ScatterFormattingThatCannotBeDrawnIsReportedInStrictMode(string plain, string formatted) {
+        RenderSvg(ScatterChart(string.Empty).Replace(plain, formatted), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void AxisTitlesThatOnlyDifferInAutomaticFormattingAreDrawnInStrictMode() {
+        static string Title(string text, string paragraph) => "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p>" + paragraph + "<a:r><a:rPr lang=\"en-US\"/><a:t>" + text + "</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
+            .Replace("<c:axPos val=\"b\"/>", "<c:axPos val=\"b\"/>" + Title("Region", string.Empty))
+            .Replace("<c:axPos val=\"l\"/>", "<c:axPos val=\"l\"/>" + Title("Revenue", "<a:pPr><a:defRPr/></a:pPr>"));
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Region", svg, StringComparison.Ordinal);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
     [Fact]
@@ -545,6 +565,14 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<c:valAx><c:axId val=\"2\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:numFmt formatCode=\"" +
             System.Security.SecurityElement.Escape(valueFormat) + "\" sourceLinked=\"0\"/><c:majorTickMark val=\"none\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"1\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"between\"/></c:valAx>",
             ExcelChartArea);
+
+    private static string ScatterChart(string horizontalTitle) {
+        string Axis(int id, int other, string position, string title) => "<c:valAx><c:axId val=\"" + id + "\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"" + position +
+            "\"/>" + title + "<c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"" + other + "\"/><c:crosses val=\"autoZero\"/></c:valAx>";
+        return ChartSpace("<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() +
+            Values().Replace("c:val>", "c:xVal>") + Values().Replace("c:val>", "c:yVal>") + "<c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>" +
+            Axis(1, 2, "b", horizontalTitle) + Axis(2, 1, "l", string.Empty), ExcelChartArea);
+    }
 
     private static string ChartSpace(string plotArea, string chartArea) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +

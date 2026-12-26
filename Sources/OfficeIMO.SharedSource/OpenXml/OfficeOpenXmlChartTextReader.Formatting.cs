@@ -74,7 +74,16 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             // Resolved here so that it compares equal to a title that names the same font.
             inherited = new NativeText(size, text.Style, text.Color, text.Family ?? SchemeTypeface(scheme.Parent.Child(NsA, "fontScheme"), "minorFont"));
         }
-        return title.IsNone ? inherited : ReadNativeText(title, scheme, colorMap, inherited, allowMultiline);
+        if (title.IsNone) return inherited;
+        try {
+            return ReadNativeText(title, scheme, colorMap, inherited, allowMultiline);
+        } catch (NotSupportedException) {
+            // Runs that agree once they follow the chart text only differ in what Office fills in. Other reasons throw again.
+            NativeText stored = ReadNativeText(title, scheme, colorMap,
+                ReadTextPropertyDefaults(default, chart.Parent.Child(NsC, "txPr"), scheme, colorMap), allowMultiline);
+            OfficeOpenXmlChartFidelityScope.Record("A title whose parts store different formatting is drawn in one format.");
+            return new NativeText(stored.Size ?? inherited.Size, stored.Style ?? inherited.Style, stored.Color ?? inherited.Color, stored.Family ?? inherited.Family);
+        }
     }
 
     /// <summary>Whether a title is typed into the chart without defaults for its paragraph.</summary>
@@ -153,12 +162,20 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart) : default;
         NativeText inherited = ReadTextPropertyDefaults(default, chart.Parent.Child(NsC, "txPr"), scheme, colorMap);
         NativeText? selected = null;
+        OfficeXmlNode first = default;
         foreach (OfficeXmlNode owner in owners) {
             NativeText current = owner.Is(NsC, "title") ? ReadTitleText(chart, owner, scheme, allowMultiline) :
                 ReadNativeText(owner, scheme, colorMap, inherited, allowMultiline);
-            if (selected.HasValue && !selected.Value.SameAs(current))
-                throw new NotSupportedException("Independent chart text formatting cannot be projected by the shared text role.");
-            selected = current;
+            if (!selected.HasValue) {
+                selected = current;
+                first = owner;
+            } else if (!selected.Value.SameAs(current)) {
+                // Titles that store the same formatting can still look different, because Office fills in the rest by how they were made.
+                if (!owner.Is(NsC, "title") || !ReadNativeText(first, scheme, colorMap, inherited, allowMultiline)
+                        .SameAs(ReadNativeText(owner, scheme, colorMap, inherited, allowMultiline)))
+                    throw new NotSupportedException("Independent chart text formatting cannot be projected by the shared text role.");
+                OfficeOpenXmlChartFidelityScope.Record("All axis titles use the automatic font, size and weight of the first one.");
+            }
         }
         return selected ?? default;
     }

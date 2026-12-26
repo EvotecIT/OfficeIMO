@@ -445,14 +445,16 @@ namespace OfficeIMO.PowerPoint {
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
                     SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme,
                     style, data.Categories.Count, presentation: true);
+            // Scatter charts are drawn without the formatting that cannot be expressed, and report it, in every projection.
+            OfficeChartStyle ReadStyle() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
+                SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true);
             // Single-group category charts project their native surfaces and axis styling too, so a chart area
             // written without fill on a dark slide is not drawn as a white panel. Formatting the shared contract
             // cannot express skips the chart in strict projections; best-effort projections keep the text-only style
             // and report it.
             if (!forDataUpdate && kind is not (PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or
                     PowerPointChartSnapshotKind.Doughnut or PowerPointChartSnapshotKind.Bubble))
-                style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
-                    SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true);
+                style = kind == PowerPointChartSnapshotKind.Scatter ? OfficeOpenXmlChartFidelityScope.ReadApproximately(ReadStyle) : ReadStyle();
             if (!forDataUpdate && (kind is PowerPointChartSnapshotKind.Pie or PowerPointChartSnapshotKind.Doughnut)) {
                 OfficeXmlNode radialSeries = FirstPieSeries(plot);
                 OfficeColor[]? palette = radialSeries.IsNone ? null :

@@ -83,8 +83,11 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             string[] distinct = fonts.Select(font => font!)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            axisTitleFont = distinct.Length == 1 ? distinct[0] : null;
-            return distinct.Length <= 1;
+            // Titles that only differ in the font Office fills in share the one of the first.
+            bool shared = distinct.Length <= 1 || titles.Select(title => ReadTitleTypeface(title, chartDefaultTypeface, plainTitleFont: false))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
+            axisTitleFont = shared ? distinct.FirstOrDefault() : null;
+            return shared;
         }
 
         private static bool IsAxis(OfficeXmlNode element) =>
@@ -116,14 +119,14 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         }
 
         private string? ReadTitleTypeface(OfficeXmlNode title,
-            string? chartDefaultTypeface) {
+            string? chartDefaultTypeface, bool plainTitleFont = true) {
             if (title.IsNone) return null;
             // A typed title without paragraph defaults follows its own text properties, but not those of the chart.
             string? defaultTypeface = title.Children(NsC, "txPr").ToList()
                 .SelectMany(properties => properties.ContentDescendants(NsA, "latin"))
                 .Select(font => font.Attribute("typeface"))
                 .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))
-                ?? (IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : chartDefaultTypeface);
+                ?? (plainTitleFont && IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : chartDefaultTypeface);
             OfficeXmlNode[] textRuns = title.ContentDescendants(NsC, "rich")
                 .SelectMany(richText => richText.DescendantsWhere(element =>
                     element.NamespaceId == NsA && element.LocalName is "r" or "fld"))
@@ -143,7 +146,9 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             string[] explicitFonts = resolvedFonts.Select(value => value!)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            return explicitFonts.Length == 1 ? explicitFonts[0] : null;
+            if (explicitFonts.Length == 1) return explicitFonts[0];
+            // One run can name the chart font that the others follow by naming none.
+            return plainTitleFont ? ReadTitleTypeface(title, chartDefaultTypeface, plainTitleFont: false) : null;
         }
 
         private string? ResolveChartTypeface(string? typeface) {

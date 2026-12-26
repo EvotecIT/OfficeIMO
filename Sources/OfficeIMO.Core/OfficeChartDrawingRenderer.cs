@@ -105,6 +105,12 @@ public static partial class OfficeChartDrawingRenderer {
             string[] titleLines = layout.PlotDetails?.OfficeAxisSteps == true
                 ? WrapChartTitle(snapshot.Title!, titleFontFamily, titleFontSize, titleFontStyle, 0.8D * width) : new[] { snapshot.Title! };
             double titleLineHeight = titleFontSize * 1.17D;
+            // A long title leaves at least half of the chart to the plot.
+            int titleRows = Math.Max(1, (int)Math.Floor((height / 2D - titleHeight) / titleLineHeight) + 1);
+            if (titleLines.Length > titleRows) {
+                titleLines = titleLines.Take(titleRows).ToArray();
+                ReportRenderApproximation("Title", "The end of the chart title is left out because the chart is too small for it.");
+            }
             titleHeight = Math.Min(height, titleHeight + (titleLines.Length - 1) * titleLineHeight);
             double titleLeft = 8D, titleWidth = Math.Max(1D, width - 16D);
             if (layout.TitleLayout is OfficeChartManualLayout titleLayout) {

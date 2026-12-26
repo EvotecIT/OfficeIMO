@@ -255,6 +255,22 @@ public sealed class DrawingChartPlotDetailsTests {
         Assert.Equal(30, Shapes(drawing).Count(shape => shape.Shape.StrokeColor == LineColor));
     }
 
+    [Fact]
+    public void ALongTitleLeavesRoomForThePlotOfASmallChart() {
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "C1" }, new[] { new OfficeSeries("S", new[] { 12D }) { SeriesStyle = new OfficeChartPointStyle(Up, showOutline: false) } })) {
+            Name = "Long title",
+            Title = string.Join(" ", Enumerable.Repeat("Long words here", 20)),
+            Width = OfficeLength.Points(150D),
+            Height = OfficeLength.Points(100D),
+            Layout = new OfficeChartLayout { ShowLegend = false, PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true } }
+        }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+
+        Assert.True(Assert.Single(Shapes(drawing), shape => shape.Shape.FillColor == Up).Shape.Height > 10D);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("title"));
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Line)]
     [InlineData(OfficeChartType.Pie)]
