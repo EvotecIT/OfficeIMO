@@ -55,7 +55,7 @@ internal static class OfficeProvenanceIsoMedia {
 
     /// <summary>Recognizes the container of a seekable stream and returns to its start.</summary>
     internal static OfficeProvenanceAssetFormat DetectFormat(Stream stream) {
-        byte[] start = Read(stream, 0, (int)Math.Min(4096, stream.Length));
+        byte[] start = Read(stream, 0, (int)Math.Min(4096, stream.Length), CancellationToken.None);
         stream.Position = 0;
         return DetectFormat(start);
     }
@@ -69,7 +69,7 @@ internal static class OfficeProvenanceIsoMedia {
                 throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximum, "The media file exceeds the configured container-entry limit.");
             }
             if (end - offset < 8) throw new InvalidDataException("The media file contains a truncated box.");
-            byte[] header = Read(stream, offset, (int)Math.Min(16, end - offset));
+            byte[] header = Read(stream, offset, (int)Math.Min(16, end - offset), cancellationToken);
             ulong length = OfficeProvenanceBinary.ReadUInt32(header, 0, littleEndian: false);
             int headerLength = 8;
             if (length == 1 && header.Length == 16) {
@@ -87,8 +87,8 @@ internal static class OfficeProvenanceIsoMedia {
     }
 
     /// <summary>Whether a box is a C2PA box.</summary>
-    internal static bool IsCredential(Stream stream, OfficeIsoMediaBox box) => box.Type == "uuid" && box.EndOffset - box.DataOffset >= UserTypeLength &&
-        OfficeProvenanceBinary.HasPrefix(Read(stream, box.DataOffset, UserTypeLength), C2paUserType);
+    internal static bool IsCredential(Stream stream, OfficeIsoMediaBox box, CancellationToken cancellationToken) => box.Type == "uuid" && box.EndOffset - box.DataOffset >= UserTypeLength &&
+        OfficeProvenanceBinary.HasPrefix(Read(stream, box.DataOffset, UserTypeLength, cancellationToken), C2paUserType);
 
     /// <summary>Finds the C2PA boxes among the top-level boxes.</summary>
     /// <param name="stream">The file.</param>
@@ -100,12 +100,13 @@ internal static class OfficeProvenanceIsoMedia {
         Stream stream, IReadOnlyList<OfficeIsoMediaBox> boxes, OfficeProvenanceOptions options, Func<long, long, bool>? overlapsContent, out bool valid) {
         var found = new List<OfficeIsoMediaCredential>();
         var purposes = new List<string>();
-        long firstMedia = long.MaxValue;
+        long firstMedia = long.MaxValue, storeBytes = 0;
         valid = true;
         foreach (OfficeIsoMediaBox box in boxes) {
+            options.CancellationToken.ThrowIfCancellationRequested();
             if (box.Type is "mdat" or "moov" or "moof") firstMedia = Math.Min(firstMedia, box.Offset);
             if (box.Type != "uuid" || box.EndOffset - box.DataOffset < UserTypeLength) continue;
-            byte[] start = Read(stream, box.DataOffset, (int)Math.Min(UserTypeLength + 4 + 16 + 16, box.EndOffset - box.DataOffset));
+            byte[] start = Read(stream, box.DataOffset, (int)Math.Min(UserTypeLength + 4 + 16 + 16, box.EndOffset - box.DataOffset), options.CancellationToken);
             if (!OfficeProvenanceBinary.HasPrefix(start, C2paUserType)) continue;
             int cursor = Math.Min(UserTypeLength + 4, start.Length);
             bool wellFormed = start.Length > cursor && OfficeProvenanceBinary.ReadUInt32(start, UserTypeLength, littleEndian: false) == 0;
@@ -120,6 +121,11 @@ internal static class OfficeProvenanceIsoMedia {
             found.Add(credential);
             if (credential.IsAuxiliary) continue;
             purposes.Add(purpose);
+            // A file has at most an original store and its update, so more than two full stores are never read into memory.
+            storeBytes += box.EndOffset - credential.ContentOffset;
+            if (storeBytes > 2L * options.MaxManifestBytes) {
+                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", options.MaxManifestBytes, "The C2PA manifest stores of the media file exceed the configured manifest limit.");
+            }
             valid &= purpose == "update" ? box.EndOffset == stream.Length : box.Offset < firstMedia;
             valid &= ReadStore(stream, credential, options);
         }
@@ -132,7 +138,7 @@ internal static class OfficeProvenanceIsoMedia {
         if (available > options.MaxManifestBytes) {
             throw OfficeProvenanceLimitException.Create("MaxManifestBytes", options.MaxManifestBytes, "C2PA manifest store exceeds the configured manifest limit.");
         }
-        byte[] content = credential.Content = Read(stream, credential.ContentOffset, checked((int)available));
+        byte[] content = credential.Content = Read(stream, credential.ContentOffset, checked((int)available), options.CancellationToken);
         credential.StoreLength = content.Length;
         if (!OfficeC2paManifestStore.TryReadBox(content, 0, content.Length, out _, out ulong length, out string type) || type != "jumb") return false;
         credential.StoreLength = (int)Math.Min(length, (ulong)content.Length);
@@ -161,10 +167,10 @@ internal static class OfficeProvenanceIsoMedia {
         Report("MP4", credentials, valid && boxes[0].Type == "ftyp" && boxes.Count(static box => box.Type == "ftyp") == 1, options, context);
     }
 
-    internal static byte[] Read(Stream stream, long offset, int count) {
+    internal static byte[] Read(Stream stream, long offset, int count, CancellationToken cancellationToken) {
         var data = new byte[count];
         stream.Position = offset;
-        OfficeProvenanceBinary.ReadExactly(stream, data, 0, count);
+        OfficeProvenanceBinary.ReadExactly(stream, data, 0, count, cancellationToken);
         return data;
     }
 }

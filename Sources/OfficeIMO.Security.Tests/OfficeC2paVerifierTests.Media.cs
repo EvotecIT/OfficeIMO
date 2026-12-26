@@ -62,6 +62,7 @@ public sealed partial class OfficeC2paVerifierTests {
 
         Assert.Equal(format, OfficeProvenanceInspector.Inspect(file, null).Format);
         AssertResult(OfficeProvenanceVerificationStatus.Valid, "assertion.bmffHash.match", Verify(file, Authority, extension));
+        Assert.Contains(Verify(file, Authority, extension).Findings, finding => finding.EndsWith("Not protected, but not shown or played either: /free, /ftyp.", StringComparison.Ordinal));
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.bmffHash.mismatch", Verify(FlipLast(file), Authority, extension));
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.bmffHash.mismatch", Verify(Join(file, PlainBox("mdat", new byte[4])), Authority, extension));
     }
@@ -120,6 +121,21 @@ public sealed partial class OfficeC2paVerifierTests {
         byte[] shorter = file.Take(file.Length - Proof(4).Length).ToArray();
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.bmffHash.malformed", Verify(shorter, Authority, ".mp4"));
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.bmffHash.malformed", Verify(Join(shorter, Proof(4, padding: 1)), Authority, ".mp4"));
+    }
+
+    [Fact]
+    public void Verify_MediaBindingThatAsksForTooMuchWork_Ends() {
+        var credential = new C2paTestCredential(Authority.CreateSigner());
+        byte[] proof = MediaCredential("merkle", Cbor(Map(("uniqueId", 1L), ("localId", 0L), ("location", 0L))), Array.Empty<byte>());
+        byte[] emptyRow = credential.SignMedia("isom", Join(Movie, PlainBox("mdat", MediaData), proof), data => MediaBinding(data, more:
+            ("merkle", new object[] { Map(("uniqueId", 1L), ("localId", 0L), ("count", 1L), ("hashes", Array.Empty<object>())) })));
+        AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.bmffHash.malformed", Verify(emptyRow, Authority, ".mp4"));
+
+        byte[] manyHoles = credential.SignMedia("isom", Join(Enumerable.Repeat(PlainBox("free", Array.Empty<byte>()), 2_000).Append(Movie).ToArray()),
+            data => MediaBinding(data, Enumerable.Repeat((object)Exclusion("/free"), 1_000).ToArray()));
+        OfficeProvenanceVerificationResult result = Verify(manyHoles, Authority, ".mp4");
+        Assert.Equal(OfficeProvenanceVerificationStatus.Indeterminate, result.Status);
+        Assert.Contains("leaves out too many parts", result.Findings[0], StringComparison.Ordinal);
     }
 
     [Fact]

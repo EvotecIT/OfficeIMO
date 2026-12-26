@@ -8,6 +8,11 @@ internal sealed class C2paMediaBinding {
     private const int MaximumBoxes = 1_000_000;
     private const int MaximumBlocks = 1_000_000;
     private const int MaximumProofLength = 64 * 1024;
+    private const long MaximumProofBytes = 64L * 1024 * 1024;
+    private const int MaximumHoles = 1_000_000;
+    private const int MaximumComparisons = 50_000_000;
+    /// <summary>Length of a SHA-256 hash, the shortest that C2PA allows.</summary>
+    private const int MinimumHashLength = 32;
     private const int BufferLength = 256 * 1024;
     /// <summary>The specification's exclusion entry leaves these first bytes of a media data box in the main hash.</summary>
     private const int MediaDataPrefix = 16;
@@ -16,8 +21,9 @@ internal sealed class C2paMediaBinding {
     private readonly C2paWorkBudget _budget;
     private readonly byte[] _buffer = new byte[BufferLength];
     private readonly Dictionary<long, List<OfficeIsoMediaBox>> _children = new();
-    private readonly SortedSet<string> _unprotected = new(StringComparer.Ordinal);
-    private int _boxes;
+    /// <summary>Excluded parts that can matter for the content, and those that only describe the file or fill space.</summary>
+    private readonly SortedSet<string> _unprotected = new(StringComparer.Ordinal), _withoutContent = new(StringComparer.Ordinal);
+    private int _boxes, _holes, _comparisons;
 
     internal C2paMediaBinding(Stream stream, C2paWorkBudget budget) {
         _stream = stream;
@@ -72,7 +78,8 @@ internal sealed class C2paMediaBinding {
             findings.Information("assertion.bmffHash.additionalExclusionsPresent",
                 "The signer left other parts of the file out of the binding. Those parts are not protected: " + string.Join(", ", _unprotected) + ".");
         }
-        findings.Success("assertion.bmffHash.match", "The content is the one that was signed.");
+        findings.Success("assertion.bmffHash.match", "The content is the one that was signed." + (_withoutContent.Count == 0 ? string.Empty :
+            " Not protected, but not shown or played either: " + string.Join(", ", _withoutContent) + "."));
     }
 
     /// <summary>For a video in fragments, the start of the file has a hash of its own and each fragment is a leaf of a tree.</summary>
@@ -106,7 +113,7 @@ internal sealed class C2paMediaBinding {
         foreach (object? tree in trees) {
             if (C2paCbor.Get(tree, "uniqueId") is not long uniqueId || C2paCbor.Get(tree, "localId") is not long localId ||
                 C2paCbor.Get(tree, "count") is not long count || C2paCbor.List(tree, "hashes") is not List<object?> row ||
-                localId < 0 || localId >= media.Count || !seen.Add(localId) || count < 0 || row.Count > count) return Fail("malformed", Malformed);
+                localId < 0 || localId >= media.Count || !seen.Add(localId) || count < 0 || row.Count > count || row.Count == 0 && count > 0) return Fail("malformed", Malformed);
             string? treeAlgorithm = C2paCbor.Text(tree, "alg") ?? algorithm;
             if (C2paStore.Algorithm(treeAlgorithm) == null) return Fail("malformed", Malformed);
             proofs.TryGetValue((uniqueId, localId), out List<(long Location, List<object?> Hashes)>? own);
@@ -182,18 +189,21 @@ internal sealed class C2paMediaBinding {
     /// <summary>Reads the boxes that connect single blocks with the credential. Null when one is malformed or hides other data.</summary>
     private Dictionary<(long, long), List<(long Location, List<object?> Hashes)>>? ReadProofs(List<OfficeIsoMediaBox> root) {
         var proofs = new Dictionary<(long, long), List<(long, List<object?>)>>();
-        foreach (OfficeIsoMediaCredential credential in OfficeProvenanceIsoMedia.ReadCredentials(_stream, root, new OfficeProvenanceOptions(), null, out _)) {
+        var options = new OfficeProvenanceOptions { CancellationToken = _budget.CancellationToken };
+        long total = 0;
+        foreach (OfficeIsoMediaCredential credential in OfficeProvenanceIsoMedia.ReadCredentials(_stream, root, options, null, out _)) {
             if (!credential.IsAuxiliary) continue;
             long length = credential.Box.EndOffset - credential.ContentOffset;
-            if (length > MaximumProofLength) throw new C2paLimitException("A hash box of this media file is larger than the verifier reads.");
+            if (length > MaximumProofLength || (total += length) > MaximumProofBytes) throw new C2paLimitException("The hash boxes of this media file are larger than the verifier reads.");
             _budget.Hash(length);
-            byte[] data = OfficeProvenanceIsoMedia.Read(_stream, credential.ContentOffset, (int)length);
+            byte[] data = OfficeProvenanceIsoMedia.Read(_stream, credential.ContentOffset, (int)length, _budget.CancellationToken);
             // Padding is allowed behind the value. No hash covers it, so it must be empty.
             if (!C2paCbor.TryDecode(data, 0, data.Length, out object? proof, allowZeroPadding: true) ||
                 proof is not Dictionary<object, object?> { Count: <= 4 } || C2paCbor.Get(proof, "uniqueId") is not long uniqueId ||
                 C2paCbor.Get(proof, "localId") is not long localId || C2paCbor.Get(proof, "location") is not long location) return null;
             object? hashes = C2paCbor.Get(proof, "hashes");
             if (hashes is not (null or List<object?>)) return null;
+            if (hashes is List<object?> list && list.Any(hash => hash is not byte[] { Length: >= MinimumHashLength })) return null;
             if (!proofs.TryGetValue((uniqueId, localId), out List<(long, List<object?>)>? own)) proofs.Add((uniqueId, localId), own = new());
             own.Add((location, hashes as List<object?> ?? new List<object?>()));
         }
@@ -216,6 +226,7 @@ internal sealed class C2paMediaBinding {
                     foreach (Hole hole in holes[index]) _unprotected.Add(hole.Path);
                     break;
                 case "ftyp" or "mfra" or "free" or "skip":
+                    foreach (Hole hole in holes[index]) _withoutContent.Add(hole.Path);
                     break;
                 default:
                     // The box of the credential itself has to be left out.
@@ -259,6 +270,8 @@ internal sealed class C2paMediaBinding {
         var position = new byte[8];
         for (int index = 0; index < count; index++) {
             OfficeIsoMediaBox box = root[index];
+            // Boxes that are left out count too: a credential can ask for this hash many times.
+            _budget.Hash(8L * (1 + holes[index].Count));
             if (holes[index].Any(hole => hole.IsWholeBox && hole.Start == box.Offset)) continue;
             OfficeProvenanceBinary.WriteUInt64(position, 0, (ulong)box.Offset, littleEndian: false);
             hash.AppendData(position);
@@ -302,7 +315,7 @@ internal sealed class C2paMediaBinding {
         long start = box.DataOffset;
         // The metadata box starts with a version field, except in QuickTime files.
         if (box.Type == "meta" && box.EndOffset - start >= 8 &&
-            !OfficeProvenanceBinary.MatchesAscii(OfficeProvenanceIsoMedia.Read(_stream, start, 8), 4, "hdlr")) start += 4;
+            !OfficeProvenanceBinary.MatchesAscii(OfficeProvenanceIsoMedia.Read(_stream, start, 8, _budget.CancellationToken), 4, "hdlr")) start += 4;
         return _children[box.Offset] = ReadBoxes(start, box.EndOffset);
     }
 
@@ -312,10 +325,24 @@ internal sealed class C2paMediaBinding {
         foreach (OfficeIsoMediaBox box in root) {
             var own = new List<Hole>();
             int position = positions[box.Type] = positions.TryGetValue(box.Type, out int count) ? count + 1 : 1;
-            foreach (Exclusion exclusion in exclusions) Match(exclusion, box, position, depth: 0, own);
+            foreach (Exclusion exclusion in exclusions) {
+                CountComparison();
+                Match(exclusion, box, position, depth: 0, own);
+            }
             holes.Add(own);
         }
         return holes;
+    }
+
+    /// <summary>Bounds the product of exclusions, their conditions and the boxes of the file.</summary>
+    private void CountComparison() {
+        _budget.CancellationToken.ThrowIfCancellationRequested();
+        if (++_comparisons > MaximumComparisons) throw new C2paLimitException("The content binding leaves out too many parts of the file.");
+    }
+
+    private void AddHole(List<Hole> holes, Hole hole) {
+        if (++_holes > MaximumHoles) throw new C2paLimitException("The content binding leaves out too many parts of the file.");
+        holes.Add(hole);
     }
 
     private void Match(Exclusion exclusion, OfficeIsoMediaBox box, int position, int depth, List<Hole> holes) {
@@ -324,6 +351,7 @@ internal sealed class C2paMediaBinding {
         if (depth < exclusion.Nodes.Count - 1) {
             var positions = 0;
             foreach (OfficeIsoMediaBox child in Children(box)) {
+                CountComparison();
                 if (child.Type == exclusion.Nodes[depth + 1].Type) Match(exclusion, child, ++positions, depth + 1, holes);
             }
             return;
@@ -332,22 +360,25 @@ internal sealed class C2paMediaBinding {
         if (exclusion.Length is long length && length != size) return;
         if (exclusion.Version != null || exclusion.Flags != null) {
             if (box.EndOffset - box.DataOffset < 4) return;
-            byte[] header = OfficeProvenanceIsoMedia.Read(_stream, box.DataOffset, 4);
+            byte[] header = OfficeProvenanceIsoMedia.Read(_stream, box.DataOffset, 4, _budget.CancellationToken);
             if (exclusion.Version is long version && version != header[0]) return;
             if (exclusion.Flags is byte[] flags) {
                 for (int bit = 0; bit < 3; bit++) if ((exclusion.ExactFlags ? header[bit + 1] : header[bit + 1] & flags[bit]) != flags[bit]) return;
             }
         }
         foreach ((long offset, byte[] value) in exclusion.Data) {
-            if (offset > size - value.Length || !C2paStore.Same(OfficeProvenanceIsoMedia.Read(_stream, box.Offset + offset, value.Length), value)) return;
+            CountComparison();
+            if (offset > size - value.Length) return;
+            _budget.Hash(value.Length);
+            if (!C2paStore.Same(OfficeProvenanceIsoMedia.Read(_stream, box.Offset + offset, value.Length, _budget.CancellationToken), value)) return;
         }
         if (exclusion.Ranges == null) {
-            holes.Add(new Hole(box.Offset, box.EndOffset, exclusion.Path, true, OfficeProvenanceIsoMedia.IsCredential(_stream, box)));
+            AddHole(holes, new Hole(box.Offset, box.EndOffset, exclusion.Path, true, OfficeProvenanceIsoMedia.IsCredential(_stream, box, _budget.CancellationToken)));
             return;
         }
         foreach ((long offset, long count) in exclusion.Ranges) {
-            if (offset >= size) continue;
-            holes.Add(new Hole(box.Offset + offset, count == 0 || count > size - offset ? box.EndOffset : box.Offset + offset + count, exclusion.Path, false, false));
+            if (offset >= size) break; // The ranges are in order.
+            AddHole(holes, new Hole(box.Offset + offset, count == 0 || count > size - offset ? box.EndOffset : box.Offset + offset + count, exclusion.Path, false, false));
         }
     }
 
