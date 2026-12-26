@@ -46,6 +46,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 bool inSheetData = false;
                 bool sawBeginSheetData = false;
                 bool sawEndSheetData = false;
+                int futureDepth = 0;
                 bool sawDimension = false;
                 int firstRecordType = -1;
                 int lastRecordType = -1;
@@ -192,7 +193,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         continue;
                     }
                     if (!inSheetData) {
-                        if (recordType == BrtRowHdr || IsCellRecord(recordType)) {
+                        // A future record block may hold any record, which then isn't part of the cell table.
+                        if (recordType == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
+                        else if (recordType == XlsbFutureRecord.BrtFRTEnd && futureDepth != 0) futureDepth--;
+                        else if (futureDepth == 0 && (recordType == BrtRowHdr || IsCellRecord(recordType))) {
                             throw new InvalidDataException(
                                 $"The XLSB row or cell record at offset {recordOffset} appears outside BrtBeginSheetData/BrtEndSheetData.");
                         }

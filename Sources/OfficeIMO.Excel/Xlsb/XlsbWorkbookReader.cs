@@ -614,6 +614,7 @@ namespace OfficeIMO.Excel.Xlsb {
             bool inHeaderFooter = false;
             uint declaredMergeCount = 0;
             int actualMergeCount = 0;
+            int futureDepth = 0;
             var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName, options);
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -623,7 +624,15 @@ namespace OfficeIMO.Excel.Xlsb {
                     PreserveRecord(options, workbook, partName, record);
                     continue;
                 }
+                bool future = !inSheetData && (futureDepth != 0 || record.Type == XlsbFutureRecord.BrtFRTBegin);
+                if (future && record.Type == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
+                else if (future && record.Type == XlsbFutureRecord.BrtFRTEnd) futureDepth--;
                 if (!inSheetData && features.TryRead(record)) continue;
+                if (future) {
+                    // A future record block may hold any record, such as a blank cell, which then isn't part of the cell table.
+                    PreserveRecord(options, workbook, partName, record);
+                    continue;
+                }
                 switch (record.Type) {
                     case BrtBeginSheet:
                     case BrtEndSheet:
@@ -941,10 +950,9 @@ namespace OfficeIMO.Excel.Xlsb {
             }
 
             worksheet.FormulaGroups = XlsbFormulaGroup.ReadGroups(records);
-            var groupIndex = new ExcelCellRangeIndex<XlsbFormulaGroup>(worksheet.FormulaGroups.Select(group =>
-                (group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn, group)));
+            ExcelCellRangeIndex<XlsbFormulaGroup> groupIndex = XlsbFormulaGroup.CreateRangeIndex(worksheet.FormulaGroups);
             foreach (var member in worksheet.Cells.Where(cell => XlsbFormulaGroup.IsGroupReference(cell.FormulaPayloadBytes))) {
-                var group = groupIndex.At(member.Row, member.Column).FirstOrDefault();
+                var group = XlsbFormulaGroup.FindOwner(groupIndex, member.Row, member.Column, member.FormulaPayloadBytes);
                 if (group != null) {
                     try {
                         byte[] materialized = group.Materialize(member.Row, member.Column);
