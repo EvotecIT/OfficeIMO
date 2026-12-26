@@ -1061,7 +1061,7 @@ internal static partial class PdfWriter {
             var pageAnnotIds = new List<int>();
             if (page.Annotations.Count > 0) {
                 foreach (var a in page.Annotations) {
-                    if (markInfo && !a.StructParentIndex.HasValue) {
+                    if (markInfo && !a.IsArtifact && !a.StructParentIndex.HasValue) {
                         a.StructParentIndex = nextStructParentIndex++;
                     }
 
@@ -1103,7 +1103,7 @@ internal static partial class PdfWriter {
             }
             if (page.TextAnnotations.Count > 0) {
                 foreach (var annotation in page.TextAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     string annot = PdfAnnotationDictionaryBuilder.BuildTextAnnotation(
                         annotation.X1,
                         annotation.Y1,
@@ -1122,7 +1122,7 @@ internal static partial class PdfWriter {
             }
             if (!flattenVisualAnnotations && page.FreeTextAnnotations.Count > 0) {
                 foreach (var annotation in page.FreeTextAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
                     string appearanceContent = BuildFreeTextAnnotationAppearanceContent(
@@ -1156,7 +1156,7 @@ internal static partial class PdfWriter {
             }
             if (!flattenVisualAnnotations && page.HighlightAnnotations.Count > 0) {
                 foreach (var annotation in page.HighlightAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
                     string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.Color);

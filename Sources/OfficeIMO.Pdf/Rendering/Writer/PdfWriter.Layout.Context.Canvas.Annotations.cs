@@ -61,6 +61,12 @@ internal static partial class PdfWriter {
         }
 
         private static void TransformCanvasRectangle(FreeTextAnnotation annotation, OfficeTransform transform) {
+            if (TryGetQuarterTurn(transform, out double scale, out _)) {
+                annotation.FontSize *= scale;
+                annotation.LineHeight *= scale;
+                annotation.Padding *= scale;
+                annotation.BorderWidth *= scale;
+            }
             (annotation.X1, annotation.Y1, annotation.X2, annotation.Y2) = TransformRectangle(annotation.X1, annotation.Y1, annotation.X2, annotation.Y2, transform);
         }
 

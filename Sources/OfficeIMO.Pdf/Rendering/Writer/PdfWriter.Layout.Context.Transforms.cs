@@ -50,7 +50,7 @@ internal static partial class PdfWriter {
             // Rotated text has no page edge to fill, so it takes its own width.
             if (sin > 0D && block.MaxWidth == null)
                 contentWidth = Math.Min(contentWidth, block.Blocks.Max(child => MeasureBlockPreferredWidth(child, widest)) + .01D);
-            for (int step = 1; step <= TransformSearchSteps && contentWidth > 1D && contentWidth >= narrowest - .001D; step++) {
+            for (int step = 1; step <= TransformSearchSteps && contentWidth > .001D && contentWidth >= narrowest - .001D; step++) {
                 if (MeasureTransformContent(block, contentWidth, tallest) is { } height) {
                     double boxWidth = (contentWidth * cos + height * sin) * scale;
                     double boxHeight = (contentWidth * sin + height * cos) * scale;
@@ -61,7 +61,7 @@ internal static partial class PdfWriter {
                 }
                 if (contentWidth <= narrowest + .001D) return null;
                 // The narrowest frame is always tried: it can be the only one that fits.
-                contentWidth = narrowest > 1D && step == TransformSearchSteps - 1 ? narrowest : Math.Max(contentWidth * .85D, narrowest);
+                contentWidth = narrowest > .001D && step == TransformSearchSteps - 1 ? narrowest : Math.Max(contentWidth * .85D, narrowest);
             }
             return null;
         }
@@ -86,6 +86,7 @@ internal static partial class PdfWriter {
                     ContainerBlock { FrameTable: null } container => MeasureFixedContentWidth(container.Blocks) + container.Style.HorizontalPadding,
                     SemanticBlock semantic => MeasureFixedContentWidth(semantic.Blocks),
                     LayerBlock layer => MeasureFixedContentWidth(layer.Blocks),
+                    FlowBlock hidden when IsHiddenOccurrence(hidden) || hidden.Options.ShowIf?.Invoke(CreateFlowContext()) == false => 0D,
                     FlowBlock { StaticBlocks: { } children } => MeasureFixedContentWidth(children),
                     ShapeBlock shape => shape.Shape.Width,
                     DrawingBlock drawing => ResolveDrawingStyle(drawing, currentOpts).ConstrainToContentWidth ? 0D : drawing.Drawing.Width,

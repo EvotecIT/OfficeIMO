@@ -121,7 +121,9 @@ internal static partial class PdfWriter {
         int columns = table.ColumnCount;
         System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? aligned = null;
         for (int column = 0; column < columns; column++) {
-            if (style.Alignments != null && column < style.Alignments.Count && style.Alignments[column] != OfficeAlignment.Left) continue;
+            // The rows are read in logical order; the style holds its columns in drawing order.
+            int drawn = style.IsRightToLeft ? columns - 1 - column : column;
+            if (style.Alignments != null && drawn < style.Alignments.Count && style.Alignments[drawn] != OfficeAlignment.Left) continue;
             bool sawNumber = false, numeric = true;
             for (int row = headerRows; row < footerStart && numeric; row++) {
                 System.Collections.Generic.IReadOnlyList<PdfTableCell> cells = table.Cells[row];
@@ -133,8 +135,12 @@ internal static partial class PdfWriter {
             }
             if (!numeric || !sawNumber) continue;
             for (int row = 0; row < headerRows; row++) {
-                if (style.CellAlignments != null && style.CellAlignments.ContainsKey((row, column))) continue;
-                (aligned ??= new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>())[(row, column)] = OfficeAlignment.Right;
+                foreach (TableCellLayout header in GetTableCellLayouts(table, row, columns)) {
+                    if (style.GetSettingsColumn(header.Column, header.ColumnSpan) != drawn) continue;
+                    if (style.CellAlignments?.ContainsKey((row, header.Column)) == true) break;
+                    (aligned ??= new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>())[(row, header.Column)] = OfficeAlignment.Right;
+                    break;
+                }
             }
         }
         if (aligned == null) return style;

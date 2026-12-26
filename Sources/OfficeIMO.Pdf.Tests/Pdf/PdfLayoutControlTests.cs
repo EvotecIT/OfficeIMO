@@ -323,6 +323,68 @@ public class PdfLayoutControlTests {
         });
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedLinksAndPicturesAreTaggedOnce(bool declaresPdfUa) {
+        PdfCreateOptions options = Options();
+        if (declaresPdfUa) options.PdfUaIdentification = new PdfUaIdentification(1);
+        byte[] bytes = PdfDocument.Create(document => document.Content(content => content.Element(element => element.Content(box => box
+            .Flow(flow => flow
+                .Paragraph(paragraph => paragraph.AddHyperlink("Heading", "https://example.com/"))
+                .Image(PdfPngTestImages.CreateRgbPng(2, 2), Points(10), Points(10), new PdfImageStyle { AltText = "Logo" }), Occurs(PdfFlowOccurrence.Repeat))
+            .Paragraph(LongText)))), options).ToBytes();
+
+        int pages = PageTexts(bytes).Length;
+        Assert.True(pages > 1);
+        Assert.Equal(Enumerable.Range(1, pages), PdfInspector.Inspect(bytes).LinkAnnotations.Select(link => link.PageNumber ?? 0));
+        Assert.Single(Enumerable.Range(1, pages).SelectMany(page => ReadTaggedText(bytes, page)), text => text == "Heading");
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());
+        Assert.Single(tagged.StructureElements, element => element.StructureType == "Figure");
+        // PDF/UA does not allow a link outside the structure tree.
+        Assert.Equal(declaresPdfUa ? pages : 1, tagged.StructureElements.Count(element => element.StructureType == "Link"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RightToLeftNumericColumnAlignsItsOwnHeader(bool mergedHeader) {
+        PdfTableCell[] header = mergedHeader
+            ? new[] { new PdfTableCell("Amount", columnSpan: 2), new PdfTableCell("Name") }
+            : new[] { new PdfTableCell("Amount"), new PdfTableCell("Code"), new PdfTableCell("Name") };
+        byte[] bytes = CreateRightToLeft(content => content.Table(new[] { header, new[] { new PdfTableCell("12345678"), new PdfTableCell("x"), new PdfTableCell("Widget") } },
+            new PdfTableOptions { Style = new PdfTableStyle {
+                HeaderRowCount = 1, RightAlignNumeric = true, ColumnWidths = new List<OfficeLength?> { Points(60), Points(40), Points(60) },
+                Alignments = new[] { OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Left }
+            } }));
+
+        PdfTextSpan amount = FindText(bytes, 1, "Amount"), number = FindText(bytes, 1, "12345678");
+        Assert.Equal(number.X + number.Advance, amount.X + amount.Advance, 1);
+        Assert.Equal(FindText(bytes, 1, "Widget").X, FindText(bytes, 1, "Name").X, 1);
+    }
+
+    [Fact]
+    public void ScaledFreeTextAnnotationKeepsItsProportions() {
+        byte[] bytes = Create(content => content.Element(element => element.Scale(0.5).Content(box => box
+            .FreeTextAnnotation("One line of text", Points(100), Points(24), fontSize: Points(12), padding: Points(4), borderColor: OfficeColor.Black, borderWidth: Points(2)))));
+
+        string file = PdfEncoding.Latin1GetString(bytes);
+        Assert.Contains("6 Tf", file, StringComparison.Ordinal);
+        Assert.DoesNotContain("12 Tf", file, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TurnedAndScaledContentIgnoresHiddenWidthsAndFitsAVeryNarrowFrame() {
+        byte[] hidden = Create(content => content.Element(element => element.Rotate(90).Content(box => box
+            .Flow(flow => flow.Rectangle(Points(300), Points(20), OfficeColor.Black), Occurs(PdfFlowOccurrence.SkipOnce)).Paragraph("Visible"))));
+        Assert.Contains("Visible", PageTexts(hidden)[0], StringComparison.Ordinal);
+
+        var capture = new PdfLayoutPositionCapture();
+        Create(content => content.Flow(flow => flow.Element(element => element.Scale(0.5).MaxWidth(Points(1)).Content(box => box
+            .Rectangle(Points(1), Points(20), OfficeColor.Black))), capture: capture));
+        Assert.Equal(10D, Assert.Single(capture.Regions).Height.ToPoints(), 1);
+    }
+
     [Fact]
     public void RepeatedContentInAScaledRowReportsItsPlaceOnThePage() {
         var capture = new PdfLayoutPositionCapture();

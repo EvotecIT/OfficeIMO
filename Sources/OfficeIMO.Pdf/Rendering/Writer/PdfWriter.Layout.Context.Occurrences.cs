@@ -173,16 +173,30 @@ internal static partial class PdfWriter {
                 if (item.Height > 0D) {
                     LayoutResult.Page page = currentPage!;
                     int firstBookmark = page.Bookmarks.Count, firstDestination = page.NamedDestinations.Count;
-                    bool structure = emitGeneratedStructure;
+                    int firstImage = page.Images.Count, firstLink = page.Annotations.Count, firstNote = page.TextAnnotations.Count;
+                    int firstFreeText = page.FreeTextAnnotations.Count, firstHighlight = page.HighlightAnnotations.Count;
+                    bool structure = emitGeneratedStructure, wrappers = _suppressCanvasAccessibilityWrappers;
                     if (structure) sb.Append("/Artifact << /Type /Pagination >> BDC\n");
                     emitGeneratedStructure = false;
+                    _suppressCanvasAccessibilityWrappers |= structure;
                     try {
                         InRepeatedFrame(item, left, top, frameWidth, item.Height + .01D, () => {
+                            // The frame has its own options. Links and inline objects take their tagging from them.
+                            currentOpts.TaggedStructureMode = PdfTaggedStructureMode.None;
                             PaintIsolatedBlocks(item.Blocks, item.Flow);
                             return true;
                         });
                     } finally {
                         emitGeneratedStructure = structure;
+                        _suppressCanvasAccessibilityWrappers = wrappers;
+                    }
+                    // The images are drawn inside the artifact.
+                    foreach (PageImage image in page.Images.Skip(firstImage)) image.SuppressAccessibilityWrapper |= structure;
+                    // PDF/UA requires every visible annotation in the structure tree, also on an artifact.
+                    if (documentOptions.PdfUaIdentificationSnapshot == null) {
+                        foreach (PageAnnotation annotation in page.Annotations.Skip(firstLink).Cast<PageAnnotation>()
+                            .Concat(page.TextAnnotations.Skip(firstNote)).Concat(page.FreeTextAnnotations.Skip(firstFreeText)).Concat(page.HighlightAnnotations.Skip(firstHighlight)))
+                            annotation.IsArtifact = true;
                     }
                     if (structure) sb.Append("EMC\n");
                     page.Bookmarks.RemoveRange(firstBookmark, page.Bookmarks.Count - firstBookmark);

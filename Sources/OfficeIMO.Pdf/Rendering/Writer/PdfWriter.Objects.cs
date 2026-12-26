@@ -233,7 +233,12 @@ internal static partial class PdfWriter {
     private static string AllocateInlineImageDrawToken(LayoutResult.Page page) =>
         InlineImageDrawTokenPrefix + (++page.NextInlineImageTokenId).ToString("D6", System.Globalization.CultureInfo.InvariantCulture) + "\n";
 
-    private sealed class LinkAnnotation {
+    private abstract class PageAnnotation {
+        /// <summary>Belongs to a repeated copy that is a pagination artifact, so it stays out of the structure tree.</summary>
+        public bool IsArtifact { get; set; }
+    }
+
+    private sealed class LinkAnnotation : PageAnnotation {
         public double X1 { get; set; }
         public double Y1 { get; set; }
         public double X2 { get; set; }
@@ -253,7 +258,7 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
     }
 
-    private sealed class TextAnnotation {
+    private sealed class TextAnnotation : PageAnnotation {
         public double X1 { get; set; }
         public double Y1 { get; set; }
         public double X2 { get; set; }
@@ -265,7 +270,7 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
     }
 
-    private sealed class FreeTextAnnotation {
+    private sealed class FreeTextAnnotation : PageAnnotation {
         public double X1 { get; set; }
         public double Y1 { get; set; }
         public double X2 { get; set; }
@@ -282,7 +287,7 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
     }
 
-    private sealed class HighlightAnnotation {
+    private sealed class HighlightAnnotation : PageAnnotation {
         public double X1 { get; set; }
         public double Y1 { get; set; }
         public double X2 { get; set; }
