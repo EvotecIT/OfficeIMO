@@ -57,10 +57,19 @@ internal abstract class DatabaseHistory : HistorySource {
 internal sealed class HistoryPage {
     internal HistoryPage(string url, string? title, long visitCount, bool isHidden) => (Url, Title, VisitCount, IsHidden) = (url, BookmarkText.Valid(title ?? string.Empty), visitCount, isHidden);
 
+    private Tuple<HistoryFilter, string?>? _address;
+
     internal string Url { get; }
     internal string Title { get; }
     internal long VisitCount { get; }
     internal bool IsHidden { get; }
+
+    /// <summary>The address to show, or null when the filter leaves the page out. It is worked out once for all visits to the page.</summary>
+    internal string? Address(HistoryFilter filter) {
+        Tuple<HistoryFilter, string?>? known = _address;
+        if (known?.Item1 != filter) _address = known = Tuple.Create(filter, filter.IncludesAddress(Url) ? filter.Address(Url) : null);
+        return known!.Item2;
+    }
 }
 
 /// <summary>The <c>History</c> database of Chrome, Edge, Brave and other Chromium browsers.</summary>
@@ -81,10 +90,10 @@ internal sealed class ChromiumHistory : DatabaseHistory {
                 findings.WithoutPage++;
                 continue;
             }
-            if (!filter.IncludesAddress(page.Url)) continue;
+            if (page.Address(filter) is not { } shown) continue;
             long transition = row.Integer("transition") ?? 0, kind = transition & 0xFF;
             long duration = row.Integer("visit_duration") ?? 0;
-            yield return new BrowserVisit(filter.Address(page.Url)) {
+            yield return new BrowserVisit(shown) {
                 Title = page.Title,
                 Time = time,
                 VisitCount = page.VisitCount,
@@ -160,9 +169,9 @@ internal sealed class FirefoxHistory : DatabaseHistory {
                 findings.WithoutPage++;
                 continue;
             }
-            if (!filter.IncludesAddress(page.Url)) continue;
+            if (page.Address(filter) is not { } shown) continue;
             long kind = row.Integer("visit_type") ?? 0;
-            yield return new BrowserVisit(filter.Address(page.Url)) {
+            yield return new BrowserVisit(shown) {
                 Title = page.Title,
                 Time = time,
                 VisitCount = page.VisitCount,
@@ -289,8 +298,8 @@ internal sealed class SafariHistory : DatabaseHistory {
                 findings.WithoutPage++;
                 continue;
             }
-            if (!filter.IncludesAddress(page.Url)) continue;
-            yield return new BrowserVisit(filter.Address(page.Url)) {
+            if (page.Address(filter) is not { } shown) continue;
+            yield return new BrowserVisit(shown) {
                 Title = BookmarkText.Valid(row.Text("title") ?? string.Empty),
                 Time = time,
                 VisitCount = page.VisitCount,

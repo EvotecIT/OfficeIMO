@@ -11,6 +11,8 @@ internal sealed class FirefoxDatabaseBookmarks {
     private readonly Dictionary<long, List<string>> _tags = new();
     private readonly Dictionary<long, (string Keyword, string? PostData)> _keywordsByPlace = new(), _keywordsById = new();
     private readonly Dictionary<long, string> _descriptions = new();
+    // Any number of bookmarks can show one page, so its address is read once.
+    private readonly Dictionary<long, string?> _addresses = new();
     private int _shown;
 
     private sealed class Item {
@@ -120,7 +122,7 @@ internal sealed class FirefoxDatabaseBookmarks {
             _shown++;
             _building.Count(depth);
             switch (item.Type) {
-                case Bookmark when item.Place is { } place && _database.Find(_places, place)?.Text("url") is { } url:
+                case Bookmark when item.Place is { } place && Address(place) is { } url:
                     AddBookmark(item, place, url, folder);
                     break;
                 case Folder:
@@ -138,8 +140,16 @@ internal sealed class FirefoxDatabaseBookmarks {
         }
     }
 
+    private string? Address(long place) {
+        if (!_addresses.TryGetValue(place, out string? url)) {
+            url = _database.Find(_places, place)?.Text("url") is { } address ? BookmarkText.Valid(address) : null;
+            _addresses.Add(place, url);
+        }
+        return url;
+    }
+
     private void AddBookmark(Item item, long place, string url, BrowserBookmarkFolder folder) {
-        BrowserBookmark bookmark = folder.AddBookmark(item.Title, url);
+        BrowserBookmark bookmark = folder.Add(BrowserBookmark.FromValidAddress(item.Title, url));
         string? postData = null;
         if (_keywordsByPlace.TryGetValue(place, out var keyword) || item.Keyword is { } id && _keywordsById.TryGetValue(id, out keyword)) (bookmark.Keyword, postData) = keyword;
         if (_descriptions.TryGetValue(item.Id, out string? description)) bookmark.Description = description;
