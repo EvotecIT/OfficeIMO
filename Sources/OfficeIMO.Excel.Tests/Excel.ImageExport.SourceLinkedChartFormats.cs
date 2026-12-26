@@ -175,6 +175,31 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Equal(sourceLinked ? "0%" : "General", format);
     }
 
+    [Fact]
+    public void ChartLabels_ReportCellsThatCannotBeReadAndFollowTheOthers() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Labels");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
+        sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.5); sheet.Cell(3, 2).NumberFormat("0.000");
+        var chart = sheet.AddChart(OfficeChartType.Pie, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
+        chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true });
+
+        ExcelDocument Edit(Action<DocumentFormat.OpenXml.Drawing.Charts.NumberReference> edit) => SdkPackageSnapshot.EditAndLoad(document, package =>
+            edit(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.Values>().Single().NumberReference!));
+        OfficeImageExportResult Draw(ExcelDocument workbook) => workbook["Labels"].Range("A1:J20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+
+        // The cell was filled after the chart last stored its points.
+        using ExcelDocument filled = Edit(values => values.NumberingCache!.Elements<DocumentFormat.OpenXml.Drawing.Charts.NumericPoint>().Last().Remove());
+        var result = Draw(filled);
+        Assert.Contains(">0.500<", System.Text.Encoding.UTF8.GetString(result.Bytes));
+        Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+
+        using ExcelDocument missing = Edit(values => values.Formula!.Text = "Missing!$B$2:$B$3");
+        Assert.Contains(Draw(missing).Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+    }
+
     private static ExcelDocument EditStylesheet(ExcelDocument document, Action<DocumentFormat.OpenXml.Spreadsheet.Stylesheet> edit) =>
         SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!));
 }

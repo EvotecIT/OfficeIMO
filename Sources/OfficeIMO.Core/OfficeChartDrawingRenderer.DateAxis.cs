@@ -191,6 +191,8 @@ public static partial class OfficeChartDrawingRenderer {
         DateSlots? slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, backward, forward);
         if (slots != null && GetSmoothedOverhang(snapshot, layout, slots) is var (before, after) && (before > 0D || after > 0D))
             slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, Math.Max(backward, before), Math.Max(forward, after));
+        if (slots == null && snapshot.Data.Categories.Any(category => !string.IsNullOrWhiteSpace(category)))
+            ReportRenderApproximation(snapshot.Name, "Dates outside the calendar are placed side by side instead of along a date axis.");
         // Every point keeps its own place when the categories are not dates.
         return layout with {
             CategoryAxisNumberFormat = slots == null ? layout.CategoryAxisNumberFormat : axis.NumberFormat ?? layout.CategoryAxisNumberFormat,

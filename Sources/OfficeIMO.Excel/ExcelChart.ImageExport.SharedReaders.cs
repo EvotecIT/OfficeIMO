@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
             layout.WithCategoryGeometry(plotArea, scheme, cells.Read);
 
         private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, SourceFormatReader cells) =>
-            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Read);
+            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Read, axis => HasUnresolvedSourceFormats(plotArea, axis, cells));
 
         private static OfficeChartPointStyle? ImageExportReadSeriesStyle(OfficeXmlNode series, OfficeXmlNode scheme) =>
             OfficeOpenXmlChartPointStyles.ReadSeriesStyle(series, scheme);

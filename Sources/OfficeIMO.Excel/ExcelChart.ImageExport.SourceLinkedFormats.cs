@@ -23,8 +23,15 @@ public sealed partial class ExcelChart {
         /// <summary>Finds the visible cells of a chart that leaves out hidden ones.</summary>
         internal Func<OfficeXmlNode, int, int[]?>? VisibleOffsets { get; set; }
 
+        /// <summary>Whether formats stored with the chart stood in for cells that could not be read.</summary>
+        internal bool UsedStoredFormats { get; private set; }
+
         internal OfficeChartSourceFormats? Read(OfficeXmlNode source) {
-            OfficeChartSourceFormats? formats = ReadCells(source) ?? OfficeOpenXmlChartSourceFormats.Read(source);
+            OfficeChartSourceFormats? formats = ReadCells(source);
+            if (formats == null) {
+                formats = OfficeOpenXmlChartSourceFormats.Read(source);
+                UsedStoredFormats |= source.Child(C, "numRef").Exists;
+            }
             return formats != null && VisibleOffsets != null && GetCellCount(source) is int count && VisibleOffsets(source, count) is { } visible
                 ? formats.Select(visible) : formats;
         }
@@ -61,20 +68,20 @@ public sealed partial class ExcelChart {
                 _sheets.Add(sheet, styles = ReadSourceLinkedSheetStyles(sheet, ref _remainingStyleRecords));
             if (styles == null) return null;
             var formats = new List<string?>();
+            var empty = new List<int>();
             for (int row = address.Start.Row; row <= address.End.Row; row++) {
                 for (int column = address.Start.Column; column <= address.End.Column; column++) {
                     uint style = styles.Resolve(row, column, ExcelA1.CellReference(row, column));
                     if (style >= _numberFormats.Length || _numberFormats[style] is not string format) return null;
+                    if (!sheet.TryGetCellText(row, column, out string text) || string.IsNullOrWhiteSpace(text)) empty.Add(formats.Count);
                     formats.Add(OfficeOpenXmlChartSourceFormats.Normalize(format));
                 }
             }
-            // The format of an empty cell counts for nothing. The cache lists the cells that hold a value.
-            OfficeXmlNode cache = source.Child(C, "numRef").Child(C, "numCache");
-            if (cache.Child(C, "ptCount").UInt32Val() == formats.Count) {
-                var filled = new HashSet<uint>(cache.Children(C, "pt").ToList().Select(point => point.UInt32Attribute("idx") ?? uint.MaxValue));
-                int first = Enumerable.Range(0, formats.Count).FirstOrDefault(index => filled.Contains((uint)index));
-                for (int index = 0; index < formats.Count; index++)
-                    if (filled.Count > 0 && !filled.Contains((uint)index)) formats[index] = formats[first];
+            // The format of an empty cell counts for nothing.
+            if (empty.Count > 0 && empty.Count < formats.Count) {
+                int first = 0;
+                while (first < empty.Count && empty[first] == first) first++;
+                foreach (int index in empty) formats[index] = formats[first];
             }
             return OfficeChartSourceFormats.Create(formats);
         }

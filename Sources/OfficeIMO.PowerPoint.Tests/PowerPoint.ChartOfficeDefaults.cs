@@ -64,6 +64,28 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // Office leaves the choice of a date axis to c:auto, which can differ between the two category axes of a chart.
+    [Fact]
+    public void AutomaticDatesOnOneOfTwoOrdinaryAxesAreDrawnInStrictMode() {
+        string dates = "<c:cat><c:numRef><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>m/d/yyyy</c:formatCode><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>45352</c:v></c:pt><c:pt idx=\"1\"><c:v>45355</c:v></c:pt></c:numCache></c:numRef></c:cat>";
+        string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", string.Empty).Replace(Categories(), dates);
+        string Pick(string start, string end) => chart.Substring(chart.IndexOf(start, StringComparison.Ordinal), chart.IndexOf(end, StringComparison.Ordinal) + end.Length - chart.IndexOf(start, StringComparison.Ordinal));
+        string Secondary(string xml) => xml.Replace("Id val=\"1\"", "Id val=\"3\"").Replace("Id val=\"2\"", "Id val=\"4\"").Replace("crossAx val=\"1\"", "crossAx val=\"3\"").Replace("crossAx val=\"2\"", "crossAx val=\"4\"");
+        string group = Pick("<c:lineChart>", "</c:lineChart>"), axes = Pick("<c:catAx>", "</c:valAx>");
+        string both = chart.Replace(group, group + Secondary(group).Replace("idx val=\"0\"/><c:order val=\"0\"", "idx val=\"1\"/><c:order val=\"1\""))
+            .Replace(axes, axes + Secondary(axes).Replace("delete val=\"0\"/><c:axPos val=\"b\"", "delete val=\"1\"/><c:axPos val=\"b\"").Replace("axPos val=\"l\"", "axPos val=\"r\"").Replace("auto val=\"1\"", "auto val=\"0\""));
+
+        // The points after the last date have no place on the axis, which keeps the days between the two dates.
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains("3/2/2024", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("Category 3", svg, StringComparison.Ordinal);
+
+        RenderSvg(both, OfficeChartFidelity.Strict, out diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("primary category axis"));
+    }
+
     // Titles that name the heading font of the theme for only some of their text were always drawn in it.
     [Fact]
     public void ScatterTitlesThatPartlyNameTheHeadingFontAreDrawnInStrictMode() {

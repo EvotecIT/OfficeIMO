@@ -15,11 +15,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
         OfficeXmlNode categories = FirstCategories(plot);
         if (HasUnsupportedDateAxes(plot, cells))
             OfficeOpenXmlChartFidelityScope.Record("All points are placed on the primary category axis, although the secondary one places them differently.");
-        if (IsDateAxis(axis, plot, cells)) {
-            details = details with { DateAxis = ReadDateAxis(axis, cells) };
-            if (HasDatesBeyondCalendar(categories, Uses1904Dates(plot)))
-                OfficeOpenXmlChartFidelityScope.Record("Dates outside the calendar are placed side by side instead of along a date axis.");
-        }
+        if (IsDateAxis(axis, plot, cells)) details = details with { DateAxis = ReadDateAxis(axis, cells) };
         return details with { Date1904 = Uses1904Dates(plot), CategoryFormats = OfficeOpenXmlChartSourceFormats.Read(categories, cells),
             CategoryLevels = ReadLevels(axis, categories), DataTable = ReadTable(plot.Child(NsC, "dTable"), scheme) };
     }
@@ -41,8 +37,15 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     private static List<OfficeXmlNode> CategoryAxes(OfficeXmlNode plot) =>
         plot.Children().ToList().Where(item => item.IsChart("dateAx") || item.IsChart("catAx")).ToList();
 
-    /// <summary>Whether the category axes place the same points differently. All points are drawn on the primary one.</summary>
-    internal static bool HasUnsupportedDateAxes(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+    /// <summary>
+    /// Whether Strict refuses the category axes because a stored date axis places the points differently than the other
+    /// axis. Ordinary axes, of which Office turns only one into a date axis, and missing dates are drawn and reported.
+    /// </summary>
+    internal static bool HasConflictingDateAxes(OfficeXmlNode plot) => plot.Child(NsC, "dateAx").Exists && HasUnsupportedDateAxes(plot) &&
+        !OfficeOpenXmlChartCacheReader.ReadCachedStrings(FirstCategories(plot), MaximumDates).Any(string.IsNullOrWhiteSpace);
+
+    // Whether the category axes place the same points differently. All points are drawn on the primary one.
+    private static bool HasUnsupportedDateAxes(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         List<OfficeXmlNode> axes = CategoryAxes(plot);
         OfficeXmlNode categories = FirstCategories(plot);
         if (axes.Count < 2) return false;
@@ -71,16 +74,6 @@ internal static class OfficeOpenXmlChartCategoryDetails {
                 new[] { formats.Shared }.Concat(formats.Points?.Values ?? Enumerable.Empty<string?>()).Distinct()
                     .All(OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.HasCalendarDate)
             : axis.IsChart("dateAx");
-    }
-
-    private static bool HasDatesBeyondCalendar(OfficeXmlNode categories, bool date1904) {
-        double offset = date1904 ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.Date1904Offset : 0D;
-        OfficeXmlNode cache = categories.Child(NsC, "numRef").Child(NsC, "numCache");
-        if (cache.IsNone) cache = categories.Child(NsC, "numLit");
-        foreach (OfficeXmlNode point in cache.Children(NsC, "pt"))
-            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out double serial) && !(serial + offset >= 0D && serial + offset < 2958466D)) return true;
-        return false;
     }
 
     private static bool Uses1904Dates(OfficeXmlNode plot) =>

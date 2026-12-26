@@ -151,7 +151,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             var categoryLayers = layers.Where(layer => layer.NamespaceId == NsC && layer.LocalName is "barChart" or "lineChart" or "areaChart" or "radarChart").ToArray();
             if (categoryLayers.Length == 0) return true;
-            if (!OfficeOpenXmlChartFidelityScope.AllowsApproximation && OfficeOpenXmlChartCategoryDetails.HasUnsupportedDateAxes(categoryLayers[0].Parent)) return false;
+            if (!OfficeOpenXmlChartFidelityScope.AllowsApproximation && OfficeOpenXmlChartCategoryDetails.HasConflictingDateAxes(categoryLayers[0].Parent)) return false;
             // The projection contract supports the conventional primary pair followed by
             // a right/top secondary pair. Other native arrangements need independent
             // axis identity and placement metadata instead of guessing from a side.

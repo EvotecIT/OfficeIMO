@@ -97,8 +97,11 @@ public static partial class OfficeChartDrawingRenderer {
             complete &= side.Length == labels.Count(label => label.RightSide == rightSide);
             if (side.Length == 0) continue;
             const double gap = 2D;
-            int fitting = side.Length;
-            while (fitting > 0 && side.Take(fitting).Sum(label => label.Height) + gap * (fitting - 1) > bottomBound - topBound) fitting--;
+            int fitting = 0;
+            for (double used = 0D; fitting < side.Length; fitting++) {
+                used += side[fitting].Height;
+                if (used + gap * fitting > bottomBound - topBound) break;
+            }
             if (fitting < side.Length) {
                 complete = false;
                 if (fitting == 0) continue;

@@ -71,6 +71,8 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!keepMissingValues && populated.Any(item => item.Values.Count < maximumLength &&
                     SourceVisibility.Filters(visibility, item.Element.Child(NsC, "val")))) return null;
             if (categories.Count < maximumLength) {
+                // A point without a category has no place on a date axis.
+                categoriesShortened |= !forDataUpdate && OfficeOpenXmlChartCategoryDetails.HasDateAxis(elements[0].Parent.Parent, SourceVisibility.Formats(visibility));
                 // Office labels the positions past a category range shortened by hidden cells with nothing.
                 categories = Enumerable.Range(0, maximumLength).Select(index => index < categories.Count ? categories[index] :
                     categoriesShortened ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture)).ToArray();

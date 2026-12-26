@@ -22,7 +22,8 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         return axes.Count == 1 ? axes[0] : default;
     }
 
-    internal static OfficeChartValueAxisLayout? Read(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+    internal static OfficeChartValueAxisLayout? Read(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null,
+        Func<OfficeXmlNode, bool>? keepsStoredFormat = null) {
         OfficeXmlNode axis = Resolve(plot);
         if (axis.IsNone) return null;
         OfficeXmlNode scaling = axis.Child(NsC, "scaling");
@@ -31,7 +32,7 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
             maximum: scaling.Child(NsC, "max").DoubleVal(),
             majorUnit: axis.Child(NsC, "majorUnit").DoubleVal(),
             minorUnit: axis.Child(NsC, "minorUnit").DoubleVal(),
-            numberFormat: ReadDrawableNumberFormat(axis, "secondary axis", cells),
+            numberFormat: ReadDrawableNumberFormat(axis, "secondary axis", cells, keepsStoredFormat),
             majorTickMark: ReadTick(axis.ChildVal(NsC, "majorTickMark")),
             minorTickMark: ReadTick(axis.ChildVal(NsC, "minorTickMark")));
         double? logBase = scaling.Child(NsC, "logBase").DoubleVal();
@@ -131,10 +132,12 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
     /// Returns the number format the shared renderer draws for a value axis or label set: its own code, or that of the
     /// plotted cells for an axis linked to them. A format the renderer does not reproduce is reported and null (General).
     /// </summary>
-    internal static string? ReadDrawableNumberFormat(OfficeXmlNode owner, string role = "axis", OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+    internal static string? ReadDrawableNumberFormat(OfficeXmlNode owner, string role = "axis", OfficeOpenXmlChartSourceFormats.CellReader? cells = null,
+        Func<OfficeXmlNode, bool>? keepsStoredFormat = null) {
+        string? stored = owner.Child(NsC, "numFmt").Attribute("formatCode");
         string? format = owner.IsChart("valAx") && OfficeOpenXmlChartSourceFormats.FollowsCells(owner)
-            ? OfficeOpenXmlChartSourceFormats.ReadValueAxis(owner, cells) ?? "General"
-            : owner.Child(NsC, "numFmt").Attribute("formatCode");
+            ? OfficeOpenXmlChartSourceFormats.ReadValueAxis(owner, cells) ?? (keepsStoredFormat?.Invoke(owner) == true ? stored : "General")
+            : stored;
         if (IsDrawableNumberFormat(format)) return format;
         OfficeOpenXmlChartFidelityScope.Record("The " + role + " number format '" + format + "' is drawn as General.");
         return null;

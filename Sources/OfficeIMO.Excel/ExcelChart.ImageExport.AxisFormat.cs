@@ -178,10 +178,12 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool HasUnsupportedImageExportAxisNumberFormat(OfficeXmlNode chartSpace, SourceFormatReader cells) {
+            // Labels, category names and data tables of charts without axes read their cells too.
+            if (cells.UsedStoredFormats) return true;
             foreach (OfficeXmlNode plotArea in chartSpace.Descendants(C, "plotArea")) {
                 foreach (OfficeXmlNode axis in plotArea.Children()) {
                     if (!axis.Is(C, "valAx") && !axis.Is(C, "catAx") && !axis.Is(C, "dateAx")) continue;
-                    if (axis.Child(C, "numFmt").BooleanAttribute("sourceLinked") == true &&
+                    if (OfficeOpenXmlChartSourceFormats.FollowsCells(axis) &&
                         HasUnresolvedSourceFormats(plotArea, axis, cells)) return true;
                 }
                 OfficeXmlNode categoryAxis = ResolveImageExportCategoryAxis(plotArea);
