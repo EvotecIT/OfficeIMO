@@ -632,7 +632,7 @@ internal static partial class PdfWriter {
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate
                 // across paint boundaries or reach later inline decorations.
-                if (opts.UseFontUnitTextLayout || HasRichTextSpacing(s.HorizontalTextScaling, s.CharacterSpacing)) {
+                if (opts.UseFontUnitTextLayout || s.StartsPositionedPiece || HasRichTextSpacing(s.HorizontalTextScaling, s.CharacterSpacing)) {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 if (HasRichTextSpacing(s.HorizontalTextScaling, s.CharacterSpacing)) {
