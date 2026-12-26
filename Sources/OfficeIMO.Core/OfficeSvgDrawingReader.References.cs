@@ -79,6 +79,8 @@ public static partial class OfficeSvgDrawingReader {
         private const int MaximumExpandedTextCharacters = 131_072;
         private int _expandedTextCharacters;
         private int _patternStrokeOperations;
+        internal const int MaximumNestedPatternTiles = 65_536;
+        private long _nestedPatternTiles;
         internal const double MaximumIntermediateSurfacePixels = 64_000_000D;
         private double _intermediateSurfacePixels;
         private double _filterPixelWork;
@@ -129,6 +131,15 @@ public static partial class OfficeSvgDrawingReader {
         internal bool TryChargePatternStrokeOperation() {
             if (_patternStrokeOperations >= MaximumSvgPathCommands) return false;
             _patternStrokeOperations++;
+            return true;
+        }
+
+        /// <summary>Charges the tiles that a pattern with other patterns inside its tile paints to one budget for the document.</summary>
+        internal bool TryChargeNestedPatternTiles(long tiles, long nestedTiles) {
+            // A tile only holds nested patterns that were charged themselves, or a flat one, so neither factor is large.
+            long painted = tiles * (1L + nestedTiles);
+            if (painted > MaximumNestedPatternTiles - _nestedPatternTiles) return false;
+            _nestedPatternTiles += painted;
             return true;
         }
 

@@ -65,7 +65,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeTransform repeatTransform = patternTransform;
         try {
             AddPatternTiles(repeated, tile, ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
-                repeatTransform, localOriginX, localOriginY);
+                repeatTransform, localOriginX, localOriginY, references);
         } catch (ArgumentException) {
             unsupported++;
             ClearShapeFill(shape.Shape);
@@ -99,25 +99,33 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static void AddPatternTiles(OfficeDrawing repeated, OfficeDrawing tile, OfficeImagePlacement area,
-        OfficeTransform transform, double originX, double originY) {
-        // Tiles of nested patterns multiply, so the limit then counts the tiles of the whole drawing.
-        if (ContainsPattern(tile)) {
-            new OfficeDrawing(repeated.Width, repeated.Height).AddTilingPattern(tile,
-                new OfficeImagePlacement(0D, 0D, repeated.Width, repeated.Height), tile.Width, tile.Height,
-                repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
-        }
+        OfficeTransform transform, double originX, double originY, SvgElementReferenceRegistry references) {
         repeated.AddTilingPattern(tile, area, tile.Width, tile.Height,
             repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
+        // Every tile paints the patterns inside it again, so the tiles of nested patterns multiply.
+        long nested = CountPatternTiles(tile);
+        if (nested == 0L) return;
+        int tiles = ((OfficeDrawingTilingPattern)repeated.Elements[repeated.Elements.Count - 1]).TileCount;
+        if (!references.TryChargeNestedPatternTiles(tiles, nested)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maxTileCount",
+                SvgElementReferenceRegistry.MaximumNestedPatternTiles, message: "Nested SVG patterns exceed the tile-count limit.");
+        }
     }
 
-    private static bool ContainsPattern(OfficeDrawing drawing) {
+    /// <summary>The tiles painted by the patterns of a drawing, including those inside other tiles.</summary>
+    private static long CountPatternTiles(OfficeDrawing drawing) {
+        long count = 0L;
         foreach (OfficeDrawingElement element in drawing.Elements) {
-            if (element is OfficeDrawingTilingPattern
-                || element is OfficeDrawingGroup group && ContainsPattern(group.InnerDrawing)
-                || element is OfficeDrawingEffectGroup effect && (ContainsPattern(effect.InnerDrawing)
-                    || effect.SoftMask != null && ContainsPattern(effect.SoftMask.InnerDrawing))) return true;
+            if (element is OfficeDrawingTilingPattern pattern) {
+                count += pattern.TileCount * (1L + CountPatternTiles(pattern.InnerTile));
+            } else if (element is OfficeDrawingGroup group) {
+                count += CountPatternTiles(group.InnerDrawing);
+            } else if (element is OfficeDrawingEffectGroup effect) {
+                count += CountPatternTiles(effect.InnerDrawing);
+                if (effect.SoftMask != null) count += CountPatternTiles(effect.SoftMask.InnerDrawing);
+            }
         }
-        return false;
+        return count;
     }
 
     /// <summary>
