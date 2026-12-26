@@ -97,7 +97,7 @@ $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox
 
 ## Read an HCL Notes or Domino database
 
-A local Notes mail database opens without Notes. Search it, export its messages, or convert it to PST like any other store.
+A local Notes mail database or address book opens without Notes. Search it, export its messages, or convert it with its calendar, tasks and contacts to PST like any other store.
 
 ### C#
 
@@ -117,7 +117,7 @@ foreach (EmailDiagnostic diagnostic in session.Diagnostics) {
 }
 ```
 
-The reader supports file versions 43 and 52, the defaults of release 9 and of releases 10 to 14.5. It also reads the optional versions 53 and 55, which were checked only on application databases. Messages come back in their Notes folders. A message that is in several folders is listed once, and `Document.Properties["Nsf:Folders"]` has all of them. Encrypted databases are refused, and attachments or messages that cannot be read are listed in the diagnostics. Internet mail and its attachments were checked against public databases with file version 43. Notes rich-text mail and mail with file version 52 were only tested with generated databases so far, so compare a few messages before a large migration.
+The reader supports file versions 43 and 52, the defaults of release 9 and of releases 10 to 14.5. It also reads the optional versions 53 and 55, which were checked only on application databases. Messages come back in their Notes folders. A message that is in several folders is listed once, and `Document.Properties["Nsf:Folders"]` has all of them. Calendar entries, tasks, contacts and groups are items of their own kind in folders for them, with repeats, changed occurrences, attendees and alarms. Encrypted databases are refused, and attachments or messages that cannot be read are listed in the diagnostics. Internet mail and its attachments were checked against public databases with file version 43. Notes rich-text mail and mail with file version 52 were only tested with generated databases so far, so compare a few messages before a large migration. Contacts and groups were checked on a public address book. Calendar entries, tasks and meeting mail were only tested with generated databases.
 
 ## Convert an OST, OLM, or mbox store to PST
 

@@ -3343,10 +3343,10 @@
       "operation":"Create",
       "state":"Unsupported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Create",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-nsf:read",
@@ -3357,10 +3357,10 @@
       "operation":"Read",
       "state":"Supported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Read",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-nsf:edit",
@@ -3371,10 +3371,10 @@
       "operation":"Edit",
       "state":"Unsupported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Edit",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-nsf:preserve",
@@ -3385,10 +3385,10 @@
       "operation":"Preserve",
       "state":"Unsupported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Preserve",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-nsf:inspect",
@@ -3399,10 +3399,10 @@
       "operation":"Inspect",
       "state":"Supported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Inspect",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-nsf:validate",
@@ -3413,10 +3413,10 @@
       "operation":"Validate",
       "state":"Supported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Validate",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-nsf:export",
@@ -3427,10 +3427,10 @@
       "operation":"Export",
       "state":"Supported",
       "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
-      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts::Export",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".nsf"],
-      "limitation":"Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-olm:create",
