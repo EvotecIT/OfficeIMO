@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 0,
+  "pr": 4889,
   "packages": ["OfficeIMO.Core", "OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
   "description": "An SVG drawing with patterns inside patterns can no longer use several gigabytes of memory. When the nested patterns would paint more than 65,536 tiles in total, the fill or stroke is left out and reported as unsupported."
 }
