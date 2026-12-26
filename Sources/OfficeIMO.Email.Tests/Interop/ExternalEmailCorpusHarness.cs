@@ -328,12 +328,14 @@ internal static class ExternalEmailCorpusHarness {
         string.Equals(code, "EMAIL_MIME_BOUNDARY_NOT_FOUND", StringComparison.Ordinal);
 
     private static void ValidateAllOutputFormats(EmailDocument document, string sourcePath) {
-        byte[] eml = Writer.ToBytes(document, EmailFileFormat.Eml);
-        using (var stream = new MemoryStream(eml)) {
-            using MimeMessage oracle = MimeMessage.Load(stream);
-            Check(EqualText(document.Subject, oracle.Subject), "MimeKit read a different rewritten EML subject.");
+        byte[]? eml = WriteEml(document);
+        if (eml != null) {
+            using (var stream = new MemoryStream(eml)) {
+                using MimeMessage oracle = MimeMessage.Load(stream);
+                Check(EqualText(document.Subject, oracle.Subject), "MimeKit read a different rewritten EML subject.");
+            }
+            EnsureReadable(Reader.ReadDocument(eml), string.Concat(sourcePath, " -> EML"));
         }
-        EnsureReadable(Reader.ReadDocument(eml), string.Concat(sourcePath, " -> EML"));
 
         byte[] msg = Writer.ToBytes(document, EmailFileFormat.OutlookMsg);
         EnsureReadable(Reader.ReadDocument(msg), string.Concat(sourcePath, " -> MSG"));
@@ -345,6 +347,46 @@ internal static class ExternalEmailCorpusHarness {
         byte[] tnef = Writer.ToBytes(document, EmailFileFormat.Tnef);
         EnsureReadable(Reader.ReadDocument(tnef), string.Concat(sourcePath, " -> TNEF"));
     }
+
+    /// <summary>
+    /// Writes EML, which is refused for exactly two reasons. Signed mail is then written without its signatures. Outlook
+    /// mail with a sender or recipient that has no SMTP address cannot be written as EML, and the result is null.
+    /// </summary>
+    private static byte[]? WriteEml(EmailDocument document) {
+        const string SignatureInvalidated = "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED";
+        bool isSigned = HasTransportSignature(document);
+        bool lacksSmtpAddress = new[] { document.From, document.Sender }
+            .Concat(document.Recipients.Select(recipient => recipient.Address))
+            .Any(address => address != null && (address.Address ?? string.Empty).IndexOf('@') < 0);
+
+        byte[] eml = Writer.ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport report);
+        string[] errors = Errors(report);
+        if (isSigned) {
+            Check(errors.Contains(SignatureInvalidated), "Signed mail was written again without a refusal.");
+            eml = new EmailDocumentWriter(new EmailSaveOptions {
+                LossPolicy = OfficeLossPolicy.Report,
+                SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
+            }).ToBytes(document, EmailFileFormat.Eml, out report);
+            errors = Errors(report);
+        }
+        if (errors.Length == 0) {
+            Check(!isSigned || !HasTransportSignature(Reader.ReadDocument(eml).Document), "An invalidated signature was kept.");
+            return eml;
+        }
+        Check(lacksSmtpAddress && errors.All(code => code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml),
+            "EML was refused for another reason: " + string.Join(", ", errors));
+        Check(eml.Length == 0, "Refused EML was written anyway.");
+        return null;
+
+        static string[] Errors(EmailSaveReport report) => report.NativeDiagnostics
+            .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
+            .Select(diagnostic => diagnostic.Code).Distinct().ToArray();
+    }
+
+    private static bool HasTransportSignature(EmailDocument document) =>
+        document.Headers.Any(header => header.Name.ToUpperInvariant() is
+            "DKIM-SIGNATURE" or "DOMAINKEY-SIGNATURE" or "ARC-MESSAGE-SIGNATURE" or "ARC-SEAL") ||
+        document.Attachments.Any(attachment => attachment.EmbeddedDocument != null && HasTransportSignature(attachment.EmbeddedDocument));
 
     private static int CountMimeKitMbox(string path) {
         using var stream = File.OpenRead(path);

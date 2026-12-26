@@ -55,6 +55,7 @@ internal static class PdfInlineImageDataScanner {
         }
 
         int scan = afterToken;
+        int window = limit;
         limit = Math.Min(limit, index + 128);
         while (scan < limit) {
             SkipWhitespaceAndComments(content, ref scan, limit);
@@ -67,6 +68,16 @@ internal static class PdfInlineImageDataScanner {
                 content[scan + 1] == 'I' &&
                 (scan + 2 >= content.Length || IsDelimiter(content[scan + 2]))) {
                 return false;
+            }
+
+            // An operand such as the /ActualText of marked content can be long, and its text can hold any word.
+            int stringEnd = FindStringEnd(content, scan, window);
+            if (stringEnd > scan) {
+                // The search stops inside a string only when content follows it. At the end of the content no operator can follow.
+                if (stringEnd == window && window < content.Length) return true;
+                limit = Math.Min(window, limit + stringEnd - scan);
+                scan = stringEnd;
+                continue;
             }
 
             string next = ReadToken(content, scan, limit, out int nextIndex);
@@ -83,6 +94,24 @@ internal static class PdfInlineImageDataScanner {
         }
 
         return false;
+    }
+
+    /// <summary>Finds where a literal or hexadecimal string ends: <paramref name="limit"/> when it goes on, <paramref name="start"/> when there is none.</summary>
+    private static int FindStringEnd<TText>(TText content, int start, int limit) where TText : struct, IPdfContentText {
+        int index = start + 1;
+        if (content[start] == '<') {
+            while (index < limit && (Uri.IsHexDigit(content[index]) || PdfContentStreamInterpreter.IsWhiteSpace(content[index]))) index++;
+            return index >= limit ? limit : content[index] == '>' ? index + 1 : start;
+        }
+
+        if (content[start] != '(') return start;
+        for (int depth = 1; index < limit; index++) {
+            char value = content[index];
+            if (value == '\\') index++;
+            else if (value == '(') depth++;
+            else if (value == ')' && --depth == 0) return index + 1;
+        }
+        return limit;
     }
 
     private static bool IsLikelyOperandStart(char ch) =>

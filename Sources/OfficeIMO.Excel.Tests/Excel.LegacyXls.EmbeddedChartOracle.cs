@@ -50,6 +50,7 @@ public sealed class ExcelLegacyEmbeddedChartOracleTests {
                 Assert.Equal(AxisIdsPerLayer(reference), AxisIdsPerLayer(candidate));
                 Assert.Equal(Layers(reference).SelectMany(layer => layer.Elements(C + "axId")).Select(id => (string?)id.Attribute("val")).Distinct().Count(),
                     Layers(candidate).SelectMany(layer => layer.Elements(C + "axId")).Select(id => (string?)id.Attribute("val")).Distinct().Count());
+                Assert.Equal(Axes(reference), Axes(candidate));
                 if (sheet is "Line" or "Combination")
                     Assert.Equal(LineMarkers(reference), LineMarkers(candidate));
                 if (sheet == "Scatter")
@@ -112,6 +113,11 @@ public sealed class ExcelLegacyEmbeddedChartOracleTests {
     private static string[] Series(XElement chart) => Layers(chart).SelectMany(layer => layer.Elements(C + "ser"))
         .OrderBy(series => (int)series.Element(C + "idx")!.Attribute("val")!)
         .Select(series => string.Join("|", series.Descendants(C + "f").Select(formula => formula.Value.Replace("'", "")))).ToArray();
+
+    // Which axes show, with their gridlines, tick marks, labels and crossings.
+    private static string[] Axes(XElement chart) => chart.Element(C + "plotArea")!.Elements().Where(element => element.Name.LocalName.EndsWith("Ax", StringComparison.Ordinal))
+        .Select(axis => string.Join("|", new[] { axis.Name.LocalName, axis.Element(C + "majorGridlines") != null ? "gridlines" : "plain" }
+            .Concat(new[] { "delete", "majorTickMark", "minorTickMark", "tickLblPos", "crosses" }.Select(name => name + "=" + (string?)axis.Element(C + name)?.Attribute("val"))))).ToArray();
 
     private static int[] AxisIdsPerLayer(XElement chart) => Layers(chart)
         .Select(layer => layer.Elements(C + "axId").Count()).ToArray();

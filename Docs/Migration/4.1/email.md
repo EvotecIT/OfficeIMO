@@ -99,6 +99,10 @@ An ordinary Outlook message now converts to EML under the default `LossPolicy.Fa
 
 Saving a message or a mailbox that cannot be written, such as one with an attachment whose content was not loaded, throws `OfficeConversionException` instead of `InvalidDataException`. Its `Report` lists every finding, as it already did when the loss policy refused a save. Catch `OfficeConversionException` for both.
 
+### Code pages of MSG files
+
+8-bit text in an MSG file is decoded with the code page of the message (`PidTagMessageCodepage`), as it already was in a PST. Before, the code page of the HTML (`PidTagInternetCodepage`) came first; it is now used when the other one is missing or does not fit. `OutlookCodePage` therefore reports the code page of the message, for example 1252 where 4.0 gave 65001. When a message is saved, HTML keeps its own code page, and text with characters outside the code page of the message is stored as Unicode, or as UTF-8 for HTML, instead of being refused or replaced.
+
 ### Reading MAPI properties
 
 The remaining extension methods take a `MapiPropertyKey`, which covers named and numbered properties. The writers of raw Outlook recurrence and time zone data are internal; set `Recurrence` and the time zone of the item instead.

@@ -7,7 +7,7 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame and SourceFormats.</summary>
+/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame, SourceFormats and AxisDefaults.</summary>
 public sealed class PowerPointChartPlotDetailsTests {
     private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts");
 
@@ -136,10 +136,38 @@ public sealed class PowerPointChartPlotDetailsTests {
     }
 
     [Fact]
-    public void DatesOutsideTheCalendarAreReported() {
-        Render(55, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SourceFormats", "source-formats");
+    public void PointsAndNegativeColumnsHaveTheLookOfOffice() {
+        // Columns without c:invertIfNegative, curves without c:smooth and series of a chart style without stored lines.
+        Assert.Equal(2, Regex.Matches(RenderDefaults(104), "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Count);
+        Assert.Single(Regex.Matches(RenderDefaults(169), "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Cast<Match>());
+        Assert.Matches("<path d=\"M[0-9.]+ [0-9.]+(L[0-9.]+ [0-9.]+){9}", RenderDefaults(116));
+        Assert.Contains("fill=\"#156082\" stroke=\"#0C445E\" stroke-width=\"1\"", RenderDefaults(140));
+        Assert.Contains("stroke=\"#156082\" stroke-width=\"5\"", RenderDefaults(172));
+    }
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("outside the calendar"));
+    // Numbered points, automatic limits, steps from a stored limit, large numbers, logarithmic stacks and dates before 1900.
+    [Theory]
+    [InlineData(1, "|3|2|1|0|1|2|3|4|")]
+    [InlineData(9, "|0|North|South|East|West|")]
+    [InlineData(13, "|0|North|South|")]
+    [InlineData(20, "|105|100|95|90|85|80|75|")]
+    [InlineData(21, "|120|100|80|60|40|20|0|")]
+    [InlineData(60, "|100|98|96|94|92|90|88|86|")]
+    [InlineData(68, "|1E+09|900000000|")]
+    [InlineData(87, "|17|12|7|2|-3|")]
+    [InlineData(166, "|13|8|3|")]
+    [InlineData(94, "|100%|10%|One|")]
+    [InlineData(101, "|100|10|1|0.1|One|")]
+    [InlineData(165, "|1000|100|10|1|One|")]
+    [InlineData(157, "|1|0|")]
+    [InlineData(159, "|0|1/2/1900|2/2/1900|")]
+    public void AutomaticAxesAreDrawnInStrictMode(int number, string expected) =>
+        Assert.Contains(expected, "|" + string.Join("|", Regex.Matches(RenderDefaults(number), "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value)) + "|", StringComparison.Ordinal);
+
+    private static string RenderDefaults(int number) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "AxisDefaults", "axis-defaults");
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation || diagnostic.Code == "unsupported-chart");
+        return svg;
     }
 
     // Days in a row agree with the ordinary axis beside the date axis, however many there are.

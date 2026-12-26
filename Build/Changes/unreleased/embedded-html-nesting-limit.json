@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4941,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "HTML nested more than 1,024 levels deep is refused with `OfficeLimitExceededException` by `HtmlProvenance`, and an embedded HTML document of a Word file nested that deep is left out of the HTML with a diagnostic, instead of taking a long time to read."
+}

@@ -233,7 +233,7 @@ internal static class HtmlActiveMediaFilter {
     private static void AppendActiveMediaStyleRule(StringBuilder builder, ICssRule rule, HtmlCssMediaContext mediaContext, ref bool changed, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (rule is ICssStyleRule styleRule) {
-            builder.AppendLine(styleRule.CssText);
+            builder.Append(styleRule.CssText).Append('\n');
             return;
         }
 
@@ -259,6 +259,6 @@ internal static class HtmlActiveMediaFilter {
             return;
         }
 
-        builder.AppendLine(rule.CssText);
+        builder.Append(rule.CssText).Append('\n');
     }
 }

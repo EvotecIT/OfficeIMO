@@ -220,33 +220,13 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 2).Value(20);
             sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") }),
                 new ExcelChartOptions { Column = 4, Title = "Markers", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
-
-            ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
-
-            Assert.True(visualChart.Snapshot.Data.Series[0].ShowMarkers);
-            Assert.True(visualChart.Snapshot.Data.Series[0].ConnectLine);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportHonorsMarkerOnlyScatterStyle() {
-            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
-            using ExcelDocument document = ExcelDocument.Create(filePath);
-            ExcelSheet sheet = document.AddSheet("ScatterMarkerOnly");
-            sheet.Cell(1, 1).Value("X");
-            sheet.Cell(1, 2).Value("Y");
-            sheet.Cell(2, 1).Value(1);
-            sheet.Cell(3, 1).Value(2);
-            sheet.Cell(2, 2).Value(10);
-            sheet.Cell(3, 2).Value(20);
-            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") }),
-                new ExcelChartOptions { Column = 4, Title = "Marker Only", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
+            // Office ignores the style of a scatter group: its points keep their lines.
             SetFirstScatterStyle(document, ScatterStyleValues.Marker);
 
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
 
             Assert.True(visualChart.Snapshot.Data.Series[0].ShowMarkers);
-            Assert.NotNull(visualChart.Snapshot.Layout);
-            Assert.False(visualChart.Snapshot.Layout!.ConnectScatterPoints);
+            Assert.True(visualChart.Snapshot.Data.Series[0].ConnectLine);
         }
 
         [Fact]
@@ -1712,6 +1692,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Tick Marks" });
+            chart.SetValueAxisLine(lineColor: OfficeColor.Parse("404040"));
             SetFirstChartValueAxisMajorTickMark(document, TickMarkValues.Outside);
 
             ExcelRange range = sheet.Range("A1:H9");
@@ -1763,6 +1744,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Minor Ticks" });
+            chart.SetValueAxisLine(lineColor: OfficeColor.Parse("404040"));
             SetFirstChartValueAxisMinorTickMark(document, TickMarkValues.Outside);
 
             ExcelRange range = sheet.Range("A1:H9");

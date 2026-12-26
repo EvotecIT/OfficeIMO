@@ -41,7 +41,8 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
         Assert.Equal(Describe(expected), Describe(actual));
         Assert.Equal(Titles(expected), Titles(actual));
-        foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "overlap" }) Assert.Equal(Values(expected, name), Values(actual, name));
+        Assert.Equal(expected.Descendants(C + "majorGridlines").Count(), actual.Descendants(C + "majorGridlines").Count());
+        foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "overlap", "delete", "tickLblPos", "crosses" }) Assert.Equal(Values(expected, name), Values(actual, name));
     }
 
     [Fact]
@@ -78,21 +79,52 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "0", "1" }, series.Select(item => Values(item, "smooth").Single()));
     }
 
-    [Theory]
-    [InlineData("marker", false, true)]
-    [InlineData("line", true, false)]
-    [InlineData("smooth", true, false)]
-    [InlineData("lineMarker", true, true)]
-    public void ScatterStyleDecidesWhichLinesAndMarkersShow(string style, bool hasLines, bool hasMarkers) {
+    [Fact]
+    public void AddedMinorGridlinesStandWhereExcelReadsThem() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetCategoryAxisGridlines(showMajor: true, showMinor: true);
+        chart.SetValueAxisGridlines(showMajor: true, showMinor: true);
+
+        foreach (XElement read in new[] { Assert.Single(ReadCharts(document)), Assert.Single(ReadCharts(document, strict: true, out _)) }) {
+            foreach (XElement axis in read.Descendants().Where(item => item.Name == C + "catAx" || item.Name == C + "valAx"))
+                Assert.Equal(new[] { "axPos", "majorGridlines", "minorGridlines" },
+                    axis.Elements().SkipWhile(item => item.Name != C + "axPos").Take(3).Select(item => item.Name.LocalName));
+        }
+    }
+
+    // As in Office, which gives scatter series their lines and markers whatever this setting says.
+    [Fact]
+    public void ScatterStyleLeavesLinesAndMarkersAlone() {
         using ExcelDocument created = CreateWorkbook(OfficeChartType.Scatter, out _);
         using ExcelDocument document = EditPart(created, "charts/chart", chart => {
-            chart.Descendants(C + "scatterStyle").Single().SetAttributeValue("val", style);
+            chart.Descendants(C + "scatterStyle").Single().SetAttributeValue("val", "marker");
             chart.Descendants(C + "ser").Elements().Where(item => item.Name == C + "marker" || item.Name == C + "spPr" || item.Name == C + "smooth").Remove();
         });
 
         foreach (XElement series in Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "ser")) {
-            Assert.Equal(hasLines, !series.Element(C + "spPr")!.Element(A + "ln")!.Elements(A + "noFill").Any());
-            Assert.Equal(hasMarkers, Values(series, "symbol").First() != "none");
+            Assert.Empty(series.Element(C + "spPr")!.Element(A + "ln")!.Elements(A + "noFill"));
+            Assert.NotEqual("none", Values(series, "symbol").First());
+        }
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Scatter)]
+    public void PointsWithoutCategoriesAreCounted(OfficeChartType type) {
+        using ExcelDocument created = CreateWorkbook(type, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "ser").Elements().Where(item => item.Name == C + "cat" || item.Name == C + "xVal").Remove();
+            chart.Descendants(C + "majorGridlines").First().ReplaceNodes(XElement.Parse("<c:spPr xmlns:c='" + C.NamespaceName + "' xmlns:a='" + A.NamespaceName +
+                "'><a:ln w='9525'><a:solidFill><a:srgbClr val='808080'/></a:solidFill><a:prstDash val='dash'/></a:ln></c:spPr>"));
+        });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail })));
+
+        Assert.Empty(Assert.Single(ReadCharts(reopened)).Descendants(C + "ser").Elements().Where(item => item.Name == C + "cat" || item.Name == C + "xVal"));
+        Assert.Equal("dash", (string?)Assert.Single(ReadCharts(reopened).Single().Descendants(C + "majorGridlines").First().Descendants(A + "prstDash")).Attribute("val"));
+        foreach (ExcelDocument workbook in new[] { document, reopened }) {
+            Assert.True(workbook.Sheets.Single().Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            if (type == OfficeChartType.Scatter) Assert.All(snapshot.Data.Series, series => Assert.Equal(new[] { 1D, 2D, 3D, 4D }, series.XValues));
+            else Assert.Equal(new[] { "1", "2", "3", "4" }, snapshot.Data.Categories);
         }
     }
 

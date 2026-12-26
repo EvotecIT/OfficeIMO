@@ -435,7 +435,8 @@ public static partial class WordPdfConverterExtensions {
         WordDocument originalDocument = options?.ConversionSource ?? sourceDocument;
         WordPdfMarkupView trackedChangeView = CurrentNativeTrackedChangeView;
         NativeReviewMarkup? reviewMarkup = CurrentNativeReviewMarkup;
-        return context => content => {
+        int tableDepth = story == null ? 0 : DeepestNativeTable(story.Node());
+        return context => content => RunWithNativeTableStack(tableDepth, () => {
             // Running stories materialize while the PDF is written. Their source
             // document must still be open; report that contract plainly.
             if (sourceDocument.IsDisposed || originalDocument.IsDisposed)
@@ -458,7 +459,7 @@ public static partial class WordPdfConverterExtensions {
                         style.SpacingAfter = OfficeLength.Zero;
                     RenderNativeEmptyParagraph(flow, paragraph, style, runningDefaults, fontMap);
                 }
-                return;
+                return true;
             }
             if (story != null && !story.Node().HasChildren())
                 RenderNativeImplicitRunningParagraph(flow, story, runningDefaults, fontMap);
@@ -484,7 +485,8 @@ public static partial class WordPdfConverterExtensions {
             if (addPageNumber)
                 content.Paragraph(paragraph => paragraph.AddText(FormatNativeRunningPageTokens(
                     GetNativePageNumberFormat(options), context, null)), global::OfficeIMO.OfficeAlignment.Right);
-        };
+            return true;
+        });
     }
 
     /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>

@@ -112,7 +112,7 @@ internal static class OfficeOpenXmlChartPointStyles {
                 sawMarker = true;
                 continue;
             }
-            if (name == "invertIfNegative" && child.BoolVal() == false) continue;
+            if (name == "invertIfNegative") continue;
             if (name == "bubble3D" && child.BoolVal() == false) continue;
             if (name == "extLst" && HasOnlyUniqueIdMetadata(child)) continue;
             return true;
@@ -302,12 +302,19 @@ internal static class OfficeOpenXmlChartPointStyles {
         _ => throw new InvalidOperationException("The series has no chart group that defines its content.")
     };
 
+    /// <summary>Lets a new data point follow its bar series: without a flag of its own, Office inverts a negative point.</summary>
+    internal static void KeepNegativeFill(OfficeXmlNode point, OfficeXmlNode series) {
+        if (series.Parent.NamespaceId == NsC && series.Parent.LocalName is "barChart" or "bar3DChart" &&
+            !OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(series)) point.AppendVal(NsC, "invertIfNegative", Text(false));
+    }
+
     private static void ApplyPointCore(OfficeXmlNode series, uint index,
         OfficeChartPointStyle? style, OfficeColor? legacyColor, OfficeXmlNode point, OfficeXmlNode anchor, OfficeTheme? theme = null) {
         if (style?.OutlineWidth > OfficeLength.Points(1584)) throw new ArgumentOutOfRangeException(nameof(style), "Native chart outlines cannot exceed 1584 points.");
         if (point.IsNone) {
             point = series.CreateElement(NsC, "dPt");
             point.AppendVal(NsC, "idx", Text(index));
+            KeepNegativeFill(point, series);
             point = series.InsertBefore(point, anchor);
         }
         ApplyPointStyle(point, style, legacyColor, theme);

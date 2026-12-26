@@ -183,9 +183,16 @@ public static partial class OfficeChartDrawingRenderer {
         return (negative ? new ValueRange(-1D, positive ? 1D : 0D) : new ValueRange(0D, 1D)).AsFixed();
     }
 
-    private static ValueRange GetStackedSeriesRange(IReadOnlyList<OfficeSeries> series, int categoryCount) {
-        double min = 0D;
-        double max = 0D;
+    // The range of values that are drawn from zero. Office leaves zero out of an automatic axis when the values of a
+    // chart lie close together, which only the values themselves can tell.
+    private static ValueRange GetBaselineRange(ValueRange range, bool office) =>
+        office && !range.SingleValue.HasValue
+            ? new ValueRange(range.Min, range.Max) { MayStartAtZero = true }
+            : ExpandFlatRange(Math.Min(0D, range.SingleValue ?? range.Min), Math.Max(0D, range.SingleValue ?? range.Max));
+
+    private static ValueRange GetStackedSeriesRange(IReadOnlyList<OfficeSeries> series, int categoryCount, bool office) {
+        double min = office ? double.PositiveInfinity : 0D;
+        double max = office ? double.NegativeInfinity : 0D;
         for (int category = 0; category < categoryCount; category++) {
             double positive = 0D;
             double negative = 0D;
@@ -194,13 +201,23 @@ public static partial class OfficeChartDrawingRenderer {
                     continue;
                 }
 
-                if (value >= 0D) {
+                if (series[s].StackBases is { } bases) {
+                    if (bases[category] + value >= 0D) positive = bases[category] + value;
+                    else negative = bases[category] + value;
+                } else if (value >= 0D) {
                     positive += value;
                 } else {
                     negative += value;
                 }
+
+                if (office) {
+                    double total = series[s].StackBases is { } starts ? starts[category] + value : value >= 0D ? positive : negative;
+                    min = Math.Min(min, total);
+                    max = Math.Max(max, total);
+                }
             }
 
+            if (office) continue;
             if (positive > max) {
                 max = positive;
             }
@@ -210,7 +227,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
-        return ExpandFlatRange(min, max);
+        return min > max ? ExpandFlatRange(0D, 0D) : office ? GetBaselineRange(ExpandFlatRange(min, max), office) : ExpandFlatRange(min, max);
     }
 
     private static bool TryGetSeriesValue(OfficeSeries series, int index, out double value) {
@@ -427,7 +444,14 @@ public static partial class OfficeChartDrawingRenderer {
     private static ValueRange ApplyValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         if (range.IsResolved) return range;
         ValueRange scaled = ResolveValueAxisScale(range, layout, horizontal);
-        if (layout.PlotDetails?.OfficeAxisSteps != true || !GetLogBase(layout, horizontal).HasValue) return scaled;
+        if (layout.PlotDetails?.OfficeAxisSteps != true) return scaled;
+        if (!GetLogBase(layout, horizontal).HasValue) {
+            // Office counts the steps from a stored minimum, or else from a stored maximum.
+            double? minimum = horizontal ? layout.HorizontalAxisMinimum : layout.VerticalAxisMinimum;
+            double? maximum = horizontal ? layout.HorizontalAxisMaximum : layout.VerticalAxisMaximum;
+            double? origin = IsReversedValueAxis(layout, horizontal) ? maximum ?? minimum : minimum ?? maximum;
+            return origin.HasValue ? scaled with { TickOrigin = origin } : scaled;
+        }
         // Office skips powers whose labels would come too close along the horizontal axis of a bubble chart.
         int limit = horizontal && layout.PlotDetails.BubbleAxisMargin.HasValue ? layout.PlotDetails.MaximumHorizontalIntervals ?? MaximumPowerTicks : MaximumPowerTicks;
         double powerStep = Math.Max(1D, Math.Ceiling((scaled.Max - scaled.Min) / limit));
@@ -466,7 +490,7 @@ public static partial class OfficeChartDrawingRenderer {
             explicitUnit = null;
         return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
             horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals,
-            layout.PlotDetails?.BubbleAxisMargin);
+            layout.PlotDetails?.BubbleAxisMargin, range.MayStartAtZero, layout.PlotDetails?.OfficeAxisSteps == true);
     }
 
     // Automatic value-axis bounds follow the chart contract: round steps of 1, 2, 2.5 or 5
@@ -476,7 +500,8 @@ public static partial class OfficeChartDrawingRenderer {
     private static readonly double[] NiceStepMantissas = { 1D, 2D, 2.5D, 5D };
 
     private static ValueRange ResolveNiceScale(double min, double max, bool automaticMin, bool automaticMax,
-        double? majorUnit, bool isFixed, int? maximumIntervals = null, double? bubbleMargin = null) {
+        double? majorUnit, bool isFixed, int? maximumIntervals = null, double? bubbleMargin = null,
+        bool mayStartAtZero = false, bool office = false) {
         double span = max - min;
         bool single = bubbleMargin.HasValue && span == 0D && min != 0D;
         if (!(span > 0D || single) || double.IsInfinity(span))
@@ -487,12 +512,16 @@ public static partial class OfficeChartDrawingRenderer {
             // Positive data starts at zero unless the values sit in a narrow band far from it.
             if (min > 0D && (single || span / max > 1D / 6D)) paddedMin = 0D;
             else if (min < 0D || min > 0D) paddedMin = min - span * AutomaticAxisHeadroom;
+            // Bars, areas and lines keep half their spread below the lowest value.
+            if (mayStartAtZero && min > 0D && paddedMin != 0D) paddedMin = min - span / 2D;
             if (min >= 0D && paddedMin < 0D) paddedMin = 0D;
         }
         if (automaticMax) {
             if (max < 0D && (single || span / -min > 1D / 6D)) paddedMax = 0D;
-            else if (max > 0D || max < 0D) paddedMax = max + span * AutomaticAxisHeadroom;
+            else if (mayStartAtZero && max < 0D) paddedMax = max + span / 2D;
+            else if (max > 0D || max < 0D) paddedMax = max + (mayStartAtZero && paddedMin == 0D ? max : span) * AutomaticAxisHeadroom;
             if (max <= 0D && paddedMax > 0D) paddedMax = 0D;
+            if (mayStartAtZero && automaticMin && paddedMax == 0D && min < 0D) paddedMin = min + min * AutomaticAxisHeadroom;
         }
         if (bubbleMargin.HasValue) {
             // Bubbles need their radius on both sides, counted from zero where the axis starts there.
@@ -503,8 +532,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (majorUnit.HasValue) {
-            double lower = automaticMin ? FloorToStep(paddedMin, majorUnit.Value) : min;
-            double upper = automaticMax ? CeilingToStep(paddedMax, majorUnit.Value) : max;
+            (double lower, double upper) = GetSteppedBounds(min, max, paddedMin, paddedMax, automaticMin, automaticMax, majorUnit.Value, office);
             return new ValueRange(lower, upper, majorUnit, isFixed, isResolved: true);
         }
 
@@ -544,6 +572,23 @@ public static partial class OfficeChartDrawingRenderer {
         return bestStep > 0D
             ? new ValueRange(bestLower, bestUpper, bestStep, isFixed, isResolved: true)
             : new ValueRange(min, max, null, isFixed, isResolved: true);
+    }
+
+    // The ends of an axis with this step. Office counts the steps from an end that is stored.
+    private static (double Lower, double Upper) GetSteppedBounds(double min, double max, double paddedMin, double paddedMax,
+        bool automaticMin, bool automaticMax, double step, bool office) {
+        if (office && automaticMin != automaticMax) {
+            return automaticMax
+                ? (min, CleanSteppedValue(min + Math.Ceiling((paddedMax - min) / step - 1E-9) * step, step))
+                : (CleanSteppedValue(max - Math.Ceiling((max - paddedMin) / step - 1E-9) * step, step), max);
+        }
+        return (automaticMin ? FloorToStep(paddedMin, step) : min, automaticMax ? CeilingToStep(paddedMax, step) : max);
+    }
+
+    // Removes binary noise from a value counted from a stored end, which can have more decimals than the step.
+    private static double CleanSteppedValue(double value, double step) {
+        int decimals = Math.Max(0, 10 - (int)Math.Floor(Math.Log10(step)));
+        return decimals > 15 ? value : OfficeRounding.Round(value, decimals, MidpointRounding.AwayFromZero);
     }
 
     private static double FloorToStep(double value, double step) => CleanStepMultiple(Math.Floor(value / step + 1E-9) * step, step);
@@ -643,6 +688,7 @@ public static partial class OfficeChartDrawingRenderer {
 
             // Automatic ticks sit on multiples of the unit; an authored bound between
             // multiples is the plot edge, not another label.
+            if (range.TickOrigin.HasValue) return GetTicksFrom(range, automaticUnit.Value);
             var automaticTicks = new List<double>();
             double first = CeilingToStep(range.Min, automaticUnit.Value);
             double tolerance = automaticUnit.Value * 1E-6;
@@ -659,6 +705,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (majorUnit.Value > span) return new[] { range.Min, range.Max };
         if (ExceedsAxisUnitBudget(range, majorUnit, 32))
             throw new NotSupportedException("The chart major-axis unit exceeds the renderer tick budget.");
+        if (range.TickOrigin.HasValue) return GetTicksFrom(range, majorUnit.Value);
 
         int tickCount = (int)Math.Floor(span / majorUnit.Value) + 1;
 
@@ -677,6 +724,16 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         return ticks;
+    }
+
+    // The multiples of a step counted from a stored end of the axis; an end between two of them has no mark.
+    private static IReadOnlyList<double> GetTicksFrom(ValueRange range, double unit) {
+        double origin = Math.Max(range.Min, Math.Min(range.Max, range.TickOrigin!.Value));
+        int below = (int)Math.Floor((origin - range.Min) / unit + 1E-9D), above = (int)Math.Floor((range.Max - origin) / unit + 1E-9D);
+        // A zero stays a zero after the steps are added up.
+        double[] ticks = Enumerable.Range(-below, below + above + 1).Select(step => CleanSteppedValue(origin + step * unit, unit))
+            .Select(tick => Math.Abs(tick) < unit * 1E-9D ? 0D : tick).ToArray();
+        return ticks.Length >= 2 ? ticks : new[] { range.Min, range.Max };
     }
 
     private static IReadOnlyList<double> GetValueAxisLabelTicks(ValueRange range, double? majorUnit) =>
@@ -701,6 +758,8 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (ExceedsAxisUnitBudget(range, minorUnit, 96))
             throw new NotSupportedException("The chart minor-axis unit exceeds the renderer tick budget.");
+        if (range.TickOrigin.HasValue)
+            return GetTicksFrom(range, minorUnit.Value).Where(value => value > range.Min && value < range.Max && !IsMajorTick(value, majorTicks)).ToArray();
 
         int tickCount = (int)Math.Floor(span / minorUnit.Value) + 1;
 
@@ -797,10 +856,8 @@ public static partial class OfficeChartDrawingRenderer {
         return any ? ExpandFlatRange(min, max) : new ValueRange(0D, 1D);
     }
 
-    private static ValueRange GetRadarValueRange(IReadOnlyList<OfficeSeries> series) {
-        ValueRange range = GetFiniteSeriesRange(series);
-        return ExpandFlatRange(Math.Min(0D, range.Min), Math.Max(0D, range.Max));
-    }
+    private static ValueRange GetRadarValueRange(IReadOnlyList<OfficeSeries> series, bool office) =>
+        GetBaselineRange(GetFiniteSeriesRange(series), office);
 
     private static double ToRadarRadiusRatio(double value, double min, double max) {
         double range = max - min;
@@ -821,15 +878,16 @@ public static partial class OfficeChartDrawingRenderer {
         if (ranges.Count == 1) return ranges[0];
         double min = ranges[0].Min;
         double max = ranges[0].Max;
-        bool allFixed = ranges[0].IsFixed;
+        bool allFixed = ranges[0].IsFixed, mayStartAtZero = ranges[0].MayStartAtZero;
         for (int i = 1; i < ranges.Count; i++) {
             min = Math.Min(min, ranges[i].Min);
             max = Math.Max(max, ranges[i].Max);
             allFixed &= ranges[i].IsFixed;
+            mayStartAtZero |= ranges[i].MayStartAtZero;
         }
 
         ValueRange union = ExpandFlatRange(min, max);
-        return allFixed ? union.AsFixed() : union;
+        return allFixed ? union.AsFixed() : mayStartAtZero ? GetBaselineRange(union, office: true) : union;
     }
 
     private static ValueRange ExpandFlatRange(double min, double max) {
@@ -876,6 +934,12 @@ public static partial class OfficeChartDrawingRenderer {
 
         /// <summary>The value the range was widened around, when all values are the same.</summary>
         public double? SingleValue { get; init; }
+
+        /// <summary>Whether an automatic axis of these values starts at zero unless they lie close together.</summary>
+        public bool MayStartAtZero { get; init; }
+
+        /// <summary>The stored end of the axis its steps are counted from.</summary>
+        public double? TickOrigin { get; init; }
 
         public ValueRange WithPowerTicks(bool fromMax, double step) => this with { PowerTicks = true, PowersFromMax = fromMax, PowerStep = step };
 

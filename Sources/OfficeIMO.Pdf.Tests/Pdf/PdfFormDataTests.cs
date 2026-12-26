@@ -93,6 +93,21 @@ public class PdfFormDataTests {
                 PdfFormDataSet.ParseXfdf(xfdf, fields, value, characters)).LimitName);
     }
 
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(300, true)]
+    public void ParseXfdfLimitsTheDepthOfItsElements(int depth, bool exceeds) {
+        string xfdf = "<xfdf><fields><field name='A'><value>" + string.Concat(Enumerable.Repeat("<b>", depth)) + "one" +
+            string.Concat(Enumerable.Repeat("</b>", depth)) + "</value></field></fields></xfdf>";
+
+        if (exceeds) {
+            var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfFormDataSet.ParseXfdf(xfdf));
+            Assert.Equal(("pdf", "MaxDepth"), (error.Owner, error.LimitName));
+        } else {
+            Assert.Equal(new[] { "A=one" }, Describe(PdfFormDataSet.ParseXfdf(xfdf)));
+        }
+    }
+
     [Fact]
     public void ParseXfdfJoinsNestedFieldNamesAndExportNestsThem() {
         const string xfdf = "<xfdf xmlns='http://ns.adobe.com/xfdf/'><fields><field name='Customer'><field name='Name'><value>Ada</value></field>"

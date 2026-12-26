@@ -124,6 +124,9 @@ internal sealed class C2paStore {
         return hash.GetHashAndReset();
     }
 
+    /// <summary>The absolute URI of a box in the store.</summary>
+    internal static string CreateUri(params string[] path) => UriPrefix + "/c2pa/" + string.Join("/", path);
+
     internal static HashAlgorithmName? Algorithm(string? name) => name switch {
         "sha256" => HashAlgorithmName.SHA256,
         "sha384" => HashAlgorithmName.SHA384,

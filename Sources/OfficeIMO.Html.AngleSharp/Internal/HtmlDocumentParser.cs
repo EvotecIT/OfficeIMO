@@ -15,6 +15,17 @@ internal static class HtmlDocumentParser {
     // browsing context, which owns the mutable state: the selector cache, history and the parser service.
     private static readonly IConfiguration SharedConfigurationWithoutParser = Configuration.Default.Without<IHtmlParser>();
 
+    /// <summary>The nesting accepted for content whose caller has no depth option. Deeper trees cost quadratic parse time.</summary>
+    internal const int DefaultMaximumDepth = 1024;
+
+    /// <summary>Creates a parser for one parse that stops with the parser's limit failure below <paramref name="maximumDepth"/> levels.</summary>
+    internal static HtmlParser CreateDepthLimitedParser(int maximumDepth) {
+        var options = new HtmlParserOptions();
+        HtmlParseDepthGuard.Configure(ref options, maximumDepth,
+            depth => Dom.HtmlParseLimit.Exceeded(nameof(Dom.HtmlParseOptions.MaxDepth), depth, maximumDepth));
+        return new HtmlParser(options);
+    }
+
     private static HtmlParser CreateParser(HtmlParserOptions options) {
         HtmlParser? parser = null;
         // As with new HtmlParser(options), the context's parser service is this parser.

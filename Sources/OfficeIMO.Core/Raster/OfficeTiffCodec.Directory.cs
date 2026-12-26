@@ -31,8 +31,8 @@ internal static partial class OfficeTiffCodec {
         private int EntrySize => IsBig ? 20 : 12;
         private int PointerSize => IsBig ? 8 : 4;
 
-        /// <summary>Checks that a whole directory lies inside the file and returns its entry count and the next directory.</summary>
-        internal bool TryMeasureDirectory(int offset, out int entryCount, out int nextDirectory, bool allowEmpty = false) {
+        /// <summary>Checks that a whole directory lies inside the file and returns its entry count and the next page.</summary>
+        internal bool TryMeasureDirectory(int offset, out int entryCount, out int nextDirectory, bool allowEmpty = false, bool pagesOnly = true) {
             entryCount = nextDirectory = 0;
             if (offset < 8 || !HasBytes(_data, offset, CountSize)) return false;
             ulong count = IsBig ? ReadUInt64(_data, offset, LittleEndian) : (ulong)ReadUInt16(_data, offset, LittleEndian);
@@ -41,13 +41,24 @@ internal static partial class OfficeTiffCodec {
             int table = checked(entryCount * EntrySize);
             if (!HasBytes(_data, offset + CountSize, checked(table + PointerSize))) return false;
             nextDirectory = ReadPointer(offset + CountSize + table);
+            if (pagesOnly && IsCredentialAtEnd(nextDirectory)) nextDirectory = 0;
             return true;
         }
 
+        /// <summary>
+        /// In a file with several pages, Content Credentials (C2PA) are the only entry of a directory behind the last page. That
+        /// directory is no page.
+        /// </summary>
+        private bool IsCredentialAtEnd(int offset) =>
+            offset >= 8 && HasBytes(_data, offset, CountSize + EntrySize + PointerSize) &&
+            (IsBig ? ReadUInt64(_data, offset, LittleEndian) : (ulong)ReadUInt16(_data, offset, LittleEndian)) == 1 &&
+            ReadUInt16(_data, offset + CountSize, LittleEndian) == OfficeIMO.Provenance.OfficeProvenanceTiff.C2paTag &&
+            ReadPointer(offset + CountSize + EntrySize) == 0;
+
         /// <summary>Reads the entries of a directory and locates their values, which short values keep inside the entry.</summary>
-        internal bool TryReadDirectory(int offset, CancellationToken cancellationToken, out Dictionary<int, TiffEntry> entries, out int nextDirectory, bool allowEmpty = false) {
+        internal bool TryReadDirectory(int offset, CancellationToken cancellationToken, out Dictionary<int, TiffEntry> entries, out int nextDirectory, bool allowEmpty = false, bool pagesOnly = true) {
             entries = new Dictionary<int, TiffEntry>();
-            if (!TryMeasureDirectory(offset, out int entryCount, out nextDirectory, allowEmpty)) return false;
+            if (!TryMeasureDirectory(offset, out int entryCount, out nextDirectory, allowEmpty, pagesOnly)) return false;
             int entry = offset + CountSize;
             for (int index = 0; index < entryCount; index++, entry += EntrySize) {
                 if ((index & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();

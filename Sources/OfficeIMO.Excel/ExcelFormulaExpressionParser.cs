@@ -163,7 +163,31 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryReadCallArguments(string formula, ref int cursor, out int argumentsStart, out int argumentsLength) {
+        /// <summary>Removes the parentheses around a whole expression, however many there are, in one pass over the text.</summary>
+        internal static string StripEnclosingParentheses(string expression) {
+            string text = expression.Trim();
+            int leading = 0, cursor = 0;
+            for (; cursor < text.Length && (text[cursor] == '(' || char.IsWhiteSpace(text[cursor])); cursor++)
+                if (text[cursor] == '(') leading++;
+            if (leading == 0) return text;
+
+            var closings = new int[leading];
+            cursor = 0;
+            if (!TryReadCallArguments(text, ref cursor, out _, out _, closings)) return text;
+            int start = 0, end = text.Length;
+            foreach (int closing in closings) {
+                if (end - start <= 2 || closing != end - 1) break;
+                start++;
+                end--;
+                while (start < end && char.IsWhiteSpace(text[start])) start++;
+                while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
+            }
+            return text.Substring(start, end - start);
+        }
+
+        // closings receives the positions that end the parentheses the text starts with, the outermost first.
+        private static bool TryReadCallArguments(string formula, ref int cursor, out int argumentsStart, out int argumentsLength,
+            int[]? closings = null) {
             argumentsLength = 0;
             argumentsStart = ++cursor;
             int depth = 1;
@@ -205,6 +229,7 @@ namespace OfficeIMO.Excel {
                 if (structuredDepth == 0 && current == '(') { depth++; cursor++; continue; }
                 if (structuredDepth == 0 && current == ')') {
                     depth--;
+                    if (closings != null && depth < closings.Length && closings[depth] == 0) closings[depth] = cursor;
                     if (depth == 0) break;
                 }
                 cursor++;

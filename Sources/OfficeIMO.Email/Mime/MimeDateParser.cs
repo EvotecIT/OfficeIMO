@@ -95,7 +95,8 @@ internal static class MimeDateParser {
         int month = GetMonth(parts[1]);
         if (month == 0) return false;
         if (!TryParseDigits(parts[2], 2, 4, out int year)) return false;
-        if (parts[2].Length == 2) {
+        // Some programs fill a two-digit year up with zeros, as in "0001" for 2001.
+        if (parts[2].Length == 2 || parts[2].Length == 4 && year < 100) {
             year += year < 50 ? 2000 : 1900;
         } else if (parts[2].Length == 3) {
             year += 1900;
@@ -152,6 +153,8 @@ internal static class MimeDateParser {
             if (IsSign(rest[0])) value = rest;
             break;
         }
+        // Some mailers leave out the plus of "+0800".
+        if (TryParseDigits(value, 4, 4, out _)) value = "+" + value;
         if (IsSign(value[0])) {
             // "+0200", "+02:00" and "+2:00"; "+02" and "+2" name only the hour.
             string[] fields = value.Substring(1).Split(':');

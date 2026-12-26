@@ -196,6 +196,7 @@ public static partial class OfficeChartDrawingRenderer {
             (layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo && horizontalAxisCrossesAtMaximum);
         bool verticalAxisLabelsHigh = layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.High ||
             (layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo && verticalAxisCrossesAtMaximum);
+        bool endsBeforeCalendar = !barChart && layout.PlotDetails?.DateSlots?.CalendarSlot >= layout.PlotDetails?.DateSlots?.Count;
         // "Next to axis" labels follow an axis that crosses inside the plot, as Office draws them beside a zero line.
         bool horizontalAxisLabelsAtAxis = layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
             crossings.Horizontal > 0D && crossings.Horizontal < 1D;
@@ -208,7 +209,7 @@ public static partial class OfficeChartDrawingRenderer {
             horizontalAxisLabelsHigh = false;
             horizontalAxisLabelsAtAxis = true;
         }
-        if (verticalAxisLabelsHigh && (barChart || IsScatterChart(snapshot.ChartType)) &&
+        if (verticalAxisLabelsHigh && (barChart || endsBeforeCalendar || IsScatterChart(snapshot.ChartType)) &&
             layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
             CrossesAutomaticallyAtMaximum(layout, crossings.Vertical, horizontal: false)) {
             verticalAxisLabelsHigh = false;
@@ -432,6 +433,7 @@ public static partial class OfficeChartDrawingRenderer {
                 GetCategoryGridLineDashStyle(style));
         }
 
+        // The gridline at the low end shows where the other axis crosses further up.
         if (GetShowValueGridLines(style)) {
             if (barChart) {
                 AddVerticalValueGridLines(
@@ -444,7 +446,7 @@ public static partial class OfficeChartDrawingRenderer {
                     valueAxisMajorTicks,
                     GetValueGridLineColor(style),
                     GetValueGridLineWidth(style),
-                    GetValueGridLineDashStyle(style));
+                    GetValueGridLineDashStyle(style), IsOfficeChart(layout) && crossings.Vertical > 0D);
             } else {
                 AddHorizontalValueGridLines(
                     drawing,
@@ -456,7 +458,7 @@ public static partial class OfficeChartDrawingRenderer {
                     valueAxisMajorTicks,
                     GetValueGridLineColor(style),
                     GetValueGridLineWidth(style),
-                    GetValueGridLineDashStyle(style));
+                    GetValueGridLineDashStyle(style), IsOfficeChart(layout) && crossings.Horizontal > 0D);
             }
         }
 
@@ -826,9 +828,9 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<double> ticks,
         OfficeColor color,
         double lineWidth,
-        OfficeStrokeDashStyle dashStyle) {
+        OfficeStrokeDashStyle dashStyle, bool atStart = false) {
         foreach (double tick in ticks) {
-            if (tick <= range.Min || tick > range.Max) {
+            if (tick < range.Min || tick == range.Min && !atStart || tick > range.Max) {
                 continue;
             }
 
@@ -847,10 +849,10 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<double> ticks,
         OfficeColor color,
         double lineWidth,
-        OfficeStrokeDashStyle dashStyle) {
+        OfficeStrokeDashStyle dashStyle, bool atStart = false) {
         for (int i = ticks.Count - 1; i >= 0; i--) {
             double tick = ticks[i];
-            if (tick <= range.Min || tick > range.Max) {
+            if (tick < range.Min || tick == range.Min && !atStart || tick > range.Max) {
                 continue;
             }
 
@@ -1110,10 +1112,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double GetSeriesStrokeWidth(OfficeSeries series, double fallbackWidth) =>
         series.SeriesStyle?.OutlineWidth?.ToPoints() ?? (series.StrokeWidth.HasValue ? Math.Max(0.1D, series.StrokeWidth.Value.ToPoints()) :
-            series.LineDetails?.AutomaticWidth == true ? OfficeAutomaticLineWidth : fallbackWidth);
-
-    // The width Office exports show for lines without stored formatting.
-    private const double OfficeAutomaticLineWidth = 3D;
+            series.LineDetails?.AutomaticWidth ?? fallbackWidth);
 
     private static OfficeStrokeDashStyle GetSeriesStrokeDashStyle(OfficeSeries series) =>
         series.StrokeDashStyle ?? OfficeStrokeDashStyle.Solid;
@@ -1329,7 +1328,7 @@ public static partial class OfficeChartDrawingRenderer {
 
                     positiveBases.TryGetValue(seriesKind, out double positiveBase);
                     negativeBases.TryGetValue(seriesKind, out double negativeBase);
-                    baseline = plottedValue >= 0D ? positiveBase : negativeBase;
+                    baseline = currentSeries.StackBases?[category] ?? (plottedValue >= 0D ? positiveBase : negativeBase);
                     if (plottedValue >= 0D) {
                         positiveBases[seriesKind] = positiveBase + plottedValue;
                     } else {
@@ -1482,14 +1481,13 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (clusteredSeries.Count > 0) {
-            ValueRange finiteRange = GetFiniteSeriesRange(clusteredSeries);
-            ranges.Add(ExpandFlatRange(Math.Min(0D, finiteRange.Min), Math.Max(0D, finiteRange.Max)));
+            ranges.Add(GetBaselineRange(GetFiniteSeriesRange(clusteredSeries), IsOfficeChart(snapshot.Layout)));
         }
 
         foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> group in stackedGroups) {
             ranges.Add(IsPercentStackedBarOrColumnChart(group.Key)
                 ? GetPercentStackedSeriesRange(group.Value, categoryCount)
-                : GetStackedSeriesRange(group.Value, categoryCount));
+                : GetStackedSeriesRange(group.Value, categoryCount, IsOfficeChart(snapshot.Layout)));
         }
 
         if (ranges.Count == 0) {
@@ -1504,7 +1502,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static ValueRange ResolveRenderedBarRange(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         range = ApplyValueAxisScale(range, layout, horizontal);
-        bool hasValueAxisScale = HasValueAxisScale(layout, horizontal);
+        bool hasValueAxisScale = IsOfficeChart(layout) || HasValueAxisScale(layout, horizontal);
         double min = hasValueAxisScale ? range.Min : Math.Min(0D, range.Min);
         double max = hasValueAxisScale ? range.Max : Math.Max(0D, range.Max);
         if (max <= min) {
@@ -1579,7 +1577,7 @@ public static partial class OfficeChartDrawingRenderer {
 
                 double rawValue = currentPercentStacked ? NormalizePercentStackedValue(percentStackedTotalsByKind[kind], i, value) : value;
                 double baseline = currentStacked
-                    ? (rawValue >= 0D ? positiveCumulative[i] : negativeCumulative[i])
+                    ? currentSeries.StackBases?[i] ?? (rawValue >= 0D ? positiveCumulative[i] : negativeCumulative[i])
                     : 0D;
                 double topValue = baseline + rawValue;
                 bool visible = IsVisibleCategory(i, layout);
@@ -1717,7 +1715,7 @@ public static partial class OfficeChartDrawingRenderer {
         foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> group in stackedGroups) {
             ranges.Add(IsPercentStackedLineChart(group.Key)
                 ? GetPercentStackedSeriesRange(group.Value, categoryCount)
-                : GetStackedSeriesRange(group.Value, categoryCount));
+                : GetStackedSeriesRange(group.Value, categoryCount, IsOfficeChart(snapshot.Layout)));
         }
 
         if (ranges.Count == 0) {
@@ -1752,7 +1750,7 @@ public static partial class OfficeChartDrawingRenderer {
         foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> group in stackedGroups) {
             ranges.Add(IsPercentStackedAreaChart(group.Key)
                 ? GetPercentStackedSeriesRange(group.Value, categoryCount)
-                : GetStackedSeriesRange(group.Value, categoryCount));
+                : GetStackedSeriesRange(group.Value, categoryCount, IsOfficeChart(snapshot.Layout)));
         }
 
         if (ranges.Count == 0) {
@@ -2033,7 +2031,7 @@ public static partial class OfficeChartDrawingRenderer {
             layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + layout.RadarCategoryLabelWidth.ToPoints() : 0D,
             Math.Max(layout.ShowCategoryAxisLabels ? 2D * RadarCategoryLabelOffset + labelBoxHeight : 0D, valueLabelReserve),
             ref centerX, ref centerY, ref radius, valueLabelReach);
-        ValueRange range = GetRadarValueRange(series);
+        ValueRange range = GetRadarValueRange(series, IsOfficeChart(layout));
         int rings = 4;
         if (layout.PlotDetails is { OfficeAxisSteps: true } && GetOfficeRadarScale(range, radius, layout) is ValueRange scale) {
             range = scale;
@@ -2052,7 +2050,7 @@ public static partial class OfficeChartDrawingRenderer {
             for (int ring = layout.PlotDetails is { OfficeAxisSteps: true } ? 0 : 1; ring <= rings; ring++) {
                 double tick = range.Min + (range.Max - range.Min) * ring / rings;
                 double y = centerY - radius * ring / rings - labelHeight / 2D;
-                AddChartText(drawing, FormatAxisValue(tick, layout, false, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor),
+                AddChartText(drawing, FormatAxisLabel(tick, layout, false, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor),
                     centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(),
                     style.MutedTextColor, OfficeAlignment.Left, style,
                     layout.AxisTextFontFamily, layout.AxisTextFontStyle);

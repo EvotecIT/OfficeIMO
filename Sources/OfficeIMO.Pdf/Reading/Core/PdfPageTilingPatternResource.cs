@@ -28,6 +28,9 @@ internal sealed class PdfPageTilingPatternResource {
     }
 
     public OfficeDrawing Tile { get; }
+    /// <summary>Patterns the tile paints, including those inside their own tiles.</summary>
+    public long NestedPatternCount => _nestedPatternCount ??= OfficeDrawingTilingPattern.CountExpandedPatterns(Tile);
+    private long? _nestedPatternCount;
     public double HorizontalStep { get; }
     public double VerticalStep { get; }
     public Matrix2D Matrix { get; }

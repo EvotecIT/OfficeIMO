@@ -1,6 +1,7 @@
 using AngleSharp.Css.Parser;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Html;
@@ -586,7 +587,7 @@ public static partial class HtmlComputedStyleEngine {
                 budget, environment, containingWidth, containingHeight, containerContexts);
             return true;
         };
-        if (!HtmlExecutionStack.TryRun(work, HtmlExecutionStack.MinimumStackBytes, out _)) {
+        if (!OfficeExecutionStack.TryRun(work, OfficeExecutionStack.MinimumStackBytes, out _)) {
             throw new InsufficientExecutionStackException("HTML style computation exhausted the available stack.");
         }
     }
@@ -604,7 +605,7 @@ public static partial class HtmlComputedStyleEngine {
         double containingWidth,
         double? containingHeight,
         IReadOnlyList<ContainerQueryContext> containerContexts) {
-        if (!HtmlExecutionStack.HasRoom()) {
+        if (!OfficeExecutionStack.HasRoom()) {
             ComputeElementOnContinuationStack(element, parent, rules, computed, pseudoElements, includePseudoElements,
                 includeCascadeTraces, budget, environment, containingWidth, containingHeight, containerContexts);
             return;

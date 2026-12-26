@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4941,
+  "packages": [
+    "OfficeIMO.Markdown"
+  ],
+  "description": "List markers that follow each other on one line, such as `- - - text`, count toward `MaxNestingDepth`, so lists nested deeper than the limit are refused with `OfficeLimitExceededException` however they are written."
+}

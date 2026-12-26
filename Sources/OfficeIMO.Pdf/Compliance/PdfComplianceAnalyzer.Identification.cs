@@ -16,10 +16,8 @@ internal static partial class PdfComplianceAnalyzer {
     private static XElement? ReadIdentificationXml(string? xml) {
         if (string.IsNullOrWhiteSpace(xml)) return null;
         try {
-            using var reader = System.Xml.XmlReader.Create(new StringReader(xml), new System.Xml.XmlReaderSettings {
-                DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null
-            });
-            return XElement.Load(reader);
+            using var input = new StringReader(xml);
+            return PdfXmpPacketXml.Load(input).Root;
         } catch (System.Xml.XmlException) { return null; }
     }
 

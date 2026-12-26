@@ -20,7 +20,9 @@ internal static class OdfXmlCodec {
     }
 
     private static XmlReaderSettings CreateReaderSettings(long maxCharacters) => new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit,
+                // OpenOffice.org and StarOffice name a document type in manifests and formulas. It is skipped unread, so a
+                // reference to an entity it declares still fails.
+                DtdProcessing = DtdProcessing.Ignore,
                 XmlResolver = null,
                 MaxCharactersInDocument = maxCharacters,
                 IgnoreComments = false,

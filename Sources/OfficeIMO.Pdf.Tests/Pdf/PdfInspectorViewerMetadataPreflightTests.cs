@@ -296,6 +296,21 @@ public partial class PdfInspectorTests {
         Assert.Empty(metadata.Subjects);
     }
 
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(300, false)]
+    public void Inspect_XmpMetadataNestedBeyondTheDepthLimitIsNotReadAsXml(int depth, bool readable) {
+        string value = string.Concat(Enumerable.Repeat("<n>", depth)) + "Title" + string.Concat(Enumerable.Repeat("</n>", depth));
+        string xmp = "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description xmlns:dc='http://purl.org/dc/elements/1.1/'>" +
+            "<dc:title><rdf:Alt><rdf:li xml:lang='x-default'>" + value + "</rdf:li></rdf:Alt></dc:title></rdf:Description></rdf:RDF>";
+
+        PdfXmpMetadataInfo metadata = Assert.IsType<PdfXmpMetadataInfo>(PdfInspector.Inspect(BuildXmpMetadataPdfWithPayload(xmp)).XmpMetadata);
+
+        Assert.Equal(readable, metadata.IsWellFormedXml);
+        Assert.Equal(readable ? "Title" : null, metadata.Title);
+        Assert.Equal(xmp, metadata.RawXml);
+    }
+
     [Fact]
     public void Inspect_XmpMetadataOverLimitKeepsSizeButDoesNotMaterializeRawXml() {
         string xmp = new('x', PdfReadDocument.MaxXmpMetadataBytes + 1);

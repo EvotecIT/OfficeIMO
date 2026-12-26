@@ -214,6 +214,30 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.White, raster.GetPixel(50, 80));
     }
 
+    [Theory]
+    [InlineData("(", ")", 160)]
+    [InlineData("(", ")", 2000)]
+    [InlineData("<", ">", 160)]
+    [InlineData("(q EI Q ", ")", 160)]
+    public void InlineImageMayBeFollowedByALongString(string open, string close, int length) {
+        OfficeRasterImage raster = RenderReferencePage(
+            "0 0 1 rg q 40 0 0 40 20 100 cm BI /W 1 /H 1 /CS /G /BPC 8 /F /AHx ID 40> EI /Span << /ActualText " + open + new string('0', length) + close +
+            " >> BDC Q 100 100 40 40 re f EMC", "<< >>");
+
+        Assert.Equal(OfficeColor.FromRgb(64, 64, 64), raster.GetPixel(30, 80));
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(120, 80));
+    }
+
+    [Fact]
+    public void InlineImageDataMayHoldAnEndMarkerBeforeAnUnclosedString() {
+        // The first EI belongs to the ASCII85 data, and no parenthesis closes after it.
+        OfficeRasterImage raster = RenderReferencePage(
+            "0 0 1 rg q 40 0 0 40 20 100 cm BI /W 1 /H 1 /CS /G /BPC 8 /F /A85 ID 5l EI (~> EI Q 100 100 40 40 re f", "<< >>");
+
+        Assert.Equal(OfficeColor.FromRgb(64, 64, 64), raster.GetPixel(30, 80));
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(120, 80));
+    }
+
     [Fact]
     public void InlineImageMayBeFollowedByManySpaces() {
         OfficeRasterImage raster = RenderReferencePage(

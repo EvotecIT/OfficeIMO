@@ -48,9 +48,8 @@ Microsoft PowerPoint 16.118.1 on macOS 27.2.1 exported the PDF reference. Its pa
   two powers has none.
 - Where the axes cross automatically at the end of the plot, the labels stay on the low side, inside the plot.
 
-Not drawn that way yet: negative columns without `c:invertIfNegative` are white with an outline, lines without
-`c:smooth` are smoothed, automatic trendlines are black, styles 33 to 40 outline their series, and the
-vertical axis of a logarithmic scatter chart below 1 stands left of the end of the plot (charts 74, 93 and 94).
+Not drawn that way yet: the vertical axis of a logarithmic scatter chart below 1 stands left of the end of the plot
+(charts 74, 93 and 94).
 
 New Word and Excel exports are not covered.
 

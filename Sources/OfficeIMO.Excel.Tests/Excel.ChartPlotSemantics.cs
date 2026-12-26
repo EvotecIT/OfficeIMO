@@ -124,6 +124,32 @@ public sealed class ExcelChartPlotSemanticsTests {
     }
 
     [Fact]
+    public void ShorterSeriesWithoutCategoriesLosesItsHiddenCells() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 2; row <= 5; row++) {
+            sheet.Cell(row, 2).Value(10 * row);
+            sheet.Cell(row, 3).Value(100 * row);
+        }
+        sheet.RowHidden(3, true);
+        sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("S1", "A2:A5", "B2:B5"), new ExcelChartSeriesRange("S2", "A2:A5", "C2:C5") }),
+            new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            foreach (var categories in chartSpace.Descendants<C.CategoryAxisData>().ToArray()) categories.Remove();
+            C.Values values = chartSpace.Descendants<C.Values>().First();
+            values.Descendants<C.Formula>().Single().Text = "Data!$B$2:$B$4";
+            values.Descendants<C.NumberingCache>().SingleOrDefault()?.Remove();
+        });
+
+        Assert.True(edited.Sheets[0].Charts.Single().TryGetSnapshot(out ExcelChartInfo snapshot));
+
+        Assert.Equal(new[] { "1", "2", "3" }, snapshot.Data.Categories);
+        Assert.Equal(new[] { 20D, 40D, double.NaN }, snapshot.Data.Series[0].Values);
+        Assert.Equal(new[] { 200D, 400D, 500D }, snapshot.Data.Series[1].Values);
+    }
+
+    [Fact]
     public void SnapshotLeavesOutASeriesWhoseColumnIsHiddenAndKeepsTheOthersFormatting() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);

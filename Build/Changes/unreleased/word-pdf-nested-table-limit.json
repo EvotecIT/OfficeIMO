@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4941,
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word documents with tables nested up to 48 levels deep convert to PDF and images on every thread, and deeper nesting is refused with `InvalidDataException`."
+}

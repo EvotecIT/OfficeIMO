@@ -64,7 +64,6 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     [InlineData(OfficeChartType.Scatter, 0)]
     [InlineData(OfficeChartType.Scatter, 1)]
     [InlineData(OfficeChartType.Scatter, 2)]
-    [InlineData(OfficeChartType.Scatter, 3)]
     public void Snapshot_SeparatesMarkerFillFromInheritedLineColour(OfficeChartType kind, int appearance) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "1", "2" }, new[] {
@@ -77,15 +76,14 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
         WordChartXml.Edit(document, chart, space => {
             var native = space.Descendants<C.Marker>().Single();
             var properties = native.Parent!.GetFirstChild<C.ChartShapeProperties>()!;
-            if (appearance != 3) properties.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()?.Remove();
+            properties.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()?.Remove();
             native.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val = "00FF00";
             if (appearance == 1) native.Symbol!.Val = C.MarkerStyleValues.None;
-            if (appearance == 3) ((C.ScatterChart)native.Parent!.Parent!).ScatterStyle!.Val = C.ScatterStyleValues.Marker;
         });
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         var series = snapshot.Data.Series.Single().ToOfficeSeries();
         Assert.Equal(appearance != 1, series.ShowMarkers);
-        if (appearance >= 2) Assert.Equal(OfficeColor.Parse("#00FF00"), series.Color);
+        if (appearance == 2) Assert.Equal(OfficeColor.Parse("#00FF00"), series.Color);
         else if (appearance == 0) Assert.All(series.PointColors!, color => Assert.Equal(OfficeColor.Parse("#00FF00"), color));
     }
 
@@ -113,7 +111,7 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Snapshot_InheritsNativeGroupMarkerAndConnectionVisibility(bool scatter) {
+    public void Snapshot_DrawsMarkersAndLinesWhateverTheGroupSays(bool scatter) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(scatter ? OfficeChartType.Scatter : OfficeChartType.Line,            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) { XValues = scatter ? new[] { 1d, 2d } : null } }));
         WordChartXml.Edit(document, chart, space => {
@@ -132,9 +130,9 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
         using var reopened = WordDocument.Load(bytes);
         Assert.True(reopened.Charts.Single().TryGetSnapshot(out var snapshot));
         var series = snapshot.Data.Series.Single().ToOfficeSeries();
-        // Office draws automatic markers on a line series without its own c:marker, whatever the group flag says.
+        // Office reads neither the marker flag of a line group nor the style of a scatter group.
         Assert.True(series.ShowMarkers);
-        Assert.Equal(!scatter, series.ConnectLine);
+        Assert.True(series.ConnectLine);
         Assert.Empty(reopened.ValidateDocument());
     }
 
