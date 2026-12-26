@@ -1053,7 +1053,7 @@ before you save them. Nothing is sent.
   adds the link that the calendar (for example `CONFERENCE`) or the properties of an Outlook item declare. Without one it
   recognizes the join links of Teams, Zoom, Google Meet and Webex in the old text. A `text` with another join link replaces
   the old one, also in the location, where the name of a room stays, and is the link that later updates keep.
-  The same happens on saving when you change `Body` of the draft instead. A location you changed yourself stays as it is.
+  The same happens on saving when you change `Body` of the draft, or of a loaded invitation, instead. A location you changed yourself stays as it is.
   `EMAIL_CALENDAR_JOIN_LINK_UNCLEAR` says when it still has the old link, or when it isn't clear which link the text means.
 - Outlook often knows the organizer of a meeting only by an Exchange name. Loading the item finds the SMTP address in its list
   of people. The organizer isn't invited again.

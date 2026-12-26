@@ -35,6 +35,7 @@ internal static partial class IcsCalendarCodec {
         if (!(document.CalendarSource is CalendarSource source)) return;
         document.CalendarSource = null;
         ProjectHtmlDescription(source.Item, document);
+        RememberMeeting(document);
         try {
             EmailDocument stored = CreateStoredCopy(document);
             byte[] content = Create(stored, repeatsSeriesText: false);

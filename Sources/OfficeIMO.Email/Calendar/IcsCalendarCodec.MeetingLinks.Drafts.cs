@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 internal static partial class IcsCalendarCodec {
-    /// <summary>What a meeting update had when it was made. It tells later which part of the draft was changed by hand.</summary>
+    /// <summary>What a meeting had when it was loaded or an update of it was made. It tells later which part was changed by hand.</summary>
     internal sealed class ComposedMeeting {
         internal ComposedMeeting(string? text, string? html, string location) {
             Text = text;
@@ -14,7 +14,17 @@ internal static partial class IcsCalendarCodec {
         internal string Location { get; }
     }
 
-    /// <summary>The link to join and the place a changed draft is saved with.</summary>
+    /// <summary>
+    /// Remembers what a loaded meeting says, if its place has the link to join that the meeting declares. The texts are the ones of
+    /// the document, so this copies nothing.
+    /// </summary>
+    internal static void RememberMeeting(EmailDocument document) {
+        if (document.Appointment?.Location is { } location && location.IndexOf("://", StringComparison.Ordinal) > 0 &&
+            (document.OnlineMeetingLink ?? GetStoredLink(document)) is { } link && CalendarComparison.IsLinkIn(location, link))
+            document.ComposedMeeting = new ComposedMeeting(document.Body.Text, document.Body.Html, location);
+    }
+
+    /// <summary>The link to join and the place a changed meeting is saved with.</summary>
     private readonly struct EditedMeeting {
         internal EditedMeeting(string? location, string? link = null, string? unclearLink = null) {
             Location = location;
@@ -32,17 +42,17 @@ internal static partial class IcsCalendarCodec {
     /// <summary>Gets the place of a meeting without the link to join that a changed text replaced.</summary>
     internal static string? GetMeetingLocation(EmailDocument document) => ReadEditedMeeting(document).Location;
 
-    /// <summary>Gets the link to join in the place of a changed draft whose text may name another meeting.</summary>
+    /// <summary>Gets the link to join in the place of a changed meeting whose text may name another meeting.</summary>
     internal static string? FindUnclearMeetingLink(EmailDocument document) => ReadEditedMeeting(document).UnclearLink;
 
     /// <summary>
-    /// The place of an update can have the link to join of the earlier version, which nobody typed into the draft. When its text is
-    /// changed to another link, the place follows in the same way as when the text is passed to the update.
+    /// The place of a loaded meeting or an update can have the link to join of the earlier version. When the text is changed to
+    /// another link, the place follows in the same way as when the text is passed to the update.
     /// </summary>
     private static EditedMeeting ReadEditedMeeting(EmailDocument document) {
         string? location = document.Appointment?.Location;
         if (document.ComposedMeeting is not { } composed || location == null || document.Body.Text == composed.Text && document.Body.Html == composed.Html) return new EditedMeeting(location);
-        string? old = document.OnlineMeetingLink ?? FindLinks(composed.Location, null).FirstOrDefault(IsMeetingAddress);
+        string? old = document.OnlineMeetingLink ?? GetStoredLink(document) ?? FindLinks(composed.Location, null).FirstOrDefault(IsMeetingAddress);
         if (old == null || !CalendarComparison.IsLinkIn(location, old)) return new EditedMeeting(location);
         string text = GetBodyText(document.Body);
         if (CalendarComparison.IsLinkIn(text, old)) return new EditedMeeting(location);

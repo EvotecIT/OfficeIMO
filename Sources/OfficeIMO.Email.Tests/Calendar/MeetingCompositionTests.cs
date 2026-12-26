@@ -420,6 +420,35 @@ public sealed class MeetingCompositionTests {
         }
     }
 
+    [Theory]
+    [InlineData("eml", "Room 5; {0}", "Room 5")]
+    [InlineData("msg", "Room 5; {0}", "Room 5")]
+    [InlineData("tnef", "{0}", "")]
+    public void TextChangedInALoadedInvitationTakesTheOldLinkOutOfThePlace(string source, string location, string expected) {
+        const string old = "https://us02web.zoom.us/j/123", link = "https://us02web.zoom.us/j/456";
+        EmailDocument invitation = Invitation("Agenda", ("DESCRIPTION:Agenda\nLOCATION:" + location.Replace(";", "\\;") + "\nCONFERENCE;VALUE=URI:{0}\n").Replace("{0}", old));
+        if (source != "eml") invitation = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(invitation,
+            source == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Tnef)).Document;
+        string loaded = location.Replace("{0}", old);
+        Assert.Equal(loaded, invitation.Appointment!.Location);
+        Assert.Equal(loaded, Save("eml").Appointment!.Location);
+
+        invitation.Body.Text = "Join " + link;
+
+        foreach (string format in new[] { "eml", "msg" }) {
+            EmailDocument saved = Save(format);
+            Assert.Equal(expected, saved.Appointment!.Location ?? "");
+            string calendar = ToCalendar(saved).ToIcs().Replace("\r\n ", "");
+            Assert.Contains("\r\nX-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + link + "\r\n", calendar, StringComparison.Ordinal);
+            Assert.DoesNotContain(old, calendar, StringComparison.Ordinal);
+        }
+        Assert.Equal(loaded, invitation.Appointment.Location);
+
+        // A loaded message also has metadata that the other format has no place for, which is not what this is about.
+        EmailDocument Save(string format) => new EmailDocumentReader().ReadDocument(new EmailDocumentWriter(
+            new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(invitation, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml)).Document;
+    }
+
     private static string[] SaveFindings(EmailDocument draft, string format) => (format == "ics"
         ? EmailPortableContentExport.ToCalendar(draft).Diagnostics.Select(item => item.Code + " " + item.LossKind)
         : new EmailDocumentWriter().Write(draft, Stream.Null, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml).Diagnostics.Select(item => item.Code + " " + item.LossKind))

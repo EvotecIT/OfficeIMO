@@ -91,6 +91,7 @@ internal static class TnefReader {
         document.OutlookItemKind = MsgProjection.Classify(document.MessageClass);
         MsgProjection.ApplyTyped(document);
         IcsCalendarCodec.ResolveSenders(document);
+        IcsCalendarCodec.RememberMeeting(document);
         document.MessageId = string.IsNullOrWhiteSpace(messageId) ? document.MessageId : messageId!.Trim().Trim('<', '>');
         document.Date = date ?? document.Date;
         document.ReceivedDate = received ?? document.ReceivedDate;
