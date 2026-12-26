@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4881,
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Html", "OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Converting HTML pages with vertical writing, Chinese, Japanese or Korean text, or SVG patterns to PDF needs less processor time. A page with SVG patterns also gives a much smaller PDF, and a fine pattern in a small shape of a large SVG drawing is now painted instead of left out."
+}

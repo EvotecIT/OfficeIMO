@@ -122,10 +122,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         _fixedGlyphTables = new FixedGlyphTables(tables, tableLengths);
         _mathGlyphData = !_variationModel.IsVariable && tables.TryGetValue("MATH", out int glyphMathOffset)
             ? OfficeOpenTypeMathGlyphs.TryRead(data, glyphMathOffset, tableLengths["MATH"], _numGlyphs) : null;
-        _colorGlyphs = reader == null ? null : OfficeOpenTypeColorGlyphs.TryParse(reader);
+        _colorGlyphs = reader == null ? null : OfficeOpenTypeColorGlyphs.TryParse(reader,
+            varies: _variationModel.NormalizedCoordinates.Any(static coordinate => coordinate != 0D));
         _bitmapGlyphs = reader == null ? null : OfficeOpenTypeBitmapGlyphs.TryCreate(reader, _unitsPerEm, GetOutlineOrigin);
+        _svgGlyphs = reader == null ? null : OfficeOpenTypeSvgGlyphs.TryCreate(reader);
         _hasUnreadColorTable = tables.ContainsKey("sbix") || tables.ContainsKey("CBDT") || tables.ContainsKey("SVG ")
-            || tables.ContainsKey("COLR") && _colorGlyphs == null;
+            || tables.ContainsKey("COLR") && _colorGlyphs?.HasPaintGraphs != false;
         _variations = variationModel != null && variationModel.IsVariable
             ? OfficeTrueTypeVariations.Parse(data, tables, variationModel, _numGlyphs)
             : null;

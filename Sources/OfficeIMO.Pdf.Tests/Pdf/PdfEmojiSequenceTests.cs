@@ -62,7 +62,7 @@ public class PdfEmojiSequenceTests {
 
         PdfTextEncodingDiagnostic diagnostic = Assert.Single(document.AnalyzeTextEncoding(), item => item.Index == 2);
         Assert.Equal("U+1F600", diagnostic.CodePoint);
-        Assert.Contains("bitmap or SVG color image", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Contains("color artwork that cannot be painted", diagnostic.Message, StringComparison.Ordinal);
         Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
     }
 

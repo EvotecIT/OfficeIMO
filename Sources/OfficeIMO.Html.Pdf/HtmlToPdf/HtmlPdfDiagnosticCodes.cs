@@ -14,7 +14,7 @@ public static class HtmlPdfDiagnosticCodes {
     /// <summary>A private-use glyph could not be painted with the available PDF fonts or outline path.</summary>
     public const string UnavailablePrivateUseGlyphOmitted = "HtmlPdfUnavailablePrivateUseGlyphOmitted";
 
-    /// <summary>A color font glyph used gradients or blend modes that were painted as flat color layers.</summary>
+    /// <summary>A color font glyph combined its layers in a way that could not be painted exactly, such as additive compositing.</summary>
     public const string ColorGlyphApproximated = "HtmlPdfColorGlyphApproximated";
 
     /// <summary>An image payload could not be embedded and was omitted from the PDF.</summary>

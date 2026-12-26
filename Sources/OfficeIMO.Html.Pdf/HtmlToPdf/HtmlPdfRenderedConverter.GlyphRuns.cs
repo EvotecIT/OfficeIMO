@@ -6,7 +6,7 @@ namespace OfficeIMO.Html.Pdf;
 internal static partial class HtmlPdfRenderedConverter {
     /// <summary>
     /// Writes shaped runs as text from their embedded fonts, at the positions the outlines would have. Returns false
-    /// without painting when a run has a color glyph, a font that a PDF cannot embed, or no glyph of its own.
+    /// without painting when a run has a font that a PDF cannot embed, or no glyph of its own.
     /// </summary>
     private static bool TryAddGlyphRuns(PdfCore.PdfPageCanvas canvas, HtmlRenderText visual, RegisteredWebFonts webFonts,
         IReadOnlyList<OutlinedFontRun> runs, OutlinedLineMetrics lineMetrics, IReadOnlyList<double> lineHeights,
@@ -18,7 +18,7 @@ internal static partial class HtmlPdfRenderedConverter {
             || scaleX <= 0D || double.IsNaN(scaleX) || double.IsInfinity(scaleX)) return false;
         var placedRuns = new OfficePlacedGlyph[runs.Count][];
         for (int index = 0; index < runs.Count; index++) {
-            if (!TryPlaceRun(runs[index], size, cancellationToken, out placedRuns[index])) return false;
+            if (!TryPlaceRun(runs[index], size, webFonts.OutlineBudget.EmbeddedCffOperationBudget, cancellationToken, out placedRuns[index])) return false;
         }
         bool replacesText = false;
         for (int index = 0; index < runs.Count && !replacesText; index++)
@@ -43,7 +43,8 @@ internal static partial class HtmlPdfRenderedConverter {
             // The writer thickens a glyph on both sides of its outline.
             if (run.SimulateBold) shift += OfficeSyntheticTextStyle.BoldOffset(size) / 2D;
             pdfRuns.Add(new PdfCore.PdfCanvasGlyphRun(face, (visual.X + textX + cursor * scaleX + shift) * PointsPerCssPixel, text,
-                run.ShapingResult?.Direction == OfficeTextDirection.RightToLeft, placedRuns[index], size, run.SimulateBold, shear));
+                run.ShapingResult?.Direction == OfficeTextDirection.RightToLeft, placedRuns[index], size, run.SimulateBold, shear,
+                shift * PointsPerCssPixel, visual.FontPalette));
             cursor += run.Advance;
         }
 
@@ -71,7 +72,8 @@ internal static partial class HtmlPdfRenderedConverter {
 
     private static string RunText(OutlinedFontRun run) => run.ShapingResult == null ? run.Text : run.ShapedText!;
 
-    private static bool TryPlaceRun(OutlinedFontRun run, double size, CancellationToken cancellationToken, out OfficePlacedGlyph[] glyphs) {
+    private static bool TryPlaceRun(OutlinedFontRun run, double size, OfficeCffOperationBudget budget, CancellationToken cancellationToken,
+        out OfficePlacedGlyph[] glyphs) {
         glyphs = Array.Empty<OfficePlacedGlyph>();
         if (run.Program is not IOfficeGlyphRunFontProgram program) return false;
         bool placed = run.PreparedShaping is OfficePreparedTextShaping prepared
@@ -79,10 +81,10 @@ internal static partial class HtmlPdfRenderedConverter {
             : program.TryPlaceGlyphs(RunText(run), run.ShapingResult, size, cancellationToken, out glyphs);
         if (!placed || glyphs.Length == 0) return false;
         foreach (OfficePlacedGlyph glyph in glyphs) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (glyph.GlyphId == 0
-                || run.Program is IOfficeColorFontProgram color && color.HasColorGlyph(glyph.GlyphId)
-                || run.Program is OfficeTrueTypeFont trueType
-                    && (trueType.IsBitmapColorGlyph(glyph.GlyphId) || !trueType.CanEmbedGlyph(glyph.GlyphId))) return false;
+                || run.Program is OfficeTrueTypeFont trueType && !trueType.CanEmbedGlyph(glyph.GlyphId)
+                || run.Program is OfficeOpenTypeCffFont cff && !cff.CanEmbedGlyph(glyph.GlyphId, budget, cancellationToken)) return false;
         }
         return true;
     }
@@ -165,7 +167,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         private PdfCore.PdfNamedFontFace? EmbedProgram(IOfficeFontProgram program) {
             if (program is not IOfficeGlyphRunFontProgram source || !source.TryGetStaticFontData(out byte[] data)
-                || !PdfCore.PdfCreateOptions.CanEmbedPlacedFont(data, isInstance: program is OfficeTrueTypeFont { IsVariableFont: true })) return null;
+                || !PdfCore.PdfCreateOptions.CanEmbedPlacedFont(data, isPartial: program is OfficeTrueTypeFont { IsVariableFont: true } or OfficeOpenTypeCffFont { IsVariable: true })) return null;
             if (Options.TryFindEmbeddedFontData(data, out PdfCore.PdfNamedFontFace? registered, out byte[]? shared) && registered.HasValue)
                 return registered;
             string name;
