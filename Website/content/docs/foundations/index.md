@@ -173,7 +173,7 @@ Limits: confidence values and review thresholds are starting settings, not calib
 
 ## C2PA Content Credentials
 
-To verify Content Credentials, use `OfficeC2paVerifier` from `OfficeIMO.Security`; it needs no other program. See [Content Credentials and AI labels](/docs/before-sharing/provenance/).
+To verify Content Credentials or sign files with them, use `OfficeC2paVerifier` and `OfficeC2paSigner` from `OfficeIMO.Security`; they need no other program. See [Content Credentials and AI labels](/docs/before-sharing/provenance/).
 
 `OfficeIMO.Provenance.C2pa` connects OfficeIMO's provider-neutral provenance contracts to the official `c2patool` command-line application for cryptographic C2PA verification and signing. Structural inspection and provenance policy stay in `OfficeIMO.Core` and the format packages; ordinary format packages do not depend on this adapter.
 

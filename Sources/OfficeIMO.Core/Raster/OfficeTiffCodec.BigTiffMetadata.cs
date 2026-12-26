@@ -48,14 +48,14 @@ internal static partial class OfficeTiffCodec {
     }
 
     /// <summary>Lists the tags of the first page of a classic or BigTIFF file. Returns false when its directory is damaged.</summary>
-    internal static bool TryReadFirstDirectoryTags(byte[] data, CancellationToken cancellationToken, out IReadOnlyCollection<int> tags, out bool hasMorePages) {
+    internal static bool TryReadFirstDirectoryTags(byte[] data, CancellationToken cancellationToken, out IReadOnlyCollection<int> tags, out bool hasMoreDirectories) {
         tags = Array.Empty<int>();
-        hasMorePages = false;
+        hasMoreDirectories = false;
         try {
             var layout = new TiffLayout(data);
-            if (!layout.TryReadDirectory(layout.FirstDirectory, cancellationToken, out Dictionary<int, TiffEntry> entries, out int next)) return false;
+            if (!layout.TryReadDirectory(layout.FirstDirectory, cancellationToken, out Dictionary<int, TiffEntry> entries, out int next, pagesOnly: false)) return false;
             tags = entries.Keys;
-            hasMorePages = next != 0;
+            hasMoreDirectories = next != 0;
             return true;
         } catch (FormatException) {
             return false;

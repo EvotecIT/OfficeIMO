@@ -230,7 +230,7 @@ public sealed partial class OfficeC2paVerifierTests : IDisposable {
     }
 
     /// <summary>Signs a PNG whose credential builds on a chain of earlier ones, oldest first in the store.</summary>
-    private static byte[] SignWithHistory(C2paTestCredential credential, int count, params (string, object)[] first) {
+    internal static byte[] SignWithHistory(C2paTestCredential credential, int count, params (string, object)[] first) {
         int carrier = 20_000 + count * 7_000;
         byte[] store = Array.Empty<byte>();
         for (int pass = 0; pass < 2; pass++) {
