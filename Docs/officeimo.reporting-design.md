@@ -48,7 +48,7 @@ Running existing reports unchanged needs more than a reader and a basic band ren
 | PDF rendering, page images and PDF comparison | `OfficeIMO.Reporting.Pdf` | Thin adapter over the public `OfficeIMO.Pdf` API. PNG page images are rasterized from the same PDF pages. Shares the page model and gives it an outline and optional tags. The PDF comparison adapter extracts visible page facts for the shared comparison result. |
 | Spreadsheet, CSV, document and HTML output | `OfficeIMO.Reporting.Excel`, `.Csv`, `.Word`, `.Rtf`, `.Html` | Thin adapters over `OfficeIMO.Excel`, `OfficeIMO.Csv`, `OfficeIMO.Word`, `OfficeIMO.Rtf` and the HTML writer. Each output package pulls in only its own engine: HTML doesn't depend on the PDF engine and DOCX doesn't depend on RTF. |
 | Database execution of stored commands and table links | Optional `OfficeIMO.Reporting.DbaClientX` bridge | Separate dependency decision; core packages never load a database driver |
-| Access report rendering | `OfficeIMO.Access` adapter | Access decodes its report objects and expressions; the shared engine paginates and renders (Access roadmap A08) |
+| Access report rendering | `OfficeIMO.Access` adapter | Access decodes its report objects and expressions; the shared engine paginates and renders ([Access roadmap](Roadmap/access.md#previews-and-report-output)) |
 | Text extraction for search and ingestion | `OfficeIMO.Reader.Reporting` | Thin Reader adapter over inspection of any supported definition |
 | CLI, MCP, Workflows, PSWriteOffice, Studio | Existing hosts | Map inputs, call engine APIs, write machine-readable results |
 
@@ -244,7 +244,7 @@ Checked arithmetic and configurable limits apply to container streams and decomp
 ## Tests and evidence
 
 - **Native Crystal.** Use permitted independently authored .rpt files and controlled variants. Record original hashes, producer and build, saved data or supplied inputs, parameters, fonts, printer and page settings, and the native output for the exact run. Include a resave in Crystal, corrupt and unsupported inputs, a linked subreport, multiple output profiles, and a cross-tab that continues horizontally.
-- **RDL, RDLC and Access.** Pair original project fixtures and expected results with independent producer output for advertised compatibility. Include nested tablix and aggregate scope for the first RDL profile. Access A08 keeps its own expression and report acceptance criteria and uses the shared engine when the contract is qualified.
+- **RDL, RDLC and Access.** Pair original project fixtures and expected results with independent producer output for advertised compatibility. Include nested tablix and aggregate scope for the first RDL profile. The Access report work keeps its own expression and report acceptance criteria and uses the shared engine when the contract is qualified.
 - **Exchange format and code-first authoring.** Use hand-authored and builder-produced definitions to exercise the supported model. Compare normalized structure, preserved formula and resource data, and behavior after round-trip. Test unknown extensions and loss policy explicitly.
 - **Formula semantics.** Test each supported function family and language construct with public reference behavior or owner-produced cases. Verify exact selected records, grouping and sort, typed values, calculations and print-phase behavior. Freeze the clock, locale and data.
 - **Optional import and conversion.** Qualify owner JSON fixtures by producer variant. Record omissions and prove strict conversion diagnoses loss. Unknown inputs remain distinguishable from known unsupported features.
@@ -256,7 +256,7 @@ Closure records identify producer and wire profile, feature, operation, output, 
 ## Open decisions
 
 1. **Package names**, in particular for the Crystal import package.
-2. **Visual designer**: whether Studio gets a band designer after R07, or authoring stays code, text definition, preview and agents.
+2. **Visual designer**: whether Studio gets a band designer after live data support, or authoring stays code, text definition, preview and agents.
 3. **Viewer component**: whether an embeddable web or desktop viewer with parameter prompts and drill-down is product scope, and on which UI stack.
 4. **DbaClientX bridge**: approval for the optional provider package and its dependency graph.
 5. **Producer qualification and pilot reports**. Identify licensed Crystal producer setups, allowed fixture and output use, the wire profiles present in pilot reports, and where templates, snapshots and reference output are held.

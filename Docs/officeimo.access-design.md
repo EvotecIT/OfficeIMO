@@ -25,7 +25,7 @@ Access file storage must be decoded through generation-specific database codecs.
 
 The baseline targets `.accdb` ACE-family files and `.mdb` Jet 4 files used by Access 2000/2002/2003. The feasibility milestone pins actual header/feature profiles and producer builds; an extension or marketing version is insufficient to identify a physical format. Later baseline work qualifies Jet 3/Access 97 read/edit/write separately. Access 2 and earlier generations remain outside this baseline unless separately adopted.
 
-Input detection validates native content before trusting a suffix. Creation uses a documented default physical profile selected in A00; callers can request another qualified profile explicitly. Incompatible filename/format/profile combinations fail before output, and a newer field type never silently upgrades the target generation.
+Input detection validates native content before trusting a suffix. Creation uses a documented default physical profile; callers can request another qualified profile explicitly. Incompatible filename/format/profile combinations fail before output, and a newer field type never silently upgrades the target generation.
 
 Modern feature variants, including Large Number and Date/Time Extended, require their own profile evidence. Their presence must never be silently flattened to an earlier profile. `.accde`/`.mde` compiled applications, `.accda`/`.mda` add-ins, `.accdc` signed distribution packages and `.adp` projects are detected and diagnosed; their complete lifecycle is outside the initial baseline. Compiled VBA is preserved where possible and is never advertised as recoverable source.
 

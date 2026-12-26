@@ -11,7 +11,7 @@ This is the repository's single product backlog. It lists open work only, one fi
 ## Adding and removing items
 
 - Add new items to the area's file, not to this index. The index changes only when an area is added, renamed or removed.
-- Write one line per item under a `##` group: `- **Name**: text`. Start the text with what to do, then say what is missing today or how to check the result. Keep it to one to three short sentences.
+- Write one line per item under a `##` group: `- **Name**: text`. Start the text with what to do, then say what is missing today or how to check the result. Keep it to one to three short sentences. The items are public, so use plain words and no milestone codes.
 - Start each area file with a title and one introduction line that links to the pages describing current behavior.
 - Remove an item when its API, limits, tests, generated data and documentation agree. An item from a support matrix is done when its row says so and a test backs it.
 - Check the files with `./Website/scripts/Build-Roadmap.ps1 -ListAnchors`.

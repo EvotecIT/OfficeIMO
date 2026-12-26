@@ -672,7 +672,7 @@ Authored `page` boundaries retain logical sibling identity and before/after prov
 
 Work proceeds in this order: provider maintenance and the baseline, independently usable shared owners, the selected static product, unfamiliar pages, editable targets, then the optional runtime. These outcomes have separate acceptance and publication decisions, and there is no parser or interpreter replacement gate. The [HTML roadmap](Roadmap/html.md) lists the open work.
 
-H0-H10 are the milestone names used in that list and in the evidence files. H1 and H2 are the document boundary, H3 and H4 static conversion, H7 and H8 the optional runtime and automation, and H10 unfamiliar pages and editable output. H5, H6 and H9 covered replacing the parser and the script engine and are retired; useful owned code from them stays.
+H0-H10 are milestone names used in the design and evidence files. H1 and H2 are the document boundary, H3 and H4 static conversion, H7 and H8 the optional runtime and automation, and H10 unfamiliar pages and editable output. H5, H6 and H9 covered replacing the parser and the script engine and are retired; useful owned code from them stays.
 
 Unfamiliar-page checks (H10) follow these rules:
 

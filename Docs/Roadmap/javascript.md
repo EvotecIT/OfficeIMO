@@ -4,15 +4,15 @@ The `@evotecit/officeimo` package writes Excel, CSV and PDF files in browsers an
 
 ## Portable browser exports
 
-- **Milestone 4 standard export in CanopyX and HtmlForgeX**: Make [OfficeIMO.JavaScript.Assets](../../Sources/OfficeIMO.JavaScript.Assets/README.md) their standard Excel and PDF export of the current view, keeping filter, sort, column order, visibility, typed data and licensed fonts. Keep native XLSX and pdfmake customization behind an explicit choice of the older engine.
+- **Standard export in CanopyX and HtmlForgeX**: Make [OfficeIMO.JavaScript.Assets](../../Sources/OfficeIMO.JavaScript.Assets/README.md) their standard Excel and PDF export of the current view, keeping filter, sort, column order, visibility, typed data and licensed fonts. Keep native XLSX and pdfmake customization behind an explicit choice of the older engine.
 - **Exports in SharePoint**: Check inline and bundled export scripts in SharePoint reports shown through UltimateHtmlViewer.
 - **One CSV writer**: Decide whether CanopyX and HtmlForgeX keep their own browser CSV code or use the OfficeIMO writer.
 
 ## Word, Excel and PowerPoint files
 
-- **Milestone 6 richer workbook import**: Extend [CSV and XLSX import](../../Sources/OfficeIMO.JavaScript/README.md#import-csv-and-xlsx) to formulas, richer styles or template content when an application needs them. Support and check each one separately.
-- **Milestone 7 Word export**: Add a Word writer for browsers with paragraphs, headings, lists, tables, images, headers, footers and sections, using the same terms as `OfficeIMO.Word`. Check the files with independent DOCX readers.
-- **Milestone 8 PowerPoint export**: Add a PowerPoint writer for browsers with text, tables, images and charts as visuals. Check the files with independent PPTX readers.
+- **Richer workbook import**: Extend [CSV and XLSX import](../../Sources/OfficeIMO.JavaScript/README.md#import-csv-and-xlsx) to formulas, richer styles or template content when an application needs them. Support and check each one separately.
+- **Word export**: Add a Word writer for browsers with paragraphs, headings, lists, tables, images, headers, footers and sections, using the same terms as `OfficeIMO.Word`. Check the files with independent DOCX readers.
+- **PowerPoint export**: Add a PowerPoint writer for browsers with text, tables, images and charts as visuals. Check the files with independent PPTX readers.
 
 ## PDF text
 
