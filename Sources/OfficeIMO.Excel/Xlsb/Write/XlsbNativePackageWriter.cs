@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     ZipArchiveEntry sourceEntry = FindEntry(archive, partName)
                         ?? throw new InvalidDataException($"The source XLSB worksheet part '{partName}' is missing.");
                     byte[] originalPart = ReadEntry(sourceEntry, (int)Math.Min(maximumBytes, MaxWorksheetPartBytes));
-                    byte[] reboundPart = XlsbFormulaRecordRebinder.RebindPart(originalPart, structure.NameIndexes, maximumBytes);
+                    byte[] reboundPart = XlsbFormulaRecordRebinder.RebindPart(originalPart, structure.References, maximumBytes);
                     IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.Extract(
                         document,
                         sheet,
