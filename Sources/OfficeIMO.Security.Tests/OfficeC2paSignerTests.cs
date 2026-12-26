@@ -181,10 +181,25 @@ public sealed class OfficeC2paSignerTests : IDisposable {
 
     [Fact]
     public void Sign_Video_KeepsItsTablesPointingAtTheMedia() {
-        byte[] signed = File.ReadAllBytes(Sign(Save("input.mp4", CreateMovie())));
-        int table = Encoding.ASCII.GetString(signed).IndexOf("stco", StringComparison.Ordinal);
-        int chunk = signed[table + 12] << 24 | signed[table + 13] << 16 | signed[table + 14] << 8 | signed[table + 15];
-        Assert.Equal("chunk-data", Encoding.ASCII.GetString(signed, chunk, 10));
+        string first = Sign(Save("input.mp4", CreateMovie())), second = Sign(first, parent: first);
+        foreach (string path in new[] { first, second }) {
+            byte[] signed = File.ReadAllBytes(path);
+            int table = Encoding.ASCII.GetString(signed).IndexOf("stco", StringComparison.Ordinal);
+            int chunk = signed[table + 12] << 24 | signed[table + 13] << 16 | signed[table + 14] << 8 | signed[table + 15];
+            Assert.Equal("chunk-data", Encoding.ASCII.GetString(signed, chunk, 10));
+        }
+    }
+
+    [Fact]
+    public void Sign_DeeplyNestedVideo_IsRefused() {
+        const int depth = 100_000;
+        byte[] nested = Join(Enumerable.Range(0, depth).Select(level => Join(BigEndian(8 * (depth - level)), Encoding.ASCII.GetBytes("moov"))).ToArray());
+        string output = Output(".mp4");
+
+        OfficeProvenanceSigningResult result = CreateSigner().Sign(new OfficeProvenanceSigningRequest(Save("nested.mp4", Join(PlainBox("ftyp", Encoding.ASCII.GetBytes("isom\0\0\0\0")), nested)), output, NewClaim));
+
+        Assert.False(result.Succeeded);
+        Assert.False(File.Exists(output));
     }
 
     [Fact]
