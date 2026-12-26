@@ -18,7 +18,8 @@ public enum BrowserStartup {
 
 /// <summary>A short, fixed list of a profile's settings.</summary>
 /// <remarks>
-/// Every property here is null when the profile doesn't store it. That usually means that the user never changed the setting; the
+/// Every property here is null when the profile doesn't store it. That usually means that the setting is at the browser's
+/// default, never changed or, in Firefox, set back to it; the
 /// browser's own default isn't guessed. Settings that a company policy or an extension forces aren't stored as the profile's own, so
 /// the browser may behave differently. Only these settings are read. Accounts, tokens, site data and everything else in the same files are not.
 /// </remarks>
@@ -49,7 +50,7 @@ public sealed class BrowserSettingsInfo {
     /// </summary>
     public IReadOnlyList<string>? StartupPages { get; internal set; }
 
-    /// <summary>The name of the default search engine. Chromium browsers store it only after a choice.</summary>
+    /// <summary>The name of the default search engine. Chromium browsers store it only after a choice, Firefox once it has written its list of engines.</summary>
     public string? SearchEngine { get; internal set; }
 
     /// <summary>

@@ -123,7 +123,7 @@ The settings are the home page, what opens at the start, the search engine, the 
 Get-OfficeBrowserProfile -Browser Edge, Chrome, Firefox | Get-OfficeBrowserSetting -RemoveQueryStrings
 ```
 
-An empty value means that the profile doesn't store the setting, usually because nobody changed it. The browser's default isn't guessed. What a company policy or an extension forces isn't in the profile, so the browser may behave differently. The download folder and the folder of an unpacked extension often contain the user's name. Neither list is part of a backup.
+An empty value means that the profile doesn't store the setting, usually because it is at the browser's default, which isn't guessed. Safe Browsing in Firefox, for example, is empty while it is on and `False` after it was turned off. What a company policy or an extension forces isn't in the profile, so the browser may behave differently. The download folder and the folder of an unpacked extension often contain the user's name. Neither list is part of a backup.
 
 ## Known limits
 
@@ -131,7 +131,7 @@ An empty value means that the profile doesn't store the setting, usually because
 - While Firefox runs on Windows, its newest automatic backup is read. A warning gives the date.
 - On macOS, reading Safari needs Full Disk Access for the terminal.
 - Safari's extensions and settings can't be read, and the command says so. Edge's SmartScreen isn't read.
-- Extensions and settings were tested with made-up profiles, not with a running browser.
+- Extensions and settings were compared with test builds of Chromium and Firefox. Extensions from a store or a company policy were tested only with made-up profiles.
 - Restoring was checked in Chrome and Edge on Windows. The other browsers were tested with files in their documented formats.
 
 The [OfficeIMO.BrowserData package](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.BrowserData/README.md) describes the formats, the backup file and every limit.

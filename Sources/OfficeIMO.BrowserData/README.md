@@ -158,7 +158,7 @@ These settings are read, and no others:
 | --- | --- | --- |
 | `HomePages`, `IsHomePageNewTab` | Yes | Yes, without `IsHomePageNewTab` |
 | `Startup`, `StartupPages` | Yes | `Startup`; it opens the home pages |
-| `SearchEngine` | After a choice was made | Yes |
+| `SearchEngine` | After a choice was made | Once Firefox has written its list of engines |
 | `DownloadFolder`, `AsksWhereToSave` | Yes | Yes |
 | `DisplayLanguage` | When `Find` was given the data folder | Yes |
 | `PageLanguages` | Yes | Yes |
@@ -166,7 +166,7 @@ These settings are read, and no others:
 | `IsSyncOn` | True or null | Yes |
 | `IsSafeBrowsingOn` | Yes, always null for Edge | Yes |
 
-**Null means that the profile doesn't store the setting.** Usually nobody changed it, and the browser uses its default, which isn't guessed here. Settings that a company policy or an extension forces aren't stored as the profile's own, so the browser can behave differently from what you read. Edge protects with SmartScreen, which isn't read.
+**Null means that the profile doesn't store the setting.** Usually nobody changed it, and the browser uses its default, which isn't guessed here. Firefox also removes a value that is set back to its default, so `IsSafeBrowsingOn` is normally null while Safe Browsing is on, and `false` after it was turned off. Settings that a company policy or an extension forces aren't stored as the profile's own, so the browser can behave differently from what you read. Edge protects with SmartScreen, which isn't read.
 
 Home and startup pages can hold private access tokens; `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out, but not the path. `DownloadFolder` often contains the user's name. Safari keeps its settings outside the folder you name, so `LoadSettings` throws `NotSupportedException`.
 
@@ -285,7 +285,14 @@ Chrome's own reading list and Edge workspaces aren't part of the bookmarks and a
 | Firefox | Not started. Tested with files made from its documented backup and HTML formats, and with databases that have its tables. |
 | Safari | Not started. Tested with property lists and HTML made from the documented format, and with a database that has its tables. |
 
-Extensions and settings weren't checked with a running browser. They are tested with made-up profiles whose fields come from the public source of Chromium and Firefox.
+Extensions and settings were compared in new, empty profiles of test builds, which can differ from the released browsers. Chrome, Edge, Brave, Opera and Vivaldi themselves weren't checked.
+
+| Test build on Windows | What matched | Not checked |
+| --- | --- | --- |
+| Chromium 153.0.8010.12 | Two unpacked extensions, one turned off and one with limited site access. All settings except sync, both at their defaults and after a change, while it ran and after it closed. Its built-in parts were listed as `BuiltIn`. | Extensions installed from a store, by a policy or by another program, and sync that is turned on. |
+| Firefox 155.0 | Built-in extensions and themes, also after a change of theme. All settings except sync, both at their defaults and after a change, while it ran and after it closed. A temporary extension isn't stored and isn't listed. | Extensions installed from the store, by a policy or by another program, because the build refuses unsigned ones, and sync that is turned on. |
+
+What wasn't checked there is tested with made-up profiles whose fields come from the public source of Chromium and Firefox.
 
 ## Limits
 
