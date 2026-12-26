@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
                     });
 
                     chart.UpdateData(updated);
-                    Assert.False(chart.TryGetOfficeSnapshot(out _));
+                    Assert.True(chart.TryGetOfficeSnapshot(out _));
                     chart.DataLabels(showValue: false)
                         .SetSeriesDataLabels(0, showValue: false,
                             numberFormat: "0.0");
@@ -1924,7 +1924,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void BubbleChart_RejectsBubbleSizeLabelsAndShapeEffects() {
+        public void BubbleChart_RejectsCustomLabelsAndShapeEffects() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(new MemoryStream());
             PowerPointChart chart = presentation.AddSlide().AddChart(
@@ -1939,15 +1939,6 @@ namespace OfficeIMO.Tests {
             C.BubbleChart nativeChart = markup.Descendants<C.BubbleChart>().Single();
             C.DataLabels labels = nativeChart.GetFirstChild<C.DataLabels>()!;
             labels.GetFirstChild<C.ShowValue>()!.Val = true;
-            PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            Assert.False(chart.TryGetOfficeSnapshot(out _));
-
-            labels.GetFirstChild<C.ShowValue>()!.Val = false;
-            labels.GetFirstChild<C.ShowBubbleSize>()!.Val = true;
-            PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            Assert.False(chart.TryGetOfficeSnapshot(out _));
-
-            labels.GetFirstChild<C.ShowBubbleSize>()!.Val = false;
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 

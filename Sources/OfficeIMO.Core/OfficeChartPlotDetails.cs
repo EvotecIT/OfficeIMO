@@ -10,6 +10,9 @@ internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers
     /// <summary>The number formats of the X values of a scatter or bubble series.</summary>
     internal OfficeChartSourceFormats? XFormats { get; init; }
 
+    /// <summary>The number formats of the bubble sizes, which data labels show.</summary>
+    internal OfficeChartSourceFormats? SizeFormats { get; init; }
+
     /// <summary>The line chart group that holds the series, set when the plot has several.</summary>
     internal int? LineGroup { get; init; }
 }

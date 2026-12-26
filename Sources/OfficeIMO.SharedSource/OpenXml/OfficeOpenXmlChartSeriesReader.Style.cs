@@ -11,10 +11,10 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal static OfficeChartStyle ReadStyleOrApproximate(IOfficeChartPart chartPart, OfficeXmlNode chart,
             OfficeChartType kind, OfficeXmlNode scheme, OfficeChartStyle? textStyle = null, int radialPointCount = 0,
-            bool presentation = false) {
+            bool presentation = false, SourceVisibility? visibility = null) {
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             try {
-                return ReadStyle(chartPart, chart, kind, scheme, textStyle, radialPointCount, presentation);
+                return ReadStyle(chartPart, chart, kind, scheme, textStyle, radialPointCount, presentation, visibility);
             } catch (NotSupportedException exception) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
                 OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
                 OfficeOpenXmlChartFidelityScope.Record("The chart surfaces and text are drawn with default formatting: " + exception.Message);
@@ -24,7 +24,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         internal static OfficeChartStyle ReadStyle(IOfficeChartPart chartPart, OfficeXmlNode chart, OfficeChartType kind, OfficeXmlNode scheme, OfficeChartStyle? textStyle = null,
-            int radialPointCount = 0, bool presentation = false) {
+            int radialPointCount = 0, bool presentation = false, SourceVisibility? visibility = null) {
             OfficeXmlNode colorMap = OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart);
             OfficeOpenXmlChartAutomaticFrame automatic = OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap, presentation);
             if (chart.Parent.Child(NsC, "roundedCorners").BoolVal() == true)
@@ -51,7 +51,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool allowMultilineTitles = allowMultiline || presentation && kind == OfficeChartType.Scatter;
             var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultilineTitles);
             var defaultText = ReadNativeText(chart, chart, scheme, allowMultiline);
-            var labelText = kind == OfficeChartType.Bubble ? new LabelLayout() : ReadLabels(chart, scheme);
+            var labelText = ReadLabels(chart, scheme, visibility);
             var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, TextAxes(chart), scheme, allowMultiline);
             var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);
