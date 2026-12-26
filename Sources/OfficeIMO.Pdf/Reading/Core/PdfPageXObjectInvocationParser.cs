@@ -518,7 +518,9 @@ internal static partial class PdfPageXObjectInvocationParser {
             }
 
             bool usesType3GlyphProgram = IsActiveType3Font();
-            bool isVisible = !HasHiddenContent() && !IsCurrentPaintSuppressedBySoftMask();
+            // Rendering mode 3 hides Type 3 glyphs too; the other modes do not apply to them (ISO 32000-2, 9.3.6).
+            bool isVisible = !HasHiddenContent() && !IsCurrentPaintSuppressedBySoftMask() &&
+                !(usesType3GlyphProgram && _textRenderingMode == 3);
             PdfType3PaintChannels ordinaryTextPaintChannels = ResolveTextPaintChannels(_textRenderingMode);
             if (isVisible && !usesType3GlyphProgram && (ordinaryTextPaintChannels & PdfType3PaintChannels.Fill) != 0) AdvertiseFillPattern();
             List<PdfPageType3GlyphInvocation>? glyphs = CreateType3GlyphBatch(usesType3GlyphProgram, isVisible, bytes.Length);
@@ -645,7 +647,9 @@ internal static partial class PdfPageXObjectInvocationParser {
             // Borrowed TJ arrays keep their strings typed; each string is read through a scratch copy.
             PdfContentOperands? typed = items as PdfContentOperands;
             bool usesType3GlyphProgram = IsActiveType3Font();
-            bool isVisible = !HasHiddenContent() && !IsCurrentPaintSuppressedBySoftMask();
+            // Rendering mode 3 hides Type 3 glyphs too; the other modes do not apply to them (ISO 32000-2, 9.3.6).
+            bool isVisible = !HasHiddenContent() && !IsCurrentPaintSuppressedBySoftMask() &&
+                !(usesType3GlyphProgram && _textRenderingMode == 3);
             long glyphCount = 0;
             for (int i = 0; i < items.Count; i++) {
                 if (typed != null) {

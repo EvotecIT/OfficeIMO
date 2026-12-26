@@ -3311,6 +3311,7 @@ public sealed partial class PdfReadPage {
             for (int textIndex = 0; textIndex < textSpans.Count; textIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (renderedType3PaintOrders.Contains(textSpans[textIndex].PaintOrder, textSpans[textIndex].ContentOrderKey)) continue;
+                textSpans[textIndex].ApplyPageFontSize();
                 elements.Add(PdfPageDrawingElement.FromText(textSpans[textIndex], elements.Count));
             }
 

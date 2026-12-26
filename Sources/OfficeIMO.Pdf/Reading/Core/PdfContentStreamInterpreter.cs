@@ -175,9 +175,12 @@ internal static class PdfContentStreamInterpreter {
 
     private static readonly bool[] Delimiters = CreateDelimiters();
 
+    // NUL is white space in PDF content (ISO 32000-1, 7.2.2).
+    internal static bool IsWhiteSpace(char value) => value == '\0' || char.IsWhiteSpace(value);
+
     private static bool[] CreateDelimiters() {
         var delimiters = new bool[256];
-        for (int value = 0; value < delimiters.Length; value++) delimiters[value] = char.IsWhiteSpace((char)value);
+        for (int value = 0; value < delimiters.Length; value++) delimiters[value] = IsWhiteSpace((char)value);
         foreach (char value in "/[]()<>%") delimiters[value] = true;
         return delimiters;
     }
@@ -1028,7 +1031,8 @@ internal static class PdfContentStreamInterpreter {
             }
 
             int dataStart = _index;
-            int dataLength = TryGetRawInlineImageLength(dictionary, out int rawLength)
+            bool hasRawLength = TryGetRawInlineImageLength(dictionary, out int rawLength);
+            int dataLength = hasRawLength
                 ? rawLength
                 : PdfInlineImageDataScanner.FindLength(_content, dataStart);
             if (dataLength < 0 || dataStart + dataLength > _content.Length) {
@@ -1040,6 +1044,11 @@ internal static class PdfContentStreamInterpreter {
             _index = dataStart + dataLength;
             SkipWhitespaceAndComments();
             if (IsOperatorAt("EI")) {
+                _index += 2;
+            } else if (hasRawLength && PdfInlineImageDataScanner.FindLength(_content, _index) is >= 0 and int excess) {
+                // More data than the image uses.
+                _index += excess;
+                SkipWhitespaceAndComments();
                 _index += 2;
             } else {
                 _hasInvalidOperand = true;
@@ -1309,7 +1318,7 @@ internal static class PdfContentStreamInterpreter {
             int index = _index;
             while (index < length) {
                 char current = content[index];
-                if (char.IsWhiteSpace(current)) {
+                if (IsWhiteSpace(current)) {
                     index++;
                     continue;
                 }

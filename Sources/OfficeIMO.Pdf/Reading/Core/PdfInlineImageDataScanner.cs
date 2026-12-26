@@ -111,7 +111,7 @@ internal static class PdfInlineImageDataScanner {
 
     private static void SkipWhitespaceAndComments<TText>(TText content, ref int index) where TText : struct, IPdfContentText {
         while (index < content.Length) {
-            while (index < content.Length && char.IsWhiteSpace(content[index])) {
+            while (index < content.Length && PdfContentStreamInterpreter.IsWhiteSpace(content[index])) {
                 index++;
             }
 
@@ -205,7 +205,7 @@ internal static class PdfInlineImageDataScanner {
     }
 
     private static bool IsDelimiter(char ch) =>
-        char.IsWhiteSpace(ch) ||
+        PdfContentStreamInterpreter.IsWhiteSpace(ch) ||
         ch == '/' ||
         ch == '[' ||
         ch == ']' ||
