@@ -191,11 +191,34 @@ public sealed class HtmlVerticalTextTests {
         string box = "<span style='display:inline-block;width:10px;height:100px;background:red'></span>";
         List<Painted> painted = Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
             "<div style='writing-mode:vertical-lr;height:300px'>a<br>" + string.Format(wrapper, box) + "<br>b<br>c</div>")));
-        double Left(string letter) => painted.Single(item => (item.Visual as HtmlRenderText)?.Text == letter).Bounds.Left;
+        OfficeRectangle Letter(string letter) => painted.Single(item => (item.Visual as HtmlRenderText)?.Text == letter).Bounds;
         OfficeRectangle upright = Assert.Single(painted, item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red).Bounds;
 
         Assert.Equal(10D, upright.Width, 1);
-        Assert.InRange(upright.Left, Left("a") + 5D, Left("b") - 5D);
+        Assert.True(upright.Left >= Letter("a").Right - 0.5D);
+        Assert.True(upright.Right <= Letter("b").Left + 0.5D);
+    }
+
+    [Theory]
+    [InlineData("vertical-rl", "")]
+    [InlineData("vertical-lr", "")]
+    [InlineData("sideways-lr", "")]
+    [InlineData("vertical-rl", "width:200px")]
+    public void HtmlRender_VerticalCaptionIsPaintedInTheLinesItWasMeasuredWith(string mode, string table) {
+        List<Painted> painted = Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<table style='" + table + "'><caption style='background:red;writing-mode:" + mode + "'>Unbreakable<br>second</caption><tr><td>x</td></tr></table>")));
+        OfficeRectangle caption = Assert.Single(painted, item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red).Bounds;
+        Painted[] letters = painted.Where(item => item.Visual is HtmlRenderText { Text: not "x" }).ToArray();
+
+        Assert.True(caption.Height > 60D);
+        Assert.All(letters, item => {
+            Assert.InRange(item.Bounds.Left, caption.Left - 0.5D, caption.Right);
+            Assert.InRange(item.Bounds.Right, caption.Left, caption.Right + 0.5D);
+            Assert.InRange(item.Bounds.Bottom, caption.Top, caption.Bottom + 0.5D);
+        });
+        // The first line starts at the edge that the writing mode names.
+        double edge = mode == "vertical-rl" ? caption.Right - letters.Max(item => item.Bounds.Right) : letters.Min(item => item.Bounds.Left) - caption.Left;
+        Assert.InRange(edge, -0.5D, 3D);
     }
 
     [Fact]
