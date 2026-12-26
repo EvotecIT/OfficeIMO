@@ -123,11 +123,7 @@ public class PdfLayoutPageOverlayTests {
     [InlineData(20D, 60D, 92D)]
     public void SpaceThatLeadsALine_CountsOnceAndOnItsOwnPage(double filler, double space, double expected) {
         var anchors = new List<PdfLayoutAnchorRectangle>();
-        var options = new PdfCreateOptions {
-            PageSetup = { Size = new OfficePageSize(OfficeLength.Points(300D), OfficeLength.Points(264D)), Margins = { Left = OfficeLength.Points(72D), Right = OfficeLength.Points(72D), Top = OfficeLength.Points(72D), Bottom = OfficeLength.Points(72D) } },
-            PageOverlay = context => { anchors.AddRange(context.Anchors); return null; }
-        };
-        PdfDocument document = PdfDocument.Create(options);
+        PdfDocument document = PdfDocument.Create(AnchorOptions(anchors));
         if (filler > 0D) document.Paragraph(paragraph => paragraph.AddText("FILLER"), style: new PdfParagraphStyle {
             LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(filler)), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero });
         document.Spacer(space, leadsLine: true).Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("LINE").WithLayoutAnchor("a") }),
@@ -136,6 +132,66 @@ public class PdfLayoutPageOverlayTests {
         Assert.True(Task.Run(() => document.ToBytes()).Wait(TimeSpan.FromMinutes(1)), "The layout does not end.");
         Assert.Equal(expected, Assert.Single(anchors).LineTop, 1);
     }
+
+    // The other column, a placed frame or a table holds a line that starts where the space above a line starts or ends.
+    [Theory]
+    [InlineData("columns")]
+    [InlineData("frame")]
+    [InlineData("table")]
+    public void SpaceThatLeadsALine_IsNotPartOfALineInAnotherFlow(string other) {
+        var anchors = new List<PdfLayoutAnchorRectangle>();
+        PdfDocument document = PdfDocument.Create(AnchorOptions(anchors));
+        PdfParagraphStyle Exact(double height) => new() {
+            LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero };
+        RichParagraphBlock Line(string name, double height = 20D, PdfCanvasBlock? canvas = null) {
+            PdfParagraphStyle style = Exact(height);
+            style.AnchoredCanvas = canvas;
+            return new RichParagraphBlock(new[] { PdfTextRun.Create(name).WithLayoutAnchor(name) }, OfficeAlignment.Left, null, style);
+        }
+        if (other == "columns") {
+            document.Columns(content => {
+                content.Paragraph(p => p.AddText("FILLER"), style: Exact(60D));
+                content.Paragraph(p => p.AddRuns(Line("OTHER").Runs), style: Exact(20D)).ColumnBreak();
+                content.Spacer(OfficeLength.Points(20D));
+                document.Spacer(40D, leadsLine: true);
+                content.Paragraph(p => p.AddRuns(Line("LINE").Runs), style: Exact(20D));
+            }, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false });
+        } else if (other == "frame") {
+            var frame = new PdfPageCanvas().PlacedFlow(new IPdfBlock[] { Line("OTHER") }, 150D, 132D, 60D, 40D, 150D, 132D, 60D, 40D);
+            document.Paragraph(p => p.AddText("FILLER"), style: Exact(20D)).Spacer(40D, leadsLine: true)
+                .Paragraph(p => p.AddRuns(Line("LINE").Runs), style: Line("LINE", canvas: new PdfCanvasBlock(frame.Items)).Style);
+        } else {
+            document.Paragraph(p => p.AddText("FILLER"), style: Exact(20D)).Spacer(40D, leadsLine: true)
+                .Table(new[] { new[] { PdfTableCell.RichTextCell(Line("OTHER").Runs) } }, style: new PdfTableStyle { HeaderRowCount = 0,
+                    CellPaddingTop = OfficeLength.Zero, SpacingBefore = OfficeLength.Zero, LineHeight = 1D });
+        }
+
+        document.ToBytes();
+        Assert.Equal(132D, Assert.Single(anchors, anchor => anchor.Anchor == "OTHER").LineTop, 1);
+        if (other != "table") Assert.Equal(92D, Assert.Single(anchors, anchor => anchor.Anchor == "LINE").LineTop, 1);
+    }
+
+    // The text area ends at 192 points. The panel's line ends at 172 with 60 points of space after it, of which the
+    // page holds 20 unless the space may reach past the text area.
+    [Theory]
+    [InlineData(true, 192D)]
+    [InlineData(false, 232D)]
+    public void SpaceAfterAPanelsLine_CountsOnlyTheSpaceThatThePageHolds(bool clip, double expected) {
+        var anchors = new List<PdfLayoutAnchorRectangle>();
+        PdfParagraphStyle Exact(double height) => new() {
+            LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero };
+        PdfDocument.Create(AnchorOptions(anchors)).Paragraph(p => p.AddText("FILLER"), style: Exact(80D))
+            .Panel(panel => panel.Paragraph(p => p.AddRuns(new[] { PdfTextRun.Create("LINE").WithLayoutAnchor("a") }), style: Exact(20D)),
+                new PdfPanelStyle { Padding = new OfficeInsets(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero),
+                    SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Points(60D), ClipSpacingAfterAtFrameEnd = clip })
+            .ToBytes();
+        Assert.Equal(expected, Assert.Single(anchors).LineBottom, 1);
+    }
+
+    private static PdfCreateOptions AnchorOptions(List<PdfLayoutAnchorRectangle> anchors) => new() {
+        PageSetup = { Size = new OfficePageSize(OfficeLength.Points(300D), OfficeLength.Points(264D)), Margins = { Left = OfficeLength.Points(72D), Right = OfficeLength.Points(72D), Top = OfficeLength.Points(72D), Bottom = OfficeLength.Points(72D) } },
+        PageOverlay = context => { anchors.AddRange(context.Anchors); return null; }
+    };
 
     private static long PeakRetainedPageContent(PdfCreateOptions options, string? expectedText = null) {
         using var output = new MemoryStream();
