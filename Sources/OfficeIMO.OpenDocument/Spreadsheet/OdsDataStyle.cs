@@ -15,7 +15,7 @@ public enum OdsDataStyleKind {
 }
 
 /// <summary>An XML-backed ODS number, percentage, currency, date, or time style.</summary>
-public sealed class OdsDataStyle {
+public sealed partial class OdsDataStyle {
     /// <summary>Maximum number of characters supported by an Excel custom number-format code.</summary>
     public const int MaxExcelNumberFormatCodeLength = 255;
 
@@ -52,67 +52,12 @@ public sealed class OdsDataStyle {
         if (Kind == OdsDataStyleKind.Date || Kind == OdsDataStyleKind.Time) {
             return TryBuildDateTimeFormat(out formatCode);
         }
-        if (!TryBuildNumericComponent(out string number)) return false;
-        var builder = new System.Text.StringBuilder();
-        bool wroteNumber = false;
-        bool wrotePercentageScaling = false;
-        foreach (XElement child in Element.Elements()) {
-            if (child.Name == OdfNamespaces.Number + "number") {
-                if (!TryAppend(builder, number)) return false;
-                wroteNumber = true;
-            } else if (child.Name == OdfNamespaces.Number + "currency-symbol") {
-                if (!TryAppendExcelLiteral(builder, child.Value)) return false;
-            } else if (child.Name == OdfNamespaces.Number + "text") {
-                string text = child.Value;
-                if (Kind == OdsDataStyleKind.Percentage && !wrotePercentageScaling) {
-                    int percent = text.IndexOf('%');
-                    if (percent >= 0) {
-                        if (!TryAppendExcelLiteral(builder, text.Substring(0, percent)) ||
-                            !TryAppend(builder, "%") ||
-                            !TryAppendExcelLiteral(builder, text.Substring(percent + 1))) return false;
-                        wrotePercentageScaling = true;
-                    } else {
-                        if (!TryAppendExcelLiteral(builder, text)) return false;
-                    }
-                } else {
-                    if (!TryAppendExcelLiteral(builder, text)) return false;
-                }
-            } else return false;
-        }
-        if (!wroteNumber && !TryAppend(builder, number)) return false;
-        // Excel's percent token both scales the value and renders a percent glyph.
-        // A signless ODF percentage style cannot be represented without inventing
-        // visible content, so fail closed and let conversion policy report the loss.
-        if (Kind == OdsDataStyleKind.Percentage && !wrotePercentageScaling) return false;
-        formatCode = builder.ToString();
-        return true;
+        return TryBuildSections(Element, out formatCode);
     }
 
     internal XElement Element => _definition.Element;
     private int? ReadDigits(string localName) => int.TryParse((string?)Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault()
         ?.Attribute(OdfNamespaces.Number + localName), NumberStyles.Integer, CultureInfo.InvariantCulture, out int digits) ? digits : null;
-
-    private bool TryBuildNumericComponent(out string number) {
-        number = string.Empty;
-        XElement? component = Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault();
-        if (component == null) return false;
-        if (component.HasElements || component.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration &&
-                attribute.Name != OdfNamespaces.Number + "min-integer-digits" &&
-                attribute.Name != OdfNamespaces.Number + "decimal-places" &&
-                attribute.Name != OdfNamespaces.Number + "grouping")) return false;
-        if (!TryReadNonNegativeInteger(component, "min-integer-digits", 1, out int minimumIntegerDigits) ||
-            !TryReadNonNegativeInteger(component, "decimal-places", 0, out int decimalPlaces)) return false;
-        string integerPrefix = minimumIntegerDigits == 0
-            ? (UsesGrouping ? "#,###" : "#")
-            : (UsesGrouping ? "#,##" : string.Empty);
-        long integerLength = (long)integerPrefix.Length + minimumIntegerDigits;
-        int decimalSeparatorLength = decimalPlaces > 0 ? 1 : 0;
-        if (integerLength > MaxExcelNumberFormatCodeLength - decimalSeparatorLength ||
-            decimalPlaces > MaxExcelNumberFormatCodeLength - decimalSeparatorLength - integerLength) return false;
-        number = integerPrefix + new string('0', minimumIntegerDigits);
-        if (decimalPlaces > 0) number += "." + new string('0', decimalPlaces);
-        return true;
-    }
 
     private bool TryBuildDateTimeFormat(out string formatCode) {
         formatCode = string.Empty;
@@ -179,20 +124,9 @@ public sealed class OdsDataStyle {
         return true;
     }
 
-    /// <summary>Projects a <c>number:text-style</c> that adds words around cell text to an Excel text format.</summary>
-    internal static bool TryGetExcelTextFormatCode(XElement textStyle, out string formatCode) {
-        formatCode = string.Empty;
-        var builder = new System.Text.StringBuilder();
-        foreach (XElement child in textStyle.Elements()) {
-            if (child.Name == OdfNamespaces.Number + "text") {
-                if (!TryAppendExcelLiteral(builder, child.Value)) return false;
-            } else if (child.Name == OdfNamespaces.Number + "text-content") {
-                if (!TryAppend(builder, "@")) return false;
-            } else if (child.Name.Namespace == OdfNamespaces.Number) return false;
-        }
-        formatCode = builder.ToString();
-        return formatCode.Length > 0;
-    }
+    /// <summary>Projects a <c>number:text-style</c> with words of its own or sections for numbers to an Excel format.</summary>
+    internal static bool TryGetExcelTextFormatCode(XElement textStyle, out string formatCode) =>
+        TryBuildSections(textStyle, out formatCode) && formatCode.Length > 0;
 
     private bool HasLocalizedTextComponents() {
         bool hasTextualComponent = Element.Elements().Any(child =>
