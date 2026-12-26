@@ -212,9 +212,12 @@ namespace OfficeIMO.Excel {
         private static bool RefusesRange(string function) => function is "EDATE" or "EOMONTH" or "WEEKNUM" or "YEARFRAC"
             or "WORKDAY" or "WORKDAY.INTL" or "NETWORKDAYS" or "NETWORKDAYS.INTL";
 
-        private bool IsSeveralCells(string token) => MayBeRange(token)
-            && TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
-            && (top != bottom || left != right);
+        private bool IsSeveralCells(string token) {
+            token = StripReferenceParentheses(token);
+            return MayBeRange(token)
+                && TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
+                && (top != bottom || left != right);
+        }
 
         /// <summary>Calculates a function once for every element its array arguments give, repeating single rows and columns.</summary>
         private bool TryEvaluateElementwiseCall(string name, string function, IReadOnlyList<string> tokens, int depth,

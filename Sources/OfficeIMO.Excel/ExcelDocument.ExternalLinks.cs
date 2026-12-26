@@ -116,6 +116,7 @@ namespace OfficeIMO.Excel {
                     recalculate |= sheet.RefreshExternalLinkResults(index, values);
                 }
                 if (recalculate) {
+                    _requestedCalculationForStaleResults = false;
                     OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
                     OfficeXmlNode properties = workbook.Child(ns, "calcPr");
                     if (properties.IsNone) {

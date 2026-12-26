@@ -63,6 +63,7 @@ public partial class ExcelDocument {
             document.SpreadsheetXmlDigitWidth = digitWidth;
             settings.CancellationToken.ThrowIfCancellationRequested();
             document.SourceFormat = ExcelFileFormat.SpreadsheetMl2003;
+            document.MarkFormulaCachesLoaded();
             document._sourceLoadDiagnostics = imported.Report.Diagnostics.ToArray();
             if (!string.IsNullOrEmpty(filePath)) document.FilePath = Path.GetFullPath(filePath);
             return document;

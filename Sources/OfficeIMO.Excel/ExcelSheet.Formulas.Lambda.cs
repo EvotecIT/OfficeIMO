@@ -22,6 +22,11 @@ namespace OfficeIMO.Excel {
             call != null && (call.Name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)
                 || call.Name.Equals("_xlfn.LAMBDA", StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>Whether the text of a defined name makes a lambda, which the name then stands for.</summary>
+        internal static bool IsLambdaText(string? definition) =>
+            definition != null && ExcelFormulaExpressionParser.TryParseFunctionCall(definition, out ExcelFormulaFunctionCallSyntax? call)
+            && GetArrayFunctionName(call!.Name) is "LAMBDA" or "LET";
+
         private bool TryCreateLambda(string arguments, FormulaLexicalScope? capturedScope, out FormulaLambda lambda) {
             lambda = null!;
             var tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
@@ -34,7 +39,7 @@ namespace OfficeIMO.Excel {
                 bool optional = name.StartsWith("_xlop.", StringComparison.OrdinalIgnoreCase) || name.StartsWith("[", StringComparison.Ordinal);
                 if (!optional && required < index) return false;
                 if (!optional) required = index + 1;
-                name = FormulaParameterName(name);
+                name = FormulaDeclarationName(name);
                 if (!IsFormulaDefinedNameToken(name) || name.IndexOf('.') >= 0
                     || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
                     || !names.Add(name)) return false;
@@ -163,7 +168,7 @@ namespace OfficeIMO.Excel {
             int priorDepth = sheet._scalarFormulaEvaluationDepth;
             FormulaEvaluationGuardState? priorGuard = sheet._formulaEvaluationGuardState;
             var scope = new FormulaLexicalScope(lambda.CapturedScope);
-            for (int index = 0; index < lambda.Parameters.Length; index++) 
+            for (int index = 0; index < lambda.Parameters.Length; index++)
                 scope.Bindings.Add(lambda.Parameters[index], index < inputs.Count ? inputs[index] : FormulaLexicalValue.Omitted);
             sheet._formulaLexicalScope = scope;
             sheet._scalarFormulaEvaluationDepth = 0;

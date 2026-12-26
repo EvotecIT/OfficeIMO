@@ -410,7 +410,10 @@ namespace OfficeIMO.Excel {
             var args = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;
             // SORT(FILTER(...)) without a match is the error FILTER gives, which IFERROR can then replace.
-            if (input.IsScalarArgument && input.First.IsError && !input.First.IsUnevaluatedFormulaCache) { array = input; return true; }
+            if (input.IsScalarArgument && input.First.IsError && !input.First.IsUnevaluatedFormulaCache) {
+                array = input;
+                return args.Count <= (function == "SORT" ? 4 : 3) && (function != "FILTER" || args.Count > 1) && CanEvaluateArguments(args, 1, depth);
+            }
             if (function == "FILTER") return TryEvaluateArrayFilter(args, input, depth, out array);
             if (function == "SORT") return TryEvaluateArraySort(args, input, out array);
             if (function == "UNIQUE") return TryEvaluateArrayUnique(args, input, out array);

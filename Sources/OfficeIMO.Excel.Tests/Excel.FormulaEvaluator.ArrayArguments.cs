@@ -40,6 +40,7 @@ public sealed class ExcelArrayArgumentTests {
     [InlineData("EOMONTH(DATE(2024,1,31),{0;1;2})", "45322;45351;45382")]
     [InlineData("EDATE(C2:C6+0,1)", "36;34;40;34;33")]
     [InlineData("EDATE(C2:C6,1)", "#VALUE!")]
+    [InlineData("EDATE((C2:C6),1)", "#VALUE!")]
     [InlineData("WORKDAY(DATE(2024,1,1),{1;5;10},{45293;45294})", "45295;45301;45308")]
     [InlineData("NETWORKDAYS.INTL(DATE(2024,1,{1;2}),DATE(2024,1,31),1)", "23;22")]
     [InlineData("WEEKNUM(DATE(2024,{1;6},1))", "1;22")]
@@ -59,6 +60,30 @@ public sealed class ExcelArrayArgumentTests {
         Assert.Equal(expected, Read(sheet, 3, 13));
     }
 
+    [Theory]
+    [InlineData("IFERROR(VSTACK(1/0,CELL(\"contents\",A1)),0)")]
+    [InlineData("IFERROR(SORT(1/0,CELL(\"contents\",A1)),0)")]
+    public void Error_does_not_hide_an_argument_that_stays_uncalculated(string formula) {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        sheet.SetDynamicArrayFormula("M1", formula);
+        document.Calculate();
+        Assert.False(sheet.TryGetCachedFormulaValue(1, 13, out _));
+        Assert.False(Assert.Single(document.InspectFormulas().Formulas).IsSupportedByOfficeIMO);
+    }
+
+    [Fact]
+    public void Bracketed_name_in_a_lambda_body_is_a_table_column() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Table");
+        sheet.Cell(1, 1).Value("Amount");
+        sheet.Cell(1, 2).Value("Result");
+        sheet.Cell(2, 1).Value(20);
+        sheet.AddTable("A1:B2", name: "Amounts");
+        sheet.Cell(2, 2).Formula("SUM(BYROW({1},LAMBDA(Amount,SUM([Amount]))))");
+        document.Calculate();
+        Assert.Equal("20", Read(sheet, 2, 2, rows: 1, columns: 1));
+    }
+
     [Fact]
     public void Single_result_fills_a_fixed_array_range() {
         using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
@@ -71,6 +96,9 @@ public sealed class ExcelArrayArgumentTests {
     [InlineData("SUM(@C2:C6)", "SUM(_xlfn.SINGLE(C2:C6))", "3")]
     [InlineData("\"a@b\"&@SORT(C2:C6)", "\"a@b\"&_xlfn.SINGLE(_xlfn._xlws.SORT(C2:C6))", "a@b2")]
     [InlineData("SUM(@(C2:C6),@INDEX(C2:C6,@C2:C6))", "SUM(_xlfn.SINGLE((C2:C6)),_xlfn.SINGLE(INDEX(C2:C6,_xlfn.SINGLE(C2:C6))))", "12")]
+    [InlineData("SUM(@1E3,@2.5e-1*4)", "SUM(_xlfn.SINGLE(1E3),_xlfn.SINGLE(2.5e-1)*4)", "1001")]
+    [InlineData("@{\"a}b\";\"c\"}", "_xlfn.SINGLE({\"a}b\";\"c\"})", "a}b")]
+    [InlineData("@LAMBDA(x,x)({1;2})", "_xlfn.SINGLE(_xlfn.LAMBDA(_xlpm.x,_xlpm.x)({1;2}))", "1")]
     [InlineData("BYROW(C2:C3,SUM)", "_xlfn.BYROW(C2:C3,_xleta.SUM)", "5")]
     [InlineData("LAMBDA(a,[b],a+b)(2)", "_xlfn.LAMBDA(_xlpm.a,_xlop.b,_xlpm.a+_xlpm.b)(2)", "2")]
     public void Formula_is_stored_as_Excel_writes_it(string formula, string stored, string expected) {
@@ -81,6 +109,23 @@ public sealed class ExcelArrayArgumentTests {
         loaded.Calculate();
 
         Assert.Equal(stored, loaded["Orders"].GetFormulaText(3, 13));
+        Assert.Equal(expected, Read(loaded["Orders"], 3, 13, rows: 1, columns: 1));
+    }
+
+    [Theory]
+    [InlineData("SUM(MAP({1,4},SQRT))", "50")]
+    [InlineData("SUM(BYROW({1;4},ABS))", "5")]
+    [InlineData("INDEX(GROUPBY(B2:B6,C2:C6,SUM,0,0),1,2)", "3")]
+    public void Defined_name_wins_over_a_function_spelled_like_it(string formula, string expected) {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        ExcelSheet other = document.AddSheet("Other");
+        document.SetNamedFormula("SQRT", "LAMBDA(x,x*10)");
+        document.SetNamedFormula("SUM", "LAMBDA(x,ROWS(x))", sheet);
+        document.SetNamedFormula("ABS", "LAMBDA(x,x*100)", other);
+        sheet.Cell(3, 13).Formula(formula);
+        using var stream = new MemoryStream(document.ToBytes());
+        using ExcelDocument loaded = ExcelDocument.Load(stream);
+        loaded.Calculate();
         Assert.Equal(expected, Read(loaded["Orders"], 3, 13, rows: 1, columns: 1));
     }
 

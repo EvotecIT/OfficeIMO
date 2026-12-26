@@ -33,7 +33,11 @@ internal static class ExcelFormulaStorage {
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER", "PY" };
 
     /// <summary>Prefixes qualified future-function calls while preserving literals, references, and authored prefixes.</summary>
-    internal static string PrepareForXlsx(string formula, bool qualifyArrayFunctions = false) {
+    /// <param name="formula">The formula text.</param>
+    /// <param name="qualifyArrayFunctions">Whether to prefix the functions that spill.</param>
+    /// <param name="definedName">Gives the text of a name the workbook defines, which wins over a function spelled like it.
+    /// Null for imported text, where a bare name in place of a lambda is always a name.</param>
+    internal static string PrepareForXlsx(string formula, bool qualifyArrayFunctions = false, Func<string, string?>? definedName = null) {
         if (formula.IndexOf('@') >= 0) formula = StoreIntersections(formula);
         bool containsSpillMarker = formula.IndexOf('#') >= 0;
         if (!containsSpillMarker) {
@@ -43,7 +47,7 @@ internal static class ExcelFormulaStorage {
             if (!MayContainFunction(formula, QualifiedFutureFunctions)
                 && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         }
-        return Qualify(formula, qualifyArrayFunctions, containsSpillMarker);
+        return Qualify(formula, qualifyArrayFunctions, containsSpillMarker, definedName);
     }
 
     /// <summary>
@@ -92,7 +96,7 @@ internal static class ExcelFormulaStorage {
         return value.StartsWith("(", StringComparison.Ordinal) && FindClosingParenthesis(value, 0) == value.Length - 1
             || ExcelFormulaExpressionParser.TryParseFunctionCall(value, out _) || ExcelReference.TryParse(value.TrimEnd('#'), out _)
             || ExcelFormulaExpressionParser.TryParseTextLiteral(value, out _)
-            || double.TryParse(value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out _);
+            || double.TryParse(value, System.Globalization.NumberStyles.AllowDecimalPoint | System.Globalization.NumberStyles.AllowExponent, System.Globalization.CultureInfo.InvariantCulture, out _);
     }
 
     private static readonly string[] StoredPrefixes = { "_xlfn.", "_xlws.", "_xlpm.", "_xlop.", "_xleta." };
@@ -149,7 +153,9 @@ internal static class ExcelFormulaStorage {
             if (formula[start] == '(') {
                 end = FindClosingParenthesis(formula, start) + 1;
             } else if (formula[start] == '{') {
-                end = formula.IndexOf('}', start) + 1;
+                bool quoted = false;
+                for (end = start; end < formula.Length && (quoted || formula[end] != '}'); end++) quoted ^= formula[end] == '"';
+                if (end++ == formula.Length) return -1;
             } else {
                 foreach (ExcelFormulaSyntaxNode node in nodes) {
                     if (offset == start && node is not ExcelFormulaTextSyntax) {
@@ -163,9 +169,22 @@ internal static class ExcelFormulaStorage {
                     end = start;
                     while (end < formula.Length && (char.IsDigit(formula[end]) || formula[end] == '.')) end++;
                     if (end == start) return -1;
+                    int exponent = end + 1;
+                    if (exponent < formula.Length && formula[end] is 'E' or 'e') {
+                        if (formula[exponent] is '+' or '-') exponent++;
+                        int digits = exponent;
+                        while (exponent < formula.Length && char.IsDigit(formula[exponent])) exponent++;
+                        if (exponent > digits) end = exponent;
+                    }
                 }
             }
             if (end <= start) return -1;
+            // The arguments of a lambda that is called in place, as in LAMBDA(x,x)(1).
+            while (formula[end - 1] == ')' && end < formula.Length && formula[end] == '(') {
+                int close = FindClosingParenthesis(formula, end);
+                if (close < 0) return -1;
+                end = close + 1;
+            }
             if (end < formula.Length && formula[end] == '#') end++;
             if (end >= formula.Length || formula[end] != ':') return end;
             start = end + 1;
@@ -174,7 +193,7 @@ internal static class ExcelFormulaStorage {
 
     // Kept apart from PrepareForXlsx: its lambdas capture locals, and the closure they share would otherwise be
     // allocated on every call, including those that return the formula unchanged.
-    private static string Qualify(string formula, bool qualifyArrayFunctions, bool containsSpillMarker) {
+    private static string Qualify(string formula, bool qualifyArrayFunctions, bool containsSpillMarker, Func<string, string?>? definedName) {
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(formula);
         // GROUPBY, PIVOTBY and the functions that call a lambda take bare function names, which Excel stores as eta-reduced lambdas.
@@ -214,7 +233,10 @@ internal static class ExcelFormulaStorage {
                 && (offset == 0 || formula[offset - 1] != '!')
                 && (InAggregationArgument(calls)
                     && Array.Exists(ExcelSheet.GroupAggregationEtaFunctions, name => name.Equals(etaName.Name.Trim(), StringComparison.OrdinalIgnoreCase))
-                    || IsLambdaArgument(calls, formula, offset + node.Text.Length) && ExcelFormulaCapabilities.IsBuiltInFunction(etaName.Name.Trim()))) {
+                    && !ExcelSheet.IsLambdaText(definedName?.Invoke(etaName.Name.Trim()))
+                    || definedName != null && IsLambdaArgument(calls, formula, offset + node.Text.Length)
+                        && ExcelFormulaCapabilities.IsBuiltInFunction(etaName.Name.Trim())
+                        && definedName(etaName.Name.Trim()) == null)) {
                 result.Append("_xleta.").Append(node.Text);
                 changed = true;
             } else {
