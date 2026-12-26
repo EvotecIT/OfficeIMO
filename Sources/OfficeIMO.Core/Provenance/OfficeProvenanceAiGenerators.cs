@@ -117,7 +117,14 @@ internal static class OfficeProvenanceAiGenerators {
     /// </summary>
     private static bool IsSettingsRecord(string text) {
         bool Has(string value) => text.IndexOf(value, StringComparison.Ordinal) >= 0;
-        return Has("Steps: ") && Has("Seed: ") && (Has("Sampler: ") || Has("CFG scale: ")) ||
+        bool HasNumber(string value) {
+            for (int index = text.IndexOf(value, StringComparison.Ordinal); index >= 0; index = text.IndexOf(value, index + 1, StringComparison.Ordinal)) {
+                int next = index + value.Length;
+                if (next < text.Length && text[next] is >= '0' and <= '9') return true;
+            }
+            return false;
+        }
+        return HasNumber("Steps: ") && HasNumber("Seed: ") && (Has("Sampler: ") || Has("CFG scale: ")) ||
             HasJsonMember(text, "steps") && HasJsonMember(text, "seed") && HasJsonMember(text, "sampler");
     }
 

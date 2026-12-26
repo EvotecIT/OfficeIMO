@@ -32,6 +32,7 @@ public sealed class ProvenanceImageLabelContracts {
     [InlineData("Sunset over the harbour. Edited with Adobe Photoshop")]
     [InlineData("Google AI office in Zurich")]
     [InlineData("Support Job ID: 0f8fad5b-d9cb-469f-a165-70867728950e belongs to this screenshot.")]
+    [InlineData("Reference: Steps: means iterations, Seed: means randomness, and Sampler: selects the sampling method.")]
     [InlineData("The API accepts \"steps\", \"seed\", and \"sampler\".")]
     public void CaptionsThatMentionAProductAreLeftAlone(string caption) {
         byte[] jpeg = Insert(OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.CornflowerBlue)), 2, JpegComment(Encoding.UTF8.GetBytes(caption)));
@@ -113,16 +114,21 @@ public sealed class ProvenanceImageLabelContracts {
     [InlineData("<rdf:Description><dc:creator>Alice<rdf:Seq><rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description>", false)]
     [InlineData("<rdf:Description><dc:creator><rdf:Seq>Alice<rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description>", false)]
     [InlineData("<rdf:Description rdf:about=\"mailto:alice@example.test\" h:Version=\"1.0\"/>", false)]
+    [InlineData("<rdf:Description a:AuxiliaryImageType=\"urn:com:apple:photo:2020:aux:hdrgainmap\"/>", true)]
+    [InlineData("<rdf:Description a:AuxiliaryImageType=\"urn:com:apple:photo:2020:alice@example.test\"/>", false)]
     [InlineData("<rdf:Description h:Owner=\"Alice Example\"/>", false)]
     [InlineData("<rdf:Description><h:Owner>Alice Example</h:Owner></rdf:Description>", false)]
     [InlineData("<rdf:Description><h:Gamma>1.0</h:Gamma></rdf:Description>", true)]
     [InlineData("<rdf:Description><h:Gamma rdf:datatype=\"mailto:alice@example.test\">1.0</h:Gamma></rdf:Description>", false)]
+    [InlineData("<rdf:Description><dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">Midjourney</rdf:li><rdf:li xml:lang=\"zh-Hant-TW\">Midjourney</rdf:li></rdf:Alt></dc:description></rdf:Description>", true)]
+    [InlineData("<rdf:Description><dc:description><rdf:Alt><rdf:li xml:lang=\"Alice Example\">Midjourney</rdf:li></rdf:Alt></dc:description></rdf:Description>", false)]
+    [InlineData("<rdf:Description><dc:creator rdf:datatype=\"mailto:alice@example.test\">Midjourney</dc:creator></rdf:Description>", false)]
     [InlineData("<rdf:Description>Alice</rdf:Description>", false)]
     [InlineData("<rdf:Description/><!-- Alice -->", false)]
     public void OnlyDeclarationsAndGainMapNumbersCountAsHarmlessXmp(string content, bool harmless) {
         byte[] packet = Encoding.UTF8.GetBytes(
             "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
-            "xmlns:h=\"http://ns.adobe.com/hdr-gain-map/1.0/\">" + content + "</rdf:RDF>");
+            "xmlns:h=\"http://ns.adobe.com/hdr-gain-map/1.0/\" xmlns:a=\"http://ns.apple.com/pixeldatainfo/1.0/\">" + content + "</rdf:RDF>");
 
         Assert.Equal(harmless, OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(packet, new OfficeProvenanceOptions(), allowAuxiliaryValues: true));
     }

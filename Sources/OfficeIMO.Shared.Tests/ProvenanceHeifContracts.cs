@@ -223,6 +223,21 @@ public sealed class ProvenanceHeifContracts {
     }
 
     [Fact]
+    public void ExifInALinkedDirectoryIsRemoved() {
+        // Orientation in the first directory, an artist in the one it links to.
+        byte[] tiff = Join(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 26, 0, 0, 0 },
+            new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0 }, Encoding.ASCII.GetBytes("Alice\0"));
+        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Join(new byte[4], tiff)) });
+
+        byte[] output = Clean(source, out OfficeHiddenDataOutcome? outcome)!;
+
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, outcome);
+        Assert.DoesNotContain("Alice", Encoding.ASCII.GetString(output));
+        Assert.True(OfficeHeifMetadataReader.TryReadExifProfile(output, out OfficeImageMetadata? exif));
+        Assert.Equal((ushort)6, exif!.GetExifValue(OfficeExifTag.Orientation)?.Value);
+    }
+
+    [Fact]
     public void AnEmptyExifItemDoesNotHideOtherMetadata() {
         byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Array.Empty<byte>()), ("mime", "", Encoding.UTF8.GetBytes(PrivateXmp)) });
 
@@ -295,6 +310,7 @@ public sealed class ProvenanceHeifContracts {
 
         Assert.False(Assert.Single(OfficeProvenanceInspector.Inspect(source, "photo.heic").Evidence).IsStructurallyValid);
         Assert.Equal(source, OfficeProvenanceRemover.Remove(source, "photo.heic").ToBytes());
+        Assert.Equal(source, OfficeProvenanceRemover.Remove(source, "photo.heic", new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false }).ToBytes());
     }
 
     [Fact]

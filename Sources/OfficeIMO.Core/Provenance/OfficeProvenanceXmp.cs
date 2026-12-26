@@ -161,6 +161,7 @@ internal static class OfficeProvenanceXmp {
                     if (!IsDigitalSourceType(attribute.Name) && !IsBareAiGeneratorField(attribute.Name, attribute.Value)) return false;
                 }
                 foreach (XElement property in description.Elements()) {
+                    if (!property.DescendantsAndSelf().Attributes().All(HasNoPrivateText)) return false;
                     if (IsDigitalSourceType(property.Name) && !property.HasElements) continue;
                     if (allowAuxiliaryValues && !IsInsideXmlLiteral(property) && IsAuxiliaryProperty(property)) continue;
                     // A generator property counts only as plain text; extra attributes can carry private data of their own.
@@ -187,7 +188,8 @@ internal static class OfficeProvenanceXmp {
         return value.Length <= 64 && AuxiliaryNamespaces.Any(item => item.Value == name.NamespaceName) &&
             (value is "True" or "False" or "true" or "false" ||
                 double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _) ||
-                name.LocalName == "AuxiliaryImageType" && value.StartsWith("urn:com:apple:photo:", StringComparison.Ordinal));
+                name.LocalName == "AuxiliaryImageType" && value.StartsWith("urn:com:apple:photo:", StringComparison.Ordinal) &&
+                    value.All(static character => character == ':' || character < 128 && char.IsLetterOrDigit(character)));
     }
 
     /// <summary>A property holding only such values. Attributes such as a data type can carry text of their own, so none are accepted.</summary>
@@ -258,6 +260,22 @@ internal static class OfficeProvenanceXmp {
 
     private static string GeneratorFieldName(XmpValue field) =>
         GeneratorNamespaces.First(item => item.Value == field.Name.NamespaceName).Key + ":" + field.Name.LocalName;
+
+    /// <summary>
+    /// Whether an attribute inside a declaration is only structure: a namespace, the resource of a digital source type, or a plain
+    /// language tag. A data type can be any text, so it is not.
+    /// </summary>
+    private static bool HasNoPrivateText(XAttribute attribute) =>
+        attribute.IsNamespaceDeclaration ||
+        attribute.Name == RdfNamespace + "resource" && IsDigitalSourceType(attribute.Parent!.Name) ||
+        attribute.Name == XNamespace.Xml + "lang" && (attribute.Value == "x-default" || IsLanguageTag(attribute.Value));
+
+    /// <summary>A two- or three-letter language with up to three short subtags, such as <c>en-US</c> or <c>zh-Hant-TW</c>.</summary>
+    private static bool IsLanguageTag(string value) {
+        string[] parts = value.Split('-');
+        return parts.Length <= 4 && parts[0].Length is 2 or 3 && parts[0].All(char.IsLetter) &&
+            parts.Skip(1).All(static part => part.Length is >= 2 and <= 8 && part.All(char.IsLetterOrDigit));
+    }
 
     private static bool IsWhitespace(XNode node) => node is XText text && string.IsNullOrWhiteSpace(text.Value);
 

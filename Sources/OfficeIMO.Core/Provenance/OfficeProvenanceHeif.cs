@@ -68,7 +68,8 @@ internal static class OfficeProvenanceHeif {
         if (options.RemoveAiSourceMetadata) {
             foreach (MetadataItem item in file.MetadataItems) {
                 ThrowIfTooLarge(item, options.Limits);
-                if (!item.IsReadable) continue;
+                // Bytes that another item uses, or outside the data boxes, are never written, not even when damaged labels may be removed.
+                if (!item.IsReadable || !item.IsWritable) continue;
                 byte[] payload = ReadItem(data, item);
                 var itemChanges = new List<OfficeProvenanceChange>();
                 byte[] cleaned;
@@ -281,10 +282,10 @@ internal static class OfficeProvenanceHeif {
             bool tooLarge = readable && length > options.MaxManifestBytes;
             readable &= !tooLarge;
             // An edit must stay inside the box that stores item data and must not touch bytes another item uses, or another part of this one.
-            bool editable = readable && validFile && location!.Extents.All(extent => extent.Length == 0 ||
+            bool writable = readable && location!.Extents.All(extent => extent.Length == 0 ||
                 !ranges.Overlaps(extent.Offset, (long)extent.Offset + extent.Length, item.ItemId) &&
                 (location.IsFileBacked ? boxes.Any(box => box.Type == "mdat" && Contains(box, extent)) : itemData is OfficeHeifFileBox box && Contains(box, extent)));
-            file.MetadataItems.Add(new MetadataItem(item.ItemId, item.HasXmp, readable, editable, tooLarge, location != null && location.Extents.Count > 0 && length == 0, length, location?.Extents ?? Array.Empty<OfficeHeifItemExtentInfo>()));
+            file.MetadataItems.Add(new MetadataItem(item.ItemId, item.HasXmp, readable, writable, writable && validFile, tooLarge, location != null && location.Extents.Count > 0 && length == 0, length, location?.Extents ?? Array.Empty<OfficeHeifItemExtentInfo>()));
         }
     }
 
@@ -370,14 +371,15 @@ internal static class OfficeProvenanceHeif {
     }
 
     private sealed class MetadataItem {
-        internal MetadataItem(uint itemId, bool isXmp, bool isReadable, bool isEditable, bool isTooLarge, bool isEmpty, long length,
+        internal MetadataItem(uint itemId, bool isXmp, bool isReadable, bool isWritable, bool isEditable, bool isTooLarge, bool isEmpty, long length,
             IReadOnlyList<OfficeHeifItemExtentInfo> extents) {
-            IsTooLarge = isTooLarge; IsEmpty = isEmpty; Length = length;
+            IsWritable = isWritable; IsTooLarge = isTooLarge; IsEmpty = isEmpty; Length = length;
             ItemId = itemId; IsXmp = isXmp; IsReadable = isReadable; IsEditable = isEditable; Extents = extents;
         }
         internal uint ItemId { get; }
         internal bool IsXmp { get; }
         internal bool IsReadable { get; }
+        internal bool IsWritable { get; }
         internal bool IsEditable { get; }
         internal bool IsTooLarge { get; }
         internal bool IsEmpty { get; }
