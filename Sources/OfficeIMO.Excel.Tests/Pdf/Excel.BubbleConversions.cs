@@ -134,7 +134,8 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         if (printArea) sheet.PageSetup.PrintArea = "B2:C3";
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         OfficeColor color = snapshot.Data.Series[0].Color!.Value;
-        Assert.Equal(printArea ? 0 : 2, PdfBubbleDiameters(document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), color).Length);
+        // Two bubbles and the legend key.
+        Assert.Equal(printArea ? 0 : 3, PdfBubbleDiameters(document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), color).Length);
     }
 
     [Fact]

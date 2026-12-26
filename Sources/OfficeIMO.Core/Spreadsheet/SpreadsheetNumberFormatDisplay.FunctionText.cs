@@ -50,6 +50,18 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return text == null ? null : sign + text;
     }
 
+    /// <summary>Formats a number in a fraction format as the labels of an Office chart show it, or returns null for any other format.</summary>
+    internal static string? FormatChartFraction(double value, string formatCode) {
+        if (formatCode.IndexOf('/') < 0 || double.IsNaN(value) || double.IsInfinity(value)) return null;
+        string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out int selected);
+        SpreadsheetNumberFormatSyntax syntax = SpreadsheetNumberFormatSyntax.Parse(section);
+        if (!syntax.IsValid || !TryReadTextFormatItems(syntax, out List<TextFormatItem> items, out _, out _, out _, out bool fraction) || !fraction) return null;
+        string? text = FormatFractionFunctionText(Math.Abs(value), items, chart: true);
+        // A fraction without a whole number has no sign when it rounds to zero.
+        bool negative = value < 0 && selected != 1 && text?.TrimStart().StartsWith("0/", StringComparison.Ordinal) == false;
+        return text == null ? null : (negative ? "-" : string.Empty) + text.TrimEnd();
+    }
+
     // "h""I" is two quoted texts side by side in a number format, not one with a quote in it.
     internal static string JoinAdjacentQuotes(string formatCode) {
         if (formatCode.IndexOf("\"\"", StringComparison.Ordinal) < 0) return formatCode;
@@ -208,7 +220,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     /// Formats a fraction, such as <c># ??/??</c>, <c>#/#</c> or <c># ?/8</c>. The digits next to the slash are the
     /// numerator and the denominator; digits before the numerator's own run show the whole number.
     /// </summary>
-    private static string? FormatFractionFunctionText(double magnitude, List<TextFormatItem> items) {
+    private static string? FormatFractionFunctionText(double magnitude, List<TextFormatItem> items, bool chart = false) {
         int slash = items.FindIndex(item => item.Kind == TextFormatItemKind.Slash);
         int numeratorEnd = slash;
         while (numeratorEnd > 0 && items[numeratorEnd - 1].Kind != TextFormatItemKind.Digit) numeratorEnd--;
@@ -225,6 +237,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         (int top, int bottom) = fixedDenominator > 0
             // Fifteen digits, so 1.15 and 10000.15 leave exactly 0.15. Convert.ToDecimal keeps more of them from .NET 11 on.
             ? ((int)Math.Round((decimal.Parse(magnitude.ToString("E14", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) - (decimal)whole) * fixedDenominator, MidpointRounding.AwayFromZero), fixedDenominator)
+            : chart ? FindChartFraction(rest, (int)Math.Pow(10, denominatorWidth) - 1)
             : FindClosestFraction(rest, (int)Math.Pow(10, denominatorWidth) - 1);
         if (top == bottom) { whole++; top = 0; }
 
@@ -290,6 +303,21 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     private static bool HasPlaceholder(List<TextFormatItem> items, int start, int end, char placeholder) {
         for (int index = start; index < end; index++) if (items[index].Kind == TextFormatItemKind.Digit && items[index].Placeholder == placeholder) return true;
         return false;
+    }
+
+    // Chart labels show the last convergent of the continued fraction whose denominator fits, which need not be the
+    // closest fraction: with one digit 0.1 is 0 and 0.3 is 2/7. The rounding of plain doubles is part of the result.
+    private static (int Numerator, int Denominator) FindChartFraction(double value, int limit) {
+        int previousNumerator = 1, previousDenominator = 0, numerator = 0, denominator = 1;
+        while (value > 1e-10) {
+            value = 1D / value;
+            double term = Math.Floor(value);
+            if (term * denominator + previousDenominator > limit) break;
+            (previousNumerator, numerator) = (numerator, (int)term * numerator + previousNumerator);
+            (previousDenominator, denominator) = (denominator, (int)term * denominator + previousDenominator);
+            value -= term;
+        }
+        return (numerator, denominator);
     }
 
     private static (int Numerator, int Denominator) FindClosestFraction(double value, int limit) {

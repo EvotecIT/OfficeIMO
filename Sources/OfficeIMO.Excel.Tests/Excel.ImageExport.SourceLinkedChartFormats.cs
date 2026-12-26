@@ -257,9 +257,9 @@ public class ExcelSourceLinkedChartFormatTests {
 
     [Theory]
     [InlineData("deleted", false, false)]
-    [InlineData("inherited", true, false)]
-    [InlineData("different", true, true)]
-    public void BubbleLabels_OfTheChartFollowTheSettingsOfEachSeries(string kind, bool drawn, bool reported) {
+    [InlineData("inherited", true, true)]
+    [InlineData("different", true, false)]
+    public void BubbleLabels_OfTheChartFollowTheSettingsOfEachSeries(string kind, bool first, bool second) {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Bubbles");
         double[,] rows = { { 2, 31.5, 4 }, { 6, 62.5, 9 }, { 3, 83.5, 5 }, { 7, 24.5, 8 } };
@@ -284,10 +284,13 @@ public class ExcelSourceLinkedChartFormatTests {
         });
 
         var image = labelled["Bubbles"].Range("A1:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
-        Assert.Equal(drawn, System.Text.Encoding.UTF8.GetString(image.Bytes).Contains("; 31.5<", StringComparison.Ordinal));
-        Assert.Equal(reported, image.Diagnostics.Any(item => item.Code == OfficeDiagnosticCodes.ChartApproximation));
-        // Strict refuses what only an approximation can draw, as for pies.
-        Assert.Equal(!reported, labelled["Bubbles"].Charts.Single().TryGetSnapshot(out _));
+        string svg = System.Text.Encoding.UTF8.GetString(image.Bytes);
+        Assert.Equal(first, svg.Contains("; 31.5<", StringComparison.Ordinal));
+        Assert.Equal(second, svg.Contains("; 83.5<", StringComparison.Ordinal));
+        // The second series of the last case shows only the X values, one of which its cell and the axis show too.
+        Assert.Equal(kind == "different" ? 3 : 2, System.Text.RegularExpressions.Regex.Matches(svg, ">7<").Count);
+        Assert.DoesNotContain(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.True(labelled["Bubbles"].Charts.Single().TryGetSnapshot(out _));
     }
 
     [Fact]

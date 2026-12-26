@@ -49,19 +49,5 @@ namespace OfficeIMO.OpenXml.Internal {
             return true;
         }
 
-        // Whether a bubble chart shows any label at all. Labels that are switched off need no formatting that can be drawn.
-        private static bool HasEnabledBubbleDataLabels(OfficeXmlNode chart) =>
-            chart.ContentDescendants(NsC, "showLegendKey").Any(item => item.BoolVal() != false) ||
-            chart.ContentDescendants(NsC, "showVal").Any(item => item.BoolVal() != false) ||
-            chart.ContentDescendants(NsC, "showCatName").Any(item => item.BoolVal() != false) ||
-            chart.ContentDescendants(NsC, "showSerName").Any(item => item.BoolVal() != false) ||
-            chart.ContentDescendants(NsC, "showPercent").Any(item => item.BoolVal() != false) ||
-            chart.ContentDescendants(NsC, "showBubbleSize").Any(item => item.BoolVal() != false) ||
-            chart.ContentDescendants(NsC, "dLbl").Any(label => {
-                OfficeXmlNode delete = label.Child(NsC, "delete");
-                return !label.Child(NsC, "tx").IsNone &&
-                    (delete.IsNone || delete.BoolVal() == false);
-            });
-
     }
 }

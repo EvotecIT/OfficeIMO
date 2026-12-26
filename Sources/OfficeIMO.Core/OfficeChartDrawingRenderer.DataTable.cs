@@ -122,6 +122,10 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddSeriesKey(OfficeDrawing drawing, OfficeChartType kind, OfficeSeries series, OfficeColor color, double x, double centerY,
         double fontSize, bool lineKeys) {
         double height = SeriesKeySize * fontSize, width = lineKeys ? LineKeyWidth * fontSize : height;
+        if (kind == OfficeChartType.Bubble) {
+            AddBubbleKey(drawing, x + (width - height) / 2D, centerY, height, color, series.SeriesStyle);
+            return;
+        }
         if (!HasLineKey(kind)) {
             AddStyledPointPolygon(drawing, new[] { new OfficePoint(x, centerY - height / 2D), new OfficePoint(x + width, centerY - height / 2D),
                 new OfficePoint(x + width, centerY + height / 2D), new OfficePoint(x, centerY + height / 2D) }, color, series.SeriesStyle, null, 0D);

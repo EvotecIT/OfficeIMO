@@ -7,7 +7,7 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame, SourceFormats and AxisDefaults.</summary>
+/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame, SourceFormats, AxisDefaults, BubbleLabels and Fractions.</summary>
 public sealed class PowerPointChartPlotDetailsTests {
     private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts");
 
@@ -110,7 +110,7 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData("bubble-axes", 10, 1, 65.6D, "0", "6", "0", "60")]
     [InlineData("bubble-axes", 15, 3, 65.6D, "98", "110", "0", "70")]
     [InlineData("bubble-axes", 31, 3, 65.6D, "3", "8", "35", "70")] // Bubbles outside the limits are left out.
-    [InlineData("bubble-axes", 60, 4, 60.0D, "0", "10", "0", "90")]
+    [InlineData("bubble-axes", 60, 8, 60.0D, "0", "10", "0", "90")] // Each legend key is a small bubble.
     [InlineData("bubble-axes", 67, 4, 65.6D, "0", "10", "0", "90")] // One is negative and shown.
     [InlineData("bubble-axes", 74, 3, 65.6D, "0", "10", "0", "90")] // One has no X.
     [InlineData("bubble-axes", 76, 4, 65.6D, "0", "5", "0", "90")] // X is text.
@@ -163,6 +163,78 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData(159, "|0|1/2/1900|2/2/1900|")]
     public void AutomaticAxesAreDrawnInStrictMode(int number, string expected) =>
         Assert.Contains(expected, "|" + string.Join("|", Regex.Matches(RenderDefaults(number), "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value)) + "|", StringComparison.Ordinal);
+
+    // The fractions PowerPoint shows, which are not always the closest ones, in the order the labels are drawn.
+    [Theory]
+    [InlineData(2, "|0|1/9|1/8|1/8|1/7|1/7|1/6|1/6|1/6|1/5|")]
+    [InlineData(4, "|2/7|1/3|1/3|1/3|1/3|1/3|1/3|3/8|3/8|2/5|")]
+    [InlineData(6, "|1/2|1/2|1/2|1/2|1/2|5/9|5/9|4/7|4/7|3/5|")]
+    [InlineData(11, "|0|0|0|1/99|1/81|1/30|5/81|10/81|1/7|")]
+    [InlineData(16, "|317/433|511/583|100/111|239/242|98/99|100/101|203/204|")]
+    [InlineData(19, "|1 1/9|1|2 2/7|3 1/7|13|0|5|-0|-0 2/7|-2 3/4|")]
+    [InlineData(20, "|10/9|1/1|16/7|22/7|13/1|0/1|5/1|0/1|-2/7|-11/4|")]
+    [InlineData(24, "|0|0|1/8|1/8|4/8|4/8|4/8|1|1|1|")]
+    public void FractionsAreThoseOfOffice(int number, string expected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out _, "Fractions", "fractions");
+
+        // Unused digits of the format leave blanks before the fraction.
+        Assert.Contains(expected, "|" + string.Join("|", Regex.Matches(svg, "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value.TrimStart())) + "|", StringComparison.Ordinal);
+    }
+
+    // Labels with a key, everything, their own content, place, text and offset, and a series with its own settings.
+    [Theory]
+    [InlineData(7, 8, "30", "60", "40", "70")]
+    [InlineData(12, 8, "Series 1; 2; 30; 1", "Series 1; 8; 70; 16")]
+    [InlineData(57, 4, "30", "4", "40", "70")]
+    [InlineData(58, 4, "30", "Own text", "40", "70")]
+    [InlineData(59, 4, "30", "60", "40", "70")]
+    [InlineData(61, 8, "1", "4", "9", "16", "80", "20", "90", "50")]
+    [InlineData(64, 10, "30", "60", "40", "70", "9", "2", "4", "25")]
+    public void BubbleLabelsKeepTheSettingsOfEachPoint(int number, int circles, params string[] labels) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "BubbleLabels", "bubble-labels");
+
+        Assert.Equal(circles, Regex.Matches(svg, "<ellipse ").Count);
+        Assert.All(labels, label => Assert.Contains(">" + label + "</text>", svg, StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        if (number != 59) return;
+        // The label is moved by a tenth of the chart, up and to the right.
+        (double x, double y) = Place(svg);
+        (double plainX, double plainY) = Place(Render(2, OfficeChartFidelity.Strict, out _, "BubbleLabels", "bubble-labels"));
+        Assert.Equal(76.8D, x - plainX, 1);
+        Assert.Equal(-43.2D, y - plainY, 1);
+
+        static (double X, double Y) Place(string svg) {
+            // The axis shows the same number further to the left.
+            Match label = Regex.Matches(svg, "<text x=\"([0-9.]+)\" y=\"([0-9.]+)\"[^>]*text-anchor=\"middle\"[^>]*>60</text>").Cast<Match>().Single();
+            return (double.Parse(label.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), double.Parse(label.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    [Fact]
+    public void LogarithmicChartsBelowOneHaveTheLookOfOffice() {
+        // Bars below the crossing are inverted, and the vertical axis of a scatter chart stands at 0.5 and not at 1.
+        Assert.Equal(new[] { 1, 3, 3, 0 }, new[] { 61, 62, 93, 94 }.Select(number =>
+            Regex.Matches(Frame(number), "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Count));
+        // In a stack the bars that end below the crossing are.
+        Assert.Equal(new[] { 4, 2 }, new[] { 100, 101 }.Select(number =>
+            Regex.Matches(RenderDefaults(number), "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Count));
+        double[] lines = Regex.Matches(Frame(74), "<line x1=\"([0-9.]+)\" y1=\"[0-9.]+\" x2=\"([0-9.]+)\"[^>]*stroke=\"#000000\"").Cast<Match>()
+            .SelectMany(match => new[] { match.Groups[1].Value, match.Groups[2].Value }).Select(value => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).Distinct().OrderBy(value => value).ToArray();
+        Assert.Equal(3, lines.Length);
+        Assert.Equal(1D + Math.Log10(0.5D) / 2D, (lines[1] - lines[0]) / (lines[2] - lines[0]), 3);
+
+        static string Frame(int number) => Render(number, OfficeChartFidelity.Strict, out _, "ChartFrame", "chart-frame");
+    }
+
+    [Fact]
+    public void TheLegendListsThePointsOfASeriesWithAPointFill() {
+        // The names stand at the axis and in the legend, with an inverted box for each negative column and key.
+        string svg = RenderDefaults(111);
+        Assert.All(new[] { "North", "South", "East", "West" }, name => Assert.Equal(2, Regex.Matches(svg, ">" + name + "</text>").Count));
+        Assert.DoesNotContain("Series 1", svg, StringComparison.Ordinal);
+        Assert.Equal(4, Regex.Matches(svg, "fill=\"#FFFFFF\" stroke=\"#000000\" stroke-width=\"0.75\"").Count);
+        Assert.Contains(">Series 1</text>", RenderDefaults(112), StringComparison.Ordinal);
+    }
 
     private static string RenderDefaults(int number) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "AxisDefaults", "axis-defaults");

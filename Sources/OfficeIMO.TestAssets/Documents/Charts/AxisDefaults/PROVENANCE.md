@@ -35,11 +35,13 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. It shows t
 - 100% stacks run from 10% to 100%. Bars start at the axis minimum, areas at 1.
 - Negative values are not drawn. The positive value right after a leading negative one is not drawn either, but
   counts in the total.
+- Bars of a stack that end below 1 are white with an outline.
 
 **Series**
 
 - Without `c:invertIfNegative` negative columns are white with a black outline of 0.75 points. A `c:dPt` answers for
   itself.
+- The legend lists the points instead of the only series when a `c:dPt` stores another colour (chart 111).
 - Without `c:smooth` lines and all scatter charts are smoothed. `c:scatterStyle` has no effect.
 - An automatic trendline is 1 point wide in the text colour. A stored width is kept.
 - Filled series have an outline of 1 point in styles 9 to 16 (white), 33 (black), 34 (their own colour, shaded by half)
@@ -54,8 +56,6 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. It shows t
 
 Not drawn that way yet:
 
-- Bars below 1 on a logarithmic axis are white with an outline (charts 100 and 101).
-- The legend of chart 111 lists the points instead of the series.
 - Day 0 is labelled `1/0/1900` (charts 155 to 160). It is written as `12/31/1899`.
 
 Excel exports are not covered.

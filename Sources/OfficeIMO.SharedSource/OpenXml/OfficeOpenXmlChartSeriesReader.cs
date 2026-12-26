@@ -85,12 +85,16 @@ namespace OfficeIMO.OpenXml.Internal {
                     categoriesShortened || !forDataUpdate ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture)).ToArray();
             }
             var series = new List<Series>();
+            double[]? stack = kind is OfficeChartType.ColumnStacked or OfficeChartType.BarStacked && !forDataUpdate ? new double[categories.Count] : null;
             foreach (var item in populated) {
                 projectionBudget.Reserve(categories.Count);
                 double[] normalized = Enumerable.Repeat(missing, categories.Count).ToArray();
-                for (int index = 0; index < item.Values.Count; index++) normalized[index] = item.Values[index];
+                for (int index = 0; index < item.Values.Count; index++) {
+                    normalized[index] = item.Values[index];
+                    if (stack != null && !double.IsNaN(item.Values[index])) stack[index] += item.Values[index];
+                }
                 series.Add(ReadSeries(item.Element, normalized, null, kind, scheme, axisGroup, item.Position, maximumPoints,
-                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility));
+                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility, stack));
             }
             return series.Count == 0 ? null : new Result(categories, series) { GeneratedCategories = generated };
         }
@@ -168,29 +172,11 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
-        /// <summary>
-        /// The cached points below <paramref name="node"/> in document order: numeric points (<c>c:pt</c> of
-        /// <c>c:numCache</c> and <c>c:numLit</c>) or string points (of <c>c:strCache</c>, <c>c:strLit</c> and <c>c:lvl</c>),
-        /// in the schema positions of those caches. Points inside extension markup below the node are left out.
-        /// </summary>
-        private static IEnumerable<OfficeXmlNode> CachePoints(OfficeXmlNode node, bool numeric) {
-            // Walked without recursion, so deeply nested markup under a cache can't exhaust the stack, and outside
-            // extension markup, whose content is not read as chart markup.
-            for (OfficeXmlNode current = node.FirstChild; !current.IsNone; current = current.NextContentInSubtree(node)) {
-                if (current.IsChart("pt") && IsPointParent(current.Parent, numeric)) yield return current;
-            }
-        }
-
-        private static bool IsPointParent(OfficeXmlNode node, bool numeric) =>
-            node.NamespaceId == NsC && (numeric
-                ? node.LocalName is "numCache" or "numLit"
-                : node.LocalName is "strCache" or "strLit" or "lvl");
-
         private static Series ReadSeries(OfficeXmlNode element, IReadOnlyList<double> values,
             IReadOnlyList<double>? xValues, OfficeChartType kind, OfficeXmlNode scheme,
             OfficeChartAxisGroup axisGroup, int fallbackIndex, int maximumPoints, int maximumPointOverrides,
             bool forDataUpdate, OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext colorContext,
-            SourceVisibility? visibility = null) {
+            SourceVisibility? visibility = null, double[]? stack = null) {
             OfficeXmlNode properties = element.Child(NsC, "spPr");
             OfficeXmlNode outline = properties.Child(NsA, "ln");
             OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme);
@@ -330,7 +316,7 @@ namespace OfficeIMO.OpenXml.Internal {
             // the cached series. Native formatting remains in the source XML for the writer.
             IReadOnlyList<OfficeChartPointStyle?>? styles = unsupportedPoints ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(pointOverrides, cachedPoints, scheme, flatThreeDimensional));
             if (!forDataUpdate) {
-                styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name, shown);
+                styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name, shown, stack);
                 styles = OfficeOpenXmlChartPlotDetails.ApplySliceOutlines(element, values.Count, styles, scheme);
                 seriesPaint = OfficeChartPointStyle.Inherit(seriesPaint, OfficeOpenXmlChartPlotDetails.ReadAutomaticOutline(element, scheme, seriesColor));
             }
@@ -368,6 +354,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 element.Child(NsC, "order").UIntVal(), automaticColor);
         }
 
-        private static OfficeStrokeDashStyle? ReadDash(OfficeXmlNode outline) => OfficeOpenXmlChartTrendlines.ReadDash(outline);
     }
 }

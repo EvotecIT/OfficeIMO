@@ -598,7 +598,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         series[0].AddChild(new C.DataLabels(type == OfficeChartType.Bubble ? new C.ShowBubbleSize { Val = true } : new C.ShowSeriesName { Val = true }), true);
         series[1].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
         PowerPointPackageFixture.WriteChartSpace(chart, space);
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        // Bubble labels are drawn with the settings of each series.
+        Assert.Equal(type == OfficeChartType.Bubble, chart.TryGetOfficeSnapshot(out _));
 
         EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.AddBeforeSelf(new XElement(x + "cols",
             new XElement(x + "col", new XAttribute("min", firstHiddenColumn), new XAttribute("max", lastHiddenColumn),
