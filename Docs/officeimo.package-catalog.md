@@ -14,20 +14,30 @@ OfficeIMO keeps document engines first-party and optional integrations isolated.
 | Apple iWork source reading | No third-party document engine | Bounded package, Snappy/IWA, protobuf-envelope, record-preservation, and Pages/Numbers/Keynote projection layers |
 | Word, Excel, PowerPoint | No third-party document engine | Package and XML layers, editable object models, lifecycle, validation, conversions, managed image export, and first-party `.doc`/`.xls`/`.ppt` support |
 | HTML document contracts (`OfficeIMO.Html.Core`) | None | Owned nodes, immutable snapshots, edits and parser/charset contracts |
-| HTML syntax provider (`OfficeIMO.Html.AngleSharp`) | AngleSharp and `System.Text.Encoding.CodePages` | Translation to owned nodes, selector/serialization services and charset-provider integration |
+| HTML syntax provider (`OfficeIMO.Html.AngleSharp`) | AngleSharp; `System.Text.Encoding.CodePages` on .NET Standard 2.0 and .NET Framework 4.7.2 | Translation to owned nodes, selector/serialization services and charset-provider integration |
 | HTML conversion and rendering | [AngleSharp](https://github.com/AngleSharp/AngleSharp) and AngleSharp.Css | Resource policy, media filtering, layout scene, and PNG/JPEG/TIFF/SVG/WebP output; opt-in bridges add RTF, MHTML, email rendering, and PDF workflows |
 | PDF | `System.Memory` on .NET Standard 2.0 and .NET Framework 4.7.2 | PDF parsing/writing/rendering, password security, signature structure, preservation policy, limits, and diagnostics |
-| Email, email stores, and address books | `System.Text.Encoding.CodePages` | EML/MIME, MSG/OFT, TNEF, mbox, PST/OST, OLM, Zimbra TGZ, NSF, EMLX, Outlook OAB, MAPI projection, protected-wrapper preservation, limits, and diagnostics |
-| Optional Security provider | [Bouncy Castle](https://www.bouncycastle.org/csharp/) and `System.Security.Cryptography.Xml` | CMS/S/MIME/RFC 3161/X.509/XML DSig orchestration behind one typed provider explicitly supplied to Word, PDF, or Email |
-| Optional ChartForgeX bridge | [ChartForgeX](https://github.com/EvotecIT/ChartForgeX) | Vector-first visual artifact conversion, OfficeDrawing fidelity reports, and Word, Excel, PowerPoint, and PDF placement |
+| Email, email stores, and address books | `System.Text.Encoding.CodePages` on .NET Standard 2.0 and .NET Framework 4.7.2 | EML/MIME, MSG/OFT, TNEF, mbox, PST/OST, OLM, Zimbra TGZ, NSF, EMLX, Outlook OAB, MAPI projection, protected-wrapper preservation, limits, and diagnostics |
+| Optional Security provider | [Bouncy Castle](https://www.bouncycastle.org/csharp/), `System.Security.Cryptography.Xml` and, on .NET 10, `System.Security.Cryptography.Pkcs` | CMS/S/MIME/RFC 3161/X.509/XML DSig orchestration behind one typed provider explicitly supplied to Word, PDF, or Email |
+| Optional ChartForgeX bridge | [ChartForgeX](https://github.com/EvotecIT/ChartForgeX) | Vector-first visual artifact conversion, OfficeDrawing fidelity reports, and Word, Excel, PowerPoint, PDF and Visio placement |
+| Static diagrams in Markdown (`OfficeIMO.ChartForgeX.Markdown`) | ChartForgeX.Markup.Mermaid and ChartForgeX.Drawio | Fence handling, and image placement in documents and HTML |
+| Optional QR codes and barcodes (`OfficeIMO.CodeGlyphX` and its Word, Excel, PowerPoint and PDF adapters) | CodeGlyphX | Conversion of symbols to drawings, and placement in documents |
+| Optional text shaping (`OfficeIMO.Drawing.HarfBuzz`) | HarfBuzzSharp and its native files for Windows, Linux, macOS and WebAssembly | The shaping contract, and a managed fallback in Core |
+| Browser PDF rendering (`OfficeIMO.Html.Pdf.Browser`) | HtmlTinkerX, which drives Chromium | The hand-over from HTML to the browser and the PDF result |
+| Apache Arrow adapter (`OfficeIMO.Data.Arrow`) | Apache.Arrow | Bounded record batches from any `DbDataReader` |
+| DBF reading (`OfficeIMO.Reader.Dbf`, and the packages that include it: `OfficeIMO.Reader.All`, `OfficeIMO.Workflows` and `OfficeIMO`) | DBAClientX.Dbf | Reader tables, chunks and limits |
+| Configuration providers (`OfficeIMO.Yaml.Configuration`, `OfficeIMO.Toml.Configuration`) | `Microsoft.Extensions.Configuration.FileExtensions` | YAML and TOML parsing and key mapping |
+| Command-line and MCP tool (`OfficeIMO.Tool`) | ModelContextProtocol and `Microsoft.Extensions.Hosting`, plus those of the packages it includes | Commands and MCP tools over the OfficeIMO packages |
 | Visio | None beyond the shared core | VSDX/VSTX/VSSX and macro-enabled package model, bounded legacy binary import, diagram builders, editing, validation, topology, and PNG/JPEG/TIFF/SVG/WebP export |
 | MarkdownRenderer.Wpf | Microsoft WebView2 | Rendering shell, presets, plug-in model, and WPF host contract |
 | Jupyter Notebook | `System.Text.Json` | Bounded notebook reads, typed editing and structural preservation of saved JSON |
-| Optional document AI | [OfficeIMO.AI](../Sources/OfficeIMO.AI/README.md) and [IntelligenceX adapter](../Sources/OfficeIMO.AI.IntelligenceX/README.md) | Read-only questions, summaries, field extraction and proposed structure with bounded source evidence; .NET 10 and caller-selected model execution |
+| Optional C2PA verification and signing (`OfficeIMO.Provenance.C2pa`) | `System.Text.Json` and a caller-supplied `c2patool` | Process limits and typed verification and signing results |
+| Optional document AI | None in [OfficeIMO.AI](../Sources/OfficeIMO.AI/README.md); IntelligenceX in the [IntelligenceX adapter](../Sources/OfficeIMO.AI.IntelligenceX/README.md) | Read-only questions, summaries, field extraction and proposed structure with bounded source evidence; .NET 10 and caller-selected model execution |
 | Optional Apple raster codec | Installed Apple ImageIO, CoreGraphics and CoreFoundation frameworks | Bounded HEIC/HEIF composition, transforms, alpha and color policy in Core, with explicit .NET registration |
 | Optional OCR providers | A caller-supplied executable or an installed Tesseract CLI | Neutral request/result/geometry contracts, bounded provider execution, and opt-in Reader/PDF integrations |
-| Google Workspace packages | `System.Text.Json` and platform HTTP/cryptography | Credentials abstraction, request/retry logic, Drive placement, translation plans, and reports; no Google client SDK |
-| Converter packages not listed above | Only the OfficeIMO format packages they connect | Feature mapping, limits, loss reports, and destination APIs |
+| Google Workspace packages | `System.Text.Json` on .NET Standard 2.0 and .NET Framework 4.7.2; no Google client SDK | Credentials abstraction, request/retry logic, Drive placement, translation plans, and reports |
+| Google sign-in adapter (`OfficeIMO.GoogleWorkspace.Auth.GoogleApis`) | Google.Apis.Auth | Adapters from Google credentials to the OfficeIMO token contract |
+| Packages not listed above | Only the OfficeIMO packages they build on | Feature mapping, limits, loss reports, and destination APIs |
 
 ## Packages
 
