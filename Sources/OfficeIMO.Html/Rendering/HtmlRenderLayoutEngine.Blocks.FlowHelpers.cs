@@ -214,6 +214,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return interrupted.NormalFlowAdvance;
         }
         if (inline.Visuals.Count == 0 && !hasInFlowLineBoxes) return 0D;
+        if (IsVerticalWritingMode(style.WritingMode)) inline = TransformSidewaysVerticalInlineLayout(inline, style, sourceElement, width);
         // A floated sibling does not consume normal-flow height before the
         // following block. A block formatting context still contains its float.
         bool containsFloat = EstablishesFloatContainingBlock(style);

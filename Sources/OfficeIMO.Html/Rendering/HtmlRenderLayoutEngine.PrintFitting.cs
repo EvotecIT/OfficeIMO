@@ -8,7 +8,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && !_pageRules.HasPageSpecificRules;
 
     private HtmlRenderDocument CompletePrintLayout(HtmlRenderDocument rendered) {
-        if (!CapturePrintLayoutBoxes) return rendered;
+        if (!CapturePrintLayoutBoxes) return ReportVerticalTextOutsidePages(rendered);
         double contentWidth = _options.PageWidth - _options.Margins.Left - _options.Margins.Right;
         // A print-fit pass expands percentage-positioned boxes with the layout
         // surface. Hold their fit contribution at the first resolved width;
@@ -40,6 +40,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _diagnostics.Add(diagnostic);
             rendered = rendered.WithAdditionalDiagnostics(new[] { diagnostic });
         }
+        rendered = ReportVerticalTextOutsidePages(rendered);
         return rendered.Project(rendered.Pages.Select(page => page.WithScene(
             HtmlRenderScrollableOverflow.RemoveLayoutBoxes(page.Scene, _cancellationToken))), rendered.Mode);
     }

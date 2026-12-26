@@ -107,12 +107,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         using ConstrainedProjectionScope projectionScope = EnterConstrainedProjection(style);
+        bool vertical = IsVerticalWritingMode(style.WritingMode);
+        bool verticalFlowChild = IsVerticalFlowChild(element, style, parentStyle);
+        if (verticalFlowChild && !vertical && !style.ExplicitWidth.HasValue) {
+            // The containing size is the length of vertical lines, which does not limit horizontal ones.
+            containingWidth = Math.Max(1D, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.ContentWidth : _options.ViewportWidth);
+            style = style.Clone();
+            SetPositionedExplicitWidth(style, Math.Min(containingWidth,
+                ResolvePositionedOuterWidth(element, style, containingWidth, null, null, depth)));
+        }
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         // Keep the line layout floor separate from the painted border box.
         double boxWidth = ResolveBoxWidth(availableWidth, style,
             allowZeroWidth: style.ExplicitWidth == 0D || style.MaxWidth == 0D);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         bool ownsFloatContext = surroundingFloats == null || EstablishesIndependentFloatContext(style);
+        double lineLength = vertical
+            ? ResolveVerticalLineLength(element, style, parentStyle, containingWidth, contentWidth, verticalFlowChild, depth) : contentWidth;
         double marginOverlap = 0D;
         if (!ownsFloatContext && _marginOverlaps.TryGetValue(element, out marginOverlap) && inheritedFloats != null)
             inheritedFloats = inheritedFloats.Select(item => item.Shift(0D, marginOverlap)).ToArray();
@@ -120,7 +131,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InlineFloatContext ContentFloatsBelowMargins(double overlap) => surroundingFloats!.At(contentWidth,
             style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft, style.MarginTop + style.BorderTopWidth + style.PaddingTop - overlap);
         InlineFloatContext contentFloats = ownsFloatContext
-            ? new InlineFloatContext(contentWidth,
+            ? new InlineFloatContext(vertical ? lineLength : contentWidth,
                 count => ChargeLayoutOperations(count, "inline float placement scans"), inheritedFloats)
             : ContentFloatsBelowMargins(marginOverlap);
         double positionedContainingWidth = Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth);
@@ -147,10 +158,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? descendantContinuationTarget = continuationTarget != null && !ReferenceEquals(element, continuationTarget)
             ? continuationTarget
             : null;
-        bool usesVerticalBlockFormatting = usesBlockFormatting && IsVerticalWritingMode(style.WritingMode);
-        double childContainingWidth = usesVerticalBlockFormatting
-            ? ResolveVerticalInlineExtent(style, parentStyle, contentWidth)
-            : contentWidth;
+        bool usesVerticalBlockFormatting = usesBlockFormatting && vertical;
+        double childContainingWidth = lineLength;
         List<HtmlFloatExclusion>? childContentFloats = emittedFloats != null ? new List<HtmlFloatExclusion>() : null;
         List<HtmlRenderFlowBlock> children = usesBlockFormatting
             ? BuildChildBlocks(
@@ -179,14 +188,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlListMarker? marker = tag == "li" && IsFirstColumnSourceFragment(element) ? ResolveListMarker(element, style, contentWidth)
                 : tag == "summary" && IsFirstColumnSourceFragment(element) ? ResolveDisclosureMarker(element, style, contentWidth) : null;
             int skipped = ReferenceEquals(element, continuationTarget) ? continuationLogicalCharacters : 0;
-            double extent = IsVerticalWritingMode(style.WritingMode)
-                ? ResolveVerticalInlineExtent(style, parentStyle, contentWidth) : contentWidth;
-            inlineLayout = LayoutInlineNodes(SelectedColumnChildNodes(element), extent, style, depth, marker, element, skipped, pageBoundary?.Shift(style.MarginTop + style.BorderTopWidth + style.PaddingTop), inheritedFloats, floatContext: contentFloats);
+            inlineLayout = LayoutInlineNodes(SelectedColumnChildNodes(element), lineLength, style, depth, marker, element, skipped, pageBoundary?.Shift(style.MarginTop + style.BorderTopWidth + style.PaddingTop), inheritedFloats, floatContext: contentFloats);
             if (inlineLayout.InterruptedFlow != null) {
                 children = new List<HtmlRenderFlowBlock> { inlineLayout.InterruptedFlow };
                 inlineLayout = null;
                 usesBlockFormatting = true;
-                usesVerticalBlockFormatting = IsVerticalWritingMode(style.WritingMode);
+                usesVerticalBlockFormatting = vertical;
             }
         }
 
@@ -237,11 +244,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         RememberColumnSourceStyle(element, style);
 
+        double[] verticalPositions = Array.Empty<double>();
+        if (vertical) {
+            double linesWidth = inlineLayout?.Height ?? 0D;
+            if (usesVerticalBlockFormatting) verticalPositions = PlaceVerticalBlocks(children, style, out linesWidth);
+            _verticalContentWidths[element] = linesWidth;
+            // Flexboxes and grids stretch or place their items themselves, and the page fills its sheet.
+            if (!style.ExplicitWidth.HasValue && !IsDocumentRootBox(element)
+                && (verticalFlowChild || !IsFlexOrGridDisplay(parentStyle.Display) || ReferenceEquals(element, _verticalAtomicElement))) {
+                style = ApplyVerticalContentWidth(style, linesWidth);
+                boxWidth = ResolveBoxWidth(availableWidth, style, allowZeroWidth: true);
+                contentWidth = Math.Max(0D, boxWidth - style.HorizontalInsets);
+            }
+        }
+        if (verticalFlowChild) _verticalFlowWidths[element] = Math.Max(0D, style.MarginLeft + boxWidth + style.MarginRight);
+        else _verticalFlowWidths.Remove(element);
+
         if (usesVerticalBlockFormatting) {
             ArrangeVerticalBlockChildren(
                 children,
                 style,
                 contentWidth,
+                lineLength,
+                verticalPositions,
                 childPaintLayers,
                 contentBreakOffsets,
                 forcedBreaks,
@@ -347,9 +372,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         } else {
             HtmlInlineLayout inline = inlineLayout!;
-            if (IsVerticalWritingMode(style.WritingMode)) {
-                inline = TransformSidewaysVerticalInlineLayout(inline, style, element);
-            }
+            double inlineX = vertical && StartsVerticalBlocksAtRight(style.WritingMode) ? contentWidth - inline.Height : 0D;
+            if (vertical) inline = TransformSidewaysVerticalInlineLayout(inline, style, element, lineLength);
             inlineLayout = inline;
             if (emittedFloats != null && !EstablishesFloatContainingBlock(style)) {
                 foreach (HtmlFloatExclusion exclusion in inline.FloatExclusions) emittedFloats.Add(exclusion);
@@ -357,7 +381,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (inline.Height > inline.NormalFlowHeight + 0.0001D) {
                 _inlineFloatOverhangs[element] = inline.Height - inline.NormalFlowHeight;
             }
-            contentVisuals.AddRange(inline.Visuals);
+            if (Math.Abs(inlineX) <= 0.0001D) contentVisuals.AddRange(inline.Visuals);
+            else foreach (HtmlRenderVisual visual in inline.Visuals) contentVisuals.Add(visual.Translate(inlineX, 0D, contentVisuals.Count));
             contentHeight = inline.Height;
             contentBreakOffsets.AddRange(inline.BreakOffsets);
             contentSafeBreakRanges.AddRange(inline.SafeBreakRanges);
@@ -372,7 +397,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         // The floats were placed before a collapsed child margin moved out of this box.
         double floatsBottom = contentFloats.Bottom > 0D ? contentFloats.Bottom - collapsedChildTopMargin : 0D;
-        if (ownsFloatContext) contentHeight = Math.Max(contentHeight, floatsBottom);
+        if (vertical) {
+            if (!IsDocumentRootBox(element) && (verticalFlowChild || contentVisuals.Count > 0)) contentHeight = Math.Max(contentHeight, lineLength);
+        } else if (ownsFloatContext) contentHeight = Math.Max(contentHeight, floatsBottom);
 
         HtmlRenderFlowBlock? projectedContent = null;
         double pagedEntryGap = 0D;

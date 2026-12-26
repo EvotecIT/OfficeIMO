@@ -592,6 +592,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && Math.Abs(left.Margins.Bottom - right.Margins.Bottom) <= 0.0001D;
 
     private void ResetLayoutPassState() {
+        _verticalContentWidths.Clear();
+        _verticalFlowWidths.Clear();
+        _verticalTextSources.Clear();
         _rowsWithLostFragmentation.Clear();
         _rowsIgnoringBreaks.Clear();
         ResetColumnPagination();

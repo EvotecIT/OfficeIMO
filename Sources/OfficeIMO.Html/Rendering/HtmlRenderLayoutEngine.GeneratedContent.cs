@@ -125,7 +125,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddGeneratedInlineFragments(content, element, style, link, source, contentWidth, 0D, 0D, runs,
             insideGeneratedBox: paintsBlockBox, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind));
         runs = ApplyScopedFontFallbacks(runs);
-        HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, contentWidth, style, element, out double itemOffset);
+        bool vertical = IsVerticalWritingMode(style.WritingMode);
+        double lineLength = !vertical ? contentWidth : IsVerticalWritingMode(parentStyle.WritingMode)
+            ? Math.Max(1D, containingWidth - style.MarginTop - style.MarginBottom - style.VerticalInsets)
+            : ResolveVerticalInlineExtent(style, parentStyle, contentWidth);
+        HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, lineLength, style, element, out double itemOffset);
+        if (vertical) {
+            if (!IsVerticalWritingMode(parentStyle.WritingMode) && !style.ExplicitHeight.HasValue)
+                lineLength = MaximumVerticalSourceRight(inline.Visuals);
+            if (!style.ExplicitWidth.HasValue) boxWidth = inline.Height + style.HorizontalInsets;
+            inline = TransformSidewaysVerticalInlineLayout(inline, style, element, lineLength);
+        }
         double boxHeight = ResolveBoxHeight(inline.Height, boxWidth, style);
         double outerHeight = Math.Max(0.01D, style.MarginTop + boxHeight + style.MarginBottom);
         var visuals = new List<HtmlRenderVisual>();

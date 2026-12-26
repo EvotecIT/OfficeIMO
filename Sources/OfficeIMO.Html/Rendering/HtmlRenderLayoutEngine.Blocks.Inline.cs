@@ -22,7 +22,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             SetPositionedExplicitWidth(blockStyle, outerWidth);
         }
 
-        HtmlRenderFlowBlock atomic = LayoutElement(element, outerWidth, blockStyle, parentStyle, depth + 1);
+        HtmlRenderFlowBlock atomic = LayoutVerticalAtomic(element, outerWidth, blockStyle, parentStyle, depth + 1,
+            atomic: IsVerticalWritingMode(parentStyle.WritingMode));
+        atomic = OrientAtomicInVerticalLine(atomic, outerWidth, parentStyle.WritingMode, HtmlRenderStyleResolver.DescribeSource(element));
         var run = new HtmlInlineRun(
             atomic,
             inlineStyle,
@@ -31,7 +33,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inheritedPaintOffsetX,
             inheritedPaintOffsetY,
             element,
-            atomicBaseline: ResolveInlineBoxBaseline(atomic, inlineStyle));
+            atomicBaseline: IsVerticalWritingMode(inlineStyle.WritingMode) && !IsVerticalWritingMode(parentStyle.WritingMode)
+                ? atomic.Height : ResolveInlineBoxBaseline(atomic, inlineStyle));
         run.HasEmptyInlineBlockBaseline = atomic.KnownNoInFlowLineBoxes
             && !IsVerticalWritingMode(inlineStyle.WritingMode)
             && inlineStyle.MarginTop == 0D && inlineStyle.MarginBottom == 0D

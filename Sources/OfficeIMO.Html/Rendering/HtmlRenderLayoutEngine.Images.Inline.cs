@@ -11,7 +11,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double paintOffsetY,
         ICollection<HtmlInlineRun> runs) {
         double outerWidth = ResolveFloatingImageOuterWidth(element, style);
-        HtmlRenderFlowBlock atomic = LayoutImage(element, outerWidth, style, link);
+        HtmlRenderFlowBlock atomic = OrientAtomicInVerticalLine(LayoutImage(element, outerWidth, style, link), outerWidth,
+            style.WritingMode, HtmlRenderStyleResolver.DescribeSource(element));
         runs.Add(new HtmlInlineRun(
             atomic,
             style,
