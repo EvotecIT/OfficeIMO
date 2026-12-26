@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Calendar invitations with a long description and many changed occurrences load much faster: 2,000 changes with a 400 KB description took more than 20 seconds and now take about a third of a second. Meetings with thousands of attendees load faster too."
+}

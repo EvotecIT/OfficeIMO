@@ -266,6 +266,30 @@ public sealed class CalendarOutlookLossTests {
         if (component == "VEVENT") Assert.Equal(Expand(IcsDocument.Parse(calendar), hasOtherEnds), Expand(exported, hasOtherEnds));
     }
 
+#if NET
+    [Fact]
+    public void ChangedOccurrencesDoNotRepeatTheWorkForTheTextOfTheSeries() {
+        const int occurrences = 60;
+        string text = string.Concat(Enumerable.Repeat("Agenda ", 30_000));
+        var calendar = new System.Text.StringBuilder("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:long@example.com\r\nDTSTAMP:20260701T080000Z\r\n" +
+            "DTSTART:20260706T080000Z\r\nDTEND:20260706T090000Z\r\nRRULE:FREQ=DAILY;COUNT=" + occurrences + "\r\nSUMMARY:Planning\r\nDESCRIPTION:" + text + "\r\nEND:VEVENT\r\n");
+        for (int index = 0; index < occurrences; index++) {
+            string day = new DateTime(2026, 7, 6).AddDays(index).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            calendar.Append("BEGIN:VEVENT\r\nUID:long@example.com\r\nDTSTAMP:20260701T080000Z\r\nRECURRENCE-ID:" + day + "T080000Z\r\nDTSTART:" + day +
+                "T100000Z\r\nDTEND:" + day + "T110000Z\r\nSUMMARY:Planning\r\nLOCATION:Room " + index + "\r\nEND:VEVENT\r\n");
+        }
+        byte[] source = System.Text.Encoding.ASCII.GetBytes("From: ann@example.com\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" + calendar + "END:VCALENDAR\r\n");
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        using EmailDocument document = EmailDocument.Load(source);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(occurrences, document.Appointment!.Recurrence!.Exceptions.Count);
+        // Reading the text once for each occurrence takes more than twenty times this.
+        Assert.InRange(allocated, 0, 150L * text.Length);
+    }
+#endif
+
     private static string Format(ContentLineProperty property) => string.Concat(property.Name, string.Concat(property.Parameters
         .OrderBy(value => value.Name, StringComparer.Ordinal).Select(value => ";" + value.Name + "=" + string.Join(",", value.Values))), ":", property.Value);
 

@@ -37,7 +37,7 @@ internal static partial class IcsCalendarCodec {
         ProjectHtmlDescription(source.Item, document);
         try {
             EmailDocument stored = CreateStoredCopy(document);
-            byte[] content = Create(stored);
+            byte[] content = Create(stored, repeatsSeriesText: false);
             IcsDocument written = IcsDocument.Parse(Encoding.UTF8.GetString(content), ContentLineLoadOptions.ForOwnOutput(content));
             new CalendarComparison(document, source, stored, written).Run();
         } catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or NotSupportedException or
@@ -124,6 +124,9 @@ internal static partial class IcsCalendarCodec {
         private readonly IcsCalendarZones _writtenZones;
         /// <summary>The changed occurrences without those that a later revision replaces.</summary>
         private readonly ContentLineComponent[] _overrides;
+        // Every changed occurrence has the texts of its series as well, which can be long. They are read once.
+        private readonly Dictionary<IcsProperty, string> _texts = new Dictionary<IcsProperty, string>();
+        private readonly Dictionary<IcsProperty, HtmlDescription> _htmlDescriptions = new Dictionary<IcsProperty, HtmlDescription>();
 
         internal CalendarComparison(EmailDocument document, CalendarSource source, EmailDocument stored, IcsDocument written) {
             _document = document;
@@ -265,16 +268,20 @@ internal static partial class IcsCalendarCodec {
 
             // Returns false for a property that says nothing, so its parameters do not either.
             bool ReadProperty(string name, IcsProperty property) {
+                if (name is "SUMMARY" or "LOCATION" or "DESCRIPTION") {
+                    string text = ReadText(property);
+                    if (string.IsNullOrWhiteSpace(text)) return false;
+                    Add(name, text, name);
+                    return true;
+                }
+                if (name == "X-ALT-DESC") {
+                    if (!isSource || IsHtmlHeld(property, properties)) return false;
+                    Add(name, property.Value, name);
+                    return true;
+                }
                 string value = property.Value.Trim();
                 string upper = value.ToUpperInvariant();
                 switch (name) {
-                    case "SUMMARY":
-                    case "LOCATION":
-                    case "DESCRIPTION":
-                        string text = NormalizeText(Unescape(property.Value));
-                        if (string.IsNullOrWhiteSpace(text)) return false;
-                        Add(name, text, name);
-                        return true;
                     case "CATEGORIES":
                         foreach (string category in SplitEscapedValues(property.Value, ',').Where(category => !string.IsNullOrWhiteSpace(category)))
                             Add("CATEGORIES:" + category.Trim().ToUpperInvariant(), string.Empty, name);
@@ -314,10 +321,6 @@ internal static partial class IcsCalendarCodec {
                         return true;
                     case "X-MICROSOFT-CDO-BUSYSTATUS":
                         if (!item.IsEvent || !ParseBusyStatus(value).HasValue) Add(name + ":" + upper, string.Empty, name);
-                        return true;
-                    case "X-ALT-DESC":
-                        if (!isSource || IsHtmlHeld(property, properties)) return false;
-                        Add(name, property.Value, name);
                         return true;
                     case "X-MICROSOFT-DISALLOW-COUNTER":
                         if (upper != "FALSE") Add(name, upper, name);
@@ -479,16 +482,44 @@ internal static partial class IcsCalendarCodec {
             }
         }
 
+        /// <summary>Reads a text, which is the same instance each time so that comparing it with itself takes no time.</summary>
+        private string ReadText(IcsProperty property) {
+            if (!_texts.TryGetValue(property, out string? text)) _texts.Add(property, text = NormalizeText(Unescape(property.Value)));
+            return text;
+        }
+
+        private sealed class HtmlDescription {
+            internal HtmlDescription(string html, bool isInItem) {
+                Html = html;
+                IsInItem = isInItem;
+            }
+
+            internal string Html { get; }
+            internal bool IsInItem { get; }
+            internal string? Text { get; set; }
+            /// <summary>The plain description that was compared last, and whether it or the item has the text.</summary>
+            internal IcsProperty? Description { get; set; }
+            internal bool? IsTextHeld { get; set; }
+            internal bool? AreLinksHeld { get; set; }
+        }
+
         /// <summary>Tells whether the text and links of an HTML description are in the item or in the plain description.</summary>
         private bool IsHtmlHeld(IcsProperty property, IReadOnlyList<IcsProperty> properties) {
-            string html = Unescape(property.Value);
-            if (string.IsNullOrWhiteSpace(html) || string.Equals(html, _stored.Body.Html, StringComparison.Ordinal)) return true;
-            string text = ToPlainText(html);
-            if (!new[] { Unescape(GetValue(properties, "DESCRIPTION")), _stored.Body.Text, _stored.Body.Html == null ? null : EmailStoreSearchText.HtmlToText(_stored.Body.Html, int.MaxValue) }
-                    .Any(other => other != null && RemoveWhitespace(other).IndexOf(text, StringComparison.Ordinal) >= 0)) return false;
-            return AreMarkupLinksHeld(html);
+            if (!_htmlDescriptions.TryGetValue(property, out HtmlDescription? known)) {
+                string html = Unescape(property.Value);
+                known = new HtmlDescription(html, string.IsNullOrWhiteSpace(html) || string.Equals(html, _stored.Body.Html, StringComparison.Ordinal));
+                _htmlDescriptions.Add(property, known);
+            }
+            if (known.IsInItem) return true;
+            IcsProperty? description = GetProperty(properties, "DESCRIPTION");
+            if (!known.IsTextHeld.HasValue || !ReferenceEquals(known.Description, description)) {
+                string text = known.Text ??= RemoveWhitespace(EmailStoreSearchText.HtmlToText(known.Html, int.MaxValue));
+                known.IsTextHeld = new[] { Unescape(description?.Value), _stored.Body.Text, _stored.Body.Html == null ? null : EmailStoreSearchText.HtmlToText(_stored.Body.Html, int.MaxValue) }
+                    .Any(other => other != null && RemoveWhitespace(other).IndexOf(text, StringComparison.Ordinal) >= 0);
+                known.Description = description;
+            }
+            return known.IsTextHeld.Value && (known.AreLinksHeld ??= AreMarkupLinksHeld(known.Html));
 
-            static string ToPlainText(string value) => RemoveWhitespace(EmailStoreSearchText.HtmlToText(value, int.MaxValue));
             static string RemoveWhitespace(string value) => new string(value.Where(character => !char.IsWhiteSpace(character)).ToArray());
         }
 
