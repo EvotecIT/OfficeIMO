@@ -68,9 +68,10 @@ internal static partial class PdfWriter {
                 double.PositiveInfinity, tables, continuedTable) - measuredHeight);
             var active = new List<FootnotePanelPaint>();
             double inset = 0D, fragmentTop = top;
+            // The fragment that holds the start of a table's place draws it; a nested table that continues here started earlier.
+            bool StartsHere(FootnoteUnit unit) => unit.FloatStart > start || unit.FloatStart == start && !continuedTable;
             // Tables of this place in the cell that are anchored to text of a later fragment.
-            var earlyFloats = units.Skip(end).Where(unit => unit.FloatingTable != null && unit.FloatStart < end &&
-                (unit.FloatStart > start || unit.FloatStart == start && !continuedTable)).ToList();
+            var earlyFloats = units.Skip(end).Where(unit => unit.FloatingTable != null && unit.FloatStart < end && StartsHere(unit)).ToList();
             for (int index = start; index < end;) {
                 FootnoteUnit unit = units[index];
                 double unitTop = top;
@@ -90,8 +91,7 @@ internal static partial class PdfWriter {
                         units[next].ParagraphLine == unit.ParagraphLine + next - index) next++;
                     PaintFootnoteParagraphFragment(units, index, next - index, ref top, originX, structureParent, structureType);
                 } else if (unit.FloatingTable != null) {
-                    // An earlier fragment has painted a table that starts there.
-                    if (unit.FloatStart >= start) PaintFloatingCellTable(unit, start == 0 ? top + unit.Rise : Math.Min(fragmentTop, top + unit.Rise), originX, structureParent);
+                    if (StartsHere(unit)) PaintFloatingCellTable(unit, start == 0 ? top + unit.Rise : Math.Min(fragmentTop, top + unit.Rise), originX, structureParent);
                 } else if (unit.Table != null && tables != null && tables.TryGetValue(index, out var table)) {
                     PaintTableFragment(table, unit.FrameX, unit.FrameWidth, ref top, originX, structureParent);
                     foreach (FootnotePanelPaint paint in active) {

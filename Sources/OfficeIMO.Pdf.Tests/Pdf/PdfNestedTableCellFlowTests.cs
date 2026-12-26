@@ -365,6 +365,72 @@ public class PdfNestedTableCellFlowTests {
         if (offset < 150D) Assert.InRange(168D - offset - inner.Letters[0].StartBaseLine.Y, 6D, 10D);
     }
 
+    // The nested table fills the cell from its top on both pages, and the floating table's place is in its first part.
+    [Fact]
+    public void TablePlacedBesideANestedTableThatContinuesIsDrawnOnce() {
+        var floating = Style();
+        floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) };
+        floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
+            horizontalOffset: OfficeLength.Points(200D));
+        var nested = Style();
+        nested.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
+        var rows = new TableBlock(Enumerable.Range(0, 20).Select(index => new[] { new PdfTableCell("ROW" + index) }), OfficeAlignment.Left, nested);
+        var inner = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating);
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(new[] { new[] { Cell(rows, inner, Paragraph("END")) } }, style: Style()).ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(1, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == "INNER")).Number);
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "INNER");
+    }
+
+    // The first header row is taller than the page, so the header rows no longer repeat and may break like other rows.
+    [Fact]
+    public void HeaderRowsTooTallToRepeatUseTheRoomLeftOnThePage() {
+        var style = Style();
+        style.HeaderRowCount = 2;
+        style.RepeatHeaderRowCount = 2;
+        style.FitRowsToPage = true;
+        PdfTableCell Lines(string text, int count) => new(string.Join("\n", Enumerable.Range(0, count).Select(index => text + index)));
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(
+            new[] { new[] { Lines("FIRST", 25) }, new[] { Lines("SECOND", 12) }, new[] { new PdfTableCell("BODY") } }, style: style).ToBytes());
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "FIRST24");
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "SECOND0");
+        Assert.Equal(38, pdf.GetPages().SelectMany(page => page.GetWords()).Count());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellThatDoesNotWrapKeepsItsLineBesideNestedContent(bool ordered) {
+        string text = string.Join(" ", Enumerable.Repeat("WIDE", 12));
+        PdfTableCell wide = (ordered ? Cell(Paragraph(text)) : new PdfTableCell(text)).WithNoWrap();
+        var style = Style();
+        style.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D), OfficeLength.Points(60D) };
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(Paragraph("PEER")), wide } }, style: style).ToBytes());
+        var words = pdf.GetPage(1).GetWords().Where(word => word.Text == "WIDE").ToList();
+        Assert.NotEmpty(words);
+        Assert.Single(words.Select(word => Math.Round(word.Letters[0].StartBaseLine.Y, 1)).Distinct());
+    }
+
+    // Neither cell has a line of text: one holds a check box, the other the hidden mark of an empty cell.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellWithoutATextLineKeepsTheDrawingAndBorderOfItsParagraph(bool hiddenMark) {
+        var canvas = new PdfCanvasBlock(new PdfPageCanvas().ForegroundImage(PdfPngTestImages.CreateRgbPng(2, 2), 150, 5, 12, 12).Items);
+        var paragraph = new PdfTableCellParagraph(Array.Empty<PdfTextRun>()) {
+            AnchoredCanvas = canvas, BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red)
+        };
+        var cell = new PdfTableCell(Array.Empty<PdfTextRun>(), new[] { paragraph },
+            checkBoxes: hiddenMark ? null : new[] { new PdfTableCellCheckBox("Box") }) { SuppressEmptyLine = hiddenMark };
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(Paragraph("PEER")), cell } }, style: Style()).ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+        Assert.Contains(pdf.GetPage(1).Paths, path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() is { r: 1, g: 0, b: 0 });
+    }
+
     [Fact]
     public void TableThatFloatsInACellIgnoresTheSpacingOfTheTextFlow() {
         (double Inner, double After) Render(double spacing) {

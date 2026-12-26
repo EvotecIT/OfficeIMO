@@ -61,7 +61,6 @@ internal static partial class PdfWriter {
             double size = GetTableBodyFontSize(style, currentOpts.DefaultFontSize.ToPoints());
             ValidateFlowTable(tb, style, cols);
             int headerRowCount = style.HeaderRowCount;
-            int repeatHeaderRowCount = GetTableRepeatHeaderRowCount(style);
             int footerRowCount = style.FooterRowCount;
             int footerStartRowIndex = tb.Rows.Count - footerRowCount;
             if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)
@@ -74,6 +73,8 @@ internal static partial class PdfWriter {
             double contentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry initialGeometry = PrepareTableGeometry(tb, style, contentWidth, logicalTopBoundary, logicalBottomBoundary);
             style = initialGeometry.Style;
+            // Header rows too tall for a page no longer repeat once the rows are fitted to it.
+            int repeatHeaderRowCount = GetTableRepeatHeaderRowCount(style);
             double tableWidth = initialGeometry.Width;
             double[] colPixel = initialGeometry.Widths;
             PreparedFlowTableRows preparedRows = initialGeometry.Rows;
@@ -236,7 +237,7 @@ internal static partial class PdfWriter {
                 if (!HasPictureExclusions) return;
                 Func<RichTextInterval, double> placeBeside = room => tb.Alignment == OfficeAlignment.Left ? room.X + pictureIndent
                     : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth);
-                borderOutsets ??= MeasureTableCellBorderFlowOutsets(tb);
+                borderOutsets ??= MeasureTableCellBorderFlowOutsets(tb, tb.GetLayoutStyle(currentOpts));
                 xOrigin = startLine > 0
                     ? ClearTableOfPictures(xOrigin, tableWidth, required, required, TableBottom(), pictureIndent, placeBeside)
                     : ClearTableRowsOfPictures(xOrigin, tableWidth, rowHeights, borderOutsets.Value, rowGapPx, rowIndex, headers, required,

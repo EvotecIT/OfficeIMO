@@ -20,7 +20,13 @@ internal static partial class PdfWriter {
 
         /// <summary>Whether a cell of a row with ordered content is laid out as blocks itself, rather than painted whole.</summary>
         private static bool IsOrderedCell(TableCellLayout cell) =>
-            cell.RowSpan <= 1 && (cell.Blocks.Count > 0 || cell.TextRotation == 0 && cell.Viewport == null);
+            cell.RowSpan <= 1 && (cell.Blocks.Count > 0 || cell.TextRotation == 0 && cell.Viewport == null &&
+                !(TakesNoTextLine(cell) && cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null || paragraph.BottomRule != null)));
+
+        // Pictures and form fields without text beside them need no line of their own, nor does the hidden mark of an empty cell.
+        // The drawings and borders of its paragraphs still show, which takes the ordinary cell painter.
+        private static bool TakesNoTextLine(TableCellLayout cell) => cell.SuppressEmptyLine || cell.Blocks.Count == 0 && cell.Text.Length == 0 &&
+            (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0);
 
         private static PdfTableStyle ResolveContainedTableWidth(PdfTableStyle style, double frameWidth) {
             if (style.AutomaticColumnFit is { AvailableWidth: null } fit) {
@@ -101,8 +107,10 @@ internal static partial class PdfWriter {
             if (cell.TextRotation != 0 || cell.Viewport != null || cell.ShrinkTextToFit)
                 throw new NotSupportedException("Ordered table cell content requires horizontal flowing cells without viewports or shrinking.");
             if (!(width > 0D)) throw new ArgumentException("Cell padding leaves no width for contained flow.");
+            double wrapWidth = ResolveImportedTableCellWrapWidth(cell, width, GetTableRowFont(currentOpts, rows.Bold[row]), rows.Sizes[row], currentOpts,
+                rows.RunFontSizeScales[row], style.MinimumShrinkFontSize?.ToPoints() ?? 6D, style.AutoFitWidthUsesContentMinimum);
             units = MeasureOrderedCellBlocks(GetContainedCellBlocks(cell, style, rows, row), width,
-                GetTableCellPaddingLeft(style, row, cell.Column), GetTableCellPaddingRight(style, row, cell.Column));
+                GetTableCellPaddingLeft(style, row, cell.Column), GetTableCellPaddingRight(style, row, cell.Column), wrapWidth > width ? wrapWidth : null);
             double objects = MeasureTableCellObjectStackHeight(cell, width);
             if (objects > 0D)
                 units.Add(new FootnoteUnit {
@@ -116,9 +124,7 @@ internal static partial class PdfWriter {
 
         private static IPdfBlock[] GetContainedCellBlocks(TableCellLayout cell, PdfTableStyle tableStyle,
             PreparedFlowTableRows rows, int row) {
-            // As in other cells, pictures and form fields without text beside them need no line of their own.
-            if (cell.SuppressEmptyLine || cell.Blocks.Count == 0 && cell.Text.Length == 0 &&
-                (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0)) return Array.Empty<IPdfBlock>();
+            if (TakesNoTextLine(cell)) return Array.Empty<IPdfBlock>();
             IReadOnlyList<IPdfBlock> captured = cell.Blocks.Count > 0 ? cell.Blocks : cell.Paragraphs.Count > 0
                 ? cell.Paragraphs.Select(paragraph => (IPdfBlock)paragraph.ToBlock()).ToArray()
                 : new IPdfBlock[] { new RichParagraphBlock(cell.Runs,
