@@ -27,14 +27,18 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellValue value) {
+    private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellValue value, bool hasFormula) {
         try {
+            if (hasFormula && TryGetExcelError(value, out string error)) {
+                target.SetError(error);
+                return ExcelValueProjectionStatus.Exact;
+            }
             switch (value.Kind) {
                 case OdsCellValueKind.Empty: return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.String: target.Value(value.LexicalValue); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Number:
                 case OdsCellValueKind.Percentage:
-                case OdsCellValueKind.Currency: target.Value(value.AsDecimal()); return ExcelValueProjectionStatus.Exact;
+                case OdsCellValueKind.Currency: target.Value(value.AsDouble()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Boolean: target.Value(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Date:
                     DateTimeOffset dateTime = value.AsDateTimeOffset();
@@ -53,6 +57,17 @@ public static partial class ExcelOdsConverterExtensions {
             target.Value(value.ToString());
             return ExcelValueProjectionStatus.Invalid;
         }
+    }
+
+    /// <summary>Reads the error a formula ended with, which ODS only keeps as the text the cell shows.</summary>
+    private static bool TryGetExcelError(OdsCellValue value, out string error) {
+        error = value.DisplayText;
+        if (error is "#N/A" or "#DIV/0!" or "#VALUE!" or "#REF!" or "#NAME?" or "#NUM!" or "#NULL!") return true;
+        // Excel has no counterpart for the numbered errors of other applications.
+        if (value.Kind != OdsCellValueKind.String || value.LexicalValue.Length > 0
+            || !error.StartsWith("Err:", StringComparison.Ordinal)) return false;
+        error = "#VALUE!";
+        return true;
     }
 
     private static bool HasExplicitTimeZone(string lexical) {

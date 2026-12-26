@@ -91,9 +91,29 @@ public sealed partial class OdsDataStyle {
         return true;
     }
 
+    /// <summary>Puts text between the digits of the integer part, counted from the decimal point.</summary>
+    private static bool TryEmbedText(XElement component, ref string integerPart) {
+        var texts = new List<(int Position, string Text)>();
+        foreach (XElement embedded in component.Elements()) {
+            if (!TryReadNonNegativeInteger(embedded, "position", 0, out int position)) return false;
+            texts.Add((position, embedded.Value));
+        }
+        // Inserting from the left keeps the later positions, which count from the right.
+        foreach ((int position, string text) in texts.OrderByDescending(static item => item.Position)) {
+            int index = integerPart.Length, digits = 0;
+            while (index > 0 && digits < position) if (integerPart[--index] is '0' or '#') digits++;
+            var literal = new StringBuilder();
+            if (digits < position || !TryAppendExcelLiteral(literal, text)) return false;
+            string tail = integerPart.Substring(index);
+            integerPart = integerPart.Substring(0, index) + literal + tail;
+        }
+        return true;
+    }
+
     private static bool TryBuildNumber(XElement component, bool hasFixedDecimals, out string number) {
         number = string.Empty;
-        bool OnlyHas(params string[] names) => !component.HasElements && component.Attributes().All(attribute =>
+        bool OnlyHas(params string[] names) => component.Elements().All(child =>
+                component.Name == OdfNamespaces.Number + "number" && child.Name == OdfNamespaces.Number + "embedded-text") && component.Attributes().All(attribute =>
             attribute.IsNamespaceDeclaration || names.Contains(attribute.Name.LocalName));
         if (!TryReadNonNegativeInteger(component, "min-integer-digits", 1, out int integers)
             || !TryReadNonNegativeInteger(component, "decimal-places", 0, out int decimals)
@@ -102,8 +122,9 @@ public sealed partial class OdsDataStyle {
         string integerPart = (integers == 0 ? (grouping ? "#,###" : "#") : (grouping ? "#,##" : string.Empty)) + new string('0', integers);
         if (component.Name == OdfNamespaces.Number + "number") {
             if (!OnlyHas("min-integer-digits", "decimal-places", "min-decimal-places", "grouping")) return false;
+            if (component.HasElements && !TryEmbedText(component, ref integerPart)) return false;
             // Without a number of decimal places, the application shows as many as the value has.
-            if (!hasFixedDecimals && !grouping && integers == 1 && component.Attribute(OdfNamespaces.Number + "decimal-places") == null) {
+            if (!hasFixedDecimals && !grouping && !component.HasElements && integers == 1 && component.Attribute(OdfNamespaces.Number + "decimal-places") == null) {
                 number = "General";
                 return true;
             }

@@ -732,7 +732,7 @@ public static partial class ExcelOdsConverterExtensions {
                                 : cellRun;
                             int excelColumn = checked((int)column + 1);
                             ExcelCell converted = sheet.Cell(excelRow, excelColumn);
-                            ExcelValueProjectionStatus valueStatus = SetExcelValue(converted, cellRun.Value);
+                            ExcelValueProjectionStatus valueStatus = SetExcelValue(converted, cellRun.Value, !string.IsNullOrWhiteSpace(cellRun.Formula));
                             if (valueStatus == ExcelValueProjectionStatus.Invalid) invalidValues++;
                             else if (valueStatus == ExcelValueProjectionStatus.TimeZoneNormalized) normalizedDateTimeOffsets++;
                             if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
@@ -764,7 +764,7 @@ public static partial class ExcelOdsConverterExtensions {
                                 } else {
                                     unsupportedHyperlinks++;
                                 }
-                                if (cellRun.Value.Kind != OdsCellValueKind.Empty) _ = SetExcelValue(converted, cellRun.Value);
+                                if (cellRun.Value.Kind != OdsCellValueKind.Empty) _ = SetExcelValue(converted, cellRun.Value, !string.IsNullOrWhiteSpace(cellRun.Formula));
                                 if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
                                     var translation = SpreadsheetAddressConverter.OpenFormulaToExcel(cellRun.Formula!);
                                     if (translation.IsSuccessful) {
