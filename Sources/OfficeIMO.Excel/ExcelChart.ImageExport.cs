@@ -158,7 +158,10 @@ namespace OfficeIMO.Excel {
                 }
                 if (labeled.Contains(false))
                     labeledSeriesIndexes = Enumerable.Range(0, labeled.Length).Where(index => labeled[index]).ToArray();
-                if (bubbleChart.Exists && dataLabels.Exists) {
+                if (bubbleChart.Exists && Array.IndexOf(labeled, true) is int first && first >= 0) {
+                    // The first labelled series that is drawn gives the settings, or the chart where it stores none.
+                    OfficeXmlNode own = nativeSeries[first].Child(C, "dLbls");
+                    dataLabels = HasAnyVisibleDataLabelPart(own) ? own : chartLevelLabels;
                     string drawn = DescribeBubbleLabels(dataLabels, default);
                     if (nativeSeries.Where((_, index) => labeled[index]).Any(series => DescribeBubbleLabels(series.Child(C, "dLbls"), chartLevelLabels) != drawn))
                         OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Record(

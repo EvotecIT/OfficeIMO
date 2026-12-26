@@ -230,6 +230,11 @@ public class ExcelSourceLinkedChartFormatTests {
                 new DocumentFormat.OpenXml.Drawing.Charts.ShowValue { Val = true },
                 new DocumentFormat.OpenXml.Drawing.Charts.ShowCategoryName { Val = true },
                 new DocumentFormat.OpenXml.Drawing.Charts.ShowBubbleSize { Val = true }), true);
+            if (hiddenFirst) {
+                var hidden = series.Parent!.Elements<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>().First();
+                hidden.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+                hidden.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(new DocumentFormat.OpenXml.Drawing.Charts.ShowSeriesName { Val = true }), true);
+            }
             // Excel stores the plotted numbers, which stand in for those of the hidden series.
             var numbers = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.XValues>()!.NumberReference!;
             numbers.NumberingCache = new DocumentFormat.OpenXml.Drawing.Charts.NumberingCache(
