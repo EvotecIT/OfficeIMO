@@ -47,8 +47,8 @@ For realistic deployments, measure representative `.msg`, `.eml`, TNEF, and mbox
 
 ## Compared with other libraries
 
-Time and allocated memory for one message in memory. "Open" returns the subject, sender, bodies and attachment names; "read"
-also returns every attachment byte. Every library returned the same content before it was timed. Normal messages have
+Time and allocated memory for one message in memory. "Open" returns the subject, sender and plain text; "read" also returns
+the HTML body and the name and bytes of every attachment. Every library returned the same content before it was timed. Normal messages have
 attachments of tens of kilobytes, large ones of several megabytes.
 
 .NET 10, with MimeKit 5.2.0, MsgReader 6.2.3, RecursiveAI.OneMail 1.0.5 and Meziantou.Framework.Email 1.0.4:
@@ -105,8 +105,8 @@ Where another library is faster:
 
 - **Opening a message without its attachments.** Meziantou.Framework.Email needs a tenth to three quarters of the time, and OneMail is faster too for
   large files. OfficeIMO reads the whole message to report damaged attachment data and the exact decoded size.
-- **Opening a large MSG from a byte array.** OfficeIMO copies the attachment data, which takes more memory than any other
-  library here. Loading from a path or stream doesn't.
+- **Opening a large MSG.** OfficeIMO copies the attachment data even when it is not asked for, which takes more memory than
+  any other library here. Loading from a path or stream does the same.
 - **Opening mail on .NET Framework.** MimeKit is somewhat faster at opening EML files, with much more memory for large ones.
 
 ## Listing messages without attachment content

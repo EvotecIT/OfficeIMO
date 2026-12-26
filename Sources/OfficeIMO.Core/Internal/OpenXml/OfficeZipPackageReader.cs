@@ -12,6 +12,13 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// </summary>
 internal sealed class OfficeZipPackageReader : IDisposable {
     private const int MaxEntries = 100_000;
+    // Larger members of a file are decoded from it piece by piece instead of being held packed as well. Decoding from one
+    // buffer is faster on .NET 8 and later only.
+#if NET8_0_OR_GREATER
+    private const int MaxBufferedPayload = 16 * 1024 * 1024;
+#else
+    private const int MaxBufferedPayload = 1024 * 1024;
+#endif
 
     private readonly Stream _source;
     private readonly bool _leaveOpen;
@@ -285,6 +292,14 @@ internal sealed class OfficeZipPackageReader : IDisposable {
             if (!OfficeDeflateStreamValidator.TryInflateExact(_buffer, checked(_bufferOrigin + (int)payload), count, target, length, null)) {
                 throw new InvalidDataException("A package member has invalid or incomplete Deflate framing.");
             }
+            return;
+        }
+        if (count > MaxBufferedPayload) {
+            using Stream inflater = OfficeDeflateStreamValidator.OpenInflateStream(
+                new SeekableReadWindowStream(_source, payload, compressedLength), length, CancellationToken.None);
+            ReadExactly(inflater, target, length);
+            // Reading on to the end checks the final block and the packed length.
+            if (inflater.ReadByte() != -1) throw new InvalidDataException("A package member inflates past its declared length.");
             return;
         }
         byte[] compressed = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(1, count));

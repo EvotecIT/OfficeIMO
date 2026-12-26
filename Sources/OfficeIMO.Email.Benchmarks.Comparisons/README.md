@@ -36,28 +36,28 @@ Validation runs before timing. It opens the shared input and every generated
 output through every library and requires matching subject, sender, ordered To
 and Cc recipients, normalized text and HTML bodies, ordered attachment names,
 decoded lengths, and SHA-256 payload hashes. Output byte counts are comparable
-only after those checks pass.
+only after those checks pass. Run all commands on this page from the repository root.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\email\validation.json
-dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- --filter '*EmailMimeReadBenchmarks*' --job Short
-dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- --filter '*EmailMimeWriteBenchmarks*' --job Short
+dotnet run -c Release -f net10.0 --project .\Sources\OfficeIMO.Email.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\email\validation.json
+dotnet run -c Release -f net10.0 --project .\Sources\OfficeIMO.Email.Benchmarks.Comparisons -- --filter '*EmailMimeReadBenchmarks*' --job Short
+dotnet run -c Release -f net10.0 --project .\Sources\OfficeIMO.Email.Benchmarks.Comparisons -- --filter '*EmailMimeWriteBenchmarks*' --job Short
 ```
 
 ## Everyday workflows
 
 The `workflows` command answers what an application notices: opening a message for its subject, sender and text, and
-reading it completely with every attachment, for small, normal and large EML and MSG files. MsgReader 6.2.3 takes part
-beside the libraries above. Each library must return the expected subject, sender, bodies, attachment names and, for
-complete reads, attachment bytes before it is timed. One that doesn't is listed under the table instead. The command also
-times OfficeIMO workflows that the other libraries don't have: long meeting series, series with many attendees or
+reading it completely with both bodies and every attachment, for small, normal and large EML and MSG files. MsgReader 6.2.3
+takes part beside the libraries above. Before it is timed, each library must return the expected subject, sender and plain
+text and, for complete reads, the HTML body and the name and bytes of every attachment. One that doesn't is listed under
+the table instead. The command also times OfficeIMO workflows that the other libraries don't have: long meeting series, series with many attendees or
 changed occurrences, and searching and indexing an offline address book.
 
 It runs on .NET 10 and on .NET Framework, where only MimeKit and MsgReader are available:
 
 ```powershell
-dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- workflows --output workflows-net10.md
-dotnet run -c Release -f net472 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- workflows --case eml
+dotnet run -c Release -f net10.0 --project .\Sources\OfficeIMO.Email.Benchmarks.Comparisons -- workflows --output workflows-net10.md
+dotnet run -c Release -f net472 --project .\Sources\OfficeIMO.Email.Benchmarks.Comparisons -- workflows --case eml
 ```
 
 `--case` limits the run to workflows that start with the given text. Times and allocations are the minimum of 15 rounds
@@ -75,7 +75,7 @@ time and allocation. Read probes retain equivalent decoded bodies and
 attachment payloads; write probes retain each complete serialized byte array.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project .\OfficeIMO.Email.Benchmarks.Comparisons -- --evidence --repeat 3 --json .benchmark-artifacts\email\memory-evidence.json
+dotnet run -c Release -f net10.0 --project .\Sources\OfficeIMO.Email.Benchmarks.Comparisons -- --evidence --repeat 3 --json .benchmark-artifacts\email\memory-evidence.json
 ```
 
 The runner measures OneMail as well on `net10.0`, includes it in the
