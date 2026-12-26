@@ -85,10 +85,11 @@ public static partial class OfficeChartDrawingRenderer {
         (double top, double placedHeight) = plotArea.Resolve(horizontal: false, height,
             centerY - radius - labelHeight / 2D, radius * 2D + labelHeight);
         double side = Math.Min(placedWidth - labelWidth, placedHeight - labelHeight);
-        if ((labelWidth > 0D || labelHeight > 0D) && side < 8D)
-            throw new NotSupportedException("Radar category labels need a larger plot area.");
-        if (placedWidth < 2D * labelReach)
-            throw new NotSupportedException("Radar value labels need a wider plot area.");
+        if ((labelWidth > 0D || labelHeight > 0D) && side < 8D || placedWidth < 2D * labelReach) {
+            // The web keeps the size that is left, at least 8 points where the area has them, and its labels reach outside the area.
+            side = Math.Max(side, Math.Min(8D, Math.Min(placedWidth, placedHeight)));
+            ReportRenderApproximation("Axis", "The axis labels of the radar chart reach outside its plot area, which is too small for them.");
+        }
         centerX = left + placedWidth / 2D;
         centerY = top + placedHeight / 2D;
         radius = Math.Max(0.5D, side / 2D);

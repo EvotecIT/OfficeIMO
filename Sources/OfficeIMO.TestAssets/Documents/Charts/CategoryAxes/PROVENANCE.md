@@ -87,14 +87,13 @@ references. Their paths and text positions show that:
 - Series lines keep their slope and are cut at the edge of the plot.
 - Labels on the far side take all levels with them. Joined names then end on the line of the other labels.
 - A date axis without stored limits is lengthened by the whole steps that a smoothed line runs past its points.
-- Value axes and data labels with a source-linked format show the format of the values (chart 56), which
-  is not drawn that way yet.
-- PowerPoint draws an ordinary category axis with `c:auto` as a date axis when its numbers have a date
-  format (chart 52). It is not drawn that way yet.
+- Value axes and data labels with a source-linked format show the format of the values (chart 56), and an ordinary
+  category axis with `c:auto` becomes a date axis when its numbers have a date format (chart 52). The
+  `SourceFormats` fixtures cover both.
 - With a stored minimum the value axis counts its steps from that minimum, which is not
   drawn that way yet.
 
-Excel exports are not covered.
+Excel exports are not covered. The cells of the dates in `category-axes.xlsx` have the short date format.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/CategoryAxes/generate.py` from the
 repository root to recreate the packages. To refresh the references, open the presentations in

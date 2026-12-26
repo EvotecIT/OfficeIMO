@@ -166,7 +166,69 @@ public sealed class DrawingChartRadialLayoutTests {
     }
 
     [Fact]
-    public void OutsideLabelsRejectCanvasThatCannotFitEveryLabel() {
+    public void LongOutsideLabelsUseTheRoomOfTheChartOrAreReported() {
+        string[] names = { "Northern sales region", "South" };
+        foreach (double width in new[] { 480D, 190D }) {
+            var diagnostics = new List<OfficeDiagnostic>();
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie,
+                new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 1d, 1d }) })) {
+                Name = "Regions",
+                Width = global::OfficeIMO.OfficeLength.Points(width),
+                Height = global::OfficeIMO.OfficeLength.Points(200),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd }
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+            bool wide = width == 480D;
+            Assert.Equal(wide ? 2 : 1, Labels(drawing, names).Count());
+            Assert.All(Labels(drawing, names), label => Assert.InRange(label.X + label.Width, label.Width, drawing.Width));
+            Assert.Equal(!wide, diagnostics.Any(item => item.Message.Contains("left out")));
+        }
+    }
+
+    [Fact]
+    public void OutsideLabelsMovedInsideAreLeftOutOnlyWhenTheirSliceIsTooSmall() {
+        string[] names = { "East", "The region with a very long name" };
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
+            new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 1D, 1D }) })) {
+                Width = global::OfficeIMO.OfficeLength.Points(140),
+                Height = global::OfficeIMO.OfficeLength.Points(140),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd }
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+        Assert.Equal("East", Assert.Single(Labels(drawing, names)).Text);
+        Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
+
+        // A large pie that reaches the edges of the chart has no room beside it, but plenty inside.
+        diagnostics.Clear();
+        drawing = OfficeChartDrawingRenderer.Render(
+            new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 1D, 1D }) })) {
+                Width = global::OfficeIMO.OfficeLength.Points(900),
+                Height = global::OfficeIMO.OfficeLength.Points(900),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd,
+                    PlotAreaLayout = new OfficeChartManualLayout(0.05D, 0.05D, 0.9D, 0.9D) }
+            }, new OfficeChartRenderOptions(), diagnostics);
+        Assert.Equal(2, Labels(drawing, names).Count());
+        Assert.DoesNotContain(diagnostics, item => item.Message.Contains("left out"));
+
+        // A thin slice along the horizontal has room to the right, but its label would reach into the next one.
+        diagnostics.Clear();
+        drawing = OfficeChartDrawingRenderer.Render(
+            new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 0.5D, 99.5D }) })) {
+                Width = global::OfficeIMO.OfficeLength.Points(900),
+                Height = global::OfficeIMO.OfficeLength.Points(900),
+                RadialLayout = new OfficeChartRadialLayout(90),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd,
+                    PlotAreaLayout = new OfficeChartManualLayout(0.05D, 0.05D, 0.9D, 0.9D) }
+            }, new OfficeChartRenderOptions(), diagnostics);
+        Assert.Equal(names[1], Assert.Single(Labels(drawing, names)).Text);
+        Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
+    }
+
+    [Fact]
+    public void OutsideLabelsThatDoNotFitTheCanvasAreLeftOutAndReported() {
         string[] categories = Enumerable.Range(0, 30).Select(index => $"Item{index}").ToArray();
         var data = new OfficeChartData(categories, new[] {
             new OfficeSeries("Values", Enumerable.Repeat(1d, categories.Length).ToArray())
@@ -177,12 +239,18 @@ public sealed class DrawingChartRadialLayoutTests {
             ShowDataLabelCategoryNames = true,
             DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd
         };
-        Assert.Throws<NotSupportedException>(() => OfficeChartDrawingRenderer.Render(
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
             new OfficeChartSnapshot(OfficeChartType.Pie, data) {
+                Name = "Items",
                 Width = global::OfficeIMO.OfficeLength.Points(300),
                 Height = global::OfficeIMO.OfficeLength.Points(100),
                 Layout = layout
-            }));
+            }, null, diagnostics);
+        OfficeDrawingText[] labels = Labels(drawing, categories).ToArray();
+        Assert.InRange(labels.Length, 1, categories.Length - 1);
+        Assert.All(labels, label => Assert.InRange(label.Y, 0D, drawing.Height - label.Height));
+        Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
     }
 
     [Fact]
@@ -426,12 +494,17 @@ public sealed class DrawingChartRadialLayoutTests {
     }
 
     [Fact]
-    public void OuterRadarRectangleNarrowerThanItsValueLabelsIsRejected() {
+    public void OuterRadarRectangleTooSmallForItsLabelsIsDrawnAndReported() {
         // Value labels start just right of the centre and are 42 pt wide; a 72 pt wide area cannot hold them.
-        var narrow = new OfficeChartManualLayout(0.4D, 0.1D, 0.15D, 0.6D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => RenderPlaced(OfficeChartType.Radar,
-            new OfficeChartLayout() { ShowLegend = false, ShowCategoryAxisLabels = false }, narrow));
-        Assert.Contains("value labels", exception.Message);
+        AssertDrawnAndReported(OfficeChartType.Radar, new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowCategoryAxisLabels = false,
+            PlotAreaLayout = new OfficeChartManualLayout(0.4D, 0.1D, 0.15D, 0.6D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge)
+        }, "axis labels");
+        AssertDrawnAndReported(OfficeChartType.Radar, new OfficeChartLayout() {
+            ShowLegend = false,
+            PlotAreaLayout = new OfficeChartManualLayout(0.4D, 0.4D, 0.1D, 0.1D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge)
+        }, "axis labels");
     }
 
     [Fact]
@@ -472,16 +545,22 @@ public sealed class DrawingChartRadialLayoutTests {
         Assert.All(Labels(drawing, Categories), label =>
             Assert.True(label.X + label.Width < 108D || label.X > 252D, $"{label.Text} overlaps the pie."));
 
-        // Moved to the left edge the pie leaves no room for its left labels; that is rejected instead of overlapping them.
-        var leftEdge = new OfficeChartManualLayout(0D, 0.1D, 0.5D, 0.5D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => RenderPlaced(OfficeChartType.Pie, layout, leftEdge));
-        Assert.Contains("placed plot area", exception.Message);
+        // Moved to the left edge the pie leaves no room for its left labels, so they go into the slices.
+        AssertDrawnAndReported(OfficeChartType.Pie, layout with {
+            PlotAreaLayout = new OfficeChartManualLayout(0D, 0.1D, 0.5D, 0.5D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge)
+        }, "inside them");
     }
 
-    [Fact]
-    public void PlacedRadarRejectsAnOuterAreaWithNoRoomForCategoryLabels() {
-        var tiny = new OfficeChartManualLayout(0.4D, 0.4D, 0.1D, 0.1D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
-        Assert.Throws<NotSupportedException>(() => RenderPlaced(OfficeChartType.Radar, new OfficeChartLayout() { ShowLegend = false }, tiny));
+    private static void AssertDrawnAndReported(OfficeChartType kind, OfficeChartLayout layout, string message) {
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(Categories, new[] { new OfficeSeries("Values", new[] { 3d, 2d, 4d, 1d, 5d }) })) {
+            Name = "Placed",
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(288),
+            Layout = layout
+        }, null, diagnostics);
+        Assert.NotEmpty(drawing.Elements.OfType<OfficeDrawingText>());
+        Assert.Contains(diagnostics, item => item.Message.Contains(message));
     }
 
     // Labels may touch the rectangle's edge; allow for rounding there.

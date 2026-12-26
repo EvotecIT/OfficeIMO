@@ -22,22 +22,22 @@ public static partial class OfficeChartDrawingRenderer {
         private readonly OfficeChartDateAxis _axis;
         private readonly double _offset;
 
-        private DateSlots(OfficeChartDateAxis axis, OfficeChartDateUnit unit, DateTime first, DateTime[] dates, int count, double offset) {
+        private DateSlots(OfficeChartDateAxis axis, OfficeChartDateUnit unit, DateTime first, DateTime?[] dates, int count, double offset) {
             _offset = offset; _axis = axis; _unit = unit; _first = first; Count = count;
             // Trendlines are fitted to the start of each month or year, where its points are drawn.
-            Serials = Array.ConvertAll(dates, date => ToSerial(StartOf(date, unit)));
-            int[] slots = Array.ConvertAll(dates, date => GetSlot(first, date, unit));
+            Serials = Array.ConvertAll(dates, date => date.HasValue ? ToSerial(StartOf(date.Value, unit)) : double.NaN);
+            int[] slots = Array.ConvertAll(dates, date => date.HasValue ? GetSlot(first, date.Value, unit) : -1);
             Slots = slots;
-            Clips = slots.Any(slot => slot < 0 || slot >= count);
-            Order = Enumerable.Range(0, slots.Length).OrderBy(index => slots[index]).ToArray();
+            Order = Enumerable.Range(0, slots.Length).Where(index => dates[index].HasValue).OrderBy(index => slots[index]).ToArray();
+            Clips = Order.Any(index => slots[index] < 0 || slots[index] >= count);
         }
 
-        /// <summary>The slot of every category.</summary>
+        /// <summary>The slot of every category; one without a date lies before the axis and is not drawn.</summary>
         internal int[] Slots { get; }
 
         internal int Count { get; }
 
-        /// <summary>The serial date that starts the slot of every category.</summary>
+        /// <summary>The serial date that starts the slot of every category; not a number without a date.</summary>
         internal double[] Serials { get; }
 
         /// <summary>Whether categories lie beyond the axis limits.</summary>
@@ -48,25 +48,27 @@ public static partial class OfficeChartDrawingRenderer {
         /// <summary>The serial dates at both ends of the axis.</summary>
         internal (double Start, double End) Extent => (ToSerial(_first), ToSerial(AddUnits(_first, Count, _unit)));
 
-        /// <summary>The categories by date, in which lines and areas join them.</summary>
+        /// <summary>The categories that have a date, in the order in which lines and areas join them.</summary>
         internal int[] Order { get; }
 
-        /// <summary>Places categories that are serial dates; null when one of them is not.</summary>
+        /// <summary>Places categories that are serial dates, leaving out empty ones; null when another one is not a date.</summary>
         internal static DateSlots? Create(OfficeChartDateAxis axis, IReadOnlyList<string> categories, bool date1904, double backward = 0D, double forward = 0D) {
             double offset = date1904 ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.Date1904Offset : 0D;
-            var dates = new DateTime[categories.Count];
-            for (int index = 0; index < dates.Length; index++) {
+            var places = new DateTime?[categories.Count];
+            for (int index = 0; index < places.Length; index++) {
+                if (string.IsNullOrWhiteSpace(categories[index])) continue;
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(categories[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double serial) ||
                     !(serial + offset >= 0D) || serial + offset >= 2958466D) return null;
-                dates[index] = DateTime.FromOADate(Math.Floor(serial + offset));
+                places[index] = DateTime.FromOADate(Math.Floor(serial + offset));
             }
+            DateTime[] dates = places.Where(date => date.HasValue).Select(date => date!.Value).ToArray();
             if (dates.Length == 0) return null;
             OfficeChartDateUnit unit = axis.BaseUnit ?? GetBaseUnit(dates);
             // Forecasts lengthen the axis, but not beyond a stored limit.
             DateTime first = ToDate(axis.Minimum + offset) ?? AddUnits(dates.Min(), -backward, unit);
             DateTime last = ToDate(axis.Maximum + offset) ?? AddUnits(dates.Max(), forward, unit);
             first = StartOf(first, unit);
-            return new DateSlots(axis, unit, first, dates, Math.Max(0, GetSlot(first, last, unit)) + 1, offset);
+            return new DateSlots(axis, unit, first, places, Math.Max(0, GetSlot(first, last, unit)) + 1, offset);
         }
 
         private double ToSerial(DateTime date) => date.ToOADate() - _offset;
@@ -189,6 +191,8 @@ public static partial class OfficeChartDrawingRenderer {
         DateSlots? slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, backward, forward);
         if (slots != null && GetSmoothedOverhang(snapshot, layout, slots) is var (before, after) && (before > 0D || after > 0D))
             slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, Math.Max(backward, before), Math.Max(forward, after));
+        if (slots == null && snapshot.Data.Categories.Any(category => !string.IsNullOrWhiteSpace(category)))
+            ReportRenderApproximation(snapshot.Name, "Dates outside the calendar are placed side by side instead of along a date axis.");
         // Every point keeps its own place when the categories are not dates.
         return layout with {
             CategoryAxisNumberFormat = slots == null ? layout.CategoryAxisNumberFormat : axis.NumberFormat ?? layout.CategoryAxisNumberFormat,
@@ -199,7 +203,7 @@ public static partial class OfficeChartDrawingRenderer {
     // A smoothed line through uneven dates can turn back before its first point or beyond its last one, for which Office
     // lengthens the axis by whole steps.
     private static (double Before, double After) GetSmoothedOverhang(OfficeChartSnapshot snapshot, OfficeChartLayout layout, DateSlots slots) {
-        double first = slots.Slots.Min(), last = slots.Slots.Max(), before = 0D, after = 0D;
+        double first = slots.Slots[slots.Order[0]], last = slots.Slots[slots.Order[slots.Order.Length - 1]], before = 0D, after = 0D;
         foreach (OfficeSeries series in snapshot.Data.Series) {
             if (series.LineDetails?.Smooth != true || !IsLineChart(GetEffectiveSeriesKind(snapshot, series))) continue;
             OfficePoint[] points = Array.ConvertAll(slots.Order, index => new OfficePoint(slots.Slots[index], 0D));

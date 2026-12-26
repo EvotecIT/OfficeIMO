@@ -82,6 +82,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartTextReader*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartCategoryGeometry.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartCategoryGeometry.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartCategoryDetails.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartCategoryDetails.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSourceFormats.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartSourceFormats.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartPlotDetails.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartPlotDetails.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartPlotSemantics.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartPlotSemantics.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSourceVisibility.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartSourceVisibility.cs" />

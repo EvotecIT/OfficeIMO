@@ -1465,12 +1465,13 @@ these settings together, including optional `majorTickMark` and `minorTickMark` 
 Snapshots reject malformed secondary numeric settings and secondary logarithmic or reversed
 scales, display units, and explicit numeric crossing values.
 
-Managed chart images resolve source-linked axis formats from the referenced worksheet
-cells when those cells share one number format. For example, percentage cells formatted
-as `0%` produce percentage axis labels with no decimal places. An explicitly unlinked
-axis keeps the format supplied to `SetValueAxisNumberFormat`. Mixed formats, unresolved
-references, and sources beyond the format-resolution work bounds report
-`ChartAxisNumberFormatApproximation` and use the axis's declared format.
+Managed chart images take source-linked number formats from the referenced worksheet
+cells. For example, percentage cells formatted as `0%` produce percentage axis labels
+with no decimal places. A value axis uses the format of the first cell of its first
+series, and category names and data labels each use the format of their own cell. An
+explicitly unlinked axis keeps the format supplied to `SetValueAxisNumberFormat`.
+Unresolved references and sources beyond the format-resolution work bounds report
+`ChartAxisNumberFormatApproximation` and use the formats stored with the chart.
 
 ```csharp
 using OfficeIMO;

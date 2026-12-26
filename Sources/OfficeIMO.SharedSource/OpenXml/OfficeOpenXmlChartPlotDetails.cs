@@ -7,19 +7,23 @@ namespace OfficeIMO.OpenXml.Internal;
 /// <summary>Reads the line, marker and plot decorations that every native chart adapter draws the same way.</summary>
 internal static class OfficeOpenXmlChartPlotDetails {
     /// <summary>Reads curves and marker paint of one line, scatter or radar series; null when it has neither.</summary>
-    internal static OfficeSeriesLineDetails? ReadLineDetails(OfficeXmlNode series) {
+    internal static OfficeSeriesLineDetails? ReadLineDetails(OfficeXmlNode series, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         OfficeXmlNode group = series.Parent;
-        string? valueFormat = group.Parent.Child(NsC, "dTable").Exists
-            ? series.Child(NsC, "val").ContentDescendants(NsC, "formatCode").FirstOrDefault().InnerText : null;
-        if (string.IsNullOrWhiteSpace(valueFormat) || valueFormat == "General") valueFormat = null;
+        OfficeXmlNode values = series.Child(NsC, "val");
+        OfficeChartSourceFormats? valueFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.ReadValues(values.IsNone ? series.Child(NsC, "yVal") : values, cells));
+        OfficeChartSourceFormats? xFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "xVal"), cells));
+        bool formatted = valueFormats != null || xFormats != null;
         if (!(group.IsChart("lineChart") || group.IsChart("stockChart") || group.IsChart("scatterChart") || group.IsChart("radarChart")))
-            return valueFormat == null ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormat = valueFormat };
+            return !formatted ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats };
         OfficeXmlNode markers = series.Child(NsC, "marker").Child(NsC, "spPr");
         var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
-            !group.IsChart("radarChart") && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone && ReadChartStyle(group) <= 8) { ValueFormat = valueFormat, LineGroup = ReadLineGroup(group) };
-        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth || valueFormat != null || details.LineGroup != null
+            !group.IsChart("radarChart") && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone && ReadChartStyle(group) <= 8) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group) };
+        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth || formatted || details.LineGroup != null
             ? details : null;
+
+        // General cells need no entry.
+        static OfficeChartSourceFormats? DropGeneral(OfficeChartSourceFormats? formats) => formats?.Distinct().Any() == true ? formats : null;
     }
 
     private static bool IsLineGroup(OfficeXmlNode group) => group.IsChart("lineChart") || group.IsChart("stockChart");
@@ -110,7 +114,12 @@ internal static class OfficeOpenXmlChartPlotDetails {
         properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme);
 
     /// <summary>Adds the plot decorations of all chart groups to the layout and reports the ones that are not drawn.</summary>
-    internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme) {
+    internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme,
+        OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+        // Labels without a number format of their own show those of their cells; beside a percentage their own belongs to that.
+        if (layout.ShowDataLabels)
+            OfficeOpenXmlChartSourceFormats.QualifyLabels(plot, layout.ShowDataLabelValues && (layout.DataLabelNumberFormat == null || layout.ShowDataLabelPercentages),
+                layout.ShowDataLabelCategoryNames, cells);
         var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
         OfficeChartPlotDetails? secondary = null;
         var lineGroups = new Dictionary<int, OfficeChartPlotDetails>();
@@ -147,7 +156,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
             }
             if (onSecondaryAxes) secondary = details; else primary = details;
         }
-        return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme) with {
+        return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme, cells) with {
             Secondary = secondary,
             LineGroups = lineGroups.Count > 0 ? lineGroups : null
         } };

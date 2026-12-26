@@ -8,9 +8,9 @@ namespace OfficeIMO.OpenXml.Internal;
 internal static class OfficeOpenXmlChartCategoryGeometry {
     /// <summary>Applies the first bar group's gap width and overlap and the category crossing of its value axis.</summary>
     internal static OfficeChartLayout WithCategoryGeometry(this OfficeChartLayout layout, OfficeXmlNode plot,
-        OfficeXmlNode scheme = default) {
+        OfficeXmlNode scheme = default, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         if (plot.IsNone) return layout;
-        layout = layout.WithPlotDetails(plot, scheme);
+        layout = layout.WithPlotDetails(plot, scheme, cells);
         OfficeXmlNode highLow = default;
         foreach (OfficeXmlNode element in plot.Children()) {
             if (!(element.IsChart("lineChart") || element.IsChart("line3DChart") || element.IsChart("stockChart"))) continue;
