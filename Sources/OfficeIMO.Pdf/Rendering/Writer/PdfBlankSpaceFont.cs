@@ -19,6 +19,7 @@ internal static class PdfBlankSpaceFont {
     };
 
     private static readonly ConditionalWeakTable<object, PdfEmbeddedFontFallbackCandidate> Companions = new();
+    private static readonly ConditionalWeakTable<object, PdfEmbeddedFontFallbackCandidate> FallbackCompanions = new();
     private static readonly Dictionary<PdfStandardFont, PdfEmbeddedFontFallbackCandidate> StandardCompanions = new();
 
     /// <summary>Whether the text element is one space that paints nothing in any font.</summary>
@@ -27,13 +28,14 @@ internal static class PdfBlankSpaceFont {
     /// <summary>Whether the character is a blank space other than the ordinary and the no-break space, which nearly every font has.</summary>
     internal static bool IsFixedWidthSpace(char character) => character > '\u00A0' && Advances.ContainsKey(character);
 
-    internal static PdfEmbeddedFontFallbackCandidate For(PdfTrueTypeFontProgram font) =>
-        Companions.GetValue(font.SharedIdentity, _ => Create(font.FontName, font.FontDataForInspection,
-            scalar => font.TryGetGlyphId(scalar, out int glyph) && glyph > 0 ? font.GetGlyphWidth1000(glyph) : null));
+    /// <summary>The companion of an embedded font. An automatic fallback has no East Asian leading, so neither has its companion.</summary>
+    internal static PdfEmbeddedFontFallbackCandidate For(PdfTrueTypeFontProgram font, bool isAutomaticFallback) =>
+        (isAutomaticFallback ? FallbackCompanions : Companions).GetValue(font.SharedIdentity, _ => Create(font.FontName, font.FontDataForInspection,
+            scalar => font.TryGetGlyphId(scalar, out int glyph) && glyph > 0 ? font.GetGlyphWidth1000(glyph) : null, !isAutomaticFallback));
 
-    internal static PdfEmbeddedFontFallbackCandidate For(PdfOpenTypeCffFontProgram font) =>
-        Companions.GetValue(font.SharedIdentity, _ => Create(font.FontName, font.FontDataForInspection,
-            scalar => font.TryGetGlyphId(scalar, out int glyph) && glyph > 0 ? font.GetGlyphWidth1000(glyph) : null));
+    internal static PdfEmbeddedFontFallbackCandidate For(PdfOpenTypeCffFontProgram font, bool isAutomaticFallback) =>
+        (isAutomaticFallback ? FallbackCompanions : Companions).GetValue(font.SharedIdentity, _ => Create(font.FontName, font.FontDataForInspection,
+            scalar => font.TryGetGlyphId(scalar, out int glyph) && glyph > 0 ? font.GetGlyphWidth1000(glyph) : null, !isAutomaticFallback));
 
     /// <summary>The companion of a standard font that is not embedded, whose line metrics are given in 1/1000 em.</summary>
     internal static PdfEmbeddedFontFallbackCandidate For(PdfStandardFont font, int ascent, int descent) {
@@ -60,7 +62,7 @@ internal static class PdfBlankSpaceFont {
         }
     }
 
-    private static PdfEmbeddedFontFallbackCandidate Create(string fontName, byte[] source, Func<int, int?> advanceOf) {
+    private static PdfEmbeddedFontFallbackCandidate Create(string fontName, byte[] source, Func<int, int?> advanceOf, bool keepsLineMetrics) {
         // The tables that decide line height and underline position, for every reading of them.
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         int count = source[4] << 8 | source[5];
@@ -79,11 +81,11 @@ internal static class PdfBlankSpaceFont {
             tables["post"] = post;
         }
         byte[] head = tables["head"];
-        return Create(fontName, tables, head[18] << 8 | head[19], advanceOf);
+        return Create(fontName, tables, head[18] << 8 | head[19], advanceOf, keepsLineMetrics);
     }
 
     private static PdfEmbeddedFontFallbackCandidate Create(string fontName, SortedDictionary<string, byte[]> tables,
-        int unitsPerEm, Func<int, int?> advanceOf) {
+        int unitsPerEm, Func<int, int?> advanceOf, bool keepsLineMetrics = true) {
         // Glyph 0 is the missing glyph every font starts with.
         int glyphCount = Advances.Count + 1;
         var metrics = new byte[glyphCount * 4];
@@ -117,7 +119,7 @@ internal static class PdfBlankSpaceFont {
         tables["maxp"] = profile;
         tables["name"] = CreateNames(familyName);
         return PdfEmbeddedFontFallbackCandidate.CreateCompanion(
-            PdfEmbeddedFontFamily.FromOwnedFaces(familyName, OfficeTrueTypeFont.WriteFontFile(tables), null, null, null), keepsLineMetrics: true);
+            PdfEmbeddedFontFamily.FromOwnedFaces(familyName, OfficeTrueTypeFont.WriteFontFile(tables), null, null, null), keepsLineMetrics: keepsLineMetrics);
     }
 
     private static byte[] CreateNames(string familyName) {

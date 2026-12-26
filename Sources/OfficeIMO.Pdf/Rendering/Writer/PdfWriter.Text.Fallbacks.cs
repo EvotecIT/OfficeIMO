@@ -355,12 +355,13 @@ internal static partial class PdfWriter {
     // The blank companion of the font that would have painted the run, so the line keeps that font's height.
     private static PdfEmbeddedFontFallbackCandidate ResolveBlankSpaceFont(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
         if (options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face)) {
-            if (options.TryGetNamedFontProgram(face, out PdfTrueTypeFontProgram? named) && named != null) return PdfBlankSpaceFont.For(named);
-            if (options.TryGetNamedOpenTypeCffFontProgram(face, out PdfOpenTypeCffFontProgram? namedCff) && namedCff != null) return PdfBlankSpaceFont.For(namedCff);
+            bool fallback = options.IsAutomaticFallbackFamily(face.FamilyKey);
+            if (options.TryGetNamedFontProgram(face, out PdfTrueTypeFontProgram? named) && named != null) return PdfBlankSpaceFont.For(named, fallback);
+            if (options.TryGetNamedOpenTypeCffFontProgram(face, out PdfOpenTypeCffFontProgram? namedCff) && namedCff != null) return PdfBlankSpaceFont.For(namedCff, fallback);
         }
         PdfStandardFont font = ResolveFontForRun(run, baseFont);
-        if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? embedded) && embedded != null) return PdfBlankSpaceFont.For(embedded);
-        if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null) return PdfBlankSpaceFont.For(cff);
+        if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? embedded) && embedded != null) return PdfBlankSpaceFont.For(embedded, options.IsAutomaticFallbackFamily(font));
+        if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null) return PdfBlankSpaceFont.For(cff, options.IsAutomaticFallbackFamily(font));
         return PdfBlankSpaceFont.For(font, (int)Math.Round(GetAscender(font, 1000D)), (int)Math.Round(GetDescender(font, 1000D)));
     }
 

@@ -50,12 +50,15 @@ public sealed class WordPdfUncoveredSpaceTests {
         Assert.Equal(4D, letters[start + 6].StartBaseLine.X - letters[start + 4].EndBaseLine.X, 1);
     }
 
-    // Word gives East Asian fonts more line spacing, which a line of nothing but such spaces keeps.
-    [Fact]
-    public void ALineOfSpacesNoFontCoversKeepsTheHeightOfItsFont() {
-        Assert.Equal(FollowingBaseline(0x3000), FollowingBaseline(), 2);
+    // Word gives East Asian fonts more line spacing, which a line of nothing but such spaces keeps. A font that is only
+    // a fallback does not get that spacing, so neither do its spaces.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALineOfSpacesNoFontCoversKeepsTheHeightOfItsFont(bool isFallback) {
+        Assert.Equal(FollowingBaseline(isFallback, 0x3000), FollowingBaseline(isFallback), 2);
 
-        static double FollowingBaseline(params int[] spaces) {
+        static double FollowingBaseline(bool isFallback, params int[] spaces) {
             using var document = WordDocument.Create();
             foreach (string text in new[] { "\u3000\u3000", "Next" }) {
                 WordParagraph run = document.AddParagraph().AddText(text);
@@ -63,10 +66,12 @@ public sealed class WordPdfUncoveredSpaceTests {
                 run.FontSize = OfficeLength.Points(20);
             }
             var options = new PdfCreateOptions();
-            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
-                ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 0, 200, "Next".Select(character => (int)character).Concat(spaces).ToArray())));
+            byte[] font = ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 0, 200,
+                "Next".Select(character => (int)character).Concat(spaces).ToArray());
+            if (!isFallback) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
             options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
-                new PdfEmbeddedFontFallbackCandidate("Ideograph", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(0x4E2D))
+                isFallback ? new PdfEmbeddedFontFallbackCandidate(ManagedTextShapingTestAssets.FamilyName, font)
+                    : new PdfEmbeddedFontFallbackCandidate("Ideograph", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(0x4E2D))
             }));
             byte[] bytes = document.ToPdf(new WordPdfExportOptions {
                 IncludePageNumbers = false,
