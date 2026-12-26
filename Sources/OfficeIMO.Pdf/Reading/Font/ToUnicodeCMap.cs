@@ -34,6 +34,8 @@ internal sealed class ToUnicodeCMap {
     private long _retainedReverseCodeCharacters;
     private ReverseMapNode? _reverseMapRoot;
     private TwoByteUnits? _reverseUnits;
+    private bool[]? _reversePages;
+    private int _reversePageCount;
     private int _reverseMapNodeCount = 1;
     private bool _reverseMapBudgetExhausted;
 
@@ -47,8 +49,8 @@ internal sealed class ToUnicodeCMap {
     /// forward mapping.</remarks>
     internal long EstimatedRetainedBytes =>
         (_oneByteCount + TextMappingCount) * 128L + _retainedMappingTextCharacters * sizeof(char) +
-        // The table and the one that looking up codes for text adds.
-        2L * (_twoByteUnits?.RetainedBytes ?? 0L) +
+        // Looking up codes for text adds a second table, with a page for every 256 characters that ranges reach.
+        (_twoByteUnits?.RetainedBytes ?? 0L) + (_reversePageCount == 0 ? 0L : TwoByteUnits.GetRetainedBytes(_reversePageCount)) +
         Math.Min(_retainedReverseTextCharacters + 1L, MaxReverseMapNodes) * 256L + _reversibleMappings.Count * 32L +
         (_retainedReverseTextCharacters + _retainedReverseCodeCharacters) * sizeof(char);
 
@@ -473,6 +475,12 @@ internal sealed class ToUnicodeCMap {
             _twoByteUnits.Set(from + index, (char)(first + index));
         }
         _reversibleMappings.Add(new ReversibleMapping(CreateKey(2, (uint)from), null, first, count));
+        _reversePages ??= new bool[256];
+        for (int page = first >> 8; page <= (first + count - 1) >> 8; page++) {
+            if (_reversePages[page]) continue;
+            _reversePages[page] = true;
+            _reversePageCount++;
+        }
     }
 
     private ReverseMapNode GetReverseMap() {
@@ -722,7 +730,9 @@ internal sealed class ToUnicodeCMap {
 
         internal int Count { get; private set; }
 
-        internal long RetainedBytes => 2100L + _pageCount * 640L;
+        internal long RetainedBytes => GetRetainedBytes(_pageCount);
+
+        internal static long GetRetainedBytes(int pages) => 2100L + pages * 640L;
 
         internal bool TryGet(int code, out char unit) {
             unit = '\0';

@@ -23,7 +23,7 @@ public sealed partial class OfficeDrawing {
                 effect.InnerDrawing.RenameFonts(renameFace, renameRequest, cancellationToken);
                 effect.SoftMask?.InnerDrawing.RenameFonts(renameFace, renameRequest, cancellationToken);
             } else if (element is OfficeDrawingTilingPattern pattern) {
-                pattern.InnerTile.RenameFonts(renameFace, renameRequest, cancellationToken);
+                pattern.DetachTile().RenameFonts(renameFace, renameRequest, cancellationToken);
             }
         }
     }
