@@ -30,7 +30,7 @@ public sealed partial class PdfReadLimits {
     internal const int DefaultMaxPositionedTextWorkCharactersPerPage = 100_000;
     internal const int DefaultMaxPositionedTextProjectionCharactersPerPage = 1_000_000;
     internal const int DefaultMaxClippedTextFontCopyWorkPerPage = 1_000_000;
-    internal const long DefaultMaxClippingIntersectionWorkPerPage = PdfPageClipPath.MaximumClippingIntersectionWork;
+    internal const long DefaultMaxClippingIntersectionWorkPerPage = 5_000_000L;
     internal const int DefaultMaxPrintProductionContexts = 4_096;
     internal const int DefaultMaxPrintProductionOperations = 5_000_000;
     internal const int DefaultMaxType3GlyphInvocationsPerPage = 1_000_000;
@@ -189,7 +189,7 @@ public sealed partial class PdfReadLimits {
 
     /// <summary>
     /// Maximum clip-path intersection work (flattened vertices compared) while resolving the clipping paths of one page
-    /// operation. Default: 1,000,000. Raise it for trusted documents whose dense clipping needs more; rendering retains
+    /// operation. Default: 5,000,000; <see cref="PdfLoadOptions.UntrustedDefaults"/> uses 1,000,000. Rendering retains
     /// clipped geometry per element, so higher values also raise render memory.
     /// </summary>
     public long MaxClippingIntersectionWorkPerPage { get; set; } = DefaultMaxClippingIntersectionWorkPerPage;

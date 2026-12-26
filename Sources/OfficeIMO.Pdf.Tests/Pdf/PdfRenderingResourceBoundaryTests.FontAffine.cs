@@ -44,8 +44,12 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
         var objects = new Dictionary<int, PdfIndirectObject>();
         PdfFontResource font = ResourceResolver.CreateFontResource("F", Type1Resource(data), objects);
         Assert.Equal("Type1", font.EmbeddedProgramSubtype);
-        Assert.Null(font.ForDrawing().DrawingProgram);
+        Assert.NotNull(font.ForDrawing().DrawingProgram);
         GC.KeepAlive(objects);
+        // The outlines take over what a uniform scale cannot express.
+        byte[] plain = Type1(new byte[] { 139, 248, 136, 13, 159, 159, 21, 149, 149, 5, 14 },
+            "/FontMatrix [.001 0 0 .001 0 0] def /Encoding StandardEncoding def");
+        Assert.NotEqual(PdfType1FontConverter.TryConvert(plain)!.Cff, PdfType1FontConverter.TryConvert(data)!.Cff);
     }
     [Theory]
     [InlineData(false, true)]

@@ -36,6 +36,9 @@ internal static partial class PdfPageContentVisualParser {
         /// </summary>
         internal bool OutlinesStrokes { get; init; }
 
+        /// <summary>False when the content is only checked, without the patterns that its visible paint does not use.</summary>
+        private bool PaintsPatterns => OutlinesStrokes && !_requireExactType3ShadingProjection;
+
         internal PdfStrokeOutlineBudget StrokeOutlineBudget { get; init; } = new();
 
         /// <summary>
@@ -66,7 +69,8 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private bool TryPaintStrokeOutline(double paintOrder) {
-            if (!OutlinesStrokes || StrokeOutlineBudget.IsSpent || _requireExactType3ShadingProjection || !(_state.StrokeWidth > 0D) ||
+            if (!OutlinesStrokes || StrokeOutlineBudget.IsSpent ||
+                _requireExactType3ShadingProjection && _state.StrokePattern != null || !(_state.StrokeWidth > 0D) ||
                 double.IsInfinity(_state.StrokeWidth)) return false;
             Matrix2D matrix = _state.Transform;
             var userToPage = new OfficeTransform(matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F)

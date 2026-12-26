@@ -19,7 +19,16 @@ internal static partial class OfficeDrawingSvgExporter {
         string idPrefix, ref int clipPathId, bool textAsPaths) {
         using var metricScope = textMetrics.PushFontMetricScale(text.FontMetricScale);
         using var faceScope = textMetrics.PushTextFace(text.Font.Face);
-        if (TryAppendGlyphPaths(sb, text, textMetrics, textAsPaths || text.GlyphTransform.HasValue)) return;
+        if (text.CharacterPlacements == null) {
+            if (TryAppendGlyphPaths(sb, text, textMetrics, textAsPaths || text.GlyphTransform.HasValue)) return;
+        } else if (textAsPaths || text.PreservesPaintedGlyphs || text.GlyphTransform.HasValue && text.OutlineStrokeColor.HasValue ||
+            textMetrics.Fonts is { } placedFonts && HasSelectedVariableFont(text, placedFonts)) {
+            // Contours and variable-font runs are written per glyph. Ordinary text stays one run fitted to its declared width,
+            // because the viewer chooses the font.
+            foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters())
+                AppendTextCore(sb, character, textMetrics, idPrefix, ref clipPathId, textAsPaths);
+            return;
+        }
         if (text.GlyphTransform is { } glyphTransform) {
             if (text.OutlineStrokeColor.HasValue) throw new NotSupportedException(
                 "Stroked affine glyphs require a resolved single-font outline run for SVG export.");

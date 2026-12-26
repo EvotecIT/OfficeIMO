@@ -419,9 +419,17 @@ internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgr
             uint randomState = operationBudget.RandomState;
             OfficeCffFontData.CffSlice charString = _cff.GetCharString(glyphId);
             var recorder = new OfficeCffGlyphPath.Recorder(sink, charString.Length);
-            new OfficeType2CharStringInterpreter(_cff, glyphId, recorder, cancellationToken, operationBudget).Render(charString);
+            bool complete = true;
+            try {
+                new OfficeType2CharStringInterpreter(_cff, glyphId, recorder, cancellationToken, operationBudget).Render(charString);
+            } catch (Exception exception) when ((exception is InvalidDataException or NotSupportedException or OverflowException) &&
+                !sink.Failed && operationBudget.RemainingOperations > 0) {
+                // One damaged glyph program ends its own outline; the text around it still draws.
+                sink.CloseContour();
+                complete = false;
+            }
             // A program that draws random numbers can produce another outline next time.
-            if (path == null && operationBudget.RandomState == randomState)
+            if (complete && path == null && operationBudget.RandomState == randomState)
                 CacheGlyphPath(glyphId, recorder.ToPath(remaining - operationBudget.RemainingOperations));
         }
         pointCount = sink.PointCount;
@@ -576,6 +584,9 @@ internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgr
 
         internal int PointCount { get; private set; }
 
+        /// <summary>The position or size the caller asked for cannot be represented, which no glyph program causes.</summary>
+        internal bool Failed { get; private set; }
+
         public void MoveTo(double x, double y) {
             CloseContour();
             _current = OfficeContourPool.Rent(ExpectedContourPoints);
@@ -649,9 +660,10 @@ internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgr
         private static OfficePoint Mid(OfficePoint left, OfficePoint right) =>
             new OfficePoint((left.X / 2D) + (right.X / 2D), (left.Y / 2D) + (right.Y / 2D));
 
-        private static void EnsureFinitePoint(OfficePoint point) {
+        private void EnsureFinitePoint(OfficePoint point) {
             if (double.IsNaN(point.X) || double.IsInfinity(point.X) ||
                 double.IsNaN(point.Y) || double.IsInfinity(point.Y)) {
+                Failed = true;
                 throw new InvalidDataException("A transformed CFF path coordinate is not finite.");
             }
         }

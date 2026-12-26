@@ -36,6 +36,8 @@ internal sealed class PdfPageTilingPatternResource {
     public bool Uncolored { get; }
     public bool ConsumesInheritedLineState { get; }
     public bool HasMalformedStrictInvocation { get; }
+    /// <summary>The scale of the content the tile's shadings were sampled for, or null when it has none.</summary>
+    public double? ShadingScale { get; init; }
     /// <summary>Original pattern graph retained for operation-specific preservation fingerprints.</summary>
     internal PdfStream SourceStream { get; }
     internal PdfDictionary SourceResources { get; }

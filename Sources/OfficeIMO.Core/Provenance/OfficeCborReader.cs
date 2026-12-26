@@ -62,12 +62,13 @@ internal sealed class OfficeCborReader {
     }
 
     internal static bool TryDecode(byte[] data, int offset, int length, out object? value,
-        OfficeCborMapComparisonBudget comparisonBudget, int maximumItems = 50_000, bool throwOnLimit = false) {
+        OfficeCborMapComparisonBudget comparisonBudget, int maximumItems = 50_000, bool throwOnLimit = false, bool allowZeroPadding = false) {
         value = null;
         if (data == null || offset < 0 || length <= 0 || offset > data.Length - length) return false;
         var reader = new OfficeCborReader(data, offset, length, maximumItems, comparisonBudget);
         try {
             value = reader.ReadItem(0);
+            while (allowZeroPadding && reader._position != reader._end && data[reader._position] == 0) reader._position++;
             if (reader._position != reader._end) throw new FormatException("Trailing CBOR data.");
             return true;
         } catch (FormatException exception) when (!throwOnLimit || exception is not OfficeCborLimitException) {

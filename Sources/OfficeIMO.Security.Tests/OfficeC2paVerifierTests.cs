@@ -5,7 +5,7 @@ using static OfficeIMO.Tests.C2paTestCredential;
 
 namespace OfficeIMO.Tests;
 
-public sealed class OfficeC2paVerifierTests : IDisposable {
+public sealed partial class OfficeC2paVerifierTests : IDisposable {
     private static readonly C2paTestAuthority Authority = new("Test Root");
     private static readonly C2paTestAuthority Stranger = new("Unknown Root");
     private readonly string _directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-c2pa-" + Guid.NewGuid().ToString("N"))).FullName;
@@ -199,8 +199,8 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
     }
 
     [Fact]
-    public void Verify_UnsupportedBinding_IsIndeterminate() =>
-        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "assertion.bmffHash.unsupported", Verify(
+    public void Verify_BindingForAnotherFormat_IsInvalid() =>
+        AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.bmffHash.mismatch", Verify(
             new C2paTestCredential(Authority.CreateSigner()).SignPng(_ => ("c2pa.hash.bmff.v3", Map(("alg", "sha256"), ("hash", new byte[32])))), Authority));
 
     [Fact]

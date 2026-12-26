@@ -87,7 +87,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
         transform = null!;
         evaluationCost = 0;
         if (!TryCreateFunction(value, inputCount, outputCount, objects, maxDecodedStreamBytes, resolutionContext, out PdfColorFunction function) ||
-            !HasUnitIntervals(function.Domain, inputCount)) return false;
+            !HasTintIntervals(function.Domain, inputCount)) return false;
 
         transform = function.TryEvaluate;
         evaluationCost = function.EvaluationCost;
@@ -752,10 +752,11 @@ internal static partial class PdfColorSpaceFunctionResolver {
         return true;
     }
 
-    private static bool HasUnitIntervals(IReadOnlyList<double> values, int count) {
+    // Tints run from 0 to 1. A function may cover less of that range, down to one value for a colorant that paints nothing.
+    private static bool HasTintIntervals(IReadOnlyList<double> values, int count) {
         if (values.Count != count * 2) return false;
         for (int index = 0; index < count; index++) {
-            if (values[index * 2] != 0D || values[index * 2 + 1] != 1D) return false;
+            if (values[index * 2] < 0D || values[index * 2 + 1] > 1D) return false;
         }
         return true;
     }

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "pr": 4930,
+  "description": "PDF page images keep the text of damaged or incomplete embedded fonts, place glyphs at the widths the PDF declares, and draw more Type 3 fonts, pattern-filled image masks, soft masks and damaged JPEG data. Drawings with dense clip paths render faster, and `MaxClippingIntersectionWorkPerPage` now defaults to 5,000,000; the untrusted profile keeps 1,000,000."
+}

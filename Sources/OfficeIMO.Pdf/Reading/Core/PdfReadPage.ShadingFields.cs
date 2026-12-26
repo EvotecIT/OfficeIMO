@@ -45,7 +45,7 @@ public sealed partial class PdfReadPage {
         }
         shading = new PdfPageShadingResource(new PdfFunctionShading(sampler, colorSpace, bounds, background, intent,
             EffectiveOutputIntentColorTransform, budget.ChargeFunctionShadingWork, budget.CancellationToken,
-            budget.FunctionShadingScale, budget.ChargeFunctionShadingPixels, dictionary), supportsExactType3Projection: false);
+            budget.FunctionShadingScale, budget.ChargeFunctionShadingPixels, dictionary) { IsResampled = budget.SamplesPatternTile }, supportsExactType3Projection: false);
         return true;
     }
 

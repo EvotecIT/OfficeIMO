@@ -51,6 +51,6 @@ public sealed partial class PdfReadPage {
         byte[] png = OfficeRasterImageEncoder.Encode(raster, OfficeImageExportFormat.Png, null, 256L * 1024 * 1024, field.CancellationToken);
         drawing.AddClippedImageSharedWithInterpolation(png, "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(leftPixel / scale, topPixel / scale, width / scale, height / scale)),
-            interpolate: false, fitted.X, fitted.Y, path, opacity: primitive.FillOpacity ?? 1D);
+            interpolate: field.IsResampled, fitted.X, fitted.Y, path, opacity: primitive.FillOpacity ?? 1D);
     }
 }

@@ -35,6 +35,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
         bool bounded = TryBoundPostCompositionLayer(canvas, effectGroup, ref layerPlan, ref pixelTransform,
             width, height, out int boundedWidth, out int boundedHeight) ||
+            TryBoundBlendedShapeLayer(effectGroup, canvas, ref layerPlan, ref pixelTransform,
+                width, height, cancellationToken, out boundedWidth, out boundedHeight) ||
             TryResolveFilledPrimitiveEffectPixelBounds(canvas, effectGroup, layerPlan, pixelTransform,
                 width, height, cancellationToken, out boundedWidth, out boundedHeight);
         if (bounded) { width = boundedWidth; height = boundedHeight; }

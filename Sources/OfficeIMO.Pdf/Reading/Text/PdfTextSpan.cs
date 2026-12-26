@@ -141,7 +141,7 @@ public sealed partial class PdfTextSpan {
     internal bool LogicalLeadingSpace => HasFlag(LogicalLeadingSpaceFlag);
     internal bool LogicalTrailingSpace => HasFlag(LogicalTrailingSpaceFlag);
     internal IReadOnlyList<int>? EmbeddedLineBreakCounts => _rare?.EmbeddedLineBreakCounts;
-    internal IReadOnlyList<double>? CharacterAdvances { get; }
+    internal IReadOnlyList<double>? CharacterAdvances { get; private set; }
     // Measured offsets from X for logical characters that follow trimmed painted whitespace.
     internal double[]? LeadingTrimmedCharacterBoundaries {
         get => _rare?.LeadingTrimmedCharacterBoundaries;
@@ -153,7 +153,7 @@ public sealed partial class PdfTextSpan {
     }
     internal IReadOnlyList<int>? GlyphCharacterLengths { get; }
     internal IReadOnlyList<byte[]>? GlyphBytes { get; }
-    internal IReadOnlyList<double>? GlyphPaintedAdvances { get; }
+    internal IReadOnlyList<double>? GlyphPaintedAdvances { get; private set; }
     // The parser's direction is 1 or -1, and spans built without one use 0; any other value lives in the rare state.
     internal double CharacterAdvanceDirection => _characterAdvanceDirection == OtherCharacterAdvanceDirection
         ? _rare!.CharacterAdvanceDirection : _characterAdvanceDirection;
@@ -184,6 +184,11 @@ public sealed partial class PdfTextSpan {
     internal bool CanRestamp { get => HasFlag(CanRestampFlag); private set => SetFlag(CanRestampFlag, value); }
     internal bool CanScaleAggregateAdvance => HasFlag(CanScaleAggregateAdvanceFlag);
     internal double RestampFontSize => _style.RestampFontSize;
+    /// <summary>The horizontal scaling (Tz) that the advances of the run include, as a factor.</summary>
+    internal double HorizontalScale {
+        get => _style.HorizontalScale;
+        set { if (value != _style.HorizontalScale) _style = _style.WithHorizontalScale(value); }
+    }
     internal string RestampText { get; private set; }
     // Authored Tf size remains in text space when layout clones expose a page-space FontSize.
     internal double TextSpaceFontSize => _style.TextSpaceFontSize;
@@ -465,6 +470,7 @@ public sealed partial class PdfTextSpan {
         internal double TransformB { get; private set; }
         internal double TransformC { get; private set; }
         internal double TransformD { get; private set; }
+        internal double HorizontalScale { get; private set; } = 1D;
 
         // The family of an embedded program hashes the program, so a span made from a font reads it only on demand.
         internal string? DrawingFontFamily => DrawingFontSource is PdfFontResource source ? source.DrawingFontFamily : DeclaredDrawingFontFamily;
@@ -537,6 +543,25 @@ public sealed partial class PdfTextSpan {
             Color is OfficeColor known && known.Equals(color) && string.Equals(FontResource, fontResource, StringComparison.Ordinal);
 
         /// <summary>The same text filled in one color, without its rendering mode.</summary>
+        internal TextStyle WithTurnedAxes() {
+            var style = (TextStyle)MemberwiseClone();
+            (style.TransformA, style.TransformB, style.TransformC, style.TransformD) =
+                (-TransformA, -TransformB, -TransformC, -TransformD);
+            return style;
+        }
+
+        internal TextStyle WithRenderingMode(int mode) {
+            var style = (TextStyle)MemberwiseClone();
+            style.TextRenderingMode = mode;
+            return style;
+        }
+
+        internal TextStyle WithHorizontalScale(double scale) {
+            var style = (TextStyle)MemberwiseClone();
+            style.HorizontalScale = scale;
+            return style;
+        }
+
         internal TextStyle WithFillPaint(OfficeColor color) {
             var style = (TextStyle)MemberwiseClone();
             style.Color = color;
@@ -585,6 +610,13 @@ public sealed partial class PdfTextSpan {
         return copy;
     }
 
+    /// <summary>The outline of a run that is filled and stroked, without its fill.</summary>
+    internal PdfTextSpan WithStrokeOnly() {
+        PdfTextSpan copy = CloneSharingGlyphEvidence();
+        copy._style = _style.WithRenderingMode(TextRenderingMode >= 4 ? 5 : 1);
+        return copy;
+    }
+
     /// <summary>Replaces displayed text with its painted form while retaining editable logical text.</summary>
     internal PdfTextSpan WithVisualText(string text) => new PdfTextSpan(
         text, FontResource, FontSize, X, Y, Advance, Color, IsVisible, RotationDegrees, BaseFont, ClipPath,
@@ -596,10 +628,10 @@ public sealed partial class PdfTextSpan {
     /// width, so the slice can be scaled to its advance even when the run used character spacing.
     /// </summary>
     internal PdfTextSpan WithPaintedGlyph(int glyphIndex, int characterOffset, double x, double y,
-        PdfPageClipPath? clipPath = null) {
+        PdfPageClipPath? clipPath = null, double? drawnAdvance = null) {
         int characterLength = GlyphCharacterLengths![glyphIndex];
         string text = Text.Substring(characterOffset, characterLength);
-        double paintedAdvance = GlyphPaintedAdvances![glyphIndex];
+        double paintedAdvance = drawnAdvance ?? GlyphPaintedAdvances![glyphIndex];
         Matrix2D? glyphTransform = TextToPageTransform is Matrix2D matrix
             ? new Matrix2D(matrix.A, matrix.B, matrix.C, matrix.D, x, y) : null;
         var characterAdvances = new double[characterLength];
@@ -638,6 +670,29 @@ public sealed partial class PdfTextSpan {
         if (RestampFontSize > 0D && !double.IsNaN(RestampFontSize) && !double.IsInfinity(RestampFontSize) &&
             Math.Abs(RestampFontSize - FontSize) > 0.000001D) {
             FontSize = RestampFontSize;
+        }
+    }
+
+    /// <summary>
+    /// The run as the page draws it. A negative font size turns the glyphs and their advances by half a circle, so it
+    /// becomes the same positive size on turned axes.
+    /// </summary>
+    internal PdfTextSpan ForDrawing() {
+        if (!(RestampFontSize < 0D) || !(FontSize < 0D) || double.IsInfinity(RestampFontSize)) return WithPageFontSize();
+        PdfTextSpan copy = CloneSharingGlyphEvidence();
+        copy.FontSize = -RestampFontSize;
+        double turned = RotationDegrees > 0D ? RotationDegrees - 180D : RotationDegrees + 180D;
+        copy.Rare.RotationDegrees = Math.Abs(turned) <= 0.000001D ? 0D : turned;
+        copy._style = _style.WithTurnedAxes();
+        copy.CharacterAdvances = Negate(CharacterAdvances);
+        copy.CanRestamp = false;
+        return copy;
+
+        static double[]? Negate(IReadOnlyList<double>? values) {
+            if (values == null) return null;
+            var negated = new double[values.Count];
+            for (int index = 0; index < negated.Length; index++) negated[index] = -values[index];
+            return negated;
         }
     }
 

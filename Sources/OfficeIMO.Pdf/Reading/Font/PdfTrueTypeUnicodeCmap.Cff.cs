@@ -26,7 +26,8 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         SortedDictionary<int, int>? mappings;
         Func<int, int> codeToGlyph;
         if (cidToGlyphMap != null) {
-            mappings = CreateCidMappings(font, cidToGlyphMap, glyphCount, isEmptyGlyph) ?? SeedMapping(glyphCount, isEmptyGlyph);
+            mappings = CreateCidMappings(font, cidToGlyphMap, glyphCount, isEmptyGlyph);
+            if (mappings == null || mappings.Count == 0) mappings = SeedMapping(glyphCount, isEmptyGlyph);
             codeToGlyph = cid => GlyphForCid(cidToGlyphMap, cid, glyphCount);
         } else if (glyphForCode != null) {
             mappings = CreateCodeMappings(font, glyphForCode, glyphCount, isEmptyGlyph);
