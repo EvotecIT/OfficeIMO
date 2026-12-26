@@ -54,6 +54,20 @@ internal readonly struct NsfTime {
     /// <summary>True for midnight in the time zone of the entry, or in the stored one with or without daylight saving time.</summary>
     internal bool IsMidnight(IcsClock? clock) => HasTime && ToLocal(clock) is var local && (local.TimeOfDay == TimeSpan.Zero || IsHourTooEarly(clock, local));
 
+    /// <summary>
+    /// True for a value whose time says nothing: it has none, or it is one that Notes stores for a day, which is midnight, 4:00 or
+    /// 20:00, or 23:59 for the end of a holiday.
+    /// </summary>
+    internal bool HasOnlyDay(IcsClock? clock) {
+        if (!HasTime || IsMidnight(clock)) return true;
+        TimeSpan time = ToLocal(clock).TimeOfDay;
+        if (IsUncertain(clock) && !IsTimeOfDay(time)) time += TimeSpan.FromHours(1);
+        return IsTimeOfDay(time);
+
+        static bool IsTimeOfDay(TimeSpan time) => time.Ticks % TimeSpan.TicksPerMinute == 0 &&
+            (int)time.TotalMinutes is 4 * 60 or 20 * 60 or 23 * 60 + 59;
+    }
+
     private bool IsHourTooEarly(IcsClock? clock, DateTime local) => IsUncertain(clock) && local.TimeOfDay == TimeSpan.FromHours(23);
 
     private bool IsUncertain(IcsClock? clock) => HasTime && clock == null && (_zone & ObservesDaylightTime) != 0;

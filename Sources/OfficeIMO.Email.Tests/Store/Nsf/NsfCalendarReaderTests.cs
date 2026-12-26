@@ -572,7 +572,7 @@ public sealed class NsfCalendarReaderTests {
             Assert.Equal(Enumerable.Range(0, 3).Where(note => (files >> note & 1) != 0).Select(note => note + ".txt"),
                 document.Attachments.Where(file => file.FileName != null).Select(file => file.FileName!).OrderBy(name => name, StringComparer.Ordinal));
             Assert.Equal(expectedChanged, document.ToCalendar().Calendars[0].GetComponents("VEVENT").Last().GetFirstProperty("DESCRIPTION")?.Value.Trim().Replace("\\n", ""));
-            Assert.Equal(leavesOutText, store.Diagnostics.Any(item => item.Message.Contains("another text")));
+            Assert.Equal(leavesOutText, store.Diagnostics.Any(item => item.Message.Contains("DESCRIPTION")));
             Assert.Equal(files != 0, store.ReadSummary(store.EnumerateItems().Single()).HasAttachments);
         }
     }
@@ -599,13 +599,127 @@ public sealed class NsfCalendarReaderTests {
         Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OCCURRENCE_TIME_ZONE");
     }
 
+    /// <summary>
+    /// Every field that the projection reads for an entry, with what a parent that has it alone is reported for. The others have
+    /// the reason why a parent can have them alone.
+    /// </summary>
+    private static readonly (string Field, string? Reported, string? Reason, Item[] Items)[] ParentFields = {
+        ("Subject", "SUMMARY", null, new[] { Text("Subject", "Other") }),
+        ("Topic", "SUMMARY", null, new[] { Text("Subject", string.Empty), Text("Topic", "Other") }),
+        ("Location", "LOCATION", null, new[] { Text("Location", "Room 4") }),
+        ("Room", "LOCATION", null, new[] { Text("Room", "CN=Room 4/O=Example") }),
+        ("Categories", "CATEGORIES", null, new[] { Text("Categories", "Audits") }),
+        ("Importance", "PRIORITY", null, new[] { Text("Importance", "1") }),
+        ("OrgConfidential", "CLASS", null, new[] { Text("OrgConfidential", "1") }),
+        ("BookFreeTime", "X-MICROSOFT-CDO-BUSYSTATUS", null, new[] { Text("BookFreeTime", "1") }),
+        ("$BusyPriority", "X-MICROSOFT-CDO-BUSYSTATUS", null, new[] { Text("$BusyPriority", "2") }),
+        ("_ViewIcon", "STATUS", null, new[] { Number("_ViewIcon", 81) }),
+        ("AppointmentType", "X-OFFICEIMO-MEETING-STATUS", null, new[] { Text("AppointmentType", "3") }),
+        ("NoticeType", "X-OFFICEIMO-RESPONSE-STATUS", null, new[] { Text("NoticeType", "A") }),
+        ("ApptUNIDURL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK", null, new[] { Text("ApptUNIDURL", "https://meet.example.com/4") }),
+        ("$Alarm", "TRIGGER", null, new[] { Number("$Alarm", 1) }),
+        ("$AlarmOffset", "TRIGGER", null, new[] { Number("$Alarm", 1), Number("$AlarmOffset", -15) }),
+        ("$AlarmUnit", "TRIGGER", null, new[] { Number("$Alarm", 1), Number("$AlarmOffset", -1), Text("$AlarmUnit", "D") }),
+        ("$AlarmTime", "TRIGGER", null, new[] { Number("$Alarm", 1), Time("$AlarmTime", Utc(2026, 5, 4, 11)) }),
+        ("$AlarmDescription", "DESCRIPTION", null, new[] { Number("$Alarm", 1), Text("$AlarmDescription", "Leave") }),
+        ("$AlarmDisabled", null, "It turns off a reminder, so there is none to lose.", new[] { Number("$Alarm", 1), Number("$AlarmDisabled", 1) }),
+        ("Chair", "ORGANIZER", null, new[] { Text("AppointmentType", "3"), Text("Chair", "CN=Jane Doe/O=Example") }),
+        ("From", "ORGANIZER", null, new[] { Text("AppointmentType", "3"), Text("Chair", "CN=Jane Doe/O=Example"), Text("From", "CN=Jane Doe/O=Example"), Text("INetFrom", "jane@example.com") }),
+        ("INetFrom", "ORGANIZER", null, new[] { Text("AppointmentType", "3"), Text("Chair", "CN=Jane Doe/O=Example"), Text("From", "CN=Jane Doe/O=Example"), Text("INetFrom", "jane@example.com") }),
+        ("RequiredAttendees", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("RequiredAttendees", "CN=John Roe/O=Example") }),
+        ("INetRequiredNames", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("INetRequiredNames", "john@example.com") }),
+        ("OptionalAttendees", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("OptionalAttendees", "john@example.com") }),
+        ("INetOptionalNames", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("INetOptionalNames", "john@example.com") }),
+        ("FYIAttendees", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("FYIAttendees", "john@example.com") }),
+        ("INetFYINames", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("INetFYINames", "john@example.com") }),
+        ("RequiredResources", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("RequiredResources", "CN=Projector/O=Example") }),
+        ("Broadcast", "ATTENDEE", null, new[] { Text("AppointmentType", "3"), Text("RequiredAttendees", "john@example.com"), Text("Broadcast", "1") }),
+        ("StartTimeZone", "TZID", null, new[] { Text("StartTimeZone", Eastern) }),
+        ("EndTimeZone", "TZID", null, new[] { Text("EndTimeZone", Eastern) }),
+        ("ApptUNID", null, "All notes of an entry have the same.", Array.Empty<Item>()),
+        ("$Created", null, "Each note has its own.", new[] { Time("$Created", Utc(2025, 1, 1)) }),
+        ("SequenceNum", null, "Counts the changes of its note.", new[] { Number("SequenceNum", 4) }),
+        ("StartDateTime", null, "The dates of a parent are not in the calendar.", new[] { Time("StartDateTime", Utc(2026, 5, 4, 12)) }),
+        ("StartDate", null, "The dates of a parent are not in the calendar.", new[] { Time("StartDate", Utc(2026, 5, 4, 12)) }),
+        ("EndDateTime", null, "The dates of a parent are not in the calendar.", new[] { Time("EndDateTime", Utc(2026, 5, 4, 13)) }),
+        ("EndDate", null, "The dates of a parent are not in the calendar.", new[] { Time("EndDate", Utc(2026, 5, 4, 13)) }),
+        ("RepeatInstanceDates", null, "The dates of a parent are not in the calendar.", new[] { Time("RepeatInstanceDates", Utc(2026, 5, 4, 12)) }),
+        ("RepeatDates", null, "The dates of a parent are not in the calendar.", Array.Empty<Item>())
+    };
+
     [Fact]
-    public void ReportsFieldsThatOnlyTheParentHas() {
-        using EmailStore store = OpenWithParent((_, note) => note == 0 ? new[] { Text("Location", "Room 4") } : Array.Empty<Item>());
+    public void ReportsEveryValueThatOnlyTheParentHas() {
+        foreach ((string field, string? reported, string? reason, Item[] items) in ParentFields) {
+            Assert.True(reported == null != (reason == null), field);
+            using EmailStore store = OpenWithParent((_, note) => note == 0 ? items : Array.Empty<Item>());
+
+            ReadSingle(store);
+
+            string? message = store.Diagnostics.SingleOrDefault(item => item.Message.StartsWith("The parent of", StringComparison.Ordinal))?.Message;
+            Assert.True(reported == null ? message == null : message?.Contains(reported) == true, field + ": " + message);
+        }
+    }
+
+    [Fact]
+    public void KnowsEveryFieldThatIsReadForAnEntry() {
+        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        // A field can be read only when another one has a value or has none.
+        foreach (Item[] items in ParentFields.Select(field => field.Items)) {
+            var builder = new NsfTestDatabase();
+            foreach (Item[] dates in new[] { Shown(new[] { Utc(2026, 5, 4, 12) }, 30).ToArray(), Array.Empty<Item>() })
+                builder.AddNote(new[] { Text("Form", "Appointment") }.Concat(dates).Concat(items));
+            var database = new NsfDatabase(new NsfSource(new MemoryStream(builder.ToArray())), _ => { }, default);
+            NsfCalendarNote[] notes = database.EnumerateIdentifiers(() => { }, default).Select(identifier => {
+                NsfNote note = NsfNote.Open(database, identifier, default)!;
+                note.LoadItems(default);
+                return new NsfCalendarNote(note, new NsfFields(note, int.MaxValue, default) { RequestedNames = names });
+            }).ToArray();
+            foreach (NsfCalendarNote entry in notes) {
+                var projection = new NsfCalendarProjection(new[] { entry }, isTask: false, NsfCalendarMethod.None, int.MaxValue, (_, _, _) => { }, default);
+                projection.Create();
+                projection.FindParentValues(notes[1]);
+            }
+        }
+
+        // A new field needs an entry in the list above, and with it a report or a reason.
+        names.Remove(string.Empty);
+        Assert.Equal(ParentFields.Select(field => field.Field).OrderBy(name => name, StringComparer.OrdinalIgnoreCase), names, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReportsHtmlThatOnlyTheParentHas() {
+        using EmailStore store = OpenWithParent((_, note) => note == 0
+            ? new[] { MimePart(1, string.Empty, "Content-Type: text/html\r\n\r\n", "<p>Parent</p>") } : new[] { Body("Text") });
 
         ReadSingle(store);
 
-        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE" && item.Message.Contains("Location"));
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE" && item.Message.Contains("X-ALT-DESC"));
+    }
+
+    [Theory]
+    [InlineData(4, 20, false)]
+    [InlineData(0, 0, false)]
+    [InlineData(4, 17, true)]
+    [InlineData(9, 20, true)]
+    public void KeepsTheDayOfATaskAndReportsATime(int startHour, int dueHour, bool isReported) {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Task"), Text("Subject", "Report"), Time("StartDateTime", Utc(2026, 5, 4, startHour)), Time("DueDateTime", Utc(2026, 5, 8, dueHour)) });
+        using EmailStore store = Open(builder);
+
+        EmailDocument document = ReadSingle(store);
+
+        Assert.Equal((Utc(2026, 5, 4), Utc(2026, 5, 8)), (document.Task!.Start!.Value.UtcDateTime, document.Task.Due!.Value.UtcDateTime));
+        Assert.Equal(isReported, store.Diagnostics.Any(item => item.Code == "EMAIL_STORE_NSF_TIME_LEFT_OUT"));
+    }
+
+    [Fact]
+    public void ReportsAReminderWithSeveralTimes() {
+        using EmailStore store = OpenSeries(new[] { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12) }, Number("$Alarm", 1),
+            Times("$AlarmTime", Utc(2026, 5, 4, 11), Utc(2026, 5, 11, 11)));
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_ALARM_TIMES");
     }
 
     [Fact]
@@ -646,7 +760,8 @@ public sealed class NsfCalendarReaderTests {
         DateTime[] kept = { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12) };
         DateTime changed = Utc(2026, 5, 18, 12);
         var builder = new NsfTestDatabase();
-        builder.AddNote(common.Append(Times("RepeatDates", kept.Append(changed).ToArray())).Concat(content(builder, 0)));
+        Item[] parent = content(builder, 0).ToArray();
+        builder.AddNote(common.Where(item => !parent.Any(own => own.Name == item.Name)).Append(Times("RepeatDates", kept.Append(changed).ToArray())).Concat(parent));
         builder.AddNote(common.Concat(Shown(kept, 30)).Append(Times("RepeatInstanceDates", kept)).Concat(content(builder, 1)));
         builder.AddNote(common.Concat(Shown(new[] { changed.AddHours(1) }, 30)).Append(Times("RepeatInstanceDates", changed)).Concat(content(builder, 2)));
         return Open(builder);

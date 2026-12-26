@@ -27,6 +27,14 @@ internal sealed class NsfCalendarProjection {
     // Notes itself allows a few hundred.
     internal const int MaximumOccurrences = 10_000;
 
+    /// <summary>Values that a parent can have alone without a loss, by property or by property and value, with the reason.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> IrrelevantParentValues = new Dictionary<string, string>(StringComparer.Ordinal) {
+        ["CREATED"] = "Each note has its own.",
+        ["DTSTAMP"] = "Each note has its own.",
+        ["SEQUENCE"] = "Counts the changes of its note.",
+        ["X-MICROSOFT-CDO-BUSYSTATUS:BUSY"] = "An entry without a stored state has this one."
+    };
+
     private static readonly TimeSpan MaximumShift = TimeSpan.FromDays(366);
 
     private readonly IReadOnlyList<NsfCalendarNote> _notes;
@@ -97,8 +105,51 @@ internal sealed class NsfCalendarProjection {
         }
         if (occurrences.Count == 0) return _isTask ? Write(new[] { new Occurrence(_notes[0], null, null, null) }) : null;
         _isDate = _isTask ? occurrences.All(HasDates) : IsAllDay(occurrences);
+        if (_isDate && !occurrences.All(occurrence => occurrence.Start!.Value.HasOnlyDay(_zone?.Clock) && occurrence.End?.HasOnlyDay(_zone?.Clock) != false)) {
+            _report("EMAIL_STORE_NSF_TIME_LEFT_OUT",
+                "A task or all-day entry has a time of day. Notes has only days for these, so the time was left out.", true);
+        }
+        if (_notes.Any(note => note.Fields.Integer("$Alarm") == 1 && note.Fields.Times("$AlarmTime").Count > 1)) {
+            _report("EMAIL_STORE_NSF_ALARM_TIMES", "A reminder has several times. Only the first one was kept.", true);
+        }
         return Write(occurrences);
     }
+
+    /// <summary>Names the values that only the parent of a repeating entry has. Its dates are not in the calendar, so they do not count.</summary>
+    /// <remarks>Everything that is written for an entry is compared, so that nothing new can be forgotten here.</remarks>
+    internal IReadOnlyCollection<string> FindParentValues(NsfCalendarNote parent) {
+        List<KeyValuePair<string, string>> left = GetValues(parent).Where(value =>
+            !IrrelevantParentValues.ContainsKey(value.Key) && !IrrelevantParentValues.ContainsKey(value.Value)).ToList();
+        foreach (NsfCalendarNote note in _notes) {
+            if (left.Count == 0) break;
+            _cancellationToken.ThrowIfCancellationRequested();
+            var known = new HashSet<string>(GetValues(note).Select(value => value.Value), StringComparer.Ordinal);
+            left.RemoveAll(value => known.Contains(value.Value));
+        }
+        return new SortedSet<string>(left.Select(value => value.Key), StringComparer.Ordinal);
+    }
+
+    /// <summary>Gets everything that describes a note but its dates, by the name of the calendar property.</summary>
+    private IEnumerable<KeyValuePair<string, string>> GetValues(NsfCalendarNote note) {
+        ContentLineComponent component = AddComponent(IcsDocument.Create().Calendars[0], note);
+        foreach (ContentLineProperty property in component.EnumerateAll().SelectMany(part => part.Properties)) {
+            // A reminder at a point in time belongs to the date of its note.
+            bool isPointInTime = property.Name == "TRIGGER" && property.Parameters.Any(parameter => parameter.Values.Contains("DATE-TIME"));
+            yield return new KeyValuePair<string, string>(property.Name, isPointInTime ? "TRIGGER;DATE-TIME" : ToText(property));
+        }
+        // A calendar file has no people without an internet address.
+        if (ReadOrganizer(note.Fields) is { } organizer) yield return new KeyValuePair<string, string>("ORGANIZER", "ORGANIZER\n" + Identify(organizer));
+        foreach (EmailRecipient attendee in ReadAttendees(note.Fields)) yield return new KeyValuePair<string, string>("ATTENDEE", IdentifyAttendee(attendee));
+        if (ReadZone(note.Fields) is { } zone) yield return new KeyValuePair<string, string>("TZID", zone);
+    }
+
+    private static string ToText(ContentLineProperty property) =>
+        string.Join(";", property.Parameters.SelectMany(parameter => parameter.Values).Prepend(property.Name)) + ":" + property.Value;
+
+    // The Notes name counts too, because the calendar file has only people with an internet address.
+    private static string Identify(EmailAddress? person) => (person?.RawValue + "\n" + EmailSmtpAddress.NormalizeValue(person?.Address)).ToUpperInvariant();
+
+    private static string IdentifyAttendee(EmailRecipient attendee) => attendee.Kind + "\n" + Identify(attendee.Address);
 
     private IEnumerable<Occurrence> ReadOccurrences(NsfCalendarNote note) {
         NsfFields fields = note.Fields;
@@ -268,17 +319,11 @@ internal sealed class NsfCalendarProjection {
             EmailSmtpAddress.NormalizeValue(other.Address) == null && Identify(other) != organizer ||
             !ReadAttendees(note.Fields).Select(IdentifyAttendee).SequenceEqual(attendees);
 
-        // The Notes name counts too, because the calendar file has only people with an internet address.
-        static string Identify(EmailAddress? person) => (person?.RawValue + "\n" + EmailSmtpAddress.NormalizeValue(person?.Address)).ToUpperInvariant();
-
-        static string IdentifyAttendee(EmailRecipient attendee) => attendee.Kind + "\n" + Identify(attendee.Address);
-
         string Describe(NsfCalendarNote note) {
             if (descriptions.TryGetValue(note, out string? known)) return known;
             ContentLineComponent component = AddComponent(IcsDocument.Create().Calendars[0], note);
             return descriptions[note] = string.Join("\n", component.EnumerateAll().SelectMany(part => part.Properties)
-                .Where(property => property.Name is not ("SEQUENCE" or "DTSTAMP" or "CREATED")).Select(property =>
-                    string.Join(";", property.Parameters.SelectMany(parameter => parameter.Values).Prepend(property.Name)) + ":" + property.Value));
+                .Where(property => property.Name is not ("SEQUENCE" or "DTSTAMP" or "CREATED")).Select(ToText));
         }
     }
 

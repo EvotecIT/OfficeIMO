@@ -8,9 +8,6 @@ internal sealed partial class NsfMessageReader {
 
     private const int RejectedState = 8;
 
-    private static readonly string[] DescribingFields = { "Subject", "Topic", "Location", "StartTimeZone", "Chair", "RequiredAttendees",
-        "OptionalAttendees", "FYIAttendees", "Room", "RequiredResources", "Categories", "ApptUNIDURL" };
-
     private CalendarState _calendarState;
 
     /// <param name="notes">Notes of the item.</param>
@@ -81,8 +78,7 @@ internal sealed partial class NsfMessageReader {
                 if (hasOtherFiles) ReportLoss("EMAIL_STORE_NSF_OCCURRENCE_FILES",
                     "Some occurrences of a repeating entry have other files. The files of all occurrences are listed together.");
             }
-            if (parent != null) ReportParent(parent, notes);
-            ReadCalendar(document, notes);
+            ReadCalendar(document, notes, parent);
         }
         document.Body.Text = content.Body.Text ?? document.Body.Text;
         document.Body.Html = content.Body.Html;
@@ -95,15 +91,6 @@ internal sealed partial class NsfMessageReader {
 
     private static IEnumerable<NsfCalendarNote> WithParent(List<NsfCalendarNote> notes, NsfCalendarNote? parent) =>
         parent == null ? notes : notes.Append(parent);
-
-    /// <summary>The occurrences have the values that count. Reports what only the parent has.</summary>
-    private void ReportParent(NsfCalendarNote parent, List<NsfCalendarNote> notes) {
-        if (!string.IsNullOrWhiteSpace(parent.Text) && !notes.Any(note => note.Text == parent.Text))
-            ReportUnavailable("The parent of a repeating entry has another text than its occurrences, which was left out.");
-        string[] names = DescribingFields.Where(name => !notes.Any(note => note.Fields.Has(name)) && parent.Fields.Text(name) != null).ToArray();
-        if (names.Length > 0)
-            ReportUnavailable("The parent of a repeating entry has fields that its occurrences do not have. They were left out: " + string.Join(", ", names) + ".");
-    }
 
     private bool IsContactPhoto(NsfAttachment attachment) =>
         _kind == NsfNoteKind.Contact && string.Equals(attachment.Name, "ContactPhoto", StringComparison.OrdinalIgnoreCase);
@@ -128,12 +115,15 @@ internal sealed partial class NsfMessageReader {
 
     private static bool IsPhotographMissing(NsfFields fields) => fields.Named("Photograph").Any(item => item.IsEncrypted || item.IsPlaceholder);
 
-    private void ReadCalendar(EmailDocument document, List<NsfCalendarNote> notes) {
+    private void ReadCalendar(EmailDocument document, List<NsfCalendarNote> notes, NsfCalendarNote? parent) {
         bool isTask = _kind == NsfNoteKind.Task;
         var projection = CreateProjection(notes, isTask, NsfCalendarMethod.None);
         string? calendar = projection.Create();
         if (calendar == null) ReportUnavailable("A calendar entry has no readable date.");
         else if (Project(document, calendar)) AddPeople(document, projection);
+        // The occurrences have the values that count.
+        if (parent != null && projection.FindParentValues(parent) is { Count: > 0 } values)
+            ReportUnavailable("The parent of a repeating entry has values that none of its occurrences has. They were left out: " + string.Join(", ", values) + ".");
         if (isTask) {
             document.Task ??= new OutlookTask();
             if (projection.HasAssumedStart) document.Task.Start = null;

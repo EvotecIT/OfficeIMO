@@ -42,7 +42,11 @@ internal sealed class NsfFields {
 
     internal void ReportDamagedValue() => HasDamagedValues = true;
 
+    /// <summary>Receives the name of every field that is asked for. A test uses it to find fields it does not cover.</summary>
+    internal ISet<string>? RequestedNames { get; set; }
+
     internal IEnumerable<NsfNote.NsfItemEntry> Named(string name) {
+        RequestedNames?.Add(name);
         foreach (NsfNote.NsfItemEntry item in _note.Items) if (item.Is(name)) yield return item;
     }
 
