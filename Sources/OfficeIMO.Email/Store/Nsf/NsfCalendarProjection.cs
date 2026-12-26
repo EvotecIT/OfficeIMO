@@ -214,6 +214,12 @@ internal sealed class NsfCalendarProjection {
                 "The dates of a repeating calendar entry follow no rule. A calendar file has all of them, but Outlook formats only the first one.", false);
             foreach (DateTime date in dates.Skip(1)) AddTime(master, "RDATE", ToValue(date));
         } else {
+            // A program can leave out times that the clock skips, and then a count would reach further than the stored dates.
+            if (!_isDate && _zone != null && dates.Concat(excluded).Any(date => _zone.Clock.Resolve(date).IsSkipped)) {
+                var last = new DateTime(_zone.Clock.Resolve(dates[dates.Length - 1]).UtcTicks);
+                rule = rule.Substring(0, rule.LastIndexOf("COUNT=", StringComparison.Ordinal)) +
+                    "UNTIL=" + last.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+            }
             master.AddProperty("RRULE", rule);
             foreach (DateTime date in excluded) AddTime(master, "EXDATE", ToValue(date));
             if (excluded.Count > dates.Length) {
@@ -233,13 +239,18 @@ internal sealed class NsfCalendarProjection {
             ContentLineComponent component = AddComponent(calendar, occurrence.Note);
             AddTime(component, "RECURRENCE-ID", ToValue(place.Key + time));
             AddTimes(component, occurrence);
-            hasOtherPeople |= !ReferenceEquals(occurrence.Note, _notes[0]) && !ReadAttendees(occurrence.Note.Fields).Select(attendee => attendee.Address.RawValue)
+            hasOtherPeople |= HasOtherOrganizer(occurrence.Note) || !ReferenceEquals(occurrence.Note, _notes[0]) && !ReadAttendees(occurrence.Note.Fields).Select(attendee => attendee.Address.RawValue)
                 .SequenceEqual(Attendees.Select(attendee => attendee.Address.RawValue), StringComparer.OrdinalIgnoreCase);
         }
         if (hasOtherPeople) {
-            _report("EMAIL_STORE_NSF_OCCURRENCE_ATTENDEES", "Some occurrences of a repeating meeting have other attendees. " +
-                "They are kept only in a calendar file, for the attendees with an internet address.", true);
+            _report("EMAIL_STORE_NSF_OCCURRENCE_ATTENDEES", "Some occurrences of a repeating meeting have other attendees or another organizer. " +
+                "They are kept only in a calendar file, and only with an internet address.", true);
         }
+
+        // An organizer with an internet address is in the calendar file.
+        bool HasOtherOrganizer(NsfCalendarNote note) => ReadOrganizer(note.Fields) is { } organizer &&
+            EmailSmtpAddress.NormalizeValue(organizer.Address) == null &&
+            !string.Equals(organizer.RawValue, Organizer?.RawValue, StringComparison.OrdinalIgnoreCase);
 
         string Describe(NsfCalendarNote note) {
             if (descriptions.TryGetValue(note, out string? known)) return known;

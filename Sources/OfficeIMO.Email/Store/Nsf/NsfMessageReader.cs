@@ -104,11 +104,11 @@ internal sealed partial class NsfMessageReader {
     /// <summary>Reads the summary of a calendar entry, task, contact or group without its text.</summary>
     internal EmailStoreItemSummary ReadSummary(IReadOnlyList<NsfNote> notes, Func<string, EmailAddress?> findAddress) {
         foreach (NsfNote note in notes) note.SeparateBody = _bodyField;
-        List<NsfCalendarNote> entry = ReadNotes(notes, _options.MaxDecodedPropertyBytes, out NsfCalendarNote content);
+        List<NsfCalendarNote> entry = ReadNotes(notes, _options.MaxDecodedPropertyBytes, skipOverLimit: true, out NsfCalendarNote content);
         List<NsfCalendarNote> all = entry.Contains(content) ? entry : entry.Append(content).ToList();
-        foreach (NsfCalendarNote note in all) note.Fields.SkipOverLimit();
         EmailDocument document = ReadOther(new EmailDocument(), entry, Array.Empty<NsfRichTextImage>(), new List<NsfAttachment>(),
             options: null, _options.MaxDecodedPropertyBytes, findAddress);
+        ReportFieldState(all.Select(note => note.Fields));
         string[] left = all.SelectMany(note => note.Fields.OverLimitFields ?? Enumerable.Empty<string>()).Distinct().ToArray();
         if (left.Length > 0) ReportUnavailable("Fields of the item are over the limit and were left out: " + string.Join(", ", left) + ".");
         bool?[] states = all.Select(HasAttachments).ToArray();
@@ -196,7 +196,7 @@ internal sealed partial class NsfMessageReader {
             _options.MaxDecodedPropertyBytes);
         bool includeAttachments = options.Includes(EmailStoreItemReadParts.AttachmentContent);
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
-        List<NsfCalendarNote> entry = ReadNotes(notes, maximumDecodedBytes, out NsfCalendarNote content);
+        List<NsfCalendarNote> entry = ReadNotes(notes, maximumDecodedBytes, skipOverLimit: false, out NsfCalendarNote content);
         NsfNote note = content.Note;
         NsfFields fields = content.Fields;
         List<NsfAttachment> attachments = ReadAttachments(fields, out bool isComplete);
@@ -218,7 +218,10 @@ internal sealed partial class NsfMessageReader {
             }
             EmailDocument document = result.Document;
             if (_kind == NsfNoteKind.Message) ApplyFields(document, note, fields);
-            else document = ReadOther(document, entry, pictures, attachments, options, maximumDecodedBytes, findAddress);
+            else {
+                document = ReadOther(document, entry, pictures, attachments, options, maximumDecodedBytes, findAddress);
+                ReportFieldState(entry.Select(part => part.Fields).Append(fields));
+            }
             CheckAttachmentLimits(document, pictures, attachments);
             if (includeAttachments && options.PreferStreamingAttachmentContent && pictures.Count + attachments.Count > 0) {
                 // The session keeps the files. Until it does, disposing this result deletes them.
@@ -528,9 +531,10 @@ internal sealed partial class NsfMessageReader {
         if (document.Appointment == null && string.Equals(fields.Text("Form"), "Notice", StringComparison.OrdinalIgnoreCase))
             ApplyNotice(document, new NsfCalendarNote(note, fields));
         ApplyMetadata(document, note, fields);
+        ReportFieldState(new[] { fields });
     }
 
-    /// <summary>Reads what all kinds of notes have, and reports damaged fields.</summary>
+    /// <summary>Reads what all kinds of notes have.</summary>
     private void ApplyMetadata(EmailDocument document, NsfNote note, NsfFields fields) {
         EmailMessageMetadata metadata = document.MessageMetadata;
         metadata.CreatedDate ??= fields.Time("$Created");
@@ -547,8 +551,13 @@ internal sealed partial class NsfMessageReader {
         foreach (string category in fields.Texts("Categories")) {
             if (!string.IsNullOrWhiteSpace(category) && categories.Add(category)) metadata.Categories.Add(category);
         }
-        if (fields.HasUnknownCharacters) ReportUnknownCharacters();
-        if (!fields.HasDamagedValues) return;
+    }
+
+    /// <summary>Reports damaged fields once for all notes of an item, after everything has been read from them.</summary>
+    private void ReportFieldState(IEnumerable<NsfFields> notes) {
+        NsfFields[] all = notes.ToArray();
+        if (all.Any(fields => fields.HasUnknownCharacters)) ReportUnknownCharacters();
+        if (!all.Any(fields => fields.HasDamagedValues)) return;
         _unavailableParts++;
         _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_FIELD_DAMAGED",
             "A field of the message is damaged. A header field, recipient or other value can be missing.", OfficeDiagnosticSeverity.Warning,

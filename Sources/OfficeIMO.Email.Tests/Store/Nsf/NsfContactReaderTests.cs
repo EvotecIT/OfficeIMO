@@ -61,6 +61,9 @@ public sealed class NsfContactReaderTests {
 
         Assert.Equal(Photo, Assert.Single(document.Attachments, attachment => attachment.IsContactPhoto).Content);
         Assert.True(document.Contact!.HasPicture);
+
+        using EmailStore limited = Open(builder, new EmailStoreReaderOptions { MaxAttachmentBytes = Photo.Length - 1 });
+        Assert.Throws<OfficeLimitExceededException>(() => limited.ReadItem(limited.EnumerateItems().Single()));
     }
 
     [Fact]

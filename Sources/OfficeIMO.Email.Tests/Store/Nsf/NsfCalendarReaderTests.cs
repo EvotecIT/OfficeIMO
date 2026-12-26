@@ -189,6 +189,7 @@ public sealed class NsfCalendarReaderTests {
         Assert.Equal((OutlookItemKind.Task, "IPM.Task", "Write report", "Numbers first"),
             (document.OutlookItemKind, document.MessageClass, document.Subject, document.Body.Text));
         Assert.Equal((Utc(2026, 5, 4), Utc(2026, 5, 8)), (document.Task!.Start!.Value.UtcDateTime, document.Task.Due!.Value.UtcDateTime));
+        Assert.Null(document.Appointment);
         Assert.Equal((status, isComplete), (document.Task.Status, document.Task.IsComplete));
         Assert.Equal(state, document.Properties["Nsf:DueState"]);
         Assert.Equal(state == 8, store.Diagnostics.Any(item => item.Code == "EMAIL_STORE_NSF_TASK_REJECTED"));
@@ -366,6 +367,64 @@ public sealed class NsfCalendarReaderTests {
     }
 
     [Fact]
+    public void ReportsDamagedFieldsAndOtherContentOfAChangedOccurrence() {
+        var damaged = new Item("$AlarmTime", 0x0400, 0x0004, new byte[] { 1, 2, 3 });
+        using (EmailStore store = OpenTwoOccurrences(_ => new[] { Body("Text") }, _ => new[] { Number("$Alarm", 1), damaged })) {
+            ReadSingle(store);
+            Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
+        }
+        Item part = MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", "Text");
+        using (EmailStore store = OpenTwoOccurrences(_ => new[] { Body("Text") }, _ => new[] { part, Body("Other text") })) {
+            ReadSingle(store);
+            Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE");
+        }
+    }
+
+    [Fact]
+    public void ReportsAnotherOrganizerWithoutAnAddress() {
+        DateTime first = Utc(2026, 5, 4, 12), second = Utc(2026, 5, 11, 12);
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("AppointmentType", "3"), Text("Repeats", "1"), Text("ApptUNID", "7"),
+            Text("RequiredAttendees", "john@example.com") };
+        var builder = new NsfTestDatabase();
+        foreach ((DateTime start, string chair) in new[] { (first, "jane@example.com"), (second, "CN=Ada Roe/O=Example") })
+            builder.AddNote(common.Concat(Shown(new[] { start }, 30)).Append(Times("RepeatInstanceDates", start)).Append(Text("Chair", chair)));
+        using EmailStore store = Open(builder);
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OCCURRENCE_ATTENDEES");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HasNoFurtherOccurrenceWhenTheClockSkipsATime(bool omitSkipped) {
+        // 2:30 on Sundays in the Eastern time zone, which has no such time on 8 March.
+        DateTime[] starts = { Utc(2026, 3, 1, 7).AddMinutes(30), Utc(2026, 3, 8, 7).AddMinutes(30), Utc(2026, 3, 15, 6).AddMinutes(30) };
+        using EmailStore store = OpenSeries(starts, Text("StartTimeZone", Eastern));
+
+        IcsOccurrenceExpansionResult result = ReadSingle(store).ToCalendar().ExpandOccurrences(new DateTimeOffset(Utc(2026, 1, 1)), new DateTimeOffset(Utc(2027, 1, 1)),
+            new IcsOccurrenceExpansionOptions { OmitSkippedLocalTimes = omitSkipped });
+
+        Assert.Equal(starts, result.Occurrences.Select(occurrence => occurrence.StartInstant.UtcDateTime));
+    }
+
+    [Fact]
+    public void SummarizesARepeatingEntryWhoseDatesAreOverTheLimit() {
+        DateTime[] starts = Enumerable.Range(0, 200).Select(day => Utc(2026, 1, 5, 9).AddDays(day)).ToArray();
+        DateTime moved = Utc(2027, 1, 5, 9);
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("Repeats", "1"), Text("ApptUNID", "1") };
+        var builder = new NsfTestDatabase();
+        builder.AddNote(common.Concat(Shown(starts, 30)).Append(Times("RepeatInstanceDates", starts)));
+        builder.AddNote(common.Concat(Shown(new[] { moved }, 30)).Append(Times("RepeatInstanceDates", moved)));
+        using EmailStore store = Open(builder, new EmailStoreReaderOptions { MaxDecodedPropertyBytes = 1000 });
+        EmailStoreItemReference reference = Assert.Single(store.EnumerateItems());
+
+        Assert.Equal("Review", store.ReadSummary(reference).Subject);
+        Assert.Throws<OfficeLimitExceededException>(() => store.ReadItem(reference));
+    }
+
+    [Fact]
     public void KeepsUtcForATimeZoneWithoutAReadableName() {
         var builder = new NsfTestDatabase();
         builder.AddNote(Notice("I").Where(item => item.Name != "StartTimeZone").Append(Text("StartTimeZone", "Z=-1$DO=0$ZN=\u007F")));
@@ -392,10 +451,10 @@ public sealed class NsfCalendarReaderTests {
         Time("StartDateTime", Utc(2026, 5, 4, 12)), Time("EndDateTime", Utc(2026, 5, 4, 13)), Body("Text")
     };
 
-    private static EmailStore OpenSeries(DateTime[] starts) {
+    private static EmailStore OpenSeries(DateTime[] starts, params Item[] other) {
         var builder = new NsfTestDatabase();
         builder.AddNote(new[] { Text("Form", "Appointment"), Text("Subject", "Series"), Text("AppointmentType", "0"), Text("Repeats", "1"),
-            Text("ApptUNID", "1"), Times("RepeatInstanceDates", starts) }.Concat(Shown(starts, 30)));
+            Text("ApptUNID", "1"), Times("RepeatInstanceDates", starts) }.Concat(Shown(starts, 30)).Concat(other));
         return Open(builder);
     }
 

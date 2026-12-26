@@ -12,13 +12,16 @@ internal sealed partial class NsfMessageReader {
 
     /// <param name="notes">Notes of the item.</param>
     /// <param name="maximumDecodedBytes">Most bytes the values of all notes may have together.</param>
+    /// <param name="skipOverLimit">Leaves out values over the limit instead of failing, for a summary.</param>
     /// <param name="content">The note with the text and files of the item.</param>
     /// <returns>The notes with values. The first one has the most dates.</returns>
-    private List<NsfCalendarNote> ReadNotes(IReadOnlyList<NsfNote> notes, long maximumDecodedBytes, out NsfCalendarNote content) {
+    private List<NsfCalendarNote> ReadNotes(IReadOnlyList<NsfNote> notes, long maximumDecodedBytes, bool skipOverLimit, out NsfCalendarNote content) {
         var result = new List<NsfCalendarNote>(notes.Count);
         foreach (NsfNote note in notes) {
             if (result.Count > 0) note.ShareLimit(notes[0]);
-            result.Add(new NsfCalendarNote(note, CreateFields(note, maximumDecodedBytes)));
+            NsfFields fields = CreateFields(note, maximumDecodedBytes);
+            if (skipOverLimit) fields.SkipOverLimit();
+            result.Add(new NsfCalendarNote(note, fields));
         }
         content = result[0];
         if (notes.Count == 1) return result;
@@ -76,6 +79,9 @@ internal sealed partial class NsfMessageReader {
         NsfRichText? field = ReadRichTextItems(fields, "Photograph", maximumDecodedBytes, out _);
         if (field == null) return;
         if (field.Images.Count > 0) {
+            long length = field.Images[0].Content.Length;
+            if (length > _options.MaxAttachmentBytes)
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, _options.MaxAttachmentBytes);
             EmailAttachment photo = CreatePicture(field.Images[0], options.Includes(EmailStoreItemReadParts.AttachmentContent), workspace: null);
             photo.IsInline = photo.IsMimeRelated = false;
             photo.IsContactPhoto = true;
@@ -91,9 +97,10 @@ internal sealed partial class NsfMessageReader {
         string? calendar = projection.Create();
         if (calendar == null) ReportUnavailable("A calendar entry has no readable date.");
         else if (Project(document, calendar)) AddPeople(document, projection);
-        if (isTask) document.Task ??= new OutlookTask();
-        if (projection.HasAssumedStart) document.Task!.Start = null;
-        else document.Appointment ??= new OutlookAppointment();
+        if (isTask) {
+            document.Task ??= new OutlookTask();
+            if (projection.HasAssumedStart) document.Task.Start = null;
+        } else document.Appointment ??= new OutlookAppointment();
         document.Subject ??= notes[0].Fields.Text("Subject") ?? notes[0].Fields.Text("Topic");
         document.OutlookItemKind = isTask ? OutlookItemKind.Task : OutlookItemKind.Appointment;
         document.MessageClass = isTask ? "IPM.Task" : "IPM.Appointment";
@@ -114,9 +121,10 @@ internal sealed partial class NsfMessageReader {
         }
         List<NsfAttachment> files = ReadAttachments(note.Fields, out bool isComplete);
         var parts = new List<NsfValue>();
-        ReadMimeParts(note.Note, note.Fields, parts);
+        bool hasOtherContent = ReadMimeParts(note.Note, note.Fields, parts);
         bool hasOtherInline;
         if (parts.Count > 0) {
+            if (hasOtherContent) ReportOtherContent();
             using EmailReadResult result = ReadMimeMessage(note.Note, note.Fields, parts, files, options, maximumDecodedBytes);
             note.Text = result.Document.Body.Text;
             note.Html = result.Document.Body.Html;
@@ -134,7 +142,6 @@ internal sealed partial class NsfMessageReader {
         if (note.Note.Items.Any(IsMissingContent) || IsBodyEncrypted(note.Note, parts.Count > 0))
             ReportUnavailable("The text or a file of an occurrence is encrypted or not in the database.", attachmentsIncomplete: true);
         if (hasOtherInline) ReportUnavailable("Pictures or files inside the text of a changed occurrence were left out.", attachmentsIncomplete: true);
-        if (note.Fields.HasDamagedValues) entry.Fields.ReportDamagedValue();
 
         bool IsNew(EmailAttachment file) => !inline.Any(known => IsSameContent(known, file));
     }
