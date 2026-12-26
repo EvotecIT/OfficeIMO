@@ -4339,3 +4339,18 @@ OfficeIMO.Drawing.OfficeDiagramKind.VerticalProcess = 10 -> OfficeIMO.Drawing.Of
 OfficeIMO.Drawing.OfficeDiagramKind.HorizontalList = 11 -> OfficeIMO.Drawing.OfficeDiagramKind
 const OfficeIMO.OfficeDiagnosticCodes.BrokenXrefChain = "broken-xref-chain" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.NativeLineEndApproximated = "native-line-end-approximated" -> string!
+OfficeIMO.OfficeImageExportFormat.Avif = 10 -> OfficeIMO.OfficeImageExportFormat
+OfficeIMO.Drawing.OfficeAvifEncodeOptions
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Effort.get -> OfficeIMO.Drawing.OfficeImageEncodingEffort
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Effort.set -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.OfficeAvifEncodeOptions() -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Quality.get -> int
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Quality.set -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Avif.get -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Avif.set -> void
+static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Effort(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, OfficeIMO.Drawing.OfficeImageEncodingEffort value) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Quality(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeAvifEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeAvifEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat

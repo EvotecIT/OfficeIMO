@@ -58,7 +58,7 @@ namespace OfficeIMO.Drawing {
                     format == OfficeImageFormat.Webp;
                 bool encode = format == OfficeImageFormat.Png || format == OfficeImageFormat.Jpeg || format == OfficeImageFormat.Tiff ||
                     format == OfficeImageFormat.Webp || format == OfficeImageFormat.Bmp || format == OfficeImageFormat.PortableMap || format == OfficeImageFormat.Tga || format == OfficeImageFormat.Icon ||
-                    format == OfficeImageFormat.Gif;
+                    format == OfficeImageFormat.Gif || format == OfficeImageFormat.Avif;
                 OfficeImageMetadataProfileKinds profiles = format switch {
                     OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff => OfficeImageMetadataProfileKinds.Exif | OfficeImageMetadataProfileKinds.Xmp | OfficeImageMetadataProfileKinds.Icc | OfficeImageMetadataProfileKinds.Iptc,
                     OfficeImageFormat.Png or OfficeImageFormat.Webp => OfficeImageMetadataProfileKinds.Exif | OfficeImageMetadataProfileKinds.Xmp | OfficeImageMetadataProfileKinds.Icc,
@@ -74,7 +74,7 @@ namespace OfficeIMO.Drawing {
                     OfficeImageFormat.Tiff => "Bounded classic TIFF pages, supported sample/compression layouts, and optional orientation normalization.",
                     OfficeImageFormat.Webp => "Still VP8L and VP8 with supported ALPH, and animation frames composed on the canvas with stored timing.",
                     OfficeImageFormat.JpegXr => "Unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB subset.",
-                    OfficeImageFormat.Avif => "Bounded eight/ten-bit YUV420 or monochrome still items with optional straight alpha.",
+                    OfficeImageFormat.Avif => "Bounded eight/ten-bit YUV420 or monochrome still items with optional straight alpha. Writes eight-bit items.",
                     OfficeImageFormat.Icon => "Bounded PNG-compressed and supported DIB icon entries.",
                     OfficeImageFormat.PortableMap => "Portable bitmap, graymap, and pixmap subset; output is binary bilevel PBM.",
                     OfficeImageFormat.Tga => "Managed TGA raster subset; output is uncompressed 32-bit straight alpha.",

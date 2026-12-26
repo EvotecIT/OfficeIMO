@@ -5,7 +5,7 @@ Reading, editing, drawing and saving raster and SVG images in `OfficeIMO.Core`. 
 ## Image formats
 
 - **Sixteen-bit images**: Keep sixteen-bit samples through decoding, editing and saving. `OfficeRasterImage` holds eight bits per channel today, so deeper sources lose precision; change the image model and document image preparation together.
-- **AVIF writing**: Decide how to save AVIF images, comparing an owned AV1 writer with the MIT-licensed [PeachImage encoder](https://peachpdf.net/peachimage.html) on lossless round trips, color, speed, memory, .NET Standard and browser support, and maintenance. A production dependency needs an explicit decision.
+- **AVIF output**: Extend [AVIF output](../officeimo.image-export-capability-matrix.md#avif-still-image-output) with palette coding for text and flat graphics, exact lossless 4:4:4 images, ten-bit samples and ICC profiles. The decoder has to accept each addition too.
 - **HDR photos in HEIC**: Apply HDR gain maps and support more HDR presentation profiles in the [optional HEIC path](../officeimo.image-export-capability-matrix.md#heicheif-still-images-with-an-opt-in-codec). Keep pixel decoding in licensed system codecs.
 - **HEIC on Windows and Linux**: Establish a licensed way to read HEIC photos on hosts without a system codec. Keep OfficeIMO free of COM and of any bundled or owned HEVC decoder.
 - **Clear HEIC codec errors**: Report the `image-codec-unavailable` diagnostic and its `NoPlatformCodec` reason through the shared document conversion API, as direct image decoding does.

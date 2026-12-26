@@ -277,7 +277,7 @@ edit has returned its completed result.
 ## Save images to files
 
 `OfficeRasterImage.Save(path)` and `SaveAsync(path)` select the format from the file
-extension (.png, .jpg/.jpeg, .tif/.tiff, .webp, .gif, .bmp, .pbm, .tga or .ico) and write through
+extension (.png, .jpg/.jpeg, .tif/.tiff, .webp, .avif, .gif, .bmp, .pbm, .tga or .ico) and write through
 Core's shared atomic file commit. They create missing parent directories, stage in the
 destination directory, and atomically create or replace the output. A missing or unknown
 extension, or `.svg`, throws `NotSupportedException`. `OfficeRasterFrames.Save` and

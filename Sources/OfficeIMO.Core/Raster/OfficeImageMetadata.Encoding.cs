@@ -10,6 +10,7 @@ public sealed partial class OfficeImageMetadata {
         OfficeImageMetadataProfileKinds supported = format switch {
             OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff => OfficeImageMetadataProfileKinds.Exif | OfficeImageMetadataProfileKinds.Xmp | OfficeImageMetadataProfileKinds.Icc | OfficeImageMetadataProfileKinds.Iptc,
             OfficeImageFormat.Png or OfficeImageFormat.Webp => OfficeImageMetadataProfileKinds.Exif | OfficeImageMetadataProfileKinds.Xmp | OfficeImageMetadataProfileKinds.Icc,
+            OfficeImageFormat.Avif => OfficeImageMetadataProfileKinds.Exif | OfficeImageMetadataProfileKinds.Xmp,
             OfficeImageFormat.Gif => OfficeImageMetadataProfileKinds.Xmp | OfficeImageMetadataProfileKinds.Icc,
             OfficeImageFormat.Bmp => OfficeImageMetadataProfileKinds.Icc,
             OfficeImageFormat.PortableMap or OfficeImageFormat.Tga or OfficeImageFormat.Icon => OfficeImageMetadataProfileKinds.None,
