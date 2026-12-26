@@ -145,18 +145,24 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode labeledChart = bubbleChart.Exists ? bubbleChart : radialChart;
             OfficeXmlNode chartLevelLabels = labeledChart.Child(C, "dLbls");
             if (labeledChart.Exists) {
-                bool chartLabels = chartLevelLabels.Exists && HasAnyVisibleDataLabelPart(chartLevelLabels);
                 // The chart data lists bubble series in their plotting order.
                 OfficeXmlNode[] nativeSeries = labeledChart.Children(C, "ser").ToList()
                     .OrderBy(series => series.Child(C, bubbleChart.Exists ? "order" : "idx").UInt32Val() ?? uint.MaxValue).ToArray();
-                // Series without own settings take those of the chart over; a deletion or stored settings replace them.
+                // Each setting a series does not store comes from the chart, unless its labels are deleted.
                 bool[] labeled = nativeSeries.Select(series => series.Child(C, "dLbls")).Select(labels =>
-                    HasAnyVisibleDataLabelPart(labels) || chartLabels && !IsEnabled(labels.Child(C, "delete")) && !labels.Child(C, "showVal").Exists).ToArray();
-                if (labeled.Contains(true) && labeled.Contains(false)) {
-                    // Hidden series have no place in the drawn data.
-                    if (cells.HiddenSeries is { } hidden && hidden.Length == labeled.Length)
-                        labeled = labeled.Where((_, index) => !hidden[index]).ToArray();
+                    !IsEnabled(labels.Child(C, "delete")) && HasAnyVisibleDataLabelPart(labels, chartLevelLabels)).ToArray();
+                // Hidden series have no place in the drawn data.
+                if (cells.HiddenSeries is { } hidden && hidden.Length == labeled.Length) {
+                    labeled = labeled.Where((_, index) => !hidden[index]).ToArray();
+                    nativeSeries = nativeSeries.Where((_, index) => !hidden[index]).ToArray();
+                }
+                if (labeled.Contains(false))
                     labeledSeriesIndexes = Enumerable.Range(0, labeled.Length).Where(index => labeled[index]).ToArray();
+                if (bubbleChart.Exists && dataLabels.Exists) {
+                    string drawn = DescribeBubbleLabels(dataLabels, default);
+                    if (nativeSeries.Where((_, index) => labeled[index]).Any(series => DescribeBubbleLabels(series.Child(C, "dLbls"), chartLevelLabels) != drawn))
+                        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Record(
+                            "Data labels with different settings per series are drawn with the first labelled series' settings.");
                 }
             }
             byte[]? firstLabelsXml = radialChart.Exists && visibleLabels.Length > 1 ? dataLabels.OuterXml() : null;
@@ -947,6 +953,19 @@ namespace OfficeIMO.Excel {
             IsEnabled(labels.Child(C, "showCatName")) ||
             IsEnabled(labels.Child(C, "showSerName")) ||
             IsEnabled(labels.Child(C, "showBubbleSize")) && labels.Ancestor(C, "bubbleChart").Exists;
+
+        // The drawn settings of a series' labels; each setting it does not store comes from the chart.
+        private static string DescribeBubbleLabels(OfficeXmlNode labels, OfficeXmlNode inherited) {
+            OfficeXmlNode Part(string name) => labels.Child(C, name) is { Exists: true } own ? own : inherited.Child(C, name);
+            string Xml(string name) => Part(name) is { Exists: true } part ? Convert.ToBase64String(part.OuterXml()) : string.Empty;
+            return string.Join("|", new[] { "showVal", "showCatName", "showSerName", "showBubbleSize" }.Select(name => IsEnabled(Part(name)).ToString())
+                .Concat(new[] { Part("dLblPos").Val() ?? "r", Xml("separator"), Xml("numFmt"), Xml("txPr") }));
+        }
+
+        private static bool HasAnyVisibleDataLabelPart(OfficeXmlNode labels, OfficeXmlNode inherited) =>
+            new[] { "showVal", "showPercent", "showCatName", "showSerName", "showBubbleSize" }.Any(part =>
+                IsEnabled(labels.Child(C, part) is { Exists: true } own ? own : inherited.Child(C, part)) &&
+                (part != "showBubbleSize" || (labels.Exists ? labels : inherited).Ancestor(C, "bubbleChart").Exists));
 
         private static bool IsEnabled(OfficeXmlNode value) =>
             value.Exists && (value.BoolVal() ?? true);
