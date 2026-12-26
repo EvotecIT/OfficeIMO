@@ -1090,15 +1090,17 @@ internal static partial class PdfWriter {
             var pageAnnotIds = new List<int>();
             if (page.Annotations.Count > 0) {
                 foreach (var a in page.Annotations) {
-                    if (markInfo && !a.StructParentIndex.HasValue) {
+                    if (markInfo && !a.IsArtifact && !a.StructParentIndex.HasValue) {
                         a.StructParentIndex = nextStructParentIndex++;
                     }
 
+                    // PDF 1.4 links have no corners, only their rectangle. Other readers of that age ignore the entry; PDF/A-1 goes without it.
+                    PdfHighlightQuad? quad = pdfA1Output ? null : a.Quad;
                     string annot;
                     if (!string.IsNullOrEmpty(a.Uri)) {
-                        annot = PdfAnnotationDictionaryBuilder.BuildUriLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.Uri!, a.Contents, a.StructParentIndex);
+                        annot = PdfAnnotationDictionaryBuilder.BuildUriLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.Uri!, a.Contents, a.StructParentIndex, quad);
                     } else if (!string.IsNullOrEmpty(a.DestinationName)) {
-                        annot = PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.DestinationName!, a.Contents, a.StructParentIndex);
+                        annot = PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.DestinationName!, a.Contents, a.StructParentIndex, quad: quad);
                     } else {
                         throw new ArgumentException("PDF link annotations require a URI or named destination target.");
                     }
@@ -1132,7 +1134,7 @@ internal static partial class PdfWriter {
             }
             if (page.TextAnnotations.Count > 0) {
                 foreach (var annotation in page.TextAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     string annot = PdfAnnotationDictionaryBuilder.BuildTextAnnotation(
                         annotation.X1,
                         annotation.Y1,
@@ -1151,7 +1153,7 @@ internal static partial class PdfWriter {
             }
             if (!flattenVisualAnnotations && page.FreeTextAnnotations.Count > 0) {
                 foreach (var annotation in page.FreeTextAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
                     string appearanceContent = BuildFreeTextAnnotationAppearanceContent(
@@ -1185,10 +1187,10 @@ internal static partial class PdfWriter {
             }
             if (!flattenVisualAnnotations && page.HighlightAnnotations.Count > 0) {
                 foreach (var annotation in page.HighlightAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
-                    string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.Color);
+                    string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.GetAppearanceQuads(), annotation.Color);
                     byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
                     string appearanceDictionary = PdfAnnotationDictionaryBuilder.BuildAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceBytes.Length, usesHighlightBlendMode: true);
                     int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
@@ -1200,7 +1202,8 @@ internal static partial class PdfWriter {
                         annotation.Contents,
                         annotation.Color,
                         appearanceId,
-                        annotationStructureReference?.StructParentIndex);
+                        annotationStructureReference?.StructParentIndex,
+                        annotation.Quad);
                     int annId = AddObject(objects, annot);
                     annotation.ObjectId = annId;
                     CompleteAnnotationStructureReference(page, annotationStructureReference, annId);
@@ -1211,8 +1214,8 @@ internal static partial class PdfWriter {
                 foreach (var field in page.FormFields) {
                     string formField;
                     InlineFormSerializationPlan? inlineFormPlan = GetInlineFormSerializationPlan(field, inlineFormPlans, objects, formFieldIds);
-                    double appearanceWidth = (field.X2 - field.X1) / field.AppearanceScale;
-                    double appearanceHeight = (field.Y2 - field.Y1) / field.AppearanceScale;
+                    double appearanceWidth = field.AppearanceWidth;
+                    double appearanceHeight = field.AppearanceHeight;
                     if (field.Kind == FormFieldAnnotationKind.RadioButtonGroup) {
                         if (field.RadioWidgets.Count > 0) {
                             string selectedValue = positionedRadioValues[field.Name];
@@ -1235,15 +1238,16 @@ internal static partial class PdfWriter {
                                     throw new ArgumentException("Canvas radio button options must be unique within one field name.");
                                 }
                                 RadioButtonWidgetAnnotation widgetFrame = field.RadioWidgets[optionIndex];
-                                double widgetWidth = (widgetFrame.X2 - widgetFrame.X1) / field.AppearanceScale;
-                                double widgetHeight = (widgetFrame.Y2 - widgetFrame.Y1) / field.AppearanceScale;
+                                bool sideways = widgetFrame.Rotation is 90 or 270;
+                                double widgetWidth = (sideways ? widgetFrame.Y2 - widgetFrame.Y1 : widgetFrame.X2 - widgetFrame.X1) / widgetFrame.AppearanceScale;
+                                double widgetHeight = (sideways ? widgetFrame.X2 - widgetFrame.X1 : widgetFrame.Y2 - widgetFrame.Y1) / widgetFrame.AppearanceScale;
                                 string positionedOffAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(widgetWidth, widgetHeight, selected: false, widgetFrame.Style);
                                 byte[] positionedOffBytes = PdfEncoding.Latin1GetBytes(positionedOffAppearance);
-                                string positionedOffDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedOffBytes.Length);
+                                string positionedOffDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedOffBytes.Length, widgetFrame.Rotation);
                                 int positionedOffAppearanceId = AddStreamObject(objects, positionedOffDictionary, positionedOffBytes);
                                 string positionedSelectedAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(widgetWidth, widgetHeight, selected: true, widgetFrame.Style);
                                 byte[] positionedSelectedBytes = PdfEncoding.Latin1GetBytes(positionedSelectedAppearance);
-                                string positionedSelectedDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedSelectedBytes.Length);
+                                string positionedSelectedDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedSelectedBytes.Length, widgetFrame.Rotation);
                                 int positionedSelectedAppearanceId = AddStreamObject(objects, positionedSelectedDictionary, positionedSelectedBytes);
                                 AnnotationStructureReference? widgetStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Form", widgetFrame.StructureParentElementIndex, widgetFrame.StructureParentElement, logicalOrder: widgetFrame.Style.LogicalOrder, reservedElement: widgetFrame.NavigationTarget);
                                 string widget = PdfAnnotationDictionaryBuilder.BuildRadioButtonWidgetAnnotation(
@@ -1256,7 +1260,7 @@ internal static partial class PdfWriter {
                                     selectedValue,
                                     positionedOffAppearanceId,
                                     positionedSelectedAppearanceId,
-                                    ScaleFormWidgetStyle(widgetFrame.Style, field.AppearanceScale),
+                                    ScaleFormWidgetStyle(widgetFrame.Style, widgetFrame.AppearanceScale, widgetFrame.Rotation),
                                     widgetStructureReference?.StructParentIndex);
                                 int widgetObjectId = AddObject(objects, widget);
                                 CompleteAnnotationStructureReference(page, widgetStructureReference, widgetObjectId);
@@ -1273,7 +1277,7 @@ internal static partial class PdfWriter {
                         double appearanceButtonHeight = field.ButtonSize;
                         string offAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(appearanceButtonWidth, appearanceButtonHeight, selected: false, field.Style);
                         byte[] offAppearanceBytes = PdfEncoding.Latin1GetBytes(offAppearance);
-                        string offAppearanceDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceButtonWidth, appearanceButtonHeight, offAppearanceBytes.Length);
+                        string offAppearanceDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceButtonWidth, appearanceButtonHeight, offAppearanceBytes.Length, field.WidgetRotation);
                         int offAppearanceId = AddStreamObject(objects, offAppearanceDictionary, offAppearanceBytes);
 
                         string selectedAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(appearanceButtonWidth, appearanceButtonHeight, selected: true, field.Style);
@@ -1319,8 +1323,8 @@ internal static partial class PdfWriter {
                         if (!hasOffGlyph) offAppearance = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceContent(appearanceWidth, appearanceHeight, selected: false, field.Style);
                         byte[] offAppearanceBytes = PdfEncoding.Latin1GetBytes(offAppearance);
                         string offAppearanceDictionary = hasOffGlyph
-                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offFonts, offAppearanceBytes.Length)
-                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offAppearanceBytes.Length);
+                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offFonts, offAppearanceBytes.Length, field.WidgetRotation)
+                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offAppearanceBytes.Length, field.WidgetRotation);
                         int offAppearanceId = AddStreamObject(objects, offAppearanceDictionary, offAppearanceBytes);
 
                         bool hasCheckedGlyph = TryBuildInlineCheckBoxAppearance(field, true, page, pageOpts, EnsureFont, EnsureNamedFont,
@@ -1328,11 +1332,11 @@ internal static partial class PdfWriter {
                         if (!hasCheckedGlyph) checkedAppearance = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceContent(appearanceWidth, appearanceHeight, selected: true, field.Style);
                         byte[] checkedAppearanceBytes = PdfEncoding.Latin1GetBytes(checkedAppearance);
                         string checkedAppearanceDictionary = hasCheckedGlyph
-                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedFonts, checkedAppearanceBytes.Length)
-                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedAppearanceBytes.Length);
+                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedFonts, checkedAppearanceBytes.Length, field.WidgetRotation)
+                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedAppearanceBytes.Length, field.WidgetRotation);
                         int checkedAppearanceId = AddStreamObject(objects, checkedAppearanceDictionary, checkedAppearanceBytes);
 
-                        formField = PdfAnnotationDictionaryBuilder.BuildCheckBoxWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.IsChecked, field.CheckedValueName, offAppearanceId, checkedAppearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale), formWidgetStructureReference?.StructParentIndex, field.ExportValue);
+                        formField = PdfAnnotationDictionaryBuilder.BuildCheckBoxWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.IsChecked, field.CheckedValueName, offAppearanceId, checkedAppearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex, field.ExportValue);
                     } else if (field.Kind == FormFieldAnnotationKind.Choice) {
                         string appearanceContent;
                         IReadOnlyList<(string Name, int Id)> appearanceFontResources;
@@ -1353,17 +1357,17 @@ internal static partial class PdfWriter {
                                 out selectedValues, out selectedIndices, out topIndex);
                         }
                         byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
-                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length);
+                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length, field.WidgetRotation);
                         int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
                         inlineFormPlan?.CaptureChoiceData(appearanceOptions, selectedValues, selectedIndices, topIndex);
                         formField = field.ChoiceOptions.Count > 0
                             ? PdfAnnotationDictionaryBuilder.BuildChoiceFieldWidgetAnnotation(
                                 field.X1, field.Y1, field.X2, field.Y2, field.Name, appearanceOptions, selectedValues, field.FontSize * field.AppearanceScale,
-                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale),
+                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation),
                                 formWidgetStructureReference?.StructParentIndex, selectedIndices, topIndex, parentObjectId: inlineFormPlan?.ParentFieldId)
                             : PdfAnnotationDictionaryBuilder.BuildChoiceFieldWidgetAnnotation(
                                 field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Options, selectedValues, field.FontSize * field.AppearanceScale,
-                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale),
+                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation),
                                 formWidgetStructureReference?.StructParentIndex, selectedIndices, topIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
                     } else {
                         IReadOnlyList<(string Name, int Id)> appearanceFontResources;
@@ -1373,9 +1377,9 @@ internal static partial class PdfWriter {
                                 field.AppearanceValue ?? field.Value, field.FontSize, field.AppearanceStyle ?? field.Style,
                                 pageOpts, EnsureFont, out appearanceFontResources);
                         byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
-                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length);
+                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length, field.WidgetRotation);
                         int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
-                        formField = PdfAnnotationDictionaryBuilder.BuildTextFieldWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Value, field.FontSize * field.AppearanceScale, appearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale), formWidgetStructureReference?.StructParentIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
+                        formField = PdfAnnotationDictionaryBuilder.BuildTextFieldWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Value, field.FontSize * field.AppearanceScale, appearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
                     }
 
                     int formFieldId = AddObject(objects, formField);

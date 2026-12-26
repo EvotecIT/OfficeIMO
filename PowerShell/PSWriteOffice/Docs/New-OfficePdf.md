@@ -11,12 +11,12 @@ Creates a live PDF document or atomically saves a completed composition block.
 ## SYNTAX
 ### Live (Default)
 ```powershell
-New-OfficePdf [[-Path] <string>] [-Force] [-Theme <OfficeThemeInput>] [-Font <string>] [-Size <OfficeLength>] [-FontPath <string>] [-BoldFontPath <string>] [-ItalicFontPath <string>] [-BoldItalicFontPath <string>] [-FileVersion <PdfFileVersion>] [-CreateOutlineFromHeadings] [-OutlineExpansionLevel <Int32>] [-PageMode <PdfCatalogPageMode>] [-PageLayout <PdfCatalogPageLayout>] [-IncludePageLabels] [-PageLabelPrefix <string>] [-OpenActionPage <Int32>] [-OpenActionMode <PdfOpenActionDestinationMode>] [-OpenActionTop <Double>] [-DisplayDocTitle] [-FitWindow] [-CenterWindow] [-HideToolbar] [-HideMenubar] [-HideWindowUI] [-FlattenVisualAnnotations] [-Password <securestring>] [-OwnerPassword <securestring>] [-Permission <PdfStandardPermissions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficePdf [[-Path] <string>] [-Force] [-Theme <OfficeThemeInput>] [-Font <string>] [-Size <OfficeLength>] [-ContentDirection <OfficeTextDirection>] [-FontPath <string>] [-BoldFontPath <string>] [-ItalicFontPath <string>] [-BoldItalicFontPath <string>] [-FileVersion <PdfFileVersion>] [-CreateOutlineFromHeadings] [-OutlineExpansionLevel <Int32>] [-PageMode <PdfCatalogPageMode>] [-PageLayout <PdfCatalogPageLayout>] [-IncludePageLabels] [-PageLabelPrefix <string>] [-OpenActionPage <Int32>] [-OpenActionMode <PdfOpenActionDestinationMode>] [-OpenActionTop <Double>] [-DisplayDocTitle] [-FitWindow] [-CenterWindow] [-HideToolbar] [-HideMenubar] [-HideWindowUI] [-FlattenVisualAnnotations] [-Password <securestring>] [-OwnerPassword <securestring>] [-Permission <PdfStandardPermissions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-New-OfficePdf [-Path] <string> [-Content] <scriptblock> [-Force] [-Theme <OfficeThemeInput>] [-Font <string>] [-Size <OfficeLength>] [-FontPath <string>] [-BoldFontPath <string>] [-ItalicFontPath <string>] [-BoldItalicFontPath <string>] [-FileVersion <PdfFileVersion>] [-CreateOutlineFromHeadings] [-OutlineExpansionLevel <Int32>] [-PageMode <PdfCatalogPageMode>] [-PageLayout <PdfCatalogPageLayout>] [-IncludePageLabels] [-PageLabelPrefix <string>] [-OpenActionPage <Int32>] [-OpenActionMode <PdfOpenActionDestinationMode>] [-OpenActionTop <Double>] [-DisplayDocTitle] [-FitWindow] [-CenterWindow] [-HideToolbar] [-HideMenubar] [-HideWindowUI] [-FlattenVisualAnnotations] [-Password <securestring>] [-OwnerPassword <securestring>] [-Permission <PdfStandardPermissions>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficePdf [-Path] <string> [-Content] <scriptblock> [-Force] [-Theme <OfficeThemeInput>] [-Font <string>] [-Size <OfficeLength>] [-ContentDirection <OfficeTextDirection>] [-FontPath <string>] [-BoldFontPath <string>] [-ItalicFontPath <string>] [-BoldItalicFontPath <string>] [-FileVersion <PdfFileVersion>] [-CreateOutlineFromHeadings] [-OutlineExpansionLevel <Int32>] [-PageMode <PdfCatalogPageMode>] [-PageLayout <PdfCatalogPageLayout>] [-IncludePageLabels] [-PageLabelPrefix <string>] [-OpenActionPage <Int32>] [-OpenActionMode <PdfOpenActionDestinationMode>] [-OpenActionTop <Double>] [-DisplayDocTitle] [-FitWindow] [-CenterWindow] [-HideToolbar] [-HideMenubar] [-HideWindowUI] [-FlattenVisualAnnotations] [-Password <securestring>] [-OwnerPassword <securestring>] [-Permission <PdfStandardPermissions>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -38,6 +38,15 @@ New-OfficePdf -Path ./Report.pdf -Theme Modern -PassThru {
 $pdf = New-OfficePdf -Theme Classic -Size 11pt
 Add-OfficePdfParagraph -Document $pdf -Text 'Reviewed and approved'
 Save-OfficePdf -Document $pdf -Path ./Review.pdf
+```
+
+
+### EXAMPLE 3
+```powershell
+$rows = [pscustomobject]@{ Name = 'Report'; Status = 'Ready' }
+New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
+    PdfTable -InputObject $rows
+}
 ```
 
 
@@ -118,6 +127,22 @@ Possible values:
 
 Required: True
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ContentDirection
+Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.
+
+```yaml
+Type: OfficeTextDirection
+Parameter Sets: Live, Content
+Aliases: None
+Possible values: Auto, LeftToRight, RightToLeft, TopToBottom
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

@@ -219,8 +219,9 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 string? text = null;
+                int aggregateColumn = style.IsRightToLeft ? columns - 1 - aggregate.Column : aggregate.Column;
                 foreach (TableCellLayout cell in cells) {
-                    if (aggregate.Column >= cell.Column && aggregate.Column < cell.Column + cell.ColumnSpan) { text = cell.Text; break; }
+                    if (aggregateColumn >= cell.Column && aggregateColumn < cell.Column + cell.ColumnSpan) { text = cell.Text; break; }
                 }
                 rowValues[i] = ParseTableAggregateValue(text, aggregate);
             }

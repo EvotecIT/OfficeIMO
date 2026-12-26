@@ -393,6 +393,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         }
         if (block is MultiColumnBlock or RowBlock or PdfCanvasBlock)
             foreach (PdfParagraph paragraph in PdfFootnoteTraversal.LiveParagraphs(block)) paragraph.RejectsFootnotes = true;
+        block = DirectBlock(block);
         if (block is TableBlock { Style: { BorderFrame: not null, Position: null, ConsumesVerticalFlow: true } } table)
             block = new ContainerBlock(table);
         CurrentBlockSink(block);

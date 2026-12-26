@@ -10,6 +10,7 @@ internal sealed class HeadingBlock : IPdfBlock {
     public string? LinkContents { get; }
     public PdfHeadingStyle? Style { get; }
     public System.Collections.Generic.IReadOnlyList<PdfTextRun>? Runs { get; }
+    internal bool IsRightToLeft { get; set; }
     /// <summary>Document titles sit above the heading hierarchy and stay out of the generated outline.</summary>
     internal bool IsTitle { get; set; }
     public HeadingBlock(int level, string text, OfficeAlignment alignment, global::OfficeIMO.OfficeColor? color, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null, System.Collections.Generic.IReadOnlyList<PdfTextRun>? runs = null) {

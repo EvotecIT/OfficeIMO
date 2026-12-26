@@ -115,7 +115,7 @@ internal static partial class PdfWriter {
         private static double ResolveTableSpanAlignmentLeadingHeight(TableSpanCellFlow span, PdfTableStyle style,
             PreparedFlowTableRows rows, double[] widths, double columnGap, double rowGap) {
             if (span.AlignmentLeadingHeight.HasValue) return span.AlignmentLeadingHeight.Value;
-            OfficeTextVerticalAlignment alignment = GetTableCellVerticalAlignment(style, span.Row, span.Cell.Column);
+            OfficeTextVerticalAlignment alignment = GetTableCellVerticalAlignment(style, span.Row, span.Cell.Column, span.Cell.ColumnSpan);
             if (alignment == OfficeTextVerticalAlignment.Top) return 0D;
             TableCellTextLayout text = rows.Lines[span.Row][span.Cell.Column];
             double innerWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap) -

@@ -8,7 +8,7 @@ internal static partial class PdfWriter {
             int start = units.Count;
             for (int itemIndex = 0; itemIndex < prepared.Items.Count; itemIndex++) {
                 PreparedListItem item = prepared.Items[itemIndex];
-                var paragraph = new RichParagraphBlock(item.Item.Runs, block.Alignment, block.Color ?? prepared.Style?.Color, prepared.TextStyle);
+                var paragraph = new RichParagraphBlock(item.Item.Runs, block.Alignment, block.Color ?? prepared.Style?.Color, prepared.TextStyle).InheritRightToLeft(block.IsRightToLeft);
                 for (int line = 0; line < item.TextLayout.Lines.Count; line++) {
                     if (units.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Footnote flow exceeded the 100,000-fragment limit.");
                     double advance = GetRichLineHeight(item.TextLayout.LineHeights, line, prepared.Leading);
@@ -18,7 +18,7 @@ internal static partial class PdfWriter {
                         Before = itemIndex == 0 && line == 0 ? prepared.SpacingBefore : 0D,
                         After = line == item.TextLayout.Lines.Count - 1 ?
                             itemIndex == prepared.Items.Count - 1 ? prepared.SpacingAfter : prepared.ItemSpacing : 0D,
-                        X = frameX + prepared.ListLeftIndent + prepared.MarkerWidth + prepared.MarkerGap,
+                        X = frameX + prepared.TextX,
                         FrameX = frameX, Width = prepared.AlignmentWidth, Size = prepared.Size, Leading = prepared.Leading,
                         ParagraphLine = line, ParagraphLines = item.TextLayout.Lines.Count,
                         Panels = panels, List = prepared, ListItem = item

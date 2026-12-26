@@ -40,6 +40,7 @@ internal static partial class PdfWriter {
         public double MarkerWidth;
         public OfficeAlignment MarkerAlignment;
         public double TextXOffset;
+        public bool IsRightToLeft;
         public double TextWidth;
         public OfficeAlignment TextAlignment;
         public PdfParagraphStyle? TextStyle;

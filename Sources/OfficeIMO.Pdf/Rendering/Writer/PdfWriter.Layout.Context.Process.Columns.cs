@@ -19,7 +19,9 @@ internal static partial class PdfWriter {
             for (int index = 0; index < options.ColumnCount; index++)
                 sizing.AddColumn(new RowColumn(options.ColumnDefinitions.Count > 0 ? options.ColumnDefinitions[index].Width : PdfColumnWidth.Relative()));
             double[] widths = ResolveRowColumnWidths(sizing, columnArea);
-            var scope = new ColumnFlowScope(options, columns.Blocks, currentOpts, width, yStart, y, widths, gaps, activeContainerScopes.Count);
+            var scope = new ColumnFlowScope(options, columns.Blocks, currentOpts, width, yStart, y, widths, gaps, activeContainerScopes.Count) {
+                IsRightToLeft = columns.IsRightToLeft || options.RightToLeft
+            };
             scope.TargetHeight = ResolveBalancedColumnHeight(columns.Blocks, scope);
             activeColumnFlow = scope;
             EnterColumnFrame(scope);
@@ -52,7 +54,7 @@ internal static partial class PdfWriter {
             double before = 0D;
             for (int index = 0; index < column; index++) before += scope.Widths[index] + scope.Gaps[index];
             double left = scope.ParentOptions.MarginLeft.ToPoints();
-            return scope.Options.RightToLeft ? left + scope.ParentWidth - before - scope.Widths[column] : left + before;
+            return scope.IsRightToLeft ? left + scope.ParentWidth - before - scope.Widths[column] : left + before;
         }
 
         private void EnterColumnFrame(ColumnFlowScope scope) {
@@ -116,7 +118,7 @@ internal static partial class PdfWriter {
             if (scope.Options.SeparatorColor is not { } color || scope.Options.SeparatorWidth.ToPoints() <= 0D || scope.Top - scope.LowestY <= 0.001D) return;
             for (int index = 0; index < scope.Widths.Length - 1; index++) {
                 double left = GetColumnLeft(scope, index);
-                double x = scope.Options.RightToLeft ? left - scope.Gaps[index] / 2D : left + scope.Widths[index] + scope.Gaps[index] / 2D;
+                double x = scope.IsRightToLeft ? left - scope.Gaps[index] / 2D : left + scope.Widths[index] + scope.Gaps[index] / 2D;
                 DrawVLine(sb, color, scope.Options.SeparatorWidth.ToPoints(), x, scope.Top, scope.LowestY, emitGeneratedStructure);
             }
             pageDirty = true;
@@ -130,6 +132,7 @@ internal static partial class PdfWriter {
                 Widths = widths; Gaps = gaps; ContainerDepth = containerDepth;
             }
             public PdfMultiColumnOptions Options { get; }
+            public bool IsRightToLeft { get; init; }
             public IReadOnlyList<IPdfBlock> Blocks { get; }
             public ColumnBalanceContent? PendingBalanceContent { get; set; }
             public PdfCreateOptions ParentOptions { get; set; }

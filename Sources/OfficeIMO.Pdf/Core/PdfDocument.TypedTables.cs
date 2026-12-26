@@ -20,7 +20,7 @@ public sealed partial class PdfDocument {
             throw new NotSupportedException("PDF tables have no native name. Use OfficeTableOptions.Caption for visible caption text.");
         var pdfOptions = options as PdfTableOptions;
         OfficeAlignment alignment = pdfOptions?.Alignment ?? OfficeAlignment.Start;
-        alignment = Guard.LeftCenterRightAlign(alignment, nameof(options), "Table");
+        alignment = Guard.LeftCenterRightAlign(Directed(alignment), nameof(options), "Table");
         var projectionOptions = pdfOptions?.Projection?.CreateProjectionSnapshot() ?? new ObjectFlattenerOptions();
         ObjectDataHelpers.ConfigureTableProjection(projectionOptions, options);
         bool headers = options?.IncludeHeaderRow ?? true;
@@ -55,8 +55,8 @@ public sealed partial class PdfDocument {
             var alignments = new List<OfficeAlignment>();
             for (int column = 0; column < paths.Count; column++) {
                 OfficeAlignment? selected = column < options.Alignments.Count ? options.Alignments[column] : null;
-                alignments.Add(selected.HasValue ? Guard.TableColumnAlign(selected.Value, nameof(options)) : effectiveStyle.Alignments != null && column < effectiveStyle.Alignments.Count
-                    ? effectiveStyle.Alignments[column] : OfficeAlignment.Left);
+                if (selected.HasValue) Guard.TableColumnAlign(selected.Value, nameof(options));
+                alignments.Add(selected ?? effectiveStyle.GetLogicalAlignment(column));
             }
             effectiveStyle.Alignments = alignments;
         }

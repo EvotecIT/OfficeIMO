@@ -3,15 +3,16 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         /// <summary>Returns the children of a wrapper that adds no pagination constraint of its own.</summary>
-        private static IReadOnlyList<IPdfBlock>? GetTransparentMeasurementChildren(IPdfBlock? block) => block switch {
+        private IReadOnlyList<IPdfBlock>? GetTransparentMeasurementChildren(IPdfBlock? block) => block switch {
+            FlowBlock hidden when IsHiddenOccurrence(hidden) => Array.Empty<IPdfBlock>(),
             SemanticBlock semantic => semantic.Blocks,
             LayerBlock layer => layer.Blocks,
-            FlowBlock flow when !flow.IsReplayable && !flow.Options.KeepTogether && flow.Options.ShowIf == null &&
+            FlowBlock flow when !flow.IsReplayable && flow.Options.Occurrence != PdfFlowOccurrence.Repeat && !flow.Options.KeepTogether && flow.Options.ShowIf == null &&
                 flow.Options.MinimumRemainingHeight.ToPoints() == 0 && flow.Options.OverflowBehavior == PdfFlowOverflowBehavior.Continue => flow.StaticBlocks,
             _ => null
         };
 
-        private static IEnumerable<IPdfBlock> ExpandTransparentMeasurementBlocks(IEnumerable<IPdfBlock> blocks) {
+        private IEnumerable<IPdfBlock> ExpandTransparentMeasurementBlocks(IEnumerable<IPdfBlock> blocks) {
             foreach (var block in blocks) {
                 IReadOnlyList<IPdfBlock>? nested = GetTransparentMeasurementChildren(block);
                 if (nested != null) {
@@ -25,7 +26,7 @@ internal static partial class PdfWriter {
         // A table that goes to the next page and takes the text kept with it along, which is what keptBlock
         // stands for, ends below this page.
         private bool TryMeasureFloatingTable(TableBlock table, double frameWidth, double fontSize, out double bottom, IPdfBlock? keptBlock = null) {
-            var style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            var style = table.GetLayoutStyle(currentOpts);
             bottom = y;
             if (style.Position is not { } position) return false;
             double height = MeasureTableBlockHeight(table, frameWidth, fontSize, firstVisualOnly: false);
@@ -59,7 +60,7 @@ internal static partial class PdfWriter {
         /// when that block cannot begin beside it, so it stays with the text it belongs to.
         /// </summary>
         private void KeepFloatingTableWithNext(TableBlock table, IList<IPdfBlock> blocks, int blockIndex) {
-            PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             if (isRunningContent || !style.KeepWithNext || style.Position is not { VerticalAnchor: PdfTableAnchor.Flow }) return;
             double keepHeight = MeasureKeepWithNextChainHeight(blocks, blockIndex, currentOpts.MarginLeft.ToPoints(), width,
                 currentOpts.DefaultFontSize.ToPoints(), 0D);
