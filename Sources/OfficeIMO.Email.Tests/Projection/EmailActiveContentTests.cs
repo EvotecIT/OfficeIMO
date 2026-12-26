@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using OfficeIMO.Email;
 using Xunit;
 
@@ -28,6 +30,25 @@ public sealed class EmailActiveContentTests {
             document.Body.Html = html;
             return document.ProjectBody(new EmailBodyProjectionOptions { RemoteResourcePolicy = EmailRemoteResourcePolicy.Block }).Html;
         }
+    }
+
+    [Fact]
+    public void A_stylesheet_inside_an_address_keeps_its_rules_without_remote_addresses() {
+        const string Inner = "@import 'https://blocked.test/1';p{color:red;background:url(https://blocked.test/2)}";
+        string outer = "@import 'data:text/css;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(Inner)) + "';b{color:blue}";
+        var document = new EmailDocument();
+        document.Body.Html = "<style>@import url(\"data:text/css," + Uri.EscapeDataString(outer) + "\");</style><p>a</p>";
+
+        string safe = document.ProjectBody().Html;
+        string first = ReadImport(safe);
+        string second = ReadImport(first);
+
+        Assert.Contains("b{color:blue}", first, StringComparison.Ordinal);
+        Assert.Contains("p{color:red;", second, StringComparison.Ordinal);
+        Assert.DoesNotContain("blocked.test", second, StringComparison.Ordinal);
+
+        static string ReadImport(string css) =>
+            Encoding.UTF8.GetString(Convert.FromBase64String(Regex.Match(css, "data:text/css;charset=utf-8;base64,([^\"')]+)").Groups[1].Value));
     }
 
     [Fact]
