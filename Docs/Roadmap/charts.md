@@ -14,9 +14,9 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 ## Axes, labels and automatic look
 
-- **Labels and axis steps**: Place pie labels where Office does, also beside the bar of a bar-of-pie chart, draw radar value labels over filled series, and count value axis steps from the stored minimum. Compare with the [automatic-color](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/PROVENANCE.md) and [plot-detail](../../Sources/OfficeIMO.TestAssets/Documents/Charts/PlotDetails/PROVENANCE.md) exports, and add Office exports of small plots.
-- **Remaining automatic appearance**: Match Office's white negative columns, smoothed lines without a stored setting, black trendlines and the series outlines of the classic styles, compared with Office exports.
-- **Automatic value axes**: Start the axis near the lowest value where Office does, as for columns whose values lie close together. It starts at zero today. Compare with charts 91 and 132 of the [source-format fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/SourceFormats/PROVENANCE.md).
-- **Large numbers on value axes**: Write General axis labels from 1000000000 on in scientific notation, as Office does. They are written in full up to 100000000000 today.
-- **Dates below zero**: Give them their place before the first calendar day on a date axis, as in chart 55 of the source-format fixtures. They are placed side by side with a warning today.
-- **Logarithmic axes**: Confirm how Office draws 100% stacks and stacks with negative values or totals below 1 on a logarithmic axis, then draw them. They are rejected today.
+- **Labels and axis steps**: Place pie labels where Office does, also beside the bar of a bar-of-pie chart, and draw radar value labels over filled series. Compare with the [automatic-color](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/PROVENANCE.md) and [plot-detail](../../Sources/OfficeIMO.TestAssets/Documents/Charts/PlotDetails/PROVENANCE.md) exports, and add Office exports of small plots.
+- **Logarithmic stacks**: Confirm how Office draws line, area and 100% stacks with negative values on a logarithmic axis, then draw them. They are rejected today. Bars below 1 should be white with an outline, as in charts 100 and 101 of the [axis-default fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AxisDefaults/PROVENANCE.md).
+- **Day zero on date axes**: Label it 1/0/1900 as Office does. It shows as 12/31/1899 today.
+- **Axis lines of new Excel charts**: Give charts added with a style preset the thin axis lines and gridlines of that style, compared with Excel. Excel draws them heavy and black today.
+- **Point formatting beside hidden rows in Excel**: Keep the colours, inverted bars and slice offsets of single points on their points when a chart leaves out hidden rows, as Word and PowerPoint charts do.
+- **Line of the secondary value axis**: Draw a secondary value axis with its own line and tick mark formatting. It follows the primary value axis today, so it has no line when that one has none.

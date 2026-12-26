@@ -266,6 +266,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode point = NewDataPoint(series);
             point.Append(point.NewVal(C, "idx", (uint)pointIndex));
+            OfficeOpenXmlChartPointStyles.KeepNegativeFill(point, series);
             OfficeXmlNode insertBefore = OfficeXmlNode.None;
             foreach (OfficeXmlNode existing in series.Children(C, "dPt")) {
                 uint? existingIndex = existing.Child(C, "idx").UInt32Val();

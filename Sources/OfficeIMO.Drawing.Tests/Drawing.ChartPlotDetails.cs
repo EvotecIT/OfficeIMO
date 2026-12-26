@@ -264,6 +264,7 @@ public sealed class DrawingChartPlotDetailsTests {
             new OfficeChartLayout { ShowLegend = false, HorizontalAxisLogBase = 2D, VerticalAxisLogBase = 2D });
 
         Assert.Equal(2, drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.Drawing.Shapes).Count(shape => shape.Shape.Kind == OfficeShapeKind.Ellipse));
+        Assert.All(drawing.Elements.OfType<OfficeDrawingText>(), text => Assert.Matches("^[0-9.E+]+$", text.Text));
     }
 
     [Fact]

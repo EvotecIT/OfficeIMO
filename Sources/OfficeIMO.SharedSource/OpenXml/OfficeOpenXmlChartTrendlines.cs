@@ -39,9 +39,9 @@ internal static class OfficeOpenXmlChartTrendlines {
             OfficeOpenXmlChartFidelityScope.Approximate("Custom trendline labels cannot be projected.",
                 "A trendline label with its own text or position is drawn in the standard place.");
         OfficeXmlNode outline = trendline.Child(NsC, "spPr").Child(NsA, "ln");
-        OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme);
+        OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme) ?? ReadAutomaticColor(series, scheme);
         OfficeLength? width = outline.IntAttr("w") is int emus && emus > 0 && emus / 12700D <= OfficeChartStyleBounds.MaximumLineWidthPoints
-            ? OfficeLength.Emus(emus) : null;
+            ? OfficeLength.Emus(emus) : OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.LineWidth);
         double? intercept = trendline.Child(NsC, "intercept").DoubleVal() is double fixedIntercept &&
             !double.IsNaN(fixedIntercept) && !double.IsInfinity(fixedIntercept) ? fixedIntercept : null;
         bool hidden = HidesLine(outline);
@@ -53,6 +53,12 @@ internal static class OfficeOpenXmlChartTrendlines {
                 ReadLegendName(series, trendline, type.Value, order, period, seriesName));
         return hidden ? result.WithHiddenLine() : result.WithDashStyle(ReadDashOrApproximate(outline));
     }
+
+    /// <summary>The colour of a trendline without a stored one: that of the chart text.</summary>
+    internal static OfficeColor ReadAutomaticColor(OfficeXmlNode series, OfficeXmlNode scheme) =>
+        OfficeOpenXmlChartAutomaticColors.ReadStyle(series.Ancestor(NsC, "chartSpace")) > 40
+            ? OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "lt1") ?? OfficeColor.White
+            : OfficeOpenXmlChartPlotDetails.ReadDarkColor(scheme);
 
     /// <summary>True when the trendline's outline has no fill, so only its labels show.</summary>
     internal static bool HidesLine(OfficeXmlNode outline) => outline.Child(NsA, "noFill").Exists;

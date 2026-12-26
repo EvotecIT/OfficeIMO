@@ -83,16 +83,23 @@ internal sealed class C2paTestAuthority {
 
     /// <summary>Stamps data at a chosen time, the way an RFC 3161 timestamp authority does.</summary>
     internal byte[] Stamp(byte[] data, DateTime time) {
+        var requests = new TimeStampRequestGenerator();
+        requests.SetCertReq(true);
+        return CreateTokens(time).Generate(requests.Generate(TspAlgorithms.Sha256, DigestUtilities.CalculateDigest("SHA-256", data)), BigInteger.One, time).GetEncoded();
+    }
+
+    /// <summary>Answers a request for a timestamp.</summary>
+    internal byte[] Respond(byte[] request) => new TimeStampResponseGenerator(CreateTokens(DateTime.UtcNow), TspAlgorithms.Allowed)
+        .Generate(new TimeStampRequest(request), BigInteger.One, DateTime.UtcNow).GetEncoded();
+
+    private TimeStampTokenGenerator CreateTokens(DateTime time) {
         C2paTestSigner signer = CreateSigner(notBefore: time.AddDays(-1), notAfter: time.AddDays(1), usage: "1.3.6.1.5.5.7.3.8");
         var generator = new TimeStampTokenGenerator(signer.PrivateKey, signer.Certificate, TspAlgorithms.Sha256, "1.2.3.4",
             new Org.BouncyCastle.Asn1.Cms.AttributeTable(new Dictionary<DerObjectIdentifier, object> {
                 [Org.BouncyCastle.Asn1.Cms.CmsAttributes.SigningTime] = new Org.BouncyCastle.Asn1.Cms.Attribute(Org.BouncyCastle.Asn1.Cms.CmsAttributes.SigningTime, new DerSet(new Org.BouncyCastle.Asn1.Cms.Time(time)))
             }), null);
         generator.SetCertificates(CollectionUtilities.CreateStore(new[] { signer.Certificate }));
-        var requests = new TimeStampRequestGenerator();
-        requests.SetCertReq(true);
-        TimeStampRequest request = requests.Generate(TspAlgorithms.Sha256, DigestUtilities.CalculateDigest("SHA-256", data));
-        return generator.Generate(request, BigInteger.One, time).GetEncoded();
+        return generator;
     }
 
     internal byte[] CreateOcspResponse(BcCertificate certificate, bool revoked) {

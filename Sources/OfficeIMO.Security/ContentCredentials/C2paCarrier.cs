@@ -54,7 +54,7 @@ internal sealed class C2paCarrier {
 
         // Pictures after the first one in a JPEG file, and files inside a package, have credentials of their own.
         List<OfficeProvenanceEvidence> own = embedded.Where(item => report.Format switch {
-            OfficeProvenanceAssetFormat.Jpeg => item.Location.StartsWith("JPEG[0]/", StringComparison.Ordinal),
+            OfficeProvenanceAssetFormat.Jpeg => IsInFirstPicture(item),
             OfficeProvenanceAssetFormat.ZipPackage => item.Store != null,
             _ => true
         }).ToList();
@@ -87,6 +87,9 @@ internal sealed class C2paCarrier {
             ? FromZip(data, evidence.Store.Store)
             : new C2paCarrier(evidence.Store.Store, evidence.Store.RegionOffset, evidence.Store.RegionLength);
     }
+
+    /// <summary>Whether a credential in a JPEG file belongs to the file and not to a further picture in it.</summary>
+    internal static bool IsInFirstPicture(OfficeProvenanceEvidence evidence) => evidence.Location.StartsWith("JPEG[0]/", StringComparison.Ordinal);
 
     /// <summary>The binding does not cover the carrier itself, so damage there has to be reported on its own.</summary>
     private static void CheckStructure(OfficeProvenanceEvidence evidence, C2paFindings findings) {

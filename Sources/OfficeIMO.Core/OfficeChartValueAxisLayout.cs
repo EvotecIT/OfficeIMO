@@ -30,7 +30,7 @@ public sealed class OfficeChartValueAxisLayout {
     /// <summary>Minor tick spacing, or automatic spacing when absent.</summary>
     public double? MinorUnit { get; private set; }
     /// <summary>Numeric label format, or the axis default when absent.</summary>
-    public string? NumberFormat { get; }
+    public string? NumberFormat { get; private set; }
     /// <summary>Major tick appearance, or the shared layout setting when absent.</summary>
     public OfficeChartAxisTickMark? MajorTickMark { get; }
     /// <summary>Minor tick appearance, or the shared layout setting when absent.</summary>
@@ -61,12 +61,13 @@ public sealed class OfficeChartValueAxisLayout {
 
     /// <summary>Copies the axis with its bounds and units restated in the renderer's linear plotting space.
     /// The log base and direction stay set so labels can be restated back.</summary>
-    internal OfficeChartValueAxisLayout WithPlottingScale(double? minimum, double? maximum, double? majorUnit, double? minorUnit) {
+    internal OfficeChartValueAxisLayout WithPlottingScale(double? minimum, double? maximum, double? majorUnit, double? minorUnit, string? defaultNumberFormat = null) {
         var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
         copy.Minimum = minimum;
         copy.Maximum = maximum;
         copy.MajorUnit = majorUnit;
         copy.MinorUnit = minorUnit;
+        copy.NumberFormat ??= defaultNumberFormat;
         return copy;
     }
 

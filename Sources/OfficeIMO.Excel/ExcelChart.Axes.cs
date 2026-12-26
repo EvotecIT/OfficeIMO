@@ -632,7 +632,7 @@ namespace OfficeIMO.Excel {
             if (insertBefore.IsNone) insertBefore = axis.Child(C, "majorTickMark");
             if (insertBefore.IsNone) insertBefore = axis.Child(C, "minorTickMark");
             if (insertBefore.IsNone) insertBefore = axis.Child(C, "tickLblPos");
-            if (insertBefore.IsNone) insertBefore = AxisShapePropertiesQuirk.AuthoredShapeProperties(axis);
+            if (insertBefore.IsNone) insertBefore = axis.Child(C, "spPr");
             if (insertBefore.IsNone) insertBefore = FindAxisChildFromTextProperties(axis);
 
             if (insertBefore.Exists) {
@@ -643,8 +643,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void InsertAxisShapeProperties(OfficeXmlNode axis, OfficeXmlNode properties) {
-            OfficeXmlNode insertBefore = FindAxisChildFromTextProperties(axis);
-            AxisShapePropertiesQuirk.InsertAuthoredShapeProperties(axis, properties, insertBefore);
+            axis.InsertBefore(properties, FindAxisChildFromTextProperties(axis));
         }
 
         /// <summary>The first of the axis children from <c>c:txPr</c> on that an axis title or shape properties go before.</summary>
@@ -657,7 +656,7 @@ namespace OfficeIMO.Excel {
             if (insertBefore.IsNone) insertBefore = axis.Child(C, "majorUnit");
             if (insertBefore.IsNone) insertBefore = axis.Child(C, "minorUnit");
             if (insertBefore.IsNone) insertBefore = axis.Child(C, "dispUnits");
-            if (insertBefore.IsNone) insertBefore = AxisShapePropertiesQuirk.GenericExtensionList(axis);
+            if (insertBefore.IsNone) insertBefore = axis.Child(C, "extLst");
             return insertBefore;
         }
 
@@ -742,8 +741,8 @@ namespace OfficeIMO.Excel {
                 return this;
             }
 
-            OfficeXmlNode existing = AxisShapePropertiesQuirk.AuthoredShapeProperties(axis);
-            OfficeXmlNode props = existing.Exists ? existing : AxisShapePropertiesQuirk.NewAuthoredShapeProperties(axis);
+            OfficeXmlNode existing = axis.Child(C, "spPr");
+            OfficeXmlNode props = existing.Exists ? existing : axis.CreateElement(C, "spPr");
             if (noLine) {
                 ApplyNoLine(props);
             } else if (lineColor != null || lineWidth != null) {
@@ -893,7 +892,7 @@ namespace OfficeIMO.Excel {
             AppendClone(dateAxis, categoryAxis.Child(C, "majorTickMark"));
             AppendClone(dateAxis, categoryAxis.Child(C, "minorTickMark"));
             AppendClone(dateAxis, categoryAxis.Child(C, "tickLblPos"));
-            AppendClone(dateAxis, AxisShapePropertiesQuirk.ChartShapeProperties(categoryAxis));
+            AppendClone(dateAxis, categoryAxis.Child(C, "spPr"));
             AppendClone(dateAxis, categoryAxis.Child(C, "txPr"));
             AppendClone(dateAxis, categoryAxis.Child(C, "crossAx"));
             AppendClone(dateAxis, categoryAxis.Child(C, "crosses"));

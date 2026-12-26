@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Html;
@@ -245,7 +246,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool _stacksRootItems;
 
     internal HtmlRenderDocument Render() =>
-        HtmlExecutionStack.TryRun(RenderWithReadyViews, HtmlExecutionStack.StackBytesFor(_options.MaxLayoutDepth), out HtmlRenderDocument rendered)
+        OfficeExecutionStack.TryRun(RenderWithReadyViews, OfficeExecutionStack.StackBytesFor(_options.MaxLayoutDepth), out HtmlRenderDocument rendered)
             ? rendered
             : RenderWithReadyViews();
 

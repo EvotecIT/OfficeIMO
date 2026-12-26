@@ -457,19 +457,18 @@ public sealed class DrawingChartPlotSemanticsTests {
     }
 
     [Theory]
-    [InlineData(OfficeChartType.ColumnStacked100, 10D, "100% stacked")]
-    [InlineData(OfficeChartType.ColumnStacked, -10D, "negative values")]
-    [InlineData(OfficeChartType.AreaStacked, 0.5D, "below 1")]
-    [InlineData(OfficeChartType.LineStacked, 0.5D, "below 1")]
-    public void StacksALogarithmicAxisCannotShowAreRejected(OfficeChartType kind, double firstValue, string reason) {
+    [InlineData(OfficeChartType.ColumnStacked100)]
+    [InlineData(OfficeChartType.AreaStacked)]
+    [InlineData(OfficeChartType.LineStacked)]
+    public void NegativeStacksThatOfficeWasNotSeenToDrawAreRejected(OfficeChartType kind) {
         OfficeChartLayout layout = new OfficeChartLayout() {
             ShowLegend = false,
             HorizontalAxisLogBase = null,
             VerticalAxisLogBase = 10D
         };
         NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
-            Render(kind, layout, Series(new[] { firstValue, 10, 10, 10, 10 }), Series(new double[] { 5, 5, 5, 5, 5 })));
-        Assert.Contains(reason, error.Message);
+            Render(kind, layout, Series(new double[] { -10, 10, 10, 10, 10 }), Series(new double[] { 5, 5, 5, 5, 5 })));
+        Assert.Contains("negative values", error.Message);
     }
 
     [Fact]

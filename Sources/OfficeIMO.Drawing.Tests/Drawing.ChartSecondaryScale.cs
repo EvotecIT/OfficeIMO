@@ -226,6 +226,26 @@ public sealed class DrawingChartSecondaryScaleTests {
         Assert.Contains("100", labels);
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnStacked100)]
+    [InlineData(OfficeChartType.LineStacked100)]
+    public void SecondarySharesOnALogarithmicAxisAreTheSameWithAndWithoutASeriesType(OfficeChartType type) {
+        string own = Draw(type), inherited = Draw(null);
+
+        Assert.Equal(own, inherited);
+
+        string Draw(OfficeChartType? seriesType) => new OfficeChartSnapshot(type, new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("One", new[] { 1d, 3d }) { ChartType = seriesType },
+            new OfficeSeries("Two", new[] { 3d, 1d }) { ChartType = seriesType },
+            new OfficeSeries("Three", new[] { 5d, 20d }) { ChartType = seriesType, AxisGroup = OfficeChartAxisGroup.Secondary },
+            new OfficeSeries("Four", new[] { 95d, 80d }) { ChartType = seriesType, AxisGroup = OfficeChartAxisGroup.Secondary }
+        })) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout { SecondaryValueAxis = new OfficeChartValueAxisLayout().WithLogarithmicScale(10D) }
+        } is var snapshot ? OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot)) : string.Empty;
+    }
+
     [Fact]
     public void ReversedSecondaryAxisPutsItsMinimumAtTheTop() {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {

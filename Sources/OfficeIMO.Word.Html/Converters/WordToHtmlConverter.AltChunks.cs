@@ -148,12 +148,12 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static void AppendAltChunkHtml(IDocument htmlDoc, IElement wrapper, string html, WordHtmlExportOptions options) {
-            AppendAltChunkMarkup(htmlDoc, wrapper, html);
+            AppendAltChunkNodes(htmlDoc, wrapper,
+                HtmlDocumentParser.CreateDepthLimitedParser(HtmlDocumentParser.DefaultMaximumDepth).ParseFragment(html, wrapper));
             SanitizeAltChunk(wrapper, options);
         }
 
-        private static void AppendAltChunkMarkup(IDocument htmlDoc, IElement wrapper, string html) {
-            INodeList nodes = FragmentParser(htmlDoc).ParseFragment(html, wrapper);
+        private static void AppendAltChunkNodes(IDocument htmlDoc, IElement wrapper, INodeList nodes) {
             foreach (INode node in nodes.ToArray()) {
                 htmlDoc.Adopt(node);
                 wrapper.AppendChild(node);
@@ -192,7 +192,7 @@ namespace OfficeIMO.Word.Html {
             embeddedImageBytes = chunkOptions.EmbeddedImageBytes;
             options.ConversionReport.AddRange(chunkOptions.ConversionReport);
             // The nested conversion already removed active content from the markup its document supplies.
-            AppendAltChunkMarkup(htmlDoc, wrapper, html);
+            AppendAltChunkNodes(htmlDoc, wrapper, FragmentParser(htmlDoc).ParseFragment(html, wrapper));
             return true;
         }
 

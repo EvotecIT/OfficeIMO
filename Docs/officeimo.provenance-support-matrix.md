@@ -1,6 +1,6 @@
 # OfficeIMO provenance support matrix
 
-OfficeIMO separates bounded structural inspection and selective removal from cryptographic verification and signing. `OfficeIMO.Core` owns format parsers, transformation policy, Unicode evidence, and provider-neutral contracts. `OfficeC2paVerifier` in `OfficeIMO.Security` verifies Content Credentials in process and offline. `OfficeIMO.Provenance.C2pa` is the optional adapter for signing, and for verification, through a host-supplied `c2patool` executable.
+OfficeIMO separates bounded structural inspection and selective removal from cryptographic verification and signing. `OfficeIMO.Core` owns format parsers, transformation policy, Unicode evidence, and provider-neutral contracts. `OfficeC2paVerifier` in `OfficeIMO.Security` verifies Content Credentials in process and offline, and `OfficeC2paSigner` in the same package signs files. `OfficeIMO.Provenance.C2pa` is the optional adapter that does both through a host-supplied `c2patool` executable.
 
 ## Evidence model
 
@@ -71,6 +71,9 @@ The first findings explain the verdict. Earlier credentials that already had a p
 - An expired certificate without a usable timestamp is `Invalid`. The `c2patool` adapter reports it as `Untrusted`.
 - An included OCSP response that says the certificate was revoked makes the credential `Invalid`. `c2patool` does not report it.
 - A signing certificate without an organization name is accepted, because the specification does not require one. `c2patool` reports a wrong signature.
+- Credentials in DOCX, XLSX, ODF, EPUB and other ZIP packages are checked as the specification describes them. `c2patool` 0.27.22 can't read them: it expects the list of files in another form, and it doesn't sign packages.
+- A binding of the first version for HEIC, AVIF and MP4 files is `Indeterminate`. `c2patool` reports a wrong signature.
+- An earlier credential whose problems the new signer recorded doesn't make a file `Invalid`. `c2patool` can still reject the file when it describes such a problem with another status code, for example for an earlier signer whose certificate had expired.
 - Without a trust anchor for its authority, a timestamp doesn't prove when a file was signed. If it covers an expired certificate, the result is `Untrusted` instead of `Invalid`. `c2patool` accepts timestamps in version 1 claims without checking the authority.
 
 `IOfficeProvenanceSignalDetector` is the extension point for vendor-specific watermark and disclosure services. Each result retains the provider name, signal type, and `Detected`, `NotDetected`, `Inconclusive`, `ProviderUnavailable`, or `Error` status. `OfficeProvenanceAssessment` combines those results with structural, verification, and Unicode evidence without producing an `IsAi` property.
@@ -82,6 +85,21 @@ Detectors attach optional evidence with `result.WithMeasurement(measurement)`. `
 ## Transformation and authoring
 
 `OfficeProvenanceLifecycle` compares the source and candidate bytes before commit. Its default `PreserveIfUnchanged` policy blocks changed output when the source has an embedded or external Content Credential. `RemoveInvalidated` records before/after evidence; `SignAsDerived` requires an `IOfficeProvenanceSigner`, signs immutable snapshots of the inspected source and candidate, and always passes the source snapshot as the parent ingredient. The lifecycle independently checks provider identity, output location, file existence, and actual committed structural evidence.
+
+### Sign files
+
+Two signers implement `IOfficeProvenanceSigner`. `OfficeC2paSigner` in `OfficeIMO.Security` signs in process. `C2paToolProvenanceSigner` in `OfficeIMO.Provenance.C2pa` signs through `c2patool` and a signer program. Both take the same request, write the same kinds of action and keep the credential of the parent file as an ingredient.
+
+| Format | `OfficeC2paSigner` |
+| --- | --- |
+| JPEG, PNG, GIF, WebP, SVG | Yes. In a JPEG file with several pictures, such as an HDR photo, the index of the pictures stays right |
+| TIFF and BigTIFF | Yes. With several pages the credential gets a directory of its own behind the last page, as the specification requires. OfficeIMO does not count it as a page; other programs may show an error or an extra page |
+| HEIC and AVIF | Yes |
+| MP4, MOV and M4A | Yes, read and written as a stream. The positions of audio and video data are updated. Videos in fragments, encrypted videos, files with a compressed header and files that keep their media in another file are rejected |
+| DOCX, XLSX, PPTX, ODF, EPUB and other ZIP packages | Yes, except ZIP64 packages and packages with other data between their files. Sign the document itself first: a later change to the file breaks the credential. Word, Excel and PowerPoint open signed files. `c2patool` 0.27.22 can't read their credentials, so the hashes were compared with a separate calculation from the specification |
+| PDF, HTML and text | No; `c2patool` doesn't sign PDF files either |
+
+`OfficeC2paSigner` accepts ECDSA keys on P-256, P-384 and P-521 and RSA keys. It only asks the key to sign a hash, so a key that can't be exported, such as one in a smart card or hardware module, works through the certificate or the `privateKey` parameter. Keys are never stored or written to findings. It signs offline; a timestamp is added only when the caller supplies an `Rfc3161TimestampClient`, and that authority is the only server it contacts. A certificate that C2PA doesn't allow for signing is rejected before anything is written, and so is a file whose existing credential would be lost because it isn't the parent. Every signed file is checked with the built-in verifier before it replaces the destination.
 
 `C2paToolProvenanceSigner` requires c2patool 0.27.0 or newer, writes application-controlled claim-generator information, title, and actions, delegates key operations to the current signer subprocess protocol, confirms that the staged output contains an embedded manifest, and commits atomically. New claims begin with a concrete `Created` intent; parent-derived claims begin with `Opened`, and c2patool creates the matching `parentOf` ingredient reference. Later actions use `c2pa.actions.v2`. Its built-in c2patool credential path is explicit and development-only. The signer intentionally emits no watermark action because those actions require matching soft-binding assertions that OfficeIMO does not currently create.
 
@@ -174,7 +192,7 @@ Comments, descriptions and credits are written by people too, so they count only
 | TIFF / BigTIFF | Yes | Yes | Yes (tags 270, 305 and 315, XMP) | Yes (EXIF `UserComment`) | No |
 | SVG | Yes | Yes | Partial: XMP; generator comments are a gap | No | Gap (embedded `data:` images) |
 | HEIC / AVIF | Yes | Yes | Yes (EXIF, XMP) | Yes (EXIF `UserComment`) | No |
-| MP4, MOV, M4A | Found and verified, not removed | No | No | No | No |
+| MP4, MOV, M4A | Found and verified, not removed | Not read or removed | Not read or removed (such as the QuickTime software field) | Not read or removed | Not read or removed (such as cover pictures) |
 | Word, Excel, PowerPoint, Visio | Yes | Yes (embedded images) | Partial: `DocumentProperties` removes authors, not the application name; embedded images as for JPEG | Yes for embedded images | Yes for images; Gap for embedded OLE packages and attached files |
 | OpenDocument | Yes | Yes (embedded images) | Partial: generator string removed with `DocumentProperties`; embedded images as for JPEG | Yes for embedded images | Yes for package images |
 | EPUB | Yes | Yes (manifest images) | Partial: embedded images as for JPEG; `dc:contributor`/generator `meta` is a gap | Yes for manifest images | Yes for manifest images |
@@ -201,9 +219,9 @@ Invisible watermarks embedded in pixels or audio, such as SynthID, TrustMark or 
 - Strict removal preserves duplicate, competing, malformed, unsupported, signed, or structurally shared carriers when a targeted rewrite could discard unrelated data.
 - Provider-backed HTML assessment snapshots local relative external manifests. An absolute `file:` base is rejected before providers run because the unchanged snapshot would otherwise resolve that dependency back to mutable source storage.
 - Resource limits are configurable through `OfficeProvenanceOptions` and `OfficeProvenanceRemovalOptions`; inputs that exceed them are rejected instead of partially inspected. The expanded-data limit counts decompressed container and stream bytes plus the scanline working set of each PNG decoded to validate its provenance carriers; a PNG without carriers is not decoded. Embedded assets draw from their container's remaining budget.
-- Signing depends on the external `c2patool` adapter. The built-in verifier in `OfficeIMO.Security` needs no other program; `c2patool` is an optional alternative for verification. Core inspection, assessment, lifecycle policy, text integrity, and removal remain dependency-free.
+- The built-in verifier and signer in `OfficeIMO.Security` need no other program; `c2patool` is an optional alternative for both. Core inspection, assessment, lifecycle policy, text integrity, and removal remain dependency-free.
 - Unix process containment requires `setsid` from `util-linux`. The adapter recognizes standard Linux paths and Homebrew's macOS keg paths, and fails closed before launching `c2patool` when a session launcher is unavailable.
-- Audio and video remain an intentional product boundary. For MP4 and related files, provenance reads only the box structure needed to find and verify Content Credentials; it does not decode, change or remove anything in them. AVIF and HEIC use the picture metadata reader, up to 128 MiB per file. A format becomes eligible for removal only after an OfficeIMO owner supports its required read, preserve, write, reopen, and carrier-validation contract. The signer commits only formats that Core can independently confirm after the installed tool signs them.
+- Audio and video remain an intentional product boundary. For MP4 and related files, provenance reads only the box structure needed to find and verify Content Credentials; it does not decode audio or video, or remove anything. Signing adds the credential and updates the positions of the media data. AVIF and HEIC use the picture metadata reader, up to 128 MiB per file. A format becomes eligible for removal only after an OfficeIMO owner supports its required read, preserve, write, reopen, and carrier-validation contract. The signer commits only formats that Core can independently confirm after the installed tool signs them.
 
 The browser's separate text review uses `OfficeTextIntegrityReview` and accepts strict UTF-8 or BOM-declared UTF-16/32. Its limits are 1 MiB encoded text, 1,048,576 UTF-16 code units and 512 findings. Users select exact occurrences; export preserves the source encoding, BOM, line endings and unselected characters. Pasted text exports as UTF-8 without a BOM. Text reports use `officeimo.text-integrity.result.v1` and bind findings/selections to source hashes. This is Unicode inspection and selected-character cleanup, not statistical watermark removal.
 

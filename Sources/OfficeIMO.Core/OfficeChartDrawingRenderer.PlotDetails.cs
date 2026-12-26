@@ -120,7 +120,7 @@ public static partial class OfficeChartDrawingRenderer {
                     continue;
                 }
                 if (totals.HasValue) value = NormalizePercentStackedValue(totals.Value, category, value);
-                double end = value >= 0D ? positive[category] += value : negative[category] += value;
+                double end = series.StackBases != null ? series.StackBases[category] + value : value >= 0D ? positive[category] += value : negative[category] += value;
                 double position = toPlot(end);
                 if (previous.HasValue) {
                     (double fromStart, double fromEnd) = getBar(category - 1);

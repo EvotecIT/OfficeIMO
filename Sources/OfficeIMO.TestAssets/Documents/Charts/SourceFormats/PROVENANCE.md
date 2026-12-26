@@ -41,12 +41,7 @@ system's region (`1 250,00`). It shows that:
 - A missing point that is drawn as zero is labelled `0`, whatever the format of the other points.
 - Only the formats in the chart count, not those of an embedded workbook.
 
-Not drawn that way yet:
-
-- Dates below zero get slots before the first calendar day (chart 55). They are placed side by side with a warning.
-- The value axis of columns whose values lie close together starts near the lowest value instead of at zero
-  (charts 91 and 132).
-- `# ?/?` finds a nearer fraction than PowerPoint in one label (chart 95).
+Not drawn that way yet: `# ?/?` finds a nearer fraction than PowerPoint in one label (chart 95).
 
 Excel exports are not covered.
 
