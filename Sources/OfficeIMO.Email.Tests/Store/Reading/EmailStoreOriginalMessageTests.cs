@@ -99,10 +99,14 @@ public sealed class EmailStoreOriginalMessageTests {
         using var builder = new OlmTestArchiveBuilder();
         byte[] archive = builder.AddText("Local/Inbox/items.xml",
             "<emails><email><OPFMessageCopySubject>A</OPFMessageCopySubject></email></emails>").Build();
-        using EmailStore session = EmailStore.Open(new MemoryStream(archive), "archive.olm");
+        foreach ((string name, byte[] source, int items) in new[] {
+            ("archive.olm", archive, 1), ("calendar.nsf", NsfSampleDatabases.CreateRepeatingMeeting().ToArray(), 1),
+            ("names.nsf", NsfSampleDatabases.CreateAddressBook().ToArray(), 4)
+        }) {
+            using EmailStore session = EmailStore.Open(new MemoryStream(source), name);
 
-        Assert.False(session.TryReadOriginalMessage(Assert.Single(session.EnumerateItems()), out byte[]? message));
-        Assert.Null(message);
+            Assert.Equal(new byte[items][], session.EnumerateItems().Select(item => Read(session, item)));
+        }
     }
 
     [Theory]

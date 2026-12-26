@@ -265,7 +265,8 @@ single message file in a directory, and of each separate attachment file, before
 `GetDurableSourceFingerprint` lets you do that yourself. A stream that is not a `FileStream` has no write time, and a
 file written in the last few seconds can keep its time when it is written again, so there every item read compares the
 complete content. Use a file path or `OpenSnapshot` to read many single items of a large store. PST, OST and NSF files
-are read in place, and reading one item does not check them.
+are read in place and never compared as a whole. `SaveAsMessages` and `SaveAsMailDirectory` check their length and last
+write time after the last message.
 
 ## Inspect, validate, and recover
 

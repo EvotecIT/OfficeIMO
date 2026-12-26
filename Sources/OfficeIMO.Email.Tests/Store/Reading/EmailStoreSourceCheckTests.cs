@@ -125,6 +125,36 @@ public sealed class EmailStoreSourceCheckTests : IDisposable {
         }
     }
 
+    [Fact]
+    public void ANotesDatabaseIsCheckedByItsLengthAndTimeAfterAnExport() {
+        Directory.CreateDirectory(_path);
+        string file = Path.Combine(_path, "mail.nsf"), destination = Path.Combine(_path, "export");
+        byte[] database = NsfSampleDatabases.CreateAddressBook().ToArray();
+        // The end of the database is not used, so every item can still be read.
+        File.WriteAllBytes(file, database.Concat(new byte[512]).ToArray());
+        File.SetLastWriteTimeUtc(file, Written);
+        using var source = new CountingFile(file);
+        using EmailStore session = EmailStore.Open(source, "mail.nsf");
+        var options = new EmailStoreExportOptions { Format = EmailFileFormat.OutlookMsg, LossPolicy = OfficeLossPolicy.Report };
+
+        ChangeOneByte(file);
+        File.SetLastWriteTimeUtc(file, Written);
+        Assert.Equal(4, session.ReadAll().Store.Folders.Sum(folder => folder.Items.Count));
+        EmailStoreExportReport unnoticed = session.SaveAsMessages(destination, options);
+        File.SetLastWriteTimeUtc(file, Written.AddDays(1));
+        EmailStoreExportReport noticed = session.SaveAsMessages(destination + "2", options);
+
+        Assert.DoesNotContain(unnoticed.NativeDiagnostics, IsSourceChange);
+        Assert.Contains(noticed.NativeDiagnostics, IsSourceChange);
+        // What single items lost is in the report next to it.
+        Assert.Equal(unnoticed.Entries.Select(Losses), noticed.Entries.Select(Losses));
+        Assert.Contains(noticed.Entries, entry => Losses(entry).Contains("EMAIL_STORE_NSF_", StringComparison.Ordinal));
+
+        static bool IsSourceChange(EmailDiagnostic diagnostic) => diagnostic.Code == "EMAIL_STORE_EXPORT_SOURCE_CHANGED";
+        static string Losses(EmailStoreExportEntry entry) => string.Join(" ", entry.Diagnostics
+            .Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).Select(diagnostic => diagnostic.Code));
+    }
+
     private void WriteMessageWithSeparateAttachment(string root) {
         string message = "Subject: Message\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain\n\nBody\n" +
             "--b\nContent-Type: application/octet-stream; name=part.bin\nContent-Disposition: attachment; filename=part.bin\n" +
