@@ -20,7 +20,7 @@ Get-OfficeDocumentProvenance -LiteralPath <string[]> [-Options <Object[]>] [-C2p
 ```
 
 ## DESCRIPTION
-Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.
+The built-in verifier runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.
 
 The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.
 

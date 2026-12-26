@@ -171,7 +171,8 @@ internal sealed class C2paTestCredential {
     internal string NextLabel() => "urn:c2pa:test-" + ++_labels;
 
     internal static byte[] InsertPng(byte[] store) =>
-        Join(Png.Take(PngCarrierOffset).ToArray(), BigEndian(store.Length), Encoding.ASCII.GetBytes("caBX"), store, new byte[4], Png.Skip(PngCarrierOffset).ToArray());
+        Join(Png.Take(PngCarrierOffset).ToArray(), BigEndian(store.Length), Encoding.ASCII.GetBytes("caBX"), store,
+            BigEndian(unchecked((int)OfficeIMO.Drawing.OfficeCrc32.Compute(Join(Encoding.ASCII.GetBytes("caBX"), store), 0, store.Length + 4))), Png.Skip(PngCarrierOffset).ToArray());
 
     internal byte[] CreateManifest(string label, (string Label, object Value) binding, params (string Label, object Value)[] more) {
         var assertions = new List<(string Label, object Value)> {

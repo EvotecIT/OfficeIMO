@@ -107533,7 +107533,7 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</maml:para>
+      <maml:para>The built-in verifier runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</maml:para>
       <maml:para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</maml:para>
     </maml:description>
     <command:syntax>

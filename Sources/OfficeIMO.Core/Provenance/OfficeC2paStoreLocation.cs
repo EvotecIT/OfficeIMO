@@ -16,6 +16,17 @@ internal sealed class OfficeC2paStoreLocation {
     /// <summary>Length of the carrier in the asset, or zero when it has no byte range of its own.</summary>
     internal int RegionLength { get; }
 
+    /// <summary>
+    /// An intact TIFF file keeps the store in the last directory, where current versions of the specification put it.
+    /// Structural inspection still accepts the first directory only.
+    /// </summary>
+    internal bool IsInLastTiffDirectory { get; private set; }
+
+    internal OfficeC2paStoreLocation InLastTiffDirectory(bool value) {
+        IsInLastTiffDirectory = value;
+        return this;
+    }
+
     internal static OfficeC2paStoreLocation? Create(OfficeProvenanceOptions options, byte[]? store, int regionOffset, int regionLength) =>
         options.CaptureC2paStores && store != null ? new OfficeC2paStoreLocation(store, regionOffset, regionLength) : null;
 

@@ -62,6 +62,8 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.hashedURI.mismatch", Verify(Change(file, "digitalCapture"), Authority));
         // A type that no hash covers, changed so that other readers no longer find the assertions.
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "claim.malformed", Verify(Change(file, "c2as"), Authority));
+        // The carrier is not covered by the binding, so damage to it must not go unnoticed.
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.structure", Verify(Change(file, "IDAT", -5), Authority));
         // A second reference to an assertion, with another hash.
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.hashedURI.mismatch", Verify(
             new C2paTestCredential(signer) { ExtraReferences = new object[] { Reference("c2pa.assertions/c2pa.hash.data", new byte[9]) } }.SignPng(), Authority));
@@ -137,10 +139,16 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
 
     [Fact]
     public void Verify_BoxBinding_CanCoverDataBehindAJpegAsOnePart() {
-        byte[] start = { 0xFF, 0xD8 }, picture = { 0xFF, 0xDA, 0, 3, 0, 1, 2 }, end = { 0xFF, 0xD9 }, second = { 0xFF, 0xD8, 0xFF, 0xDA, 0, 3, 0, 9, 9, 0xFF, 0xD9 };
-        object Entry(string name, byte[] data) => Map(("names", new object[] { name }), ("hash", Sha256(data)));
+        byte[] image = OfficeIMO.Drawing.OfficeJpegWriter.WriteRgba(8, 8, new byte[256], 32, 80);
+        byte[] start = image.Take(2).ToArray(), picture = image.Skip(2).Take(image.Length - 4).ToArray(), end = { 0xFF, 0xD9 }, second = image;
+        var parts = new List<object>();
+        for (int offset = 0; !parts.Contains("SOS"); offset += 2 + (picture[offset + 2] << 8 | picture[offset + 3])) {
+            byte marker = picture[offset + 1];
+            parts.Add(marker switch { 0xC4 => "DHT", 0xDA => "SOS", 0xDB => "DQT", 0xDD => "DRI", >= 0xE0 => "APP" + (marker - 0xE0), _ => "SOF" + (marker - 0xC0) });
+        }
+        object Entry(byte[] data, params object[] names) => Map(("names", names), ("hash", Sha256(data)));
         byte[] store = Box("c2pa", "c2pa", new C2paTestCredential(Authority.CreateSigner()).CreateManifest("urn:c2pa:jpeg", ("c2pa.hash.boxes", Map(("alg", "sha256"),
-            ("boxes", new[] { Entry("SOI", start), Entry("C2PA", new byte[1]), Entry("SOS", picture), Entry("EOI", end), Entry("c2pa.after", second) })))));
+            ("boxes", new[] { Entry(start, "SOI"), Entry(new byte[1], "C2PA"), Entry(picture, parts.ToArray()), Entry(end, "EOI"), Entry(second, "c2pa.after") })))));
         int length = store.Length + 10;
         byte[] carrier = Join(new byte[] { 0xFF, 0xEB, (byte)(length >> 8), (byte)length, (byte)'J', (byte)'P', 0, 1, 0, 0, 0, 1 }, store);
         byte[] file = Join(start, carrier, picture, end, second), changed = (byte[])file.Clone();
@@ -156,6 +164,38 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
 
         Assert.Equal(OfficeProvenanceVerificationStatus.Indeterminate, Verify(
             new C2paTestCredential(Authority.CreateSigner()).SignPng(more: ("c2pa.certificate-status", responses)), Authority).Status);
+    }
+
+    [Fact]
+    public void Verify_LimitInEarlierCredential_KeepsWhatWasFoundBefore() {
+        C2paTestSigner signer = Authority.CreateSigner();
+        object nested = Enumerable.Range(0, 40).Aggregate((object)1L, (inner, _) => new[] { inner });
+
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "signingCredential.ocsp.revoked", Verify(SignWithHistory(
+            new C2paTestCredential(signer) { OcspResponse = Authority.CreateOcspResponse(signer.Certificate, revoked: true) }, 1, ("c2pa.soft-binding", nested)), Authority));
+    }
+
+    [Fact]
+    public void Verify_TiffWithCredentialInItsLastDirectory_NeedsAnIntactImage() {
+        AssertResult(OfficeProvenanceVerificationStatus.Valid, "assertion.dataHash.match", Verify(SignTiff(width: 1), Authority, ".tif"));
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.structure", Verify(SignTiff(width: 0), Authority, ".tif"));
+    }
+
+    /// <summary>Signs a TIFF with one pixel and a second directory that holds only the credential.</summary>
+    private static byte[] SignTiff(int width) {
+        const int image = 122, second = 124, start = 142;
+        byte[] Entry(int tag, int type, int count, int value) => Join(BitConverter.GetBytes((ushort)tag), BitConverter.GetBytes((ushort)type), BitConverter.GetBytes(count), BitConverter.GetBytes(value));
+        (int Tag, int Value)[] tags = { (256, width), (257, 1), (258, 8), (259, 1), (262, 1), (273, image), (277, 1), (278, 1), (279, 1) };
+        byte[] head = Join(new byte[] { (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, (byte)tags.Length, 0 },
+            Join(tags.Select(tag => Entry(tag.Tag, 3, 1, tag.Value)).ToArray()), BitConverter.GetBytes(second), new byte[2], new byte[] { 1, 0 }); // The last two bytes count the entries of the second directory.
+        var credential = new C2paTestCredential(Authority.CreateSigner());
+        byte[] store = Array.Empty<byte>();
+        for (int pass = 0; pass < 2; pass++) {
+            store = Box("c2pa", "c2pa", credential.CreateManifest("urn:c2pa:tiff", ("c2pa.hash.data", Map(("alg", "sha256"),
+                ("exclusions", new object[] { Map(("start", second + 6L), ("length", 4L)), Map(("start", (long)start), ("length", pass == 0 ? 10_000L : store.Length)) }),
+                ("hash", Sha256(Join(head, Entry(0xCD41, 7, 0, start).Take(4).ToArray(), BitConverter.GetBytes(start), new byte[4])))))));
+        }
+        return Join(head, Entry(0xCD41, 7, store.Length, start), new byte[4], store);
     }
 
     [Fact]
@@ -239,6 +279,15 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
         AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.unsupported", Verify(Pdf("/AFRelationship /C2PA_Manifest"), Authority, ".pdf"));
         Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, Verify(Pdf("/AFRelationship /Data /Desc (/C2PA_Manifest)"), Authority, ".pdf").Status);
         if (compressedObjects) Assert.Equal(OfficeProvenanceVerificationStatus.Indeterminate, Verify(Pdf("/AFRelationship /Data", cut: true), Authority, ".pdf").Status);
+    }
+
+    [Fact]
+    public void Verify_PdfWithStreamKeywordInsideCompressedData_ReadsTheWholeStream() {
+        // Uncompressed zlib data: 1 0 << /Desc (endstream) >>
+        byte[] packed = Convert.FromBase64String("eAEBGwDk/zEgMCA8PCAvRGVzYyAoZW5kc3RyZWFtKSA+PmK2B7g=");
+
+        Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, Verify(Join(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /Filter /FlateDecode /Length " + packed.Length + " >>\nstream\n"),
+            packed, Encoding.ASCII.GetBytes("\nendstream\nendobj\n%%EOF")), Authority, ".pdf").Status);
     }
 
     [Fact]

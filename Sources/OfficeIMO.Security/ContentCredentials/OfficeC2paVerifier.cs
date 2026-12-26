@@ -70,20 +70,30 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
                 : Conclude(findings);
         }
 
-        var budget = new C2paWorkBudget(cancellationToken);
+        try {
+            Validate(data, report.Format, carrier, trust, findings, new C2paWorkBudget(cancellationToken));
+        } catch (C2paLimitException exception) {
+            // What was found up to here, such as a revoked signer, stays in the report.
+            return new OfficeProvenanceVerificationResult(OfficeProvenanceVerificationStatus.Indeterminate, Name,
+                new[] { exception.Message }.Concat(Explain(findings)).ToList());
+        }
+        return Conclude(findings);
+    }
+
+    private static void Validate(
+        byte[] data, OfficeProvenanceAssetFormat format, C2paCarrier carrier, C2paTrust trust, C2paFindings findings, C2paWorkBudget budget) {
         C2paStore? store = C2paStore.TryRead(carrier.Store, budget);
         if (store == null) {
             findings.Unverified("manifest.malformed", "The Content Credentials in this file cannot be read.");
-            return Conclude(findings);
+            return;
         }
         for (int index = store.Root.End; index < carrier.Store.Length; index++) {
             if (carrier.Store[index] == 0) continue;
             findings.Failure("manifest.malformed", "Other data is hidden behind the Content Credentials.");
             break;
         }
-        var binding = new C2paContentBinding(data, report.Format, carrier.Offset, carrier.Length, budget);
+        var binding = new C2paContentBinding(data, format, carrier.Offset, carrier.Length, budget);
         new C2paManifestValidator(store, trust, binding, budget, DateTime.UtcNow).Validate(findings);
-        return Conclude(findings);
     }
 
     /// <summary>The worst finding decides. A valid verdict also needs a verified signature, trusted signer and matching content.</summary>
@@ -95,10 +105,12 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
             findings.Has(C2paFindingKind.Unverified) || !complete ? OfficeProvenanceVerificationStatus.Indeterminate :
             findings.Has(C2paFindingKind.Trust) || !findings.Has("signingCredential.trusted") ? OfficeProvenanceVerificationStatus.Untrusted :
             OfficeProvenanceVerificationStatus.Valid;
-        // What decided the verdict comes first.
-        return new OfficeProvenanceVerificationResult(status, Name,
-            findings.Items.OrderByDescending(item => item.Kind).Select(item => item.ToString()).ToList());
+        return new OfficeProvenanceVerificationResult(status, Name, Explain(findings).ToList());
     }
+
+    /// <summary>What decided the verdict comes first.</summary>
+    private static IEnumerable<string> Explain(C2paFindings findings) =>
+        findings.Items.OrderByDescending(item => item.Kind).Select(item => item.ToString());
 
     private OfficeProvenanceVerificationResult Result(OfficeProvenanceVerificationStatus status, string finding) =>
         new(status, Name, new[] { finding });

@@ -37,6 +37,7 @@ internal sealed class C2paCarrier {
                 return Select(embeddedStores, data, findings,
                     "The PDF contains more than one Content Credentials store. This verifier checks PDFs with a single one.");
             case OfficeProvenanceAssetFormat.Svg when embedded.Count == 1:
+                CheckStructure(embedded[0], findings);
                 List<(int, int, byte[])> stores = FindSvgStores(data);
                 if (stores.Count == 0) findings.Unverified("manifest.unsupported", "The credential in this SVG file cannot be located exactly, so it was not checked.");
                 return Select(stores, data, findings, "The SVG file contains more than one Content Credentials store.");
@@ -78,9 +79,16 @@ internal sealed class C2paCarrier {
             findings.Unverified("manifest.malformed", "The Content Credentials in this file cannot be read.");
             return null;
         }
+        CheckStructure(evidence, findings);
         return report.Format == OfficeProvenanceAssetFormat.ZipPackage
             ? FromZip(data, evidence.Store.Store)
             : new C2paCarrier(evidence.Store.Store, evidence.Store.RegionOffset, evidence.Store.RegionLength);
+    }
+
+    /// <summary>The binding does not cover the carrier itself, so damage there has to be reported on its own.</summary>
+    private static void CheckStructure(OfficeProvenanceEvidence evidence, C2paFindings findings) {
+        if (evidence.IsStructurallyValid || evidence.Store?.IsInLastTiffDirectory == true) return;
+        findings.Unverified("manifest.structure", "The file or the place that holds the Content Credentials is damaged.");
     }
 
     private static C2paCarrier? Select(List<(int Offset, int Length, byte[] Store)> stores, byte[] data, C2paFindings findings, string ambiguous) {
@@ -137,7 +145,7 @@ internal sealed class C2paCarrier {
         const string relationship = "/AFRelationship", manifest = "/C2PA_Manifest";
         byte[] keyword = Encoding.ASCII.GetBytes("stream"), closing = Encoding.ASCII.GetBytes("endstream");
         bool named = FindEntry(data, relationship, manifest, 0) >= 0;
-        byte[] header = Encoding.ASCII.GetBytes(" obj"), filter = Encoding.ASCII.GetBytes("/Filter");
+        byte[] header = Encoding.ASCII.GetBytes(" obj"), filter = Encoding.ASCII.GetBytes("/Filter"), lengthName = Encoding.ASCII.GetBytes("/Length");
         bool encrypted = IndexOf(data, Encoding.ASCII.GetBytes("/Encrypt"), 0) >= 0;
         int remaining = MaximumExpandedBytes;
         // Every search goes on from where the last one ended, so repeated markers in a crafted file cost no extra time.
@@ -150,12 +158,17 @@ internal sealed class C2paCarrier {
             while (dictionary > previous && !Matches(data, header, dictionary)) dictionary--;
             // Without a filter the objects are plain text, which was searched already.
             bool filtered = false;
-            for (; dictionary < start && !filtered; dictionary++) filtered = Matches(data, filter, dictionary);
+            int length = -1;
+            for (; dictionary < start; dictionary++) {
+                filtered |= Matches(data, filter, dictionary);
+                if (length < 0 && Matches(data, lengthName, dictionary)) length = ReadDirectNumber(data, dictionary + lengthName.Length, start);
+            }
             start += keyword.Length;
             if (!encrypted && !filtered) continue;
             if (start < data.Length && data[start] == '\r') start++;
             if (start < data.Length && data[start] == '\n') start++;
-            int end = IndexOf(data, closing, start);
+            // The keyword can also occur inside the compressed data. A length kept in another object is not looked up.
+            int end = length >= 0 && length <= data.Length - start && IsStreamEnd(data, closing, start + length) ? start + length : IndexOf(data, closing, start);
             byte[]? expanded = end < 0 ? null : TryInflate(data, start, end, ref remaining);
             if (expanded == null) {
                 findings.Unverified("manifest.unsupported", "Parts of this PDF are encrypted, damaged or stored in a way this verifier does not read, so it cannot tell whether the file has a credential.");
@@ -164,6 +177,23 @@ internal sealed class C2paCarrier {
             named = FindEntry(expanded, relationship, manifest, 0) >= 0;
         }
         if (named) findings.Unverified("manifest.unsupported", "The PDF refers to a credential that is damaged or stored in a way this verifier does not read.");
+    }
+
+    /// <summary>Reads the number behind a dictionary key, or returns -1 for anything else, such as a reference to another object.</summary>
+    private static int ReadDirectNumber(byte[] data, int offset, int end) {
+        int cursor = offset, digits = 0;
+        long value = 0;
+        while (cursor < end && data[cursor] <= ' ') cursor++;
+        if (cursor == offset) return -1;
+        for (; cursor < end && data[cursor] is >= (byte)'0' and <= (byte)'9' && digits < 10; cursor++, digits++) value = value * 10 + data[cursor] - '0';
+        while (cursor < end && data[cursor] <= ' ') cursor++;
+        return digits > 0 && value <= int.MaxValue && cursor < end && data[cursor] is (byte)'/' or (byte)'>' ? (int)value : -1;
+    }
+
+    private static bool IsStreamEnd(byte[] data, byte[] closing, int offset) {
+        if (offset < data.Length && data[offset] == '\r') offset++;
+        if (offset < data.Length && data[offset] == '\n') offset++;
+        return Matches(data, closing, offset);
     }
 
     /// <summary>Expands a complete zlib stream, or returns null when it is cut off, damaged or something else.</summary>
