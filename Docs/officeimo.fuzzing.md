@@ -30,6 +30,7 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `rtf` | `RtfDocument.Load` |
 | `eml`, `msg` | `EmailDocument.Load` |
 | `pst` | `EmailStore.Open`, then the first 32 items; an item whose reference no longer resolves (`KeyNotFoundException` from `ReadItem`) is skipped, as mailbox migration and search do |
+| `nsf` | `EmailStore.Open` on generated Notes databases with a repeating meeting, contacts and a group, then the first 32 items |
 | `mbox` | `EmailMailbox.Load` |
 | `dbx-olm` | `EmailStore.Open`, then the first 32 items |
 | `msf` | `ThunderbirdSummary.Load` |
