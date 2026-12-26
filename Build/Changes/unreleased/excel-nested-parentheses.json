@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Calculating a formula with thousands of nested parentheses takes milliseconds instead of seconds."
+}
