@@ -137,20 +137,24 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode[] visibleLabels = plotArea.Descendants(C, "dLbls")
                 .Where(labels => IsImageExportSchemaPlaced(labels) && HasAnyVisibleDataLabelPart(labels)).ToArray();
             OfficeXmlNode dataLabels = visibleLabels.FirstOrDefault();
-            int[]? radialLabelSeriesIndexes = null;
+            int[]? labeledSeriesIndexes = null;
             OfficeXmlNode radialChart = plotArea.Child(C, "pieChart");
             if (radialChart.IsNone) radialChart = plotArea.Child(C, "doughnutChart");
-            OfficeXmlNode chartLevelRadialLabels = radialChart.Child(C, "dLbls");
-            if (radialChart.Exists &&
-                (chartLevelRadialLabels.IsNone || !HasAnyVisibleDataLabelPart(chartLevelRadialLabels))) {
-                OfficeXmlNode[] nativeSeries = radialChart.Children(C, "ser").ToList()
-                    .OrderBy(series => series.Child(C, "idx").UInt32Val() ?? uint.MaxValue).ToArray();
+            // Pies and bubble charts label only the series that have labels.
+            OfficeXmlNode bubbleChart = plotArea.Child(C, "bubbleChart");
+            OfficeXmlNode labeledChart = bubbleChart.Exists ? bubbleChart : radialChart;
+            OfficeXmlNode chartLevelLabels = labeledChart.Child(C, "dLbls");
+            if (labeledChart.Exists &&
+                (chartLevelLabels.IsNone || !HasAnyVisibleDataLabelPart(chartLevelLabels))) {
+                // The chart data lists bubble series in their plotting order.
+                OfficeXmlNode[] nativeSeries = labeledChart.Children(C, "ser").ToList()
+                    .OrderBy(series => series.Child(C, bubbleChart.Exists ? "order" : "idx").UInt32Val() ?? uint.MaxValue).ToArray();
                 int[] labeled = nativeSeries.Select((series, index) => (series, index))
                     .Where(item => item.series.Child(C, "dLbls") is { Exists: true } labels &&
                         HasAnyVisibleDataLabelPart(labels))
                     .Select(item => item.index).ToArray();
                 if (labeled.Length > 0 && labeled.Length < nativeSeries.Length)
-                    radialLabelSeriesIndexes = labeled;
+                    labeledSeriesIndexes = labeled;
             }
             byte[]? firstLabelsXml = radialChart.Exists && visibleLabels.Length > 1 ? dataLabels.OuterXml() : null;
             if (radialChart.Exists && visibleLabels.Skip(1).Any(labels =>
@@ -338,11 +342,14 @@ namespace OfficeIMO.Excel {
                 VerticalAxisMinorTickMark = verticalAxisMinorTickMark,
                 CategoryAxisNumberFormat = categoryAxisNumberFormat,
                 CategoryAxisOrientationSpecified = categoryAxisOrientationSpecified,
-                DataLabelSeriesIndexes = radialLabelSeriesIndexes,
+                DataLabelSeriesIndexes = labeledSeriesIndexes,
                 OverlayLegend = overlayLegend,
                 SecondaryValueAxis = secondaryValueAxis
             };
-            layout = ImageExportWithCategoryGeometry(layout with { ShowDataLabelLeaderLines = IsEnabled(dataLabels.Child(C, "showLeaderLines")) },
+            layout = ImageExportWithCategoryGeometry(layout with {
+                ShowDataLabelLeaderLines = IsEnabled(dataLabels.Child(C, "showLeaderLines")),
+                ShowDataLabelBubbleSizes = bubbleChart.Exists && IsEnabled(dataLabels.Child(C, "showBubbleSize"))
+            },
                 plotArea, ImageExportColorScheme(ExcelPartRef.Workbook(_document)), cells);
             return ImageExportWithPlotSemantics(layout, chart);
         }
@@ -935,7 +942,8 @@ namespace OfficeIMO.Excel {
             IsEnabled(labels.Child(C, "showVal")) ||
             IsEnabled(labels.Child(C, "showPercent")) ||
             IsEnabled(labels.Child(C, "showCatName")) ||
-            IsEnabled(labels.Child(C, "showSerName"));
+            IsEnabled(labels.Child(C, "showSerName")) ||
+            IsEnabled(labels.Child(C, "showBubbleSize")) && labels.Ancestor(C, "bubbleChart").Exists;
 
         private static bool IsEnabled(OfficeXmlNode value) =>
             value.Exists && (value.BoolVal() ?? true);

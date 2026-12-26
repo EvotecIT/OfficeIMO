@@ -519,7 +519,7 @@ namespace OfficeIMO.Excel {
             OfficeChartData data = new OfficeChartData(
                 snapshot.SourceData.Categories,
                 snapshot.SourceData.Series.Select(series => snapshot.ChartType == OfficeChartType.Bubble
-                    ? CreateBubbleChartSeries(series)
+                    ? CreateBubbleChartSeries(series).WithLineDetails(series.LineDetails)
                     : new OfficeSeries(series.Name, series.Values) {
                         XValues = series.XValues,
                         Color = ResolveArgb(series.SeriesColorArgb),

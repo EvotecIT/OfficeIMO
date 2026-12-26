@@ -72,7 +72,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     markerOutlineWidth: width, showMarkerOutline: outline.Child(NsA, "noFill").IsNone) with { SeriesStyle = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme) }) with { PointStyles = forDataUpdate ? null : OfficeOpenXmlChartPointStyles.Read(
                         OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides), x.Count, colorScheme) };
                 if (!forDataUpdate)
-                    data = data.WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, colorScheme, maximumPoints,
+                    data = data.WithLineDetails(OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility))).WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, colorScheme, maximumPoints,
                         visibility == null ? null : (source, amounts) => SourceVisibility.Select(visibility, source, amounts)));
                 series.Add(new Series(element.Child(NsC, "idx").UIntVal() ?? (uint)index,
                     data, hasAutomaticColor: automaticColor));

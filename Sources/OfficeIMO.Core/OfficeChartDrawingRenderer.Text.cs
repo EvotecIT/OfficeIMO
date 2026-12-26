@@ -773,10 +773,11 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double abs = Math.Abs(displayValue);
-        // A chart read from a file shows General numbers of up to eleven digits in full, as Office does.
+        // A chart read from a file shows General numbers with up to ten digits and nine decimals, or eleven digits without decimals, as Office does.
         if (layout.PlotDetails?.OfficeAxisSteps == true) {
             // Longer values, and those too small for nine decimals, keep their digits in scientific notation.
             bool fits = abs < 1E11 && (abs >= 1E-4 || Math.Abs(Math.Round(abs, 9) - abs) <= abs * 1E-6);
+            if (fits && abs >= 10D) displayValue = Math.Round(displayValue, Math.Max(0, 9 - (int)Math.Floor(Math.Log10(abs))));
             return displayValue.ToString(fits ? "0.#########" : "0.#####E+00", LabelCulture);
         }
         if (abs >= 1000D) {
@@ -839,6 +840,11 @@ public static partial class OfficeChartDrawingRenderer {
             if (layout.PlotDetails?.OfficeAxisSteps == true) parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
             else parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
                 ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat));
+        }
+
+        if (layout.ShowDataLabelBubbleSizes && series.BubbleSizes != null && pointIndex >= 0 && pointIndex < series.BubbleSizes.Count) {
+            parts.Add(FormatAxisValue(series.BubbleSizes[pointIndex], layout, percentDefault: false,
+                layout.DataLabelNumberFormat ?? series.LineDetails?.SizeFormats?[pointIndex] ?? "General"));
         }
 
         if (layout.ShowDataLabelPercentages) {
@@ -1037,7 +1043,7 @@ public static partial class OfficeChartDrawingRenderer {
         return (labelWidth, labelHeight);
     }
 
-    private static bool HasVisibleDataLabelBox(OfficeChartStyle style) => style.DataLabelFillColor != null || style.DataLabelBorderColor != null;
+    private static bool HasVisibleDataLabelBox(OfficeChartStyle style) => style.DataLabelFillColor is { A: > 0 } || style.DataLabelBorderColor is { A: > 0 };
 
     private static void AddDataLabel(
         OfficeDrawing drawing,
@@ -1139,7 +1145,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddDataLabelBox(OfficeDrawing drawing, OfficeChartStyle style, double x, double y, double width, double height) {
-        if (style.DataLabelFillColor == null && style.DataLabelBorderColor == null) {
+        if (!HasVisibleDataLabelBox(style)) {
             return;
         }
 

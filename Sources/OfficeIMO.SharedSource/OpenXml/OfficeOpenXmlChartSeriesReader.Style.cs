@@ -51,7 +51,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool allowMultilineTitles = allowMultiline || presentation && kind == OfficeChartType.Scatter;
             var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultilineTitles);
             var defaultText = ReadNativeText(chart, chart, scheme, allowMultiline);
-            var labelText = kind == OfficeChartType.Bubble ? new LabelLayout() : ReadLabels(chart, scheme);
+            var labelText = ReadLabels(chart, scheme);
             var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, TextAxes(chart), scheme, allowMultiline);
             var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);

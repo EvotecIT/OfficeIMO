@@ -425,7 +425,7 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeChartStyle style = ReadSharedTextStyle(chart) ?? OfficeChartStyle.Default;
             OfficeOpenXmlChartSeriesReader.LabelLayout? radialLabels =
-                !forDataUpdate && kind != PowerPointChartSnapshotKind.Bubble
+                !forDataUpdate
                     ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme)
                     : null;
             if (radialLabels?.TextColor is OfficeColor labelColor)
@@ -652,6 +652,7 @@ namespace OfficeIMO.PowerPoint {
                 ShowDataLabelPercentages = radialLabels?.Percentages == true,
                 ShowDataLabelCategoryNames = radialLabels?.Categories == true,
                 ShowDataLabelSeriesNames = radialLabels?.SeriesNames == true,
+                ShowDataLabelBubbleSizes = radialLabels?.Sizes == true,
                 DataLabelSeparator = radialLabels?.Separator,
                 DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = radialLabels?.FontFamily,

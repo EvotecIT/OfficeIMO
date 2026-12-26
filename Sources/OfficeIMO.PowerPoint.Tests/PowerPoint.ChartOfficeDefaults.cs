@@ -577,6 +577,44 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     private static string TextProperties(string runProperties) =>
         "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr>" + runProperties + "</a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr>";
 
+    // Office lists X, Y and size, each in the format of its cell unless the label has its own, to the right of the bubble.
+    [Theory]
+    [InlineData("<c:numFmt formatCode=\"General\" sourceLinked=\"1\"/>", "", "2.0; 30%; $4.00")]
+    [InlineData("<c:numFmt formatCode=\"0.000\" sourceLinked=\"0\"/>", "", "2.000; 0.300; 4.000")]
+    [InlineData("", "<c:separator> | </c:separator>", "2.0 | 30% | $4.00")]
+    public void BubbleLabelsShowTheirPartsInStrictMode(string format, string separator, string expected) {
+        string svg = RenderSvg(BubbleChart("Bubbles", format, separator), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        // The label may take several lines.
+        Assert.Contains(expected, string.Join(" ", System.Text.RegularExpressions.Regex.Matches(svg, ">([^<>]+)</text>")
+            .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LongBubbleLabelsWrapWithoutLosingText() {
+        const string name = "alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima";
+        string svg = RenderSvg(BubbleChart(name, string.Empty, string.Empty).Replace("showSerName val=\"0\"", "showSerName val=\"1\""), OfficeChartFidelity.Strict, out _);
+
+        Assert.DoesNotContain(name + ";", svg, StringComparison.Ordinal);
+        foreach (string word in name.Split(' ')) Assert.Contains(word, svg, StringComparison.Ordinal);
+        Assert.Contains("$4.00", svg, StringComparison.Ordinal);
+    }
+
+    private static string BubbleChart(string name, string labelFormat, string separator) {
+        string Source(string role, string column, string code, string first, string second) => "<c:" + role + "><c:numRef><c:f>Sheet1!$" + column + "$2:$" + column + "$3</c:f><c:numCache><c:formatCode>" + code +
+            "</c:formatCode><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>" + first + "</c:v></c:pt><c:pt idx=\"1\"><c:v>" + second + "</c:v></c:pt></c:numCache></c:numRef></c:" + role + ">";
+        string labels = "<c:dLbls>" + labelFormat + "<c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"1\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"1\"/>" + separator + "</c:dLbls>";
+        string series = "<c:bubbleChart><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:strRef><c:f>Sheet1!$B$1</c:f><c:strCache><c:ptCount val=\"1\"/><c:pt idx=\"0\"><c:v>" + name + "</c:v></c:pt></c:strCache></c:strRef></c:tx>" +
+            "<c:spPr><a:solidFill><a:srgbClr val=\"336699\"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val=\"0\"/>" + labels +
+            Source("xVal", "A", "0.0", "2", "6") + Source("yVal", "B", "0%", "0.3", "0.6") + Source("bubbleSize", "C", "\"$\"0.00".Replace("\"", "&quot;"), "4", "9") +
+            "<c:bubble3D val=\"0\"/></c:ser><c:bubbleScale val=\"100\"/><c:axId val=\"1\"/><c:axId val=\"2\"/></c:bubbleChart>";
+        string scatter = ScatterChart(string.Empty);
+        int start = scatter.IndexOf("<c:scatterChart>", StringComparison.Ordinal), end = scatter.IndexOf("</c:scatterChart>", StringComparison.Ordinal) + "</c:scatterChart>".Length;
+        return scatter.Substring(0, start) + series + scatter.Substring(end).Replace(ExcelChartArea, string.Empty).Replace("<c:axPos val=\"l\"/>",
+            "<c:axPos val=\"l\"/><c:majorGridlines><c:spPr><a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"D9D9D9\"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>");
+    }
+
     private static void AssertDrawn(IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
 

@@ -201,6 +201,35 @@ public class ExcelSourceLinkedChartFormatTests {
     }
 
     [Fact]
+    public void BubbleLabels_ShowEachPartInTheFormatOfItsCellOnLabelledSeriesOnly() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Bubbles");
+        double[,] rows = { { 2, .3, 4 }, { 6, .6, 9 }, { 3, .8, 5 }, { 7, .2, 8 } };
+        for (int row = 0; row < 4; row++)
+            for (int column = 0; column < 3; column++) {
+                sheet.Cell(row + 1, column + 1).Value(rows[row, column]);
+                sheet.Cell(row + 1, column + 1).NumberFormat(new[] { "0.0", "0%", "0.000" }[column]);
+            }
+        sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("First", "A1:A2", "B1:B2", "C1:C2"),
+            new ExcelChartSeriesRange("Second", "A3:A4", "B3:B4", "C3:C4") }), new ExcelChartOptions { Row = 6, Column = 1 });
+        using ExcelDocument labelled = SdkPackageSnapshot.EditAndLoad(document, package => {
+            var series = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>().First();
+            series.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+            series.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowValue { Val = true },
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowCategoryName { Val = true },
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowBubbleSize { Val = true }), true);
+        });
+
+        string svg = System.Text.Encoding.UTF8.GetString(labelled["Bubbles"].Range("A1:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Contains(">2.0; 30%; 4.000<", svg);
+        Assert.Contains(">6.0; 60%; 9.000<", svg);
+        Assert.DoesNotContain("3.0; 80%", svg);
+    }
+
+    [Fact]
     public void ChartAxis_TakesFormatsFromTheFirstSeriesThatIsNotHidden() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Hidden");

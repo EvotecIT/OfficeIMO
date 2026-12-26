@@ -1968,9 +1968,15 @@ public static partial class OfficeChartDrawingRenderer {
                 double x = pointIndex < xValues.Count ? currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex] : 0D;
                 string labelCategory = currentSeries.XValues != null && pointIndex < xValues.Count
                     ? layout.PlotDetails?.OfficeAxisSteps == true
-                        ? FormatAxisValue(x, layout, percentDefault: false, currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
+                        ? FormatAxisValue(x, layout, percentDefault: false, layout.DataLabelNumberFormat ?? currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
                         : x.ToString("0.####", LabelCulture)
                     : pointIndex < categories.Count ? categories[pointIndex] : string.Empty;
+                if (currentSeries.BubbleSizes != null && layout.PlotDetails?.OfficeAxisSteps == true) {
+                    AddBubbleDataLabel(labels, snapshot, layout, style, labelCategory, currentSeries, point,
+                        GetBubbleDiameter(currentSeries, pointIndex, maximumBubbleSize, maximumBubbleDiameter, snapshot.BubbleSizeMode) / 2D,
+                        sourceSeriesIndex, pointIndex);
+                    continue;
+                }
                 AddPointDataLabel(
                     labels,
                     layout,

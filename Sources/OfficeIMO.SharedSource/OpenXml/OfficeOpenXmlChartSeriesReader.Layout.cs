@@ -96,6 +96,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 ShowDataLabelPercentages = labels.Percentages,
                 ShowDataLabelCategoryNames = labels.Categories,
                 ShowDataLabelSeriesNames = labels.SeriesNames,
+                ShowDataLabelBubbleSizes = labels.Sizes,
                 DataLabelSeparator = labels.Separator,
                 DataLabelFontSize = OfficeChartValues.Points(labels.FontSize ?? defaultText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = labels.FontFamily ?? defaultText.Family,
