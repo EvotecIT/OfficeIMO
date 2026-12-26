@@ -105996,7 +105996,7 @@ addresses are left out, and passwords, cookies, form data, payment cards, sessio
     </command:details>
     <maml:description>
       <maml:para>The list has the home page, what opens at the start, the search engine, the download folder, the languages, and whether&#xD;
-saving passwords and forms, sync and Safe Browsing are on. An empty value means that the profile doesn't store the setting,&#xD;
+saving passwords and forms, sync and Safe Browsing are on. An empty value means that the setting isn't stored or isn't clear,&#xD;
 usually because it is at its default. What a company policy or an extension forces isn't in the profile, so the browser may behave&#xD;
 differently. Accounts, saved passwords and everything else are never read. The browser may keep running. Safari's settings can't be read.</maml:para>
     </maml:description>
@@ -106018,7 +106018,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string, the fragment, and a user name and password from the home and startup pages. Paths stay, and can still hold tokens.</maml:para>
+            <maml:para>Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -106045,7 +106045,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RemoveQueryStrings</maml:name>
         <maml:description>
-          <maml:para>Remove the query string, the fragment, and a user name and password from the home and startup pages. Paths stay, and can still hold tokens.</maml:para>
+          <maml:para>Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

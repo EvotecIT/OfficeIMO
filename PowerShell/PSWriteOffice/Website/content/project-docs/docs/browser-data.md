@@ -123,7 +123,7 @@ The settings are the home page, what opens at the start, the search engine, the 
 Get-OfficeBrowserProfile -Browser Edge, Chrome, Firefox | Get-OfficeBrowserSetting -RemoveQueryStrings
 ```
 
-An empty value means that the profile doesn't store the setting, usually because it is at the browser's default, which isn't guessed. Safe Browsing in Firefox, for example, is empty while it is on and `False` after it was turned off. What a company policy or an extension forces isn't in the profile, so the browser may behave differently. The download folder and the folder of an unpacked extension often contain the user's name. Neither list is part of a backup.
+An empty value means unknown. Usually the profile doesn't store the setting because it is at the browser's default, which isn't guessed. A stored value can also be damaged, which a warning says, or give no clear answer: sync in a Chromium browser is `True` or empty, because an account can sync although it isn't set up in the profile. Safe Browsing in Firefox, for example, is empty while it is on and `False` after it was turned off. What a company policy or an extension forces isn't in the profile, so the browser may behave differently. The download folder and the folder of an unpacked extension often contain the user's name. Neither list is part of a backup.
 
 ## Known limits
 

@@ -18,7 +18,7 @@ public enum BrowserStartup {
 
 /// <summary>A short, fixed list of a profile's settings.</summary>
 /// <remarks>
-/// Every property here is null when the profile doesn't store it. That usually means that the setting is at the browser's
+/// Every property here is null when the profile doesn't store it, or when the stored value is damaged or gives no clear answer. That usually means that the setting is at the browser's
 /// default, never changed or, in Firefox, set back to it; the
 /// browser's own default isn't guessed. Settings that a company policy or an extension forces aren't stored as the profile's own, so
 /// the browser may behave differently. Only these settings are read. Accounts, tokens, site data and everything else in the same files are not.
@@ -33,8 +33,8 @@ public sealed class BrowserSettingsInfo {
     public string ProfileName { get; }
 
     /// <summary>
-    /// The home page. Firefox can have several. The addresses can hold private access tokens;
-    /// <see cref="BrowserSettingsLoadOptions.RemoveQueryStrings"/> removes most of these.
+    /// The home page. Firefox can have several. A user name and password in an address are always left out. It can also hold
+    /// private access tokens; <see cref="BrowserSettingsLoadOptions.RemoveQueryStrings"/> removes most of these.
     /// </summary>
     public IReadOnlyList<string>? HomePages { get; internal set; }
 
@@ -99,8 +99,8 @@ public sealed class BrowserSettingsInfo {
 [PowerForge.Fluent.Fluent]
 public sealed class BrowserSettingsLoadOptions {
     /// <summary>
-    /// Removes the query string, the fragment, and a user name and password from the home and startup pages. These often hold private
-    /// access tokens. Paths stay, and can hold them too. Defaults to false.
+    /// Removes the query string and the fragment from the home and startup pages. These often hold private access tokens. A user name and
+    /// password are removed in any case. Paths stay, and can hold them too. Defaults to false.
     /// </summary>
     public bool RemoveQueryStrings { get; set; }
 

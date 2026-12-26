@@ -16,7 +16,7 @@ Get-OfficeBrowserSetting -Profile <BrowserProfile> [-RemoveQueryStrings] [<Commo
 
 ## DESCRIPTION
 The list has the home page, what opens at the start, the search engine, the download folder, the languages, and whether
-saving passwords and forms, sync and Safe Browsing are on. An empty value means that the profile doesn't store the setting,
+saving passwords and forms, sync and Safe Browsing are on. An empty value means that the setting isn't stored or isn't clear,
 usually because it is at its default. What a company policy or an extension forces isn't in the profile, so the browser may behave
 differently. Accounts, saved passwords and everything else are never read. The browser may keep running. Safari's settings can't be read.
 
@@ -54,7 +54,7 @@ Accept wildcard characters: False
 ```
 
 ### -RemoveQueryStrings
-Remove the query string, the fragment, and a user name and password from the home and startup pages. Paths stay, and can still hold tokens.
+Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.
 
 ```yaml
 Type: SwitchParameter

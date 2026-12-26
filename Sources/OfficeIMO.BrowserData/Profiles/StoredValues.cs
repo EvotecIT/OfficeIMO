@@ -8,11 +8,13 @@ internal static class StoredText {
     internal static string? Read(string path, long maximum, CancellationToken cancellationToken) =>
         ReadBytes(path, maximum, cancellationToken) is { } bytes ? Decode(bytes) : null;
 
-    internal static byte[]? ReadBytes(string path, long maximum, CancellationToken cancellationToken) {
+    /// <summary>The file's bytes, or null when there is no such file. The check sees the opened file before anything is read from it.</summary>
+    internal static byte[]? ReadBytes(string path, long maximum, CancellationToken cancellationToken, Action<FileStream>? check = null) {
         cancellationToken.ThrowIfCancellationRequested();
         if (!File.Exists(path)) return null;
         // The browser may be running, so the file is shared with it.
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        check?.Invoke(stream);
         return OfficeInvalidFile.Read(BrowserBookmarks.LimitOwner, () => OfficeStreamReader.ReadAllBytes(stream, cancellationToken, maximum));
     }
 
@@ -128,6 +130,12 @@ internal sealed class StoredObject {
 
     internal IEnumerable<JsonMembers.Member>? Items(string name) => _members.TryGetValue(name, out JsonMembers.Member member) && member.IsArray ? member.Items : null;
 
+    /// <summary>As <see cref="Items(string)"/>, and says when the member is there but isn't a list.</summary>
+    internal IEnumerable<JsonMembers.Member>? Items(string name, ref bool isComplete) {
+        isComplete &= !TryGet(name, out JsonMembers.Member member) || member.IsArray;
+        return Items(name);
+    }
+
     internal static string? Text(JsonMembers.Member member) => Scalar(member) is { Kind: JsonDataKind.String } value ? value.GetString() : null;
 
     internal static bool? Flag(JsonMembers.Member member) => Scalar(member) is { Kind: JsonDataKind.Boolean } value ? value.GetBoolean() : null;
@@ -137,7 +145,7 @@ internal sealed class StoredObject {
         JsonData? value = Scalar(member);
         if (value?.Kind == JsonDataKind.String)
             return long.TryParse(value.GetString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long parsed) ? parsed : null;
-        return value?.Kind == JsonDataKind.Number && value.TryGetDecimal(out decimal number) && number is >= long.MinValue and <= long.MaxValue ? (long)number : null;
+        return value?.Kind == JsonDataKind.Number && value.TryGetDecimal(out decimal number) && number is >= long.MinValue and <= long.MaxValue && number == decimal.Truncate(number) ? (long)number : null;
     }
 
     private static JsonData? Scalar(JsonMembers.Member member) {

@@ -214,9 +214,153 @@ public sealed class ExtensionsAndSettingsTests {
             (settings.Browser, Assert.Single(settings.HomePages!), settings.IsHomePageNewTab, settings.Startup, Assert.Single(settings.StartupPages!), settings.SearchEngine, settings.DownloadFolder));
         Assert.Equal((true, "pl", "pl,en-US", false, true, true, true),
             (settings.AsksWhereToSave, settings.DisplayLanguage, string.Join(",", settings.PageLanguages!), settings.SavesPasswords, settings.SavesFormData, settings.IsSyncOn, settings.IsSafeBrowsingOn));
+        Assert.Equal("https://a.example/x?token=1#y", Assert.Single(profile.LoadSettings().StartupPages!));
         Assert.Equal("https://home.example/?key=1", Assert.Single(profile.LoadSettings().HomePages!));
         // The caller named only the profile's folder, and the file with the language is outside it.
         Assert.Null(Profile(folder, data + "/Default").LoadSettings().DisplayLanguage);
+    }
+
+    /// <summary>A password in an address is a password, so it is never returned, with or without the query string.</summary>
+    [Theory]
+    [InlineData("https://u:secret@host.example/a?q=1#f", "https://host.example/a", "?q=1#f")]
+    [InlineData("//u:secret@host.example/a?q=1", "//host.example/a", "?q=1")]
+    [InlineData("u:secret@host.example/a", "host.example/a")]
+    [InlineData("HTTPS://u:secret@host.example/", "HTTPS://host.example/")]
+    [InlineData("https:\\\\u:secret@host.example\\a", "https:\\\\host.example\\a")]
+    [InlineData("\\\\u:secret@host.example/", "\\\\host.example/")]
+    [InlineData("https:/u:secret@host.example/", "https:/host.example/")]
+    [InlineData("https:u:secret@host.example/", "host.example/")]
+    [InlineData("  \t https://u:secret@host.example/", "https://host.example/")]
+    [InlineData("https:// u:secret@host.example/", "https:// host.example/")]
+    [InlineData("ht\ttps://u:sec\u200bret@host.example/", "ht tps://host.example/")]
+    [InlineData("https://u@x:secret@secret@host.example/", "https://host.example/")]
+    [InlineData("https://u%40x:secret%2Fsecret@host.example/", "https://host.example/")]
+    [InlineData("https://u:secret%40host.example/", "https://host.example/")]
+    [InlineData("https://u:secret/secret@host.example/", "https://host.example/")]
+    [InlineData("https://u:secret#secret?secret@host.example/a?q=1", "https://host.example/a", "?q=1")]
+    [InlineData("https://u:secret", "https://u")]
+    [InlineData("view-source:https://u:secret@host.example/a?q=1", "view-source:https://host.example/a", "?q=1")]
+    [InlineData("view-source:view-source:http://u:secret@host.example/", "view-source:view-source:http://host.example/")]
+    [InlineData("https%3A%2F%2Fu%3Asecret%40host.example%2F", "host.example%2F")]
+    [InlineData("about:reader?url=https%3A%2F%2Fu%3Asecret%40host.example%2Fa", "about:reader", "?url=https%3A%2F%2Fhost.example%2Fa")]
+    [InlineData("https://a.example/?next=http://u:secret@host.example/&x=%252F%252Fa", "https://a.example/", "?next=http://host.example/&x=%252F%252Fa")]
+    [InlineData("https://a.example/?next=https%253A%252F%252Fu%253Asecret%2540host.example", "https://a.example/", "?next=https%253A%252F%252Fhost.example")]
+    // Nothing to remove here.
+    [InlineData("https://host.example:8443/@name/a:b@c?mail=a@b.example", "https://host.example:8443/@name/a:b@c", "?mail=a@b.example")]
+    [InlineData("http://[::1]:80/@a", "http://[::1]:80/@a")]
+    [InlineData("file:///C:/me@home/start.html", "file:///C:/me@home/start.html")]
+    [InlineData("about:blank", "about:blank")]
+    [InlineData("x://u:secret@host.example/", "x://host.example/")]
+    [InlineData("https://", "https://")]
+    [InlineData("//", "//")]
+    public void APasswordInAnAddressIsNeverReturned(string stored, string expected, string query = "") {
+        using var folder = new TemporaryFolder();
+        string text = stored.Replace("\\", "\\\\").Replace("\t", "\\t");
+        folder.Write("chromium/Preferences", "{\"homepage\":\"" + text + "\",\"session\":{\"startup_urls\":[\"" + text + "\"]}}");
+        folder.Write("firefox/prefs.js", "user_pref(\"browser.startup.homepage\", \"" + text.Replace("\\t", "\\x09") + "\");");
+
+        foreach (BrowserProfile profile in new[] { Profile(folder, "chromium"), Profile(folder, "firefox") }) {
+            BrowserSettingsInfo full = profile.LoadSettings(), shortened = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
+            Assert.Equal(expected + query, Assert.Single(full.HomePages!));
+            Assert.Equal(expected, Assert.Single(shortened.HomePages!));
+            Assert.Equal(full.StartupPages ?? full.HomePages, full.HomePages);
+            Assert.Equal(shortened.StartupPages ?? shortened.HomePages, shortened.HomePages);
+        }
+    }
+
+    [Fact]
+    public void AVeryLongAddressIsCleanedQuickly() {
+        string address = "https://a.example/" + string.Concat(Enumerable.Repeat("x://a:b/", 250_000));
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        Assert.DoesNotContain("a:b", AddressCredentials.Remove(address));
+        Assert.True(time.Elapsed < TimeSpan.FromSeconds(20), time.Elapsed.ToString());
+    }
+
+    [Fact]
+    public void DamageNeverLooksLikeAnExtensionOrSettingThatIsNotThere() {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = Chromium(folder);
+        const string secure = "Google/Chrome/User Data/Default/Secure Preferences";
+        foreach (string content in new[] { "{\"extensions\":{" + Marker + "}}", "{\"extensions\":5}", "{\"extensions\":{\"settings\":[]}}" }) {
+            folder.Write(secure, content);
+            AssertNoMarker(Assert.Throws<OfficeInvalidFileException>(() => profile.LoadExtensions()));
+        }
+        // The other file is still used.
+        folder.Write("Google/Chrome/User Data/Default/Preferences", "{\"extensions\":{\"settings\":{" + Entry('a', Manifest("Kept")) + "}},\"session\":{" + Marker + "},\"download\":{\"prompt_for_download\":1.0}}");
+        folder.Write(secure, "{\"extensions\":{" + Marker + "}}");
+        BrowserExtensionsResult kept = profile.LoadExtensions();
+        Assert.Equal("Kept", Assert.Single(kept.Extensions).Name);
+        Assert.Equal("extensions", Assert.Single(kept.Diagnostics).Location);
+        Assert.Equal(new[] { "session", "download.prompt_for_download" }, profile.LoadSettings().Diagnostics.Select(diagnostic => diagnostic.Location));
+
+        folder.Write("Google/Chrome/User Data/Default/Preferences", "{\"session\":{\"restore_on_startup\":1.9}}");
+        BrowserSettingsInfo fraction = profile.LoadSettings();
+        Assert.Null(fraction.Startup);
+        Assert.Equal("session.restore_on_startup", Assert.Single(fraction.Diagnostics).Location);
+
+        foreach (string entry in new[] { "\"location\":\"" + Marker + "\",\"path\":\"x\"", "\"location\":1.5,\"path\":\"x\"", "\"location\":1,\"path\":5", "\"location\":1", "\"path\":\"x\"" }) {
+            BrowserExtensionsResult result = Chromium(folder, "\"" + Id('a') + "\":{" + entry + "}", "\"" + Id('b') + "\":{\"location\":5}").LoadExtensions();
+            Assert.Empty(result.Extensions);
+            Assert.Equal(Id('a'), Assert.Single(result.Diagnostics).Location);
+            AssertNoMarker(result);
+        }
+        // Whether these are on isn't clear, and the result says so.
+        foreach (string state in new[] { "\"disable_reasons\":\"x\"", "\"disable_reasons\":[\"x\"]", "\"state\":\"x\"", "\"blacklist_state\":\"x\"" })
+            Assert.Contains("may be turned off", Assert.Single(Chromium(folder, Entry('a', state + "," + Manifest("One"))).LoadExtensions().Diagnostics).Message);
+    }
+
+    [Theory]
+    // The user's choice can be wider than what the extension asked for, and only what is in both counts.
+    [InlineData("\"https://maps.example.com/*\"", "\"https://*.example.com/*\"", "https://maps.example.com/*", false)]
+    [InlineData("\"*://maps.example.com/*\"", "\"https://*.example.com/*\"", "https://maps.example.com/*", false)]
+    [InlineData("\"https://*.maps.example.com/*\",\"http://*.example.com/*\"", "\"*://*.example.com/*\"", "https://*.maps.example.com/*,http://*.example.com/*", false)]
+    [InlineData("\"<all_urls>\"", "\"https://b.example/*\",\"file:///*\"", "https://b.example/*,file:///*", false)]
+    [InlineData("\"https://example.com/*\"", "\"<all_urls>\"", "https://example.com/*", false)]
+    [InlineData("\"<all_urls>\"", "\"<all_urls>\"", "<all_urls>", true)]
+    [InlineData("\"https://a.example/*\"", "\"https://ba.example/*\",\"https://*.a.example.org/*\",\"http://a.example/*\",\"https://a.example:8080/*\"", "https://a.example:8080/*", false)]
+    [InlineData("\"https://a.example/x*\"", "\"https://a.example/*\"", "https://a.example/x*", false)]
+    [InlineData("\"https://a.example/*\"", "", "", false)]
+    // These aren't clear.
+    [InlineData("\"https://a.example/x*\"", "\"https://a.example/*y\"", "", null)]
+    [InlineData("\"https://a.example/*\"", "\"odd\"", "", null)]
+    [InlineData("\"https://a.example/*\"", "5", "", null)]
+    public void ALimitedExtensionHasOnlyTheSitesThatWereAskedForAndAllowed(string asked, string granted, string expected, bool? everySite) {
+        using var folder = new TemporaryFolder();
+        foreach (string kind in new[] { "explicit_host", "scriptable_host" }) {
+            BrowserExtensionsResult result = Chromium(folder, Entry('a', "\"withholding_permissions\":true,\"active_permissions\":{\"" + kind + "\":[" + asked + "]},\"runtime_granted_permissions\":{\"" + kind + "\":[" + granted + "]}")).LoadExtensions();
+
+            BrowserExtensionInfo extension = Assert.Single(result.Extensions);
+            Assert.Equal(expected, string.Join(",", extension.Sites!));
+            Assert.Equal(everySite, extension.CanAccessAllSites);
+            Assert.Equal(everySite == null ? 1 : 0, result.Diagnostics.Count);
+        }
+    }
+
+    [Fact]
+    public void AccessThatIsNotFullyKnownIsNeverUnderstated() {
+        using var folder = new TemporaryFolder();
+        string many = string.Join(",", Enumerable.Range(0, 3000).Select(number => "\"https://s" + number + ".example/*\""));
+        BrowserExtensionInfo One(string rest, int diagnostics) {
+            BrowserExtensionsResult result = Chromium(folder, Entry('a', rest)).LoadExtensions();
+            Assert.Equal(diagnostics, result.Diagnostics.Count);
+            return Assert.Single(result.Extensions);
+        }
+
+        BrowserExtensionInfo complete = One("\"active_permissions\":{\"explicit_host\":[" + many + "],\"scriptable_host\":[\"<all_urls>\"]}", 0);
+        Assert.True(complete.CanAccessAllSites);
+        Assert.Equal(3001, complete.Sites!.Count);
+        Assert.False(One("\"active_permissions\":{\"explicit_host\":[" + many + "]}", 0).CanAccessAllSites);
+        Assert.Null(One("\"active_permissions\":{\"scriptable_host\":[\"https://*/*.pdf\"]}", 0).CanAccessAllSites);
+        foreach (string damaged in new[] { "\"active_permissions\":{\"explicit_host\":[5]}", "\"active_permissions\":{\"explicit_host\":\"x\"}", "\"active_permissions\":7", "\"withholding_permissions\":7,\"active_permissions\":{\"explicit_host\":[\"https://a.example/*\"]}",
+            "\"withholding_permissions\":true,\"active_permissions\":{},\"runtime_granted_permissions\":7", Manifest("One", ",\"content_scripts\":[5]"), Manifest("One", ",\"host_permissions\":7") })
+            Assert.Null(One(damaged, 1).CanAccessAllSites);
+
+        folder.Write("firefox/prefs.js", "");
+        folder.Write("firefox/extensions.json", "{\"addons\":[{\"id\":\"a@example.com\",\"type\":\"extension\",\"userPermissions\":{\"origins\":[" + many + "]},\"requestedPermissions\":{\"origins\":[\"<all_urls>\"]}},"
+            + "{\"id\":\"b@example.com\",\"type\":\"extension\",\"active\":\"x\",\"userPermissions\":{\"origins\":[]},\"requestedPermissions\":{\"origins\":\"x\"}}]}");
+        BrowserExtensionsResult firefox = Profile(folder, "firefox").LoadExtensions();
+        Assert.Equal(new bool?[] { true, null }, firefox.Extensions.Select(extension => extension.CanAccessAllSites));
+        Assert.Equal(2, firefox.Diagnostics.Count);
     }
 
     [Fact]
@@ -230,7 +374,7 @@ public sealed class ExtensionsAndSettingsTests {
         folder.Write("chromium/Preferences", "{\"homepage\":[\"" + Marker + "\"],\"session\":{\"restore_on_startup\":99},\"sync\":{\"has_setup_completed\":false},\"download\":" + Marker + ",\"credentials_enable_service\":\"" + Marker + "\"}");
         BrowserSettingsInfo damaged = Profile(folder, "chromium").LoadSettings();
         Assert.All(Settings(damaged), value => Assert.Null(value));
-        Assert.Equal(new[] { "homepage", "session.restore_on_startup", "credentials_enable_service" }, damaged.Diagnostics.Select(diagnostic => diagnostic.Location));
+        Assert.Equal(new[] { "homepage", "session.restore_on_startup", "download", "credentials_enable_service" }, damaged.Diagnostics.Select(diagnostic => diagnostic.Location));
         AssertNoMarker(damaged);
 
         folder.Write("Microsoft/Edge/User Data/Default/Preferences", "{\"safebrowsing\":{\"enabled\":true}}");

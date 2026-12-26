@@ -85,17 +85,9 @@ internal sealed class SettingValues {
             if (address != null && address.Length > LongestAddress || kept.Count == MostItems) {
                 _findings.Add("An address is too long or one of too many, so it is missing");
                 if (kept.Count == MostItems) break;
-            } else if (StoredText.Display(address, LongestAddress) is { } text) kept.Add(_removesQueries ? Shorten(text) : text);
+            } else if (StoredText.Display(address, LongestAddress) is { } text) kept.Add(_removesQueries ? HistoryAddress.WithoutQuery(text) : AddressCredentials.Remove(text));
         }
         return kept;
-    }
-
-    private static string Shorten(string address) {
-        address = HistoryAddress.WithoutQuery(address);
-        if (address.IndexOf("://", StringComparison.Ordinal) >= 0) return address;
-        // Unlike in the history, a person can type a page here without "https://", and with a user name.
-        int path = address.IndexOf('/');
-        return address.Substring(address.LastIndexOf('@', path < 0 ? address.Length - 1 : path) + 1);
     }
 
     /// <summary>The language tags in a comma separated list. Anything else in it is left out.</summary>

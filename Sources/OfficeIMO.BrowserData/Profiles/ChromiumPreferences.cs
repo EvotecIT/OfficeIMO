@@ -7,28 +7,30 @@ namespace OfficeIMO.BrowserData;
 internal sealed class ChromiumPreferences {
     internal const string Name = "Preferences", SecureName = "Secure Preferences";
 
-    private readonly StoredObject[] _files;
+    private readonly (string Name, StoredObject Content)[] _files;
+    private readonly StoredFindings _findings;
+    private readonly HashSet<string> _damaged = new(StringComparer.Ordinal);
 
-    private ChromiumPreferences(StoredObject[] files, Exception? failure) => (_files, Failure) = (files, failure);
+    private ChromiumPreferences((string, StoredObject)[] files, Exception? failure, StoredFindings findings) => (_files, Failure, _findings) = (files, failure, findings);
 
-    /// <summary>Why one of the files couldn't be read, or null when each that is there could.</summary>
-    internal Exception? Failure { get; }
+    /// <summary>Why a file, or a part of one that was asked for so far, couldn't be read. Null when all of it could.</summary>
+    internal Exception? Failure { get; private set; }
 
     internal static ChromiumPreferences Open(BrowserProfile profile, long maximum, StoredFindings findings, CancellationToken cancellationToken) {
-        var files = new List<StoredObject>();
+        var files = new List<(string, StoredObject)>();
         Exception? failure = null;
         // The protected file wins where a setting is in both.
         foreach (string name in new[] { SecureName, Name }) {
             try {
                 if (StoredText.Read(profile.FileIn(name), maximum, cancellationToken) is not { } json) continue;
-                files.Add(StoredObject.Parse(json));
+                files.Add((name, StoredObject.Parse(json)));
             } catch (Exception exception) when (exception is InvalidDataException or IOException and not OfficeLimitExceededException or UnauthorizedAccessException) {
                 failure ??= exception is InvalidDataException ? Damaged(name) : exception;
                 findings.Add($"The profile's {name} file couldn't be read, so what it holds is missing", name);
             }
         }
         if (files.Count == 0) throw failure ?? new FileNotFoundException("The profile has no settings yet.", profile.FileIn(Name));
-        return new ChromiumPreferences(files.ToArray(), failure);
+        return new ChromiumPreferences(files.ToArray(), failure, findings);
     }
 
     internal static OfficeInvalidFileException Damaged(string name) => new(BrowserBookmarks.LimitOwner, $"The profile's {name} file is damaged.");
@@ -50,13 +52,21 @@ internal sealed class ChromiumPreferences {
     /// <summary>The value in each file that has it, the protected file first.</summary>
     internal IEnumerable<JsonMembers.Member> All(string path) {
         string[] names = path.Split('.');
-        foreach (StoredObject file in _files) {
-            StoredObject? current = file;
+        foreach ((string file, StoredObject content) in _files) {
+            StoredObject? current = content;
             for (int index = 0; index < names.Length - 1 && current != null; index++) {
+                if (!current.TryGet(names[index], out JsonMembers.Member parent)) {
+                    current = null;
+                    break;
+                }
                 try {
-                    current = current.Object(names[index]);
+                    current = StoredObject.From(parent) ?? throw new InvalidDataException();
                 } catch (InvalidDataException) {
                     current = null;
+                    Failure ??= Damaged(file);
+                    // The names come from this library. Several settings can share the damaged part.
+                    string part = string.Join(".", names, 0, index + 1);
+                    if (_damaged.Add(file + "/" + part)) _findings.Add($"A part of the profile's {file} file is damaged, so what it holds is missing", part);
                 }
             }
             if (current != null && current.TryGet(names[names.Length - 1], out JsonMembers.Member member)) yield return member;

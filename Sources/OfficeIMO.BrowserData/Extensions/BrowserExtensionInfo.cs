@@ -121,13 +121,22 @@ public sealed class BrowserExtensionInfo {
 
     /// <summary>
     /// The sites whose pages it may read and change, as patterns such as <c>https://*.example.com/*</c> or <c>&lt;all_urls&gt;</c>. Null
-    /// when the profile doesn't say. When the user limited the access in a Chromium browser, these are the sites that are left. For
+    /// when the profile doesn't say. When the user limited the access in a Chromium browser, these are the sites that are left. A
+    /// diagnostic says when a part couldn't be read and more sites may be allowed. For
     /// Firefox they are those the extension asks for, because the user's own choice isn't in the file that is read.
     /// </summary>
     public IReadOnlyList<string>? Sites { get; internal set; }
 
-    /// <summary>Whether <see cref="Sites"/> has a pattern for every website, or null when they are unknown. One for only http or https counts too.</summary>
-    public bool? CanAccessAllSites => Sites?.Any(static site => site is "<all_urls>" or "*://*/*" or "http://*/*" or "https://*/*");
+    /// <summary>
+    /// Whether <see cref="Sites"/> has a pattern for every website. One for only http or https counts too. Null when the sites are unknown,
+    /// when some of them couldn't be read, or when a pattern covers only certain pages of every website.
+    /// </summary>
+    public bool? CanAccessAllSites => Sites == null ? null
+        : Sites.Any(static site => site is "<all_urls>" or "*://*/*" or "http://*/*" or "https://*/*") ? true
+        : !AreSitesComplete || Sites.Any(static site => SitePattern.TryParse(site, out SitePattern pattern) && pattern.IsForEveryHost) ? null : false;
+
+    /// <summary>Whether <see cref="Sites"/> has every pattern the profile stores.</summary>
+    internal bool AreSitesComplete { get; set; } = true;
 
     /// <summary>
     /// Whether the user limited the site access, for example to a click on the extension. Null when the profile doesn't say, as for Firefox.

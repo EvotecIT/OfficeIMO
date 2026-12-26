@@ -14,7 +14,7 @@ internal static class ChromiumExtensions {
         ChromiumPreferences preferences = ChromiumPreferences.Open(profile, options.MaxInputBytes, findings, cancellationToken);
         var files = new ExtensionFiles(profile, findings, cancellationToken);
         var extensions = new Dictionary<string, BrowserExtensionInfo?>(StringComparer.Ordinal);
-        Exception? failure = preferences.Failure;
+        Exception? failure = null;
         foreach (JsonMembers.Member list in preferences.All(List)) {
             if (!list.IsObject) {
                 DamagedList();
@@ -35,6 +35,7 @@ internal static class ChromiumExtensions {
         }
         BrowserExtensionInfo[] known = extensions.Values.OfType<BrowserExtensionInfo>().ToArray();
         // An empty result must not look like a profile without extensions when the list couldn't be read.
+        failure ??= preferences.Failure;
         if (known.Length == 0 && failure != null) throw failure;
         return ExtensionValues.Result(known, findings);
 
@@ -53,11 +54,15 @@ internal static class ChromiumExtensions {
                 findings.Add("A damaged entry is left out", member.Name);
                 return null;
             }
-            // The browser also keeps notes about extensions it no longer has, and about its own parts. Those have no place.
-            if (entry.Whole("location") is not { } location || entry.Text("path") is not { } path) return null;
             long flags = entry.Whole("creation_flags") ?? 0;
             long? state = entry.Whole("state");
-            if ((flags & BookmarkApp) != 0 || state == 2) return null;
+            // The browser also keeps notes about extensions it no longer has, and about its own parts. Those have no place.
+            bool hasPlace = entry.TryGet("location", out _), hasPath = entry.TryGet("path", out _);
+            if ((flags & BookmarkApp) != 0 || state == 2 || !hasPlace && !hasPath) return null;
+            if (entry.Whole("location") is not { } location || entry.Text("path") is not { } path) {
+                if (hasPath || entry.Whole("location") is not (Component or ExternalComponent)) findings.Add("A damaged entry is left out", member.Name);
+                return null;
+            }
             var extension = new BrowserExtensionInfo(profile, member.Name) {
                 Installed = Time(entry, "first_install_time"),
                 Updated = Time(entry, "last_update_time") ?? Time(entry, "install_time")
@@ -68,8 +73,8 @@ internal static class ChromiumExtensions {
             StoredObject? manifest = entry.Object("manifest") ?? (isUnpacked ? null : files.Manifest(member.Name, path));
             if (manifest != null) ReadManifest(extension, manifest, files, isUnpacked ? null : path);
             SetSource(extension, location, entry.Flag("from_webstore") == true || (flags & 1 << 3) != 0, manifest?.Text("update_url"));
-            SetState(extension, entry, state);
-            SetPermissions(extension, entry, manifest);
+            SetState(extension, entry, state, findings);
+            SetPermissions(extension, entry, manifest, findings);
             return extension;
         } catch (InvalidDataException) {
             findings.Add("A damaged entry is left out", member.Name);
@@ -106,21 +111,27 @@ internal static class ChromiumExtensions {
         };
     }
 
-    private static void SetState(BrowserExtensionInfo extension, StoredObject entry, long? state) {
+    private static void SetState(BrowserExtensionInfo extension, StoredObject entry, long? state, StoredFindings findings) {
         // Parts of the browser are always on.
         if (extension.Source == BrowserExtensionSource.BuiltIn) return;
         var reasons = new List<BrowserExtensionDisabledReason>();
+        bool isClear = state != null || !entry.TryGet("state", out _);
         if (entry.Items("disable_reasons") is { } list) {
-            foreach (JsonMembers.Member item in list) if (StoredObject.Whole(item) is { } value) Add(value);
+            foreach (JsonMembers.Member item in list) {
+                if (StoredObject.Whole(item) is { } value) Add(value);
+                else isClear = false;
+            }
         } else if (entry.Whole("disable_reasons") is { } bits) {
             // Until 2025 the reasons were the bits of one number.
             for (int bit = 0; bit < 62; bit++) if ((bits & 1L << bit) != 0) Add(1L << bit);
-        }
+        } else isClear &= !entry.TryGet("disable_reasons", out _);
+        isClear &= entry.Whole("blacklist_state") != null || !entry.TryGet("blacklist_state", out _);
         if (entry.Whole("blacklist_state") == Malware || IsMalware("omaha_blocklist_state") || IsMalware("extension_telemetry_service_blocklist_state"))
             reasons.Add(BrowserExtensionDisabledReason.Blocked);
         if (reasons.Count == 0 && state == 0) reasons.Add(BrowserExtensionDisabledReason.Other);
         extension.DisabledReasons = reasons.Distinct().ToArray();
         extension.IsEnabled = reasons.Count == 0;
+        if (!isClear) findings.Add(ExtensionValues.UnclearState, extension.Id);
 
         bool IsMalware(string name) => ((entry.Whole(name) ?? 0) & Malware) != 0;
         void Add(long reason) {
@@ -144,26 +155,45 @@ internal static class ChromiumExtensions {
         _ => BrowserExtensionDisabledReason.Other
     };
 
-    private static void SetPermissions(BrowserExtensionInfo extension, StoredObject entry, StoredObject? manifest) {
-        StoredObject? active = entry.Object("active_permissions");
+    private static void SetPermissions(BrowserExtensionInfo extension, StoredObject entry, StoredObject? manifest, StoredFindings findings) {
+        bool isComplete = true, areSitesComplete = true;
         bool? isLimited = entry.Flag("withholding_permissions");
         extension.IsSiteAccessLimited = isLimited;
-        if (active != null) {
-            extension.Permissions = ExtensionValues.Names(active.Items("api"), active.Items("manifest_permissions"));
-            StoredObject? sites = isLimited == true ? entry.Object("runtime_granted_permissions") : active;
-            extension.Sites = ExtensionValues.Names(sites?.Items("explicit_host"), sites?.Items("scriptable_host"));
-            return;
+        // Without a clear answer here, the list of sites could be too long as well as too short.
+        bool isUnclear = isLimited == null && entry.TryGet("withholding_permissions", out _);
+        if (entry.Object("active_permissions") is { } active) {
+            extension.Permissions = ExtensionValues.Names(ref isComplete, active.Items("api", ref isComplete), active.Items("manifest_permissions", ref isComplete));
+            IReadOnlyList<string> pages = ExtensionValues.Names(ref areSitesComplete, active.Items("explicit_host", ref areSitesComplete));
+            IReadOnlyList<string> scripts = ExtensionValues.Names(ref areSitesComplete, active.Items("scriptable_host", ref areSitesComplete));
+            if (isLimited == true) {
+                StoredObject? granted = entry.Object("runtime_granted_permissions");
+                areSitesComplete &= granted != null || !entry.TryGet("runtime_granted_permissions", out _);
+                // The browser stores the user's choice as it was made, which can be wider than what the extension asked for.
+                pages = SitePattern.Common(pages, ExtensionValues.Names(ref areSitesComplete, granted?.Items("explicit_host", ref areSitesComplete)), ref areSitesComplete);
+                scripts = SitePattern.Common(scripts, ExtensionValues.Names(ref areSitesComplete, granted?.Items("scriptable_host", ref areSitesComplete)), ref areSitesComplete);
+            }
+            if (!isUnclear) extension.Sites = pages.Concat(scripts).Distinct(StringComparer.Ordinal).ToArray();
+        } else if (entry.TryGet("active_permissions", out _)) {
+            isUnclear = true;
+        } else if (manifest != null) {
+            // Manifest version 2 mixes both kinds in one list.
+            IReadOnlyList<string> asked = ExtensionValues.Names(ref isComplete, manifest.Items("permissions", ref isComplete));
+            extension.Permissions = asked.Where(static name => !ExtensionValues.IsSitePattern(name)).ToArray();
+            // What is left after a limit is only in the permissions above.
+            if (isLimited != true && !isUnclear) {
+                var lists = new List<IEnumerable<JsonMembers.Member>?> { manifest.Items("host_permissions", ref areSitesComplete) };
+                foreach (JsonMembers.Member item in manifest.Items("content_scripts", ref areSitesComplete) ?? Array.Empty<JsonMembers.Member>()) {
+                    StoredObject? script = StoredObject.From(item);
+                    areSitesComplete &= script != null;
+                    lists.Add(script?.Items("matches", ref areSitesComplete));
+                }
+                extension.Sites = ExtensionValues.Names(ref areSitesComplete, lists.ToArray())
+                    .Concat(asked.Where(ExtensionValues.IsSitePattern)).Distinct(StringComparer.Ordinal).ToArray();
+                areSitesComplete &= isComplete;
+            }
         }
-        if (manifest == null) return;
-        // Manifest version 2 mixes both kinds in one list.
-        IReadOnlyList<string> asked = ExtensionValues.Names(manifest.Items("permissions"));
-        extension.Permissions = asked.Where(static name => !ExtensionValues.IsSitePattern(name)).ToArray();
-        // What is left after a limit is only in the permissions above.
-        if (isLimited == true) return;
-        IEnumerable<JsonMembers.Member> scripts = manifest.Items("content_scripts") ?? Array.Empty<JsonMembers.Member>();
-        extension.Sites = ExtensionValues.Names(new[] { manifest.Items("host_permissions") }
-                .Concat(scripts.Select(static script => StoredObject.From(script)?.Items("matches"))).ToArray())
-            .Concat(asked.Where(ExtensionValues.IsSitePattern)).Distinct(StringComparer.Ordinal).ToArray();
+        extension.AreSitesComplete = areSitesComplete;
+        if (!isComplete || !areSitesComplete || isUnclear) findings.Add(ExtensionValues.UnclearAccess, extension.Id);
     }
 }
 
@@ -171,7 +201,8 @@ internal static class ChromiumExtensions {
 internal static class ExtensionValues {
     internal const string Format = "Browser extensions";
     internal const int LongestDescription = 1000, LongestPath = 1000;
-    private const int MostNames = 2000;
+    internal const string UnclearAccess = "A part of an extension's permissions or sites isn't clear, so it may be allowed more than the lists say",
+        UnclearState = "A part of an extension's state is damaged, so it may be turned off";
 
     internal static void CheckCount(int count, BrowserExtensionsLoadOptions options) {
         if (count > options.MaxExtensions) {
@@ -192,12 +223,15 @@ internal static class ExtensionValues {
     /// The names in several lists, each once. A permission with details is an object whose first member is its name; the details, such as
     /// single devices or files, are left out.
     /// </summary>
-    internal static IReadOnlyList<string> Names(params IEnumerable<JsonMembers.Member>?[] lists) {
+    /// <param name="isComplete">Set to false when an item has no name that can be read.</param>
+    /// <param name="lists">The lists. One that is null is empty.</param>
+    internal static IReadOnlyList<string> Names(ref bool isComplete, params IEnumerable<JsonMembers.Member>?[] lists) {
         var names = new List<string>();
         var known = new HashSet<string>(StringComparer.Ordinal);
-        foreach (JsonMembers.Member item in lists.SelectMany(static list => list ?? Array.Empty<JsonMembers.Member>()).Take(MostNames)) {
+        foreach (JsonMembers.Member item in lists.SelectMany(static list => list ?? Array.Empty<JsonMembers.Member>())) {
             string? name = item.IsObject ? item.Members.Select(static member => member.Name).FirstOrDefault() : StoredObject.Text(item);
-            if (StoredText.Display(name) is { } text && known.Add(text)) names.Add(text);
+            if (StoredText.Display(name, LongestPath) is not { } text) isComplete = false;
+            else if (known.Add(text)) names.Add(text);
         }
         return names;
     }

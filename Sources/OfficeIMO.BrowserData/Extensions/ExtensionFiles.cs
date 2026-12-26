@@ -53,15 +53,17 @@ internal sealed class ExtensionFiles {
             foreach (string name in names) {
                 path = Path.Combine(path, name);
                 if (!File.Exists(path) && !Directory.Exists(path)) return null;
-                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) continue;
-                _findings.Add("An extension's folder or file is a link to another place, so its details aren't read", id);
-                return null;
             }
+            if (HasLink(names)) return Linked();
             if (_read >= LargestTotal) {
                 _findings.Add("The extensions' own files are too large together, so some details are missing", id);
                 return null;
             }
-            byte[]? bytes = StoredText.ReadBytes(path, LargestFile, _cancellationToken);
+            byte[]? bytes = StoredText.ReadBytes(path, LargestFile, _cancellationToken, stream => {
+                // A folder could have become a link since. Nothing is read when the opened file isn't the one at this place.
+                if (HasLink(names) || OfficePathIdentity.SupportsPhysicalIdentity
+                    && !OfficePathIdentity.GetMetadata(path, stream.SafeFileHandle, true).Identity.Equals(OfficePathIdentity.GetMetadata(path, true).Identity)) throw new IOException();
+            });
             if (bytes == null) return null;
             _read += bytes.Length;
             return StoredObject.Parse(StoredText.Decode(bytes));
@@ -69,6 +71,20 @@ internal sealed class ExtensionFiles {
             _findings.Add("An extension's manifest or translation couldn't be read, so some details are missing", id);
             return null;
         }
+
+        StoredObject? Linked() {
+            _findings.Add("An extension's folder or file is a link to another place, so its details aren't read", id);
+            return null;
+        }
+    }
+
+    private bool HasLink(string[] names) {
+        string path = _profile.Path;
+        foreach (string name in names) {
+            path = Path.Combine(path, name);
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return true;
+        }
+        return false;
     }
 }
 

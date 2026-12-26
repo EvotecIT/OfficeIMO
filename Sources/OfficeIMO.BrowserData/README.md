@@ -138,6 +138,7 @@ The list has extensions, themes, and in Firefox dictionaries and language packs.
 - `Source` is `Unknown` when the profile doesn't say, for example after an installation from a file or from Opera's own store. `OtherProgram` can also mean that the browser's or PC's maker installed it.
 - `StoreUrl` is only given when the browser stored that the extension comes from there. The page isn't opened and may be gone.
 - A wide access or an unusual source is a reason to look, not proof of a bad extension. Password managers and ad blockers need every website.
+- `CanAccessAllSites` is null when the answer isn't certain, and a diagnostic says when a part of the list couldn't be read. It is never `false` only because something is missing.
 - An unpacked extension's folder is only named in `UnpackedFolder`, never read. The path often contains the user's name.
 - macOS documents no file with Safari's extensions, so `LoadExtensions` throws `NotSupportedException` instead of returning an empty list.
 
@@ -168,7 +169,9 @@ These settings are read, and no others:
 
 **Null means that the profile doesn't store the setting.** Usually nobody changed it, and the browser uses its default, which isn't guessed here. Firefox also removes a value that is set back to its default, so `IsSafeBrowsingOn` is normally null while Safe Browsing is on, and `false` after it was turned off. Settings that a company policy or an extension forces aren't stored as the profile's own, so the browser can behave differently from what you read. Edge protects with SmartScreen, which isn't read.
 
-Home and startup pages can hold private access tokens; `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out, but not the path. `DownloadFolder` often contains the user's name. Safari keeps its settings outside the folder you name, so `LoadSettings` throws `NotSupportedException`.
+Null can also mean that the stored value is damaged, which a diagnostic says, or that it doesn't give a clear answer: `IsSyncOn` stays null for a Chromium profile that stores sync as not set up, because an account can still sync.
+
+A user name and password in a home or startup page are always taken out. These pages can also hold private access tokens; `RemoveQueryStrings` takes the query string and the fragment out too, but not the path. `DownloadFolder` often contains the user's name. Safari keeps its settings outside the folder you name, so `LoadSettings` throws `NotSupportedException`.
 
 A running browser can take some seconds to write a change to its files. Neither list is part of a backup, and neither can be put back into a browser.
 
@@ -271,7 +274,11 @@ Extensions and settings can be listed but not backed up, changed or restored. Ch
 
 The package never returns, copies or exports passwords, cookies, form data, payment cards, sessions and open tabs, sign-in or sync tokens, or encryption keys. It never opens the browsers' files and databases for them, nor the data that extensions stored.
 
-The browsers' settings files (`Preferences`, `Secure Preferences`, `Local State`, `prefs.js`, `extensions.json` and `search.json.mozlz4`) hold account names, tokens, device ids and site data beside the settings. `LoadExtensions` and `LoadSettings` have to load such a file, but take only the fields described above out of it. Nothing else gets into a result, a diagnostic or an error message. Sync is only on, off or unknown, never for which account. Backups use a fixed list of allowed files, never "everything except".
+The browsers' settings files (`Preferences`, `Secure Preferences`, `Local State`, `prefs.js`, `extensions.json` and `search.json.mozlz4`) hold account names, tokens, device ids and site data beside the settings. `LoadExtensions` and `LoadSettings` have to load such a file, but take only the fields described above out of it. Nothing else gets into a result, a diagnostic or an error message. Sync is only on, off or unknown, never for which account.
+
+Bookmarks keep their addresses as the browser stored them, and so does history without `RemoveQueryStrings`. Such an address can contain a user name and password that somebody put into a link.
+
+Backups use a fixed list of allowed files, never "everything except".
 
 Chrome's own reading list and Edge workspaces aren't part of the bookmarks and aren't read. Bookmarks a Chromium browser keeps in an additional folder of its file are reported and stay in that file.
 

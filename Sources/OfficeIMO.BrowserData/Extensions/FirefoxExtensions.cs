@@ -56,11 +56,15 @@ internal static class FirefoxExtensions {
             };
             // Themes, language packs and dictionaries can't ask for any.
             if (required != null || kind is not (BrowserExtensionKind.Extension or BrowserExtensionKind.Unknown)) {
-                extension.Permissions = ExtensionValues.Names(required?.Items("permissions"), requested?.Items("permissions"));
-                extension.Sites = ExtensionValues.Names(required?.Items("origins"), requested?.Items("origins"));
+                bool isComplete = requested != null || !addon.TryGet("requestedPermissions", out _), areSitesComplete = isComplete;
+                extension.Permissions = ExtensionValues.Names(ref isComplete, required?.Items("permissions", ref isComplete), requested?.Items("permissions", ref isComplete));
+                extension.Sites = ExtensionValues.Names(ref areSitesComplete, required?.Items("origins", ref areSitesComplete), requested?.Items("origins", ref areSitesComplete));
+                extension.AreSitesComplete = areSitesComplete;
+                if (!isComplete || !areSitesComplete) findings.Add(ExtensionValues.UnclearAccess, Addons);
             }
             SetSource(extension, addon);
             SetState(extension, addon);
+            if (addon.TryGet("active", out JsonMembers.Member active) && StoredObject.Flag(active) == null) findings.Add(ExtensionValues.UnclearState, Addons);
             return extension;
         } catch (InvalidDataException) {
             findings.Add("A damaged entry is left out", Addons);
