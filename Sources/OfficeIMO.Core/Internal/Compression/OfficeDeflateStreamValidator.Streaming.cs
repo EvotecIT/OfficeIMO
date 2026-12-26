@@ -37,7 +37,7 @@ internal static partial class OfficeDeflateStreamValidator {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             count = Math.Min(count, source.Length - position);
-            using var reader = new DeflateBitReader(source, Math.Min(count, maximumWorkBytes)) { MaximumWork = maximumWorkBytes };
+            using var reader = new DeflateBitReader(source, Math.Min(count, maximumWorkBytes)) { MaximumWork = maximumWorkBytes, SourceBytes = count };
             try {
                 bool valid = TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken);
                 // Input that was only cut off by the work limit isn't truncated. Damage in front of the cut is still damage.
