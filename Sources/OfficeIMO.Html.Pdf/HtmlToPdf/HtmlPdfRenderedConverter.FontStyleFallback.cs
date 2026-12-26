@@ -62,7 +62,20 @@ internal static partial class HtmlPdfRenderedConverter {
         private readonly object?[] _programs = new object?[4];
         private int _resolvedFaces;
 
-        internal bool Covers(string text, OfficeFontStyle style) {
+        internal bool Covers(string text, OfficeFontStyle style) => ResolveProgram(style) is object program && FontProgramCoversText(program, text);
+
+        /// <summary>Whether some face covers the text. Faces that share a program, as missing bold or italic ones do, are asked once.</summary>
+        internal bool AnyCovers(string text, OfficeFontStyle[] styles) {
+            for (int index = 0; index < styles.Length; index++) {
+                if (ResolveProgram(styles[index]) is not object program) continue;
+                bool asked = false;
+                for (int earlier = 0; earlier < index && !asked; earlier++) asked = ReferenceEquals(ResolveProgram(styles[earlier]), program);
+                if (!asked && FontProgramCoversText(program, text)) return true;
+            }
+            return false;
+        }
+
+        private object? ResolveProgram(OfficeFontStyle style) {
             bool bold = (style & OfficeFontStyle.Bold) != 0;
             bool italic = (style & OfficeFontStyle.Italic) != 0;
             int index = FaceIndex(bold, italic);
@@ -70,7 +83,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 _programs[index] = ResolveNamedFontProgram(options, family, bold, italic);
                 _resolvedFaces |= 1 << index;
             }
-            return _programs[index] is object program && FontProgramCoversText(program, text);
+            return _programs[index];
         }
     }
 
@@ -127,15 +140,15 @@ internal static partial class HtmlPdfRenderedConverter {
         bool bold,
         bool italic) {
         if (text.Length == 0) return options.TryResolveNamedFontFace(family, bold, italic, out _);
-        if (NamedFontCoversText(options, family, text, bold, italic)) return true;
+        // A family that isn't registered has no face to ask.
         if (!options.HasNamedFontFamily(family)) return false;
-        // The plan covers the text when some face covers each element, so the first uncovered one decides.
         var faces = new FamilyFaceCoverage(options, family);
         OfficeFontStyle[] styles = FaceStylePreferences[FaceIndex(bold, italic)];
+        // The requested style comes first among its own preferences.
+        if (faces.Covers(text, styles[0])) return true;
+        // The plan covers the text when some face covers each element, so the first uncovered one decides.
         foreach (string element in OfficeTextElements.Enumerate(text)) {
-            bool covered = false;
-            for (int index = 0; index < styles.Length && !covered; index++) covered = faces.Covers(element, styles[index]);
-            if (!covered) return false;
+            if (!faces.AnyCovers(element, styles)) return false;
         }
         return true;
     }

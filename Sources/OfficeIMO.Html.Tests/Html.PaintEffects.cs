@@ -187,4 +187,14 @@ public sealed class HtmlPaintEffectTests {
         Assert.True(Math.Abs(color.R - actual.R) <= 6 && Math.Abs(color.G - actual.G) <= 6 && Math.Abs(color.B - actual.B) <= 6,
             output + " at " + x + "," + y + ": expected " + expected + " but found " + actual);
     }
+
+    [Fact]
+    public void HtmlRender_ReportsAnUnsupportedPropertyOfACellThatLooksLikeTheOthers() {
+        const string html = "<style>td{padding:2px}</style><table><tr><td>One</td><td>Two</td></tr><tr><td>Three</td><td style='unknown-property:3px'>Four</td></tr></table>";
+
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html);
+
+        Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported
+            && item.Detail == "unknown-property=3px");
+    }
 }
