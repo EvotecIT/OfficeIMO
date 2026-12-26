@@ -120,14 +120,19 @@ public static partial class OfficeImageReader {
     internal static bool IsStartOfFrame(byte marker) =>
         marker is 0xC0 or 0xC1 or 0xC2 or 0xC3 or 0xC5 or 0xC6 or 0xC7 or 0xC9 or 0xCA or 0xCB or 0xCD or 0xCE or 0xCF;
 
+    /// <summary>
+    /// Checks that the main picture is complete. Phones store a video, a gain map or private blocks after its end marker, and not all of
+    /// them are listed in the file. Readers that only show the picture pass <paramref name="allowAppendedData"/>, others need the exact file.
+    /// </summary>
     internal static bool HasCompleteJpegPayload(
         byte[] data,
         CancellationToken cancellationToken,
         bool requireManagedFrame,
-        bool validateMetadata) {
+        bool validateMetadata,
+        bool allowAppendedData = false) {
         long remainingPixels = OfficeRasterGuards.MaxPixels;
         return HasCompleteJpegPayload(data, 0, data.Length, cancellationToken,
-            requireManagedFrame, validateMetadata, allowMultiPicture: true, decodeImages: false, ref remainingPixels);
+            requireManagedFrame, validateMetadata, allowMultiPicture: true, decodeImages: false, ref remainingPixels, allowAppendedData);
     }
 
     private static bool HasCompleteJpegContent(byte[] data, CancellationToken cancellationToken) {
@@ -138,7 +143,8 @@ public static partial class OfficeImageReader {
 
     private static bool HasCompleteJpegPayload(
         byte[] data, int imageStart, int imageEnd, CancellationToken cancellationToken,
-        bool requireManagedFrame, bool validateMetadata, bool allowMultiPicture, bool decodeImages, ref long remainingPixels) {
+        bool requireManagedFrame, bool validateMetadata, bool allowMultiPicture, bool decodeImages, ref long remainingPixels,
+        bool allowAppendedData = false) {
         cancellationToken.ThrowIfCancellationRequested();
         if (imageEnd - imageStart < 12 || data[imageStart] != 0xFF || data[imageStart + 1] != 0xD8) return false;
         bool hasFrame = false;
@@ -148,6 +154,8 @@ public static partial class OfficeImageReader {
         bool seenExif = false;
         bool seenJfif = false;
         bool seenXmp = false;
+        int xmpStart = 0;
+        int xmpLength = 0;
         int mpfStart = 0;
         int mpfLength = 0;
         byte[][]? iccSegments = null;
@@ -179,6 +187,8 @@ public static partial class OfficeImageReader {
                 if (!hasFrame || !hasScan || validateMetadata && !HasValidJpegIccProfile(iccSegments, cancellationToken)) return false;
                 if (decodeImages && !OfficeJpegCodec.TryDecode(new OfficeByteView(data).Slice(imageStart, offset - imageStart),
                     cancellationToken, data.LongLength - (offset - imageStart), out _)) return false;
+                if (allowAppendedData || allowMultiPicture && offset != imageEnd && xmpStart != 0 &&
+                    OfficeXmpPacketValidator.DeclaresMotionPhoto(data, xmpStart, xmpLength)) return true;
                 bool complete = mpfStart == 0 || !allowMultiPicture
                     ? offset == imageEnd
                     : HasCompleteMultiPictureJpeg(data, mpfStart, mpfLength, offset, imageEnd,
@@ -240,6 +250,8 @@ public static partial class OfficeImageReader {
                     return false;
                 }
                 seenXmp = true;
+                xmpStart = packetOffset;
+                xmpLength = packetLength;
             } else if (marker == 0xE2 && HasJpegSegmentPrefix(
                 data,
                 segmentStart,
@@ -264,8 +276,8 @@ public static partial class OfficeImageReader {
                 Buffer.BlockCopy(data, segmentStart + 14, profilePart, 0, profilePartLength);
                 iccSegments[sequence - 1] = profilePart;
             } else if (marker == 0xE2 && HasJpegSegmentPrefix(data, segmentStart, segmentDataLength, "MPF\0")) {
-                if (mpfStart != 0 || !OfficeTiffStructureValidator.TryValidate(
-                    data, segmentStart + 4, segmentDataLength - 4, cancellationToken)) return false;
+                if (!allowAppendedData && (mpfStart != 0 || !OfficeTiffStructureValidator.TryValidate(
+                    data, segmentStart + 4, segmentDataLength - 4, cancellationToken))) return false;
                 mpfStart = segmentStart + 4;
                 mpfLength = segmentDataLength - 4;
             } else if (marker == 0xDA) {

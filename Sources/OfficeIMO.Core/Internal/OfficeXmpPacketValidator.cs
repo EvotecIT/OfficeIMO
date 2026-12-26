@@ -15,14 +15,7 @@ internal static class OfficeXmpPacketValidator {
         }
 
         try {
-            string xml = StrictUtf8.GetString(data, offset, length);
-            var settings = new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                MaxCharactersInDocument = MaximumPacketBytes
-            };
-            using var input = new StringReader(xml);
-            using XmlReader reader = XmlReader.Create(input, settings);
+            using XmlReader reader = CreateReader(data, offset, length);
             bool foundXmpRoot = false;
             while (reader.Read()) {
                 if (reader.NodeType != XmlNodeType.Element || reader.Depth != 0) continue;
@@ -37,4 +30,29 @@ internal static class OfficeXmpPacketValidator {
             return false;
         }
     }
+
+    /// <summary>Whether a packet says that a video follows the picture: MotionPhoto, or MicroVideo in older files, with the value 1.</summary>
+    internal static bool DeclaresMotionPhoto(byte[] data, int offset, int length) {
+        if (!TryValidate(data, offset, length)) return false;
+        using XmlReader reader = CreateReader(data, offset, length);
+        bool inProperty = false;
+        while (reader.Read()) {
+            if (inProperty && reader.NodeType == XmlNodeType.Text && reader.Value.Trim() == "1") return true;
+            inProperty = reader.NodeType == XmlNodeType.Element && IsProperty();
+            if (reader.NodeType != XmlNodeType.Element) continue;
+            while (reader.MoveToNextAttribute()) if (IsProperty() && reader.Value == "1") return true;
+            reader.MoveToElement();
+        }
+        return false;
+
+        bool IsProperty() => reader.NamespaceURI == "http://ns.google.com/photos/1.0/camera/" && reader.LocalName is ("MotionPhoto" or "MicroVideo");
+    }
+
+    private static XmlReader CreateReader(byte[] data, int offset, int length) =>
+        XmlReader.Create(new StringReader(StrictUtf8.GetString(data, offset, length)), new XmlReaderSettings {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = MaximumPacketBytes,
+            CloseInput = true
+        });
 }
