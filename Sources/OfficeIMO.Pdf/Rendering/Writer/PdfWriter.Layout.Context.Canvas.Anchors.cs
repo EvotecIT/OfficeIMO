@@ -23,8 +23,8 @@ internal static partial class PdfWriter {
             foreach (TableCellParagraphRange range in ranges) {
                 int lastLine = range.StartLine + range.LineCount - 1;
                 if (range.Paragraph.BottomRule is { } rule && lastLine >= startLine && lastLine < startLine + Math.Max(1, lineCount))
-                    RenderTableCellParagraphRule(rule, left + range.Paragraph.LeftIndent.ToPoints() + Math.Min(0D, range.Paragraph.FirstLineIndent.ToPoints()),
-                        left + width - range.Paragraph.RightIndent.ToPoints(), LineTop(lastLine) - lines.LineBoxHeights[lastLine]);
+                    RenderTableCellParagraphRule(rule, left, width, range.Paragraph.LeftIndent, range.Paragraph.FirstLineIndent, range.Paragraph.RightIndent,
+                        range.Paragraph.IndentsFromRight, LineTop(lastLine) - lines.LineBoxHeights[lastLine]);
                 if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
                 double? previous = paragraphCanvasLeft;
                 paragraphCanvasLeft = left;
@@ -33,7 +33,11 @@ internal static partial class PdfWriter {
             }
         }
 
-        private void RenderTableCellParagraphRule(PdfTableCellParagraphRule rule, double left, double right, double textBottom) {
+        // The start of a right-to-left paragraph is on the right.
+        private void RenderTableCellParagraphRule(PdfTableCellParagraphRule rule, double frameLeft, double frameWidth, OfficeLength indentStart,
+            OfficeLength firstLineIndent, OfficeLength indentEnd, bool indentsFromRight, double textBottom) {
+            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()), end = indentEnd.ToPoints();
+            double left = frameLeft + (indentsFromRight ? end : start), right = frameLeft + frameWidth - (indentsFromRight ? start : end);
             double y = textBottom - rule.Space;
             if (right <= left) return;
             for (int index = 0; index < rule.Strokes.Count; index++) {

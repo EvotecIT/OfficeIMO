@@ -243,17 +243,25 @@ internal static partial class PdfWriter {
         return (found, foundWidth);
     }
 
-    // The wide spaces at the end of a line take no room, whatever runs they are in, unless something is drawn for them.
-    private static void HangEndingWideSpaces(List<RichSeg> line, PdfCreateOptions? options) {
+    // The wide spaces at the end of a line take no room, whatever runs they are in. An underline or another decoration covers
+    // them up to the end of the line, which text that is stretched reaches by itself.
+    private static void HangEndingWideSpaces(List<RichSeg> line, double availableWidth, bool stretched, PdfCreateOptions? options) {
         for (int index = line.Count - 1; index >= 0; index--) {
             RichSeg segment = line[index];
-            if (segment.InlineElement != null) return;
+            // The spaces before a tab stand inside the line.
+            if (segment.InlineElement != null || segment.Text.Length == 0 && segment.LeadingIsTab) return;
             if (segment.Text.Length == 0) continue;
             string text = PdfTextLineBreakRules.WithoutEndingWideSpaces(segment.Text);
-            if (text.Length == segment.Text.Length || segment.Underline || segment.Strike || segment.BackgroundColor.HasValue) return;
-            segment.MeasuredWidth = MeasureRichText(text, segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline, options,
-                segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing, segment.TextDirection);
+            if (text.Length == segment.Text.Length) return;
+            segment.MeasuredWidth = Measure(text);
+            if (!stretched && (segment.Underline || segment.Strike || segment.BackgroundColor.HasValue)) {
+                segment.MeasuredWidth += Math.Min(Measure(segment.Text) - segment.MeasuredWidth, Math.Max(0D, availableWidth - MeasureRichLineWidth(line)));
+                return;
+            }
             if (text.Length > 0 || segment.LeadingSpace) return;
+
+            double Measure(string part) => MeasureRichText(part, segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline, options,
+                segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing, segment.TextDirection);
         }
     }
 

@@ -31,9 +31,26 @@ internal static partial class PdfWriter {
     private static bool IsHangingMark(char value) => value != '\u00B7' && PauseAndClosingMarks.Contains(value) || value is '\uFF1F' or '\uFF05';
 
     /// <summary>What the text already on a line adds to weighing its marks: the width it can give up and the width it takes on readily.</summary>
-    private readonly record struct PunctuationRoom(double Compression, double Expansion);
+    private readonly record struct PunctuationRoom(double Compression, double Expansion, bool EndsWithCharacter = false);
 
     private static double MarkCompression(RichSeg segment) => EffectiveRichFontSize(segment.FontSize, segment.Baseline) / 2D;
+
+    /// <summary>The marks of a text that can give up width. An opening mark takes it from the room after the character before it.</summary>
+    private static int CountCompressibleMarks(string text, bool followsCharacter) =>
+        text.Count(IsCompressibleMark) - (!followsCharacter && text.Length > 0 && OpeningMarks.Contains(text[0]) ? 1 : 0);
+
+    /// <summary>Whether the segments before an index end with a character, and not with a space, a tab or an object.</summary>
+    private static bool EndsWithCharacter(IReadOnlyList<RichSeg> line, int end) {
+        for (int index = end - 1; index >= 0; index--) {
+            if (line[index].InlineElement != null) return false;
+            if (line[index].Text.Length > 0) return true;
+            if (line[index].LeadingSpace) return false;
+        }
+        return false;
+    }
+
+    private static double MarkCompression(IReadOnlyList<RichSeg> line, int index) =>
+        CountCompressibleMarks(line[index].Text, !line[index].LeadingSpace && EndsWithCharacter(line, index)) * MarkCompression(line[index]);
 
     /// <summary>Whether a segment ends with the space Word adds where East Asian and Latin text meet.</summary>
     private static bool EndsWithAutomaticGap(RichSeg segment, char next) => segment.InlineElement == null && segment.Text.Length > 0 &&
@@ -60,7 +77,7 @@ internal static partial class PdfWriter {
                 expansion += AutomaticGap(segment);
             }
             if (punctuation.HasFlag(PdfPunctuationFit.Compresses))
-                compression += segment.Text.Count(IsCompressibleMark) * MarkCompression(segment);
+                compression += MarkCompression(line, index);
             expansion += segment.Text.Length * (GetWordPreferredCharacterCapacity(segment, options) ?? 0D);
         }
         return new PunctuationRoom(compression, expansion);
@@ -81,7 +98,7 @@ internal static partial class PdfWriter {
 
         double Compressed(string part) {
             double width = measure(part);
-            double compression = line.Compression + (punctuation.HasFlag(PdfPunctuationFit.Compresses) ? part.Count(IsCompressibleMark) * MarkCompression(style) : 0D);
+            double compression = line.Compression + (punctuation.HasFlag(PdfPunctuationFit.Compresses) ? CountCompressibleMarks(part, line.EndsWithCharacter) * MarkCompression(style) : 0D);
             if (compression <= 0D) return width;
             // Only the text around the end decides where the break before it is.
             int start = Math.Max(0, part.Length - 32), previous = 0;
@@ -107,7 +124,7 @@ internal static partial class PdfWriter {
             if (segment.Text.Length == 0) continue;
             last = segment;
             if (segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.Compresses) == true)
-                marks += segment.Text.Count(IsCompressibleMark) * MarkCompression(segment);
+                marks += MarkCompression(line, index);
             if (segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.Gaps) == true && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1)))
                 marks += AutomaticGap(segment) / 2D;
         }

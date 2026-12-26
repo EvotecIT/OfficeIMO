@@ -71,11 +71,9 @@ internal static partial class PdfWriter {
                 paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                 paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<BidiParagraphLine?>?)null : new ArraySegment<BidiParagraphLine?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
-            if (last.ParagraphLine + 1 == last.ParagraphLines && paragraph.Style is { CellBottomRule: { } rule } ruled) {
-                double left = (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX;
-                RenderTableCellParagraphRule(rule, left + ruled.IndentStart.ToPoints() + Math.Min(0D, ruled.FirstLineIndent.ToPoints()),
-                    left + first.FrameWidth - ruled.IndentEnd.ToPoints(), top - advance);
-            }
+            if (last.ParagraphLine + 1 == last.ParagraphLines && paragraph.Style is { CellBottomRule: { } rule } ruled)
+                RenderTableCellParagraphRule(rule, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,
+                    ruled.IndentStart, ruled.FirstLineIndent, ruled.IndentEnd, ruled.IndentsFromRight, top - advance);
             top -= advance + last.After;
         }
     }

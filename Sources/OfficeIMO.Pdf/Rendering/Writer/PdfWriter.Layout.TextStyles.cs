@@ -85,7 +85,11 @@ internal static partial class PdfWriter {
     /// </summary>
     private static PdfTabStop[]? GetParagraphTabStops(PdfParagraphStyle? style, double frameWidth) {
         if (style == null || style.TabStops.Count == 0) return null;
-        double narrowed = style.FitIndentsToFrame ? style.IndentStart.ToPoints() - GetParagraphTextFrame(style, 0D, frameWidth).X : 0D;
+        double narrowed = 0D;
+        if (style.FitIndentsToFrame) {
+            (double x, double width, _, _) = GetParagraphTextFrame(style, 0D, frameWidth);
+            narrowed = style.IndentStart.ToPoints() - (style.IndentsFromRight ? frameWidth - x - width : x);
+        }
         if (narrowed <= 0.001D) return style.TabStops.ToArray();
         return style.TabStops.Select(tabStop => {
             PdfTabStop stop = tabStop.Clone();
