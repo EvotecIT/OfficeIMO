@@ -269,7 +269,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 AssignLogicalTextOrders(runs);
                 if (!ReferenceEquals(targetRuns, runs)) AssignLogicalTextOrders(targetRuns);
             }
-            AddInlineImageRun(element, style, link, paintOffsetX, paintOffsetY, targetRuns);
+            AddInlineImageRun(element, style, link, paintOffsetX, paintOffsetY, targetRuns, inheritedStyle.WritingMode);
             AddUnicodeBidiBoundaryRun(style, element, opening: false, paintOffsetX, paintOffsetY, targetRuns);
             AppendSemanticInlineRuns(element, style, semanticRuns, runs, link, paintOffsetX, paintOffsetY);
             return;

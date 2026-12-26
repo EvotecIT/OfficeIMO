@@ -819,4 +819,7 @@ internal readonly struct HtmlInlineBreakProgress {
     internal double PageStartDiscardableMargin { get; }
     // Discard metadata for an authored flex gap; never a content resume target.
     internal bool IsFlexGap { get; }
+
+    internal HtmlInlineBreakProgress Translate(double offset) =>
+        new(Offset + offset, LogicalCharacters, OwnerElement, IsBlockEntry, PageStartDiscardableMargin, IsBlockExit, IsFlexGap);
 }

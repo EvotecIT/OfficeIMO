@@ -124,7 +124,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         string? link = "#" + FootnoteNoteDestination(number);
         if (_generatedContent.TryGetContent(element, HtmlPseudoElementKind.FootnoteCall, out HtmlGeneratedContent authoredCall)) {
-            AddGeneratedInlineFragments(authoredCall, element, callStyle, link, source, containingWidth, 0D, 0D, runs);
+            AddGeneratedInlineFragments(authoredCall, element, callStyle, link, source, containingWidth, 0D, 0D, runs,
+                lineWritingMode: parentStyle.WritingMode);
             return runs;
         }
         if (callStyle.Font.Size <= 0D) return runs;

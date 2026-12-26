@@ -261,7 +261,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderDocument RenderOnCurrentStack() {
         HtmlRenderDocument rendered = RenderCore();
         // A replacement engine has already finalized its authoritative result.
-        return _fontLayoutRebuilt ? rendered : ReportEstimatedTextMetrics(rendered);
+        return _fontLayoutRebuilt ? rendered : ReportEstimatedTextMetrics(ReportVerticalTextOutsidePages(rendered));
     }
 
     private HtmlRenderDocument RenderCore() {
@@ -592,6 +592,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && Math.Abs(left.Margins.Bottom - right.Margins.Bottom) <= 0.0001D;
 
     private void ResetLayoutPassState() {
+        _verticalContentWidths.Clear();
+        _verticalMeasurements.Clear();
+        _verticalCellWidths.Clear();
+        _verticalFlowWidths.Clear();
+        _verticalTextSources.Clear();
         // Images masked during a discarded pass do not count towards the allowance of the document.
         _effectPixels = 0D;
         _rowsWithLostFragmentation.Clear();

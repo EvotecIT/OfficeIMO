@@ -10,8 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ResolveVerticalInlineExtent(
         HtmlRenderBoxStyle style,
-        HtmlRenderBoxStyle parentStyle,
-        double fallback) {
+        HtmlRenderBoxStyle parentStyle) {
         double extent;
         if (style.ExplicitHeight.HasValue) {
             double height = style.ExplicitHeight.Value;
@@ -25,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : ResolveContainingBlockHeight(parentStyle);
             double surfaceHeight = containingHeight ?? (_options.Mode == HtmlRenderMode.Paged
                 ? _activePageGeometry.ContentHeight
-                : (_options.ViewportHeight ?? fallback) - _options.Margins.Top - _options.Margins.Bottom);
+                : CssViewportHeight - _options.Margins.Top - _options.Margins.Bottom);
             extent = surfaceHeight - style.VerticalInsets;
         }
         if (style.MaxHeight.HasValue) {
@@ -41,6 +40,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderFlowBlock> children,
         HtmlRenderBoxStyle style,
         double contentWidth,
+        double lineLength,
+        double[] positions,
         ICollection<FlowPaintLayer> paintLayers,
         ICollection<double> breakOffsets,
         ICollection<HtmlRenderForcedBreak> forcedBreaks,
@@ -50,40 +51,41 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ICollection<HtmlCssRunningStringAssignment> runningStringAssignments,
         ICollection<HtmlInlineBreakProgress> continuationBreakProgress,
         out double contentHeight) {
-        bool rightToLeft = style.WritingMode == "vertical-rl" || style.WritingMode == "sideways-rl";
-        double cursor = rightToLeft ? contentWidth : 0D;
+        double origin = StartsVerticalBlocksAtRight(style.WritingMode) ? contentWidth : 0D;
         contentHeight = 0D;
         string? childPageName = children.Count > 0 ? children[0].PageName : null;
         for (int childIndex = 0; childIndex < children.Count; childIndex++) {
             HtmlRenderFlowBlock child = children[childIndex];
-            VerticalBlockBounds bounds = ResolveVerticalBlockBounds(child, style.LineHeight);
-            double childX = rightToLeft ? cursor - bounds.Right : cursor - bounds.Left;
-            cursor = rightToLeft ? childX + bounds.Left : childX + bounds.Right;
+            double childX = origin + positions[childIndex];
+            double childY = VerticalBlockTop(child, style, lineLength);
 
             if (childIndex > 0 && !string.Equals(childPageName, child.PageName, StringComparison.Ordinal)) {
                 forcedBreaks.Add(new HtmlRenderForcedBreak(0D, HtmlPageBreakTarget.Page, child.PageName, changesPageName: true));
             }
             childPageName = child.PageName;
             if (child.BreakBefore != HtmlPageBreakTarget.None) forcedBreaks.Add(new HtmlRenderForcedBreak(0D, child.BreakBefore));
-            foreach (HtmlRenderForcedBreak forcedBreak in child.ForcedBreaks) forcedBreaks.Add(forcedBreak);
+            foreach (HtmlRenderForcedBreak forcedBreak in child.ForcedBreaks) forcedBreaks.Add(forcedBreak.Translate(childY));
             if (childIndex > 0 && child.OwnerElement != null) {
-                continuationBreakProgress.Add(new HtmlInlineBreakProgress(0D, 0, child.OwnerElement));
+                continuationBreakProgress.Add(new HtmlInlineBreakProgress(childY, 0, child.OwnerElement));
             }
 
-            paintLayers.Add(new FlowPaintLayer(child, childX, 0D, paintLayers.Count));
-            contentHeight = Math.Max(contentHeight, child.Height);
+            paintLayers.Add(new FlowPaintLayer(child, childX, childY, paintLayers.Count));
+            contentHeight = Math.Max(contentHeight, childY + child.Height);
             if (child.BreakAfter != HtmlPageBreakTarget.None) forcedBreaks.Add(new HtmlRenderForcedBreak(contentHeight, child.BreakAfter));
-            foreach (double offset in child.BreakOffsets) breakOffsets.Add(offset);
-            foreach (HtmlRenderLineBreakGroup group in child.LineBreakGroups) lineBreakGroups.Add(group);
-            foreach (HtmlRenderContinuationGroup group in child.ContinuationGroups) continuationGroups.Add(group.Translate(childX, 0D));
-            foreach (HtmlRenderTrailingGroup group in child.TrailingGroups) trailingGroups.Add(group.Translate(childX, 0D));
-            foreach (HtmlCssRunningStringAssignment assignment in child.RunningStringAssignments) runningStringAssignments.Add(assignment);
-            foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) continuationBreakProgress.Add(progress);
+            foreach (double offset in child.BreakOffsets) breakOffsets.Add(childY + offset);
+            foreach (HtmlRenderLineBreakGroup group in child.LineBreakGroups) lineBreakGroups.Add(group.Translate(childY));
+            foreach (HtmlRenderContinuationGroup group in child.ContinuationGroups) continuationGroups.Add(group.Translate(childX, childY));
+            foreach (HtmlRenderTrailingGroup group in child.TrailingGroups) trailingGroups.Add(group.Translate(childX, childY));
+            foreach (HtmlCssRunningStringAssignment assignment in child.RunningStringAssignments) runningStringAssignments.Add(assignment.Translate(childY));
+            foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) continuationBreakProgress.Add(progress.Translate(childY));
         }
         if (contentHeight > 0D) breakOffsets.Add(contentHeight);
     }
 
     private VerticalBlockBounds ResolveVerticalBlockBounds(HtmlRenderFlowBlock child, double fallback) {
+        if (child.OwnerElement != null && _verticalFlowWidths.TryGetValue(child.OwnerElement, out double flowWidth)) {
+            return new VerticalBlockBounds(0D, flowWidth);
+        }
         double left = 0D;
         double right = 0D;
         bool hasPaintBounds = false;
@@ -130,16 +132,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlInlineLayout TransformSidewaysVerticalInlineLayout(
         HtmlInlineLayout inline,
         HtmlRenderBoxStyle style,
-        IElement element) {
+        IElement element,
+        double lineLength) {
         if (inline.Visuals.Count == 0) return inline;
-        double sourceWidth = Math.Max(0.01D, MaximumVerticalSourceRight(inline.Visuals));
+        double sourceWidth = Math.Max(0.01D, lineLength);
         double sourceHeight = Math.Max(0.01D, inline.Height);
-        bool rightToLeftBlocks = style.WritingMode == "vertical-rl" || style.WritingMode == "sideways-rl";
-        OfficeTransform transform = rightToLeftBlocks
-            ? OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(sourceHeight, 0D))
-            : OfficeTransform.RotateDegrees(-90D).Then(OfficeTransform.Translate(0D, sourceWidth));
+        bool upwards = style.WritingMode == "sideways-lr";
+        OfficeTransform transform = upwards
+            ? OfficeTransform.RotateDegrees(-90D).Then(OfficeTransform.Translate(0D, sourceWidth))
+            : OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(sourceHeight, 0D));
         string source = HtmlRenderStyleResolver.DescribeSource(element) + ":vertical-writing";
-        bool sidewaysOnly = style.TextOrientation == "sideways"
+        _verticalTextSources.Add(source);
+        // Lines that advance to the right are turned one by one, because their letters face the other way.
+        IReadOnlyList<double>? lineBottoms = style.WritingMode == "vertical-lr" ? inline.LineBreakOffsets : null;
+        bool sidewaysOnly = style.TextOrientation == "sideways" && lineBottoms == null
             || style.WritingMode.StartsWith("sideways", StringComparison.Ordinal);
         IReadOnlyList<HtmlRenderVisual> verticalVisuals = sidewaysOnly
             ? new HtmlRenderVisual[] {
@@ -158,7 +164,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inline.Visuals,
                 transform,
                 style.TextOrientation,
-                rightToLeftBlocks,
+                lineBottoms,
                 sourceHeight,
                 sourceWidth,
                 source);
@@ -193,7 +199,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> visuals,
         OfficeTransform axisTransform,
         string textOrientation,
-        bool rightToLeftBlocks,
+        IReadOnlyList<double>? lineBottoms,
         double destinationWidth,
         double destinationHeight,
         string source) {
@@ -201,16 +207,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool preserveFormulaContainers = HtmlRenderLogicalText.ContainsFormula(visuals);
         for (int index = 0; index < visuals.Count; index++) {
             HtmlRenderVisual visual = visuals[index];
-            if (visual is HtmlRenderText text) {
+            OfficeTransform lineTransform = ResolveVerticalLineTransform(visual, axisTransform, lineBottoms);
+            // Sideways text turns as a whole, so it keeps the ligatures and glyphs of its shaped runs.
+            if (visual is HtmlRenderText text && textOrientation != "sideways") {
                 if (preserveFormulaContainers) {
                     // Keep per-run logical text around transformed glyphs so a line-wide
                     // replacement does not suppress the formula's own semantic container.
                     var glyphs = new List<HtmlRenderVisual>();
-                    AppendVerticalText(glyphs, text, axisTransform, textOrientation, rightToLeftBlocks, source);
+                    AppendVerticalText(glyphs, text, lineTransform, textOrientation, source);
                     result.Add(new HtmlRenderLogicalTextGroup(text.Text, 0D, 0D,
                         destinationWidth, destinationHeight, glyphs, result.Count, text.Source) { SemanticSourceOrder = text.SemanticSourceOrder });
                 } else {
-                    AppendVerticalText(result, text, axisTransform, textOrientation, rightToLeftBlocks, source);
+                    AppendVerticalText(result, text, lineTransform, textOrientation, source);
                 }
                 continue;
             }
@@ -219,7 +227,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     semantic.Visuals,
                     axisTransform,
                     textOrientation,
-                    rightToLeftBlocks,
+                    lineBottoms,
                     destinationWidth,
                     destinationHeight,
                     source);
@@ -244,7 +252,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     logical.Visuals,
                     axisTransform,
                     textOrientation,
-                    rightToLeftBlocks,
+                    lineBottoms,
                     destinationWidth,
                     destinationHeight,
                     source);
@@ -260,14 +268,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
+            HtmlRenderVisual turned = visual;
+            if (lineBottoms != null && ReverseVerticalLines(visual, lineBottoms, out double shift) is { } reversed) {
+                turned = reversed;
+                lineTransform = OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(shift, 0D));
+            }
             result.Add(new HtmlRenderEffectGroup(
                 0D,
                 0D,
                 destinationWidth,
                 destinationHeight,
-                axisTransform,
+                lineTransform,
                 1D,
-                new[] { visual },
+                new[] { turned },
                 result.Count,
                 source));
         }
@@ -279,16 +292,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderText visual,
         OfficeTransform axisTransform,
         string textOrientation,
-        bool rightToLeftBlocks,
         string source) {
         IReadOnlyList<string> elements = OfficeTextElements.Split(visual.Text);
         if (elements.Count == 0) return;
 
         var measured = new double[elements.Count];
+        var advances = new double[elements.Count];
         double measuredTotal = 0D;
         for (int index = 0; index < elements.Count; index++) {
             measured[index] = Math.Max(0.01D, MeasureText(elements[index], visual.Font, visual.FontDescriptor));
-            measuredTotal += measured[index];
+            advances[index] = textOrientation == "upright" ? MeasureUprightAdvance(elements[index], visual.Font, visual.FontDescriptor) : measured[index];
+            measuredTotal += advances[index];
         }
 
         double totalAdvance = Math.Abs(visual.TextAdvanceWidth ?? visual.Width);
@@ -297,13 +311,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = 0; index < elements.Count; index++) {
             string textElement = elements[index];
             double glyphWidth = measured[index];
-            double advance = measured[index] * scale;
+            double advance = advances[index] * scale;
             OfficePoint center = axisTransform.TransformPoint(new OfficePoint(
                 cursor + advance / 2D,
                 visual.Y + visual.Height / 2D));
             cursor += advance;
 
-            bool upright = textOrientation == "upright" || OfficeTextElements.IsVerticalMixedOrientationUpright(textElement);
+            bool upright = textOrientation == "upright"
+                || textOrientation != "sideways" && OfficeTextElements.IsVerticalMixedOrientationUpright(textElement);
             double x = center.X - glyphWidth / 2D;
             double y = center.Y - visual.Height / 2D;
             var glyph = new HtmlRenderText(
@@ -348,12 +363,65 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 center.Y - glyphWidth / 2D,
                 visual.Height,
                 glyphWidth,
-                OfficeTransform.RotateDegrees(rightToLeftBlocks ? 90D : -90D, center.X, center.Y),
+                OfficeTransform.RotateDegrees(90D, center.X, center.Y),
                 1D,
                 new[] { glyph },
                 destination.Count,
                 source));
         }
+    }
+
+    /// <summary>
+    /// Reverses the lines inside a group, such as a translucent span, so that they advance to the right after the group
+    /// is turned as a whole around the middle of its lines. Returns null when the group stands in one line.
+    /// </summary>
+    private HtmlRenderVisual? ReverseVerticalLines(HtmlRenderVisual visual, IReadOnlyList<double> lineBottoms, out double shift) {
+        shift = 0D;
+        if (GetGroupChildren(visual) is not { } children
+            || visual is HtmlRenderEffectGroup effect && !effect.Transform.Equals(OfficeTransform.Identity)) return null;
+        int first = FindVerticalLine(visual.Y + 0.01D, lineBottoms);
+        int last = Math.Min(FindVerticalLine(visual.Y + visual.Height - 0.01D, lineBottoms), lineBottoms.Count - 1);
+        if (first >= last) return null;
+        shift = (first == 0 ? 0D : lineBottoms[first - 1]) + lineBottoms[last];
+        CheckCancellation();
+        ChargeLayoutOperations(children.Count, "vertical lines of an inline group");
+        var moved = new List<HtmlRenderVisual>(children.Count);
+        foreach (HtmlRenderVisual child in children) {
+            HtmlRenderVisual inner = ReverseVerticalLines(child, lineBottoms, out double innerShift) ?? child;
+            if (ReferenceEquals(inner, child)) innerShift = ResolveVerticalLineShift(child, lineBottoms);
+            moved.Add(inner.Translate(0D, shift - innerShift, child.PaintOrder));
+        }
+        return CloneGroupWithChildren(visual, moved);
+    }
+
+    /// <summary>Turns the line of a visual where it stands when lines advance to the right.</summary>
+    private static OfficeTransform ResolveVerticalLineTransform(HtmlRenderVisual visual, OfficeTransform axisTransform, IReadOnlyList<double>? lineBottoms) {
+        if (lineBottoms == null) return axisTransform;
+        return OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(ResolveVerticalLineShift(visual, lineBottoms), 0D));
+    }
+
+    private static double ResolveVerticalLineShift(HtmlRenderVisual visual, IReadOnlyList<double> lineBottoms) {
+        if (visual is not HtmlRenderEffectGroup effect) return ResolveVerticalLineShift(visual.Y, visual.Height, lineBottoms);
+        // An upright box is turned inside its line, so its own height is not the height it takes there.
+        var bounds = effect.Transform.TransformRectangleBounds(effect.X, effect.Y, Math.Max(0.01D, effect.Width), Math.Max(0.01D, effect.Height));
+        return ResolveVerticalLineShift(bounds.Top, bounds.Bottom - bounds.Top, lineBottoms);
+    }
+
+    /// <summary>The edges of the line around a box added up, which turns the box around the middle of that line.</summary>
+    private static double ResolveVerticalLineShift(double y, double height, IReadOnlyList<double> lineBottoms) {
+        int line = FindVerticalLine(y + height / 2D, lineBottoms);
+        return line == lineBottoms.Count ? 2D * y + height : (line == 0 ? 0D : lineBottoms[line - 1]) + lineBottoms[line];
+    }
+
+    /// <summary>Finds the first line that ends at or after a position, or the number of lines when none does.</summary>
+    private static int FindVerticalLine(double position, IReadOnlyList<double> lineBottoms) {
+        int low = 0, high = lineBottoms.Count;
+        while (low < high) {
+            int middle = low + (high - low) / 2;
+            if (lineBottoms[middle] < position) low = middle + 1;
+            else high = middle;
+        }
+        return low;
     }
 
     private static double MaximumVerticalSourceRight(IEnumerable<HtmlRenderVisual> visuals) {

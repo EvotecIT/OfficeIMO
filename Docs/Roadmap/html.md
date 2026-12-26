@@ -14,6 +14,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 - **Intrinsic sizes**: Extend content-based widths and heights to table wrappers, flex and grid boxes, images and percentage `fit-content()` values. Keep the CSS meaning of nested limits and cyclic percentages, and let strict conversion reject what remains unsupported.
 - **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in right-to-left and vertical text, with percentage insets, generated leaders and mixed fonts, without changing word breaks.
+- **Positioned content in split vertical text**: Place an absolutely positioned child without insets at its position in the text when a block splits the vertical inline element around it.
 - **First lines and floats**: Apply `::first-line` to the right words and leave the right space for floats in lines that mix emphasis, inline boxes and emergency breaks.
 - **Baselines with inline boxes**: Match browser baselines in lines that contain inline boxes, mixed scripts or very short line heights, compared with the same fonts.
 - **Synthetic bold in layout**: Give bold text the browser's weight, width and wrapping in PDF, SVG and images when only a regular font is available. Honor `font-synthesis` and prefer a real bold font.
