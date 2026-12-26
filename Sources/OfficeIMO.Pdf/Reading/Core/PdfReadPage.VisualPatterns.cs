@@ -585,8 +585,7 @@ public sealed partial class PdfReadPage {
         PdfArabicPaintedForms.Apply(spans, pageContentBudget.CancellationToken);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
-            spans[i].ApplyPageFontSize();
-            elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
+            elements.Add(PdfPageDrawingElement.FromText(spans[i].ForDrawing(), elements.Count));
         }
 
         var placements = new List<PdfImagePlacement>();
