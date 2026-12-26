@@ -25,7 +25,8 @@ public static class HtmlUrlPolicyEvaluator {
             return ApplyResolvedUrlTransform(
                 ResolveProtocolRelativeUrl(candidate, baseUri, effectivePolicy),
                 effectivePolicy,
-                allowEmptyFragment);
+                allowEmptyFragment,
+                baseUri);
         }
 
         if (!evaluation.AllowBaseUriResolution || baseUri == null) {
@@ -33,16 +34,16 @@ public static class HtmlUrlPolicyEvaluator {
         }
 
         if (!Uri.TryCreate(baseUri, candidate, out var resolved)) {
-            return ApplyResolvedUrlTransform(candidate, effectivePolicy, allowEmptyFragment);
+            return ApplyResolvedUrlTransform(candidate, effectivePolicy, allowEmptyFragment, baseUri);
         }
 
         string resolvedValue = IsAllowedResolvedUri(resolved, effectivePolicy)
             ? resolved.AbsoluteUri
             : string.Empty;
-        return ApplyResolvedUrlTransform(resolvedValue, effectivePolicy, allowEmptyFragment);
+        return ApplyResolvedUrlTransform(resolvedValue, effectivePolicy, allowEmptyFragment, baseUri);
     }
 
-    private static string ApplyResolvedUrlTransform(string value, HtmlUrlPolicy policy, bool allowEmptyFragment, Uri? baseUri = null) {
+    private static string ApplyResolvedUrlTransform(string value, HtmlUrlPolicy policy, bool allowEmptyFragment, Uri? baseUri) {
         if (value.Length == 0 || policy.ResolvedUrlTransform == null) return value;
         string? transformed = policy.ResolvedUrlTransform(value);
         if (string.IsNullOrWhiteSpace(transformed)) return string.Empty;

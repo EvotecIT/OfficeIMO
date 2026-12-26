@@ -92,6 +92,26 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     }
 
     [Theory]
+    [InlineData("https://docs.example/", "https://docs.example./a.png", false)]
+    [InlineData("https://docs.example./", "https://docs.example/a.png", false)]
+    [InlineData("https://docs.example./", "https://docs.example./a.png", true)]
+    [InlineData("https://bücher.example/", "https://bücher.example/a.png", true)]
+    [InlineData("https://bücher.example/", "https://bücher.example./a.png", false)]
+    public void BaseOriginComparesInternationalHostsAndKeepsATrailingDot(string page, string address, bool allowed) {
+        foreach (bool normalizeHosts in new[] { true, false }) {
+            var links = new MarkdownHtmlExportOptions {
+                BaseUri = new Uri(page), RestrictHttpLinksToBaseOrigin = true, NormalizeUrlHostsToIdn = normalizeHosts
+            };
+            var images = new MarkdownHtmlExportOptions {
+                BaseUri = new Uri(page), BlockExternalHttpImages = true, NormalizeUrlHostsToIdn = normalizeHosts
+            };
+
+            Assert.Equal(allowed, UrlOriginPolicy.IsAllowedHttpLink(links, address));
+            Assert.Equal(allowed, UrlOriginPolicy.IsAllowedHttpImage(images, address));
+        }
+    }
+
+    [Theory]
     [InlineData("/\\\\tracker.example/a")]
     [InlineData("&#9;/&#10;/tracker.example/a")]
     [InlineData("\\\\\\\\tracker.example/a")]

@@ -279,8 +279,9 @@ internal static class UrlOriginPolicy {
 
     private static bool IsSameOrigin(Uri a, Uri b) {
         if (!string.Equals(a.Scheme, b.Scheme, StringComparison.OrdinalIgnoreCase)) return false;
-        // The base can hold an international host as text, while the export writes its ASCII form.
-        if (!string.Equals(HostAllowList.NormalizeHost(a.Host), HostAllowList.NormalizeHost(b.Host), StringComparison.Ordinal)) return false;
+        // The base can hold an international host as text, while the export writes its ASCII form. A trailing dot
+        // makes another origin.
+        if (!string.Equals(HostAllowList.ToAscii(a.Host), HostAllowList.ToAscii(b.Host), StringComparison.OrdinalIgnoreCase)) return false;
         return GetEffectivePort(a) == GetEffectivePort(b);
     }
 

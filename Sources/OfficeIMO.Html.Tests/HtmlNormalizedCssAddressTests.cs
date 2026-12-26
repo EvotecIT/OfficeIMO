@@ -98,6 +98,21 @@ public sealed class HtmlNormalizedCssAddressTests {
         }
     }
 
+    [Theory]
+    [InlineData("a.png", "file:///C:/pages/page.html", true)]
+    [InlineData("file:///C:/pages/a.png", "file:///C:/pages/page.html", true)]
+    [InlineData("a.png", "https://pages.example/page.html", false)]
+    [InlineData("a.png", null, false)]
+    public void ATransformCanNameANetworkPathBesideAFile(string address, string? page, bool allowed) {
+        var policy = new HtmlUrlPolicy {
+            DisallowFileUrls = false, AllowProtocolRelativeUrls = false, ResolvedUrlTransform = _ => @"\\server.example\share\a.png"
+        };
+
+        string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(address, page == null ? null : new Uri(page), policy);
+
+        Assert.Equal(allowed ? @"\\server.example\share\a.png" : string.Empty, resolved);
+    }
+
     [Fact]
     public void EscapesAndQuotesInAnAddressAreKept() {
         const string html = "<style>@import \"https://shown.test/a.css?name='dark'\";</style><svg><rect fill=\"url(\\23 a)\"></rect></svg>";
