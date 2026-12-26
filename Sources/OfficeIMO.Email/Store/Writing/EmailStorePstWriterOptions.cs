@@ -34,13 +34,13 @@ public sealed class EmailStorePstWriterOptions : OfficeOutputOptions {
     public string? CheckpointPath { get; set; }
 
     /// <summary>Newly accepted items between automatic durable checkpoints. Defaults to 1,000.</summary>
-    public int CheckpointIntervalItems { get; set; } = 1_000;
+    public int CheckpointInterval { get; set; } = 1_000;
 
     /// <summary>Maximum fixed index records sorted in managed memory at one time. Defaults to 65,536.</summary>
-    public int MaxIndexRecordsInMemory { get; set; } = 65_536;
+    internal int MaxIndexRecordsInMemory { get; set; } = 65_536;
 
     /// <summary>Whether an incomplete writer preserves or creates its checkpoint when disposed. Defaults to true.</summary>
-    public bool RetainCheckpointOnDispose { get; set; } = true;
+    public bool KeepCheckpoint { get; set; } = true;
 
     /// <summary>Maximum detailed diagnostics retained in managed memory and checkpoints. Defaults to 10,000.</summary>
     public int MaxDiagnostics { get; set; } = 10_000;
@@ -56,9 +56,9 @@ public sealed class EmailStorePstWriterOptions : OfficeOutputOptions {
             MaxItems = MaxItems,
             MaxNestedMessageDepth = MaxNestedMessageDepth,
             CheckpointPath = CheckpointPath,
-            CheckpointIntervalItems = CheckpointIntervalItems,
+            CheckpointInterval = CheckpointInterval,
             MaxIndexRecordsInMemory = MaxIndexRecordsInMemory,
-            RetainCheckpointOnDispose = RetainCheckpointOnDispose,
+            KeepCheckpoint = KeepCheckpoint,
             MaxDiagnostics = MaxDiagnostics
         };
         CopyOutputOptionsTo(copy);
@@ -72,7 +72,7 @@ public sealed class EmailStorePstWriterOptions : OfficeOutputOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFolders, nameof(MaxFolders));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
         ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CheckpointIntervalItems, nameof(CheckpointIntervalItems));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CheckpointInterval, nameof(CheckpointInterval));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxIndexRecordsInMemory, nameof(MaxIndexRecordsInMemory));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDiagnostics, nameof(MaxDiagnostics));
     }

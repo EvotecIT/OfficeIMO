@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Evidence used to classify a well-known folder role.</summary>
-public enum EmailStoreFolderClassificationSource {
+internal enum EmailStoreFolderClassificationSource {
     /// <summary>The folder has no well-known classification.</summary>
     None = 0,
     /// <summary>A stable source identifier or format contract identified the folder.</summary>

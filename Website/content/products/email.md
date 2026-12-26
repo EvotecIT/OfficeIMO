@@ -51,14 +51,13 @@ message.Save("message.msg");
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
+using EmailStore source = EmailStore.Open("mailbox.ost");
 
-EmailStorePstConversionReport report = source.SaveAsPst(
+EmailStorePstExportReport report = source.SaveAsPst(
     "mailbox-export.pst",
-    new EmailStorePstConversionOptions {
+    new EmailStorePstExportOptions {
         LossPolicy = OfficeLossPolicy.Report,
-        IncludeAssociatedItems = true,
-        IncludeOrphanedItems = true
+        Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 
 Console.WriteLine($"Converted: {report.ConvertedItems}");

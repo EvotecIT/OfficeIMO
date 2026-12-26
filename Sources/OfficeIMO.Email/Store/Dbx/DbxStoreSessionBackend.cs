@@ -57,7 +57,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
     public string DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
 
     public EmailStoreReadResources Resources => _resources;
 
@@ -93,7 +93,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw EmailStoreMessageReader.ConvertLimit(exception);
         }
-        ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytesPerItem, 0, cancellationToken);
+        ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytes, 0, cancellationToken);
         _guard.Validate(input, cancellationToken);
         document.ReceivedDate ??= receivedDate;
         CopyDiagnostics(diagnostics, reference.Id.Value);
@@ -121,8 +121,8 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
             includeAttachments, options.MaxDecodedPropertyBytes, includeEmbedded, options.PreferStreamingAttachmentContent);
         if (result.Document.Format != EmailFileFormat.Eml)
             throw DbxDatabase.Invalid("The indexed payload is not an RFC message.");
-        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
-            _options.MaxDecodedPropertyBytesPerItem);
+        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
+            _options.MaxDecodedPropertyBytes);
         ApplyIndexedMetadata(result.Document, record, maximumDecodedBytes,
             result.ProcessingBudget.DecodedPropertyBytes, cancellationToken);
         _guard.Validate(input, cancellationToken);
@@ -181,7 +181,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
         if (!value.HasValue || value.Value == 0) return null;
         if (value.Value <= (ulong)DateTimeOffset.MaxValue.ToFileTime())
             return new DateTimeOffset(DateTime.FromFileTimeUtc((long)value.Value));
-        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_RECEIVED_TIME_INVALID",
+        _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_RECEIVED_TIME_INVALID",
             "The indexed DBX received time is outside the supported date range.",
             OfficeDiagnosticSeverity.Warning,
             MessageIdPrefix + address.ToString("x8", CultureInfo.InvariantCulture)));
@@ -190,16 +190,8 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
-                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
-                _ => OfficeDiagnosticSeverity.Information
-            };
             string location = diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location;
-            _diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, severity, location,
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
-                diagnostic.MaximumValue, diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
-                diagnostic.IsRetryable));
+            _diagnostics.Add(diagnostic.InStore(location));
         }
     }
 

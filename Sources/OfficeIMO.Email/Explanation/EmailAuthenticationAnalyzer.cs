@@ -23,9 +23,9 @@ internal static class EmailAuthenticationAnalyzer {
             return new EmailAuthenticationSummary(EmailSignatureVerificationStatus.SourceUnavailable, null, null, claims);
         }
 
-        EmailDkimVerificationResult dkim = await EmailDkim.VerifyAsync(document, options.KeyResolver, options.SignatureVerifier,
+        EmailDkimVerificationResult dkim = await EmailDkim.VerifyAsync(document.RawSource, options.KeyResolver, options.SignatureVerifier,
             options.Authentication, cancellationToken).ConfigureAwait(false);
-        EmailArcVerificationResult arc = await EmailArc.VerifyAsync(document, options.KeyResolver, options.SignatureVerifier,
+        EmailArcVerificationResult arc = await EmailArc.VerifyAsync(document.RawSource, options.KeyResolver, options.SignatureVerifier,
             options.Authentication, cancellationToken).ConfigureAwait(false);
         foreach (EmailDiagnostic diagnostic in dkim.Diagnostics.Concat(arc.Diagnostics)) {
             if (diagnostic.Severity != OfficeDiagnosticSeverity.Information) findings.Gap(Area, diagnostic.Message);

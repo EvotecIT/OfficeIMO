@@ -27,7 +27,7 @@ public static partial class EmailEvidenceWorkflow {
 
     /// <summary>Creates a chronological dossier for the existing graph component containing a selected store item.</summary>
     /// <remarks>Uses the store's durable fingerprint and reports graph truncation and unresolved parent identities. No payload is extracted to disk.</remarks>
-    public static EmailEvidenceResult CreateConversation(EmailStoreSession session, EmailStoreItemId selectedItem,
+    public static EmailEvidenceResult CreateConversation(EmailStore session, EmailStoreItemId selectedItem,
         EmailEvidenceOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(session);
         var effective = options ?? new EmailEvidenceOptions(); effective.Validate();

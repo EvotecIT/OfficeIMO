@@ -19,7 +19,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`OfficeIMO.Email` works with saved email and Outlook data without Outlook, COM, or third-party message parsers. Use `EmailDocument` for single messages (EML/MIME, MSG, OFT, TNEF), `EmailStoreSession` for mailbox stores, and `IcsDocument` or `VCardDocument` for calendars and contacts.
+`OfficeIMO.Email` works with saved email and Outlook data without Outlook, COM, or third-party message parsers. Use `EmailDocument` for single messages (EML/MIME, MSG, OFT, TNEF), `EmailStore` for mailbox stores, and `IcsDocument` or `VCardDocument` for calendars and contacts.
 
 | You want to | Page |
 |---|---|

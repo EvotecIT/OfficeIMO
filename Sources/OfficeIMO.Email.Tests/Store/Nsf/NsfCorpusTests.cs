@@ -13,12 +13,12 @@ public sealed class NsfCorpusTests {
     // bh value of the DKIM-Signature field in the same message.
     [EnvironmentFact(Corpus, requireDirectory: true)]
     public void MatchesTheContentThatTheSendersSigned() {
-        using (EmailStoreSession session = Open("SampleNSF.nsf", "0d71b76912ed8f448394ea9d2f77d93d5e2dc43465425f3b62b677f67340c03b")) {
+        using (EmailStore session = Open("SampleNSF.nsf", "0d71b76912ed8f448394ea9d2f77d93d5e2dc43465425f3b62b677f67340c03b")) {
             EmailBody body = Read(session, "nsf:item:000014c6").Body;
             Assert.Equal("b47b9600021f2bbf82ff57ba81715a65280e6fbd2a274c4f8730e74da186d698", Hash(body.Text!));
             Assert.Equal("097ddbc512c73b78467e8f50a0f7cc410e58aad09ddb81e84e68ddff8345e33f", Hash(body.Html!));
         }
-        using (EmailStoreSession session = Open("sample.nsf", "b30cafe86aa44446159b5e4ab3b0e2d1bdcab70a56e4835ba6f8ae73c1b06f90")) {
+        using (EmailStore session = Open("sample.nsf", "b30cafe86aa44446159b5e4ab3b0e2d1bdcab70a56e4835ba6f8ae73c1b06f90")) {
             EmailDocument first = Read(session, "nsf:item:0000111a");
             Assert.Equal("Test mail with 2 attchments", first.Subject);
             Assert.Equal("eb54356b0f477b86e3e7a09c841c7e3230b6f0f3ce319806c9892ac67c595935", Hash(first.Body.Text!));
@@ -39,7 +39,7 @@ public sealed class NsfCorpusTests {
     }
 
     private static void ReadCompletely(string file, string hash, int count) {
-        using EmailStoreSession session = Open(file, hash);
+        using EmailStore session = Open(file, hash);
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
         Assert.Equal(count, references.Length);
         foreach (EmailStoreItemReference reference in references) {
@@ -70,7 +70,7 @@ public sealed class NsfCorpusTests {
     }
 
     private static void CheckFolders(string file, string hash, string expected) {
-        using EmailStoreSession session = Open(file, hash);
+        using EmailStore session = Open(file, hash);
 
         Assert.Equal(expected, string.Join(", ", session.Folders.Select(folder => folder.Name + " " + folder.ItemCount)));
         Assert.All(session.EnumerateItems(), reference => Assert.Equal(new[] { "Inbox" },
@@ -80,7 +80,7 @@ public sealed class NsfCorpusTests {
 
     [EnvironmentFact(Corpus, requireDirectory: true)]
     public void NamesTheStoredFormThatHasTheTextOfAMessage() {
-        using EmailStoreSession session = Open("SignedMail.nsf", "06aca6944ef7d6d04af8fc43e734a24e06effe0dde6217f0d72fd5d4281e2a8e");
+        using EmailStore session = Open("SignedMail.nsf", "06aca6944ef7d6d04af8fc43e734a24e06effe0dde6217f0d72fd5d4281e2a8e");
 
         Assert.Equal("Your certificate request has been approved", Read(session, "nsf:item:0000090a").Subject);
         Assert.Contains("\"Approved Mail\"", Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_STORED_FORM").Message);
@@ -109,7 +109,7 @@ public sealed class NsfCorpusTests {
     // The only ODS 52 mail database among the samples. Its attachment has LZ1 compression and consists of zero bytes.
     [EnvironmentFact(Corpus, requireDirectory: true)]
     public void ReadsMailWithAnLz1AttachmentFromOds52() {
-        using EmailStoreSession session = Open("admin.nsf", "fb48fb483a738593f4da7a27f1a6e3eae6e0d351ea6a748f120aabab48bb53c2");
+        using EmailStore session = Open("admin.nsf", "fb48fb483a738593f4da7a27f1a6e3eae6e0d351ea6a748f120aabab48bb53c2");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         EmailAttachment attachment = Assert.Single(item.Document.Attachments);
@@ -193,7 +193,7 @@ public sealed class NsfCorpusTests {
     private static Dictionary<uint, NsfFields> ReadNotes(string file, string hash, int version, out int files) {
         files = 0;
         using var stream = new MemoryStream(File.ReadAllBytes(Verify(file, hash)));
-        var reported = new List<EmailStoreDiagnostic>();
+        var reported = new List<EmailDiagnostic>();
         var database = new NsfDatabase(new NsfSource(stream), reported.Add, default);
         Assert.Contains("version " + version.ToString(CultureInfo.InvariantCulture), Assert.Single(reported).Message);
         var notes = new Dictionary<uint, NsfFields>();
@@ -217,7 +217,7 @@ public sealed class NsfCorpusTests {
         return notes;
     }
 
-    private static EmailStoreSession Open(string file, string hash) => EmailStoreSession.Open(Verify(file, hash));
+    private static EmailStore Open(string file, string hash) => EmailStore.Open(Verify(file, hash));
 
     private static string Verify(string file, string hash) {
         string path = Path.Combine(Environment.GetEnvironmentVariable(Corpus)!, file);
@@ -227,7 +227,7 @@ public sealed class NsfCorpusTests {
         return path;
     }
 
-    private static EmailDocument Read(EmailStoreSession session, string id) =>
+    private static EmailDocument Read(EmailStore session, string id) =>
         session.ReadItem(session.EnumerateItems().Single(reference => reference.Id.Value == id)).Document;
 
     private static string Hash(string text) {

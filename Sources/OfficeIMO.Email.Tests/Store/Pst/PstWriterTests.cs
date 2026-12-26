@@ -19,7 +19,7 @@ public sealed class PstWriterTests {
             Assert.True(report.BytesWritten >= 0x4800);
             Assert.Equal(0, report.ItemCount);
             AssertMaterializedNameToIdStreams(path);
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Equal(EmailStoreFormat.Pst, session.Format);
             Assert.Equal("Synthetic Store", session.DisplayName);
             Assert.Contains(session.Folders, item => item.Name == "Top of Personal Folders");
@@ -51,7 +51,7 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailDocument stored = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             Assert.Equal("Undated", stored.Subject);
             Assert.Contains(stored.MapiProperties, property => property.PropertyId == 0x3007);
@@ -93,7 +93,7 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             foreach (EmailStoreSpecialFolderKind role in roles) {
                 EmailStoreFolderInfo folder = Assert.Single(session.Folders,
                     candidate => candidate.SpecialFolderKind == role);
@@ -123,7 +123,7 @@ public sealed class PstWriterTests {
             Assert.Contains(report.NativeDiagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_PST_WRITE_NAMED_PROPERTY_PLACEHOLDER" &&
                 diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
             MapiProperty property = Assert.Single(item.Document.MapiProperties,
                 candidate => candidate.Name?.PropertySet ==
@@ -158,7 +158,7 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailDocument item = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             Assert.Equal(html, item.Body.Html);
             Assert.Equal(expected, item.Body.Text?.Replace("\r\n", "\n"));
@@ -203,10 +203,10 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Inbox");
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
+                new EmailStoreScope { FolderId = folder.Id }));
             EmailStoreItem item = session.ReadItem(reference);
             Assert.Equal(document.Subject, item.Document.Subject);
             Assert.Equal(document.Body.Text, item.Document.Body.Text);
@@ -246,7 +246,7 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(
+            using EmailStore session = EmailStore.Open(
                 path,
                 new EmailStoreReaderOptions {
                     MaxAttachmentBytes = 10,
@@ -274,9 +274,9 @@ public sealed class PstWriterTests {
         using var source = new MemoryStream(sourceBytes, writable: false);
         string path = TemporaryPstPath();
         try {
-            using (EmailStoreSession sourceSession = EmailStoreSession.Open(
+            using (EmailStore sourceSession = EmailStore.Open(
                 source, "mailbox.ost", leaveOpen: true)) {
-                EmailStorePstConversionReport report = sourceSession.SaveAsPst(path);
+                EmailStorePstExportReport report = sourceSession.SaveAsPst(path);
                 Assert.Equal(EmailStoreFormat.Ost, report.SourceFormat);
                 Assert.Equal(1, report.ConvertedItems);
                 Assert.Equal(0, report.SkippedItems);
@@ -299,7 +299,7 @@ public sealed class PstWriterTests {
                     StringComparison.Ordinal) &&
                 string.Equals(Path.GetExtension(file), ".pst", StringComparison.OrdinalIgnoreCase));
 
-            using EmailStoreSession converted = EmailStoreSession.Open(path);
+            using EmailStore converted = EmailStore.Open(path);
             EmailStoreItemReference reference = Assert.Single(converted.EnumerateItems());
             EmailStoreItem item = converted.ReadItem(reference);
             Assert.Equal("Synthetic PST message", item.Document.Subject);
@@ -333,9 +333,9 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using (EmailStoreSession source = EmailStoreSession.Open(sourcePath)) {
-                EmailStorePstConversionReport report = source.SaveAsPst(destinationPath,
-                    new EmailStorePstConversionOptions { VerificationManifestPath = manifestPath });
+            using (EmailStore source = EmailStore.Open(sourcePath)) {
+                EmailStorePstExportReport report = source.SaveAsPst(destinationPath,
+                    new EmailStorePstExportOptions { VerificationManifestPath = manifestPath });
                 Assert.NotNull(report.Verification);
                 Assert.True(report.Verification.IsSuccessful);
                 Assert.Equal(Path.GetFullPath(manifestPath), report.Verification.ManifestPath);
@@ -442,9 +442,9 @@ public sealed class PstWriterTests {
             File.WriteAllText(manifestPath, originalManifest);
             byte[] key = Enumerable.Range(1, 32).Select(value => checked((byte)value)).ToArray();
 
-            using EmailStoreSession source = EmailStoreSession.Open(sourcePath);
+            using EmailStore source = EmailStore.Open(sourcePath);
             Assert.Throws<InvalidOperationException>(() => source.SaveAsPst(destinationPath,
-                new EmailStorePstConversionOptions {
+                new EmailStorePstExportOptions {
                     VerificationOptions = new EmailSemanticComparisonOptions { DigestKey = key, MaxAttachmentBytes = 1 },
                     VerificationManifestPath = manifestPath
                 }));
@@ -475,7 +475,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions {
                     CheckpointPath = checkpoint,
-                    CheckpointIntervalItems = 1,
+                    CheckpointInterval = 1,
                     Progress = progress
                 })) {
                 folderId = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox).Value;
@@ -494,7 +494,7 @@ public sealed class PstWriterTests {
             Assert.False(File.Exists(checkpoint));
             Assert.DoesNotContain(Directory.EnumerateFiles(directory), file =>
                 !string.Equals(file, path, StringComparison.OrdinalIgnoreCase));
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier,
                 Assert.Single(session.Folders,
                     folder => folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Inbox)
@@ -522,7 +522,7 @@ public sealed class PstWriterTests {
         byte[] expectedState = Encoding.UTF8.GetBytes("source=v1;ordinal=1");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = int.MaxValue })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = int.MaxValue })) {
                 EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 writer.AddItem(folder, EmailDocument.Create().Subject("first"));
                 writer.Checkpoint(expectedState);
@@ -556,11 +556,11 @@ public sealed class PstWriterTests {
                     if (value.CompletedCount == 1) cancellation.Cancel();
                 });
                 Assert.ThrowsAny<OperationCanceledException>(() =>
-                    EmailStoreConverter.ConvertToPst(source, destination,
-                        conversionOptions: new EmailStorePstConversionOptions {
+                    StoreConversion.ToPst(source, destination,
+                        conversionOptions: new EmailStorePstExportOptions {
                             VerifyAfterWrite = false,
                             CheckpointPath = checkpoint,
-                            CheckpointIntervalItems = 1,
+                            CheckpointInterval = 1,
                             Progress = progress
                         },
                         cancellationToken: cancellation.Token));
@@ -572,23 +572,23 @@ public sealed class PstWriterTests {
             Assert.Equal(mailbox.Length, changed.Length);
             File.WriteAllText(source, changed, Encoding.ASCII);
             InvalidDataException changedSource = Assert.Throws<InvalidDataException>(() =>
-                EmailStoreConverter.ConvertToPst(source, destination,
-                    conversionOptions: new EmailStorePstConversionOptions {
+                StoreConversion.ToPst(source, destination,
+                    conversionOptions: new EmailStorePstExportOptions {
                         VerifyAfterWrite = false,
                         CheckpointPath = checkpoint,
-                        CheckpointIntervalItems = 1
+                        CheckpointInterval = 1
                     }));
             Assert.Contains("changed or different", changedSource.Message,
                 StringComparison.OrdinalIgnoreCase);
             Assert.True(File.Exists(checkpoint));
 
             File.WriteAllText(source, mailbox, Encoding.ASCII);
-            EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+            EmailStorePstExportReport report = StoreConversion.ToPst(
                 source, destination,
-                conversionOptions: new EmailStorePstConversionOptions {
+                conversionOptions: new EmailStorePstExportOptions {
                     VerifyAfterWrite = false,
                     CheckpointPath = checkpoint,
-                    CheckpointIntervalItems = 1
+                    CheckpointInterval = 1
                 });
 
             Assert.True(report.WasResumed);
@@ -598,19 +598,19 @@ public sealed class PstWriterTests {
             Assert.Equal(64, report.SourceIdentity.DurableFingerprint.Length);
             Assert.Equal(3, report.ConvertedItems);
             Assert.Equal(0, report.SkippedItems);
-            Assert.Equal(EmailStoreMigrationDisposition.Completed, report.Disposition);
+            Assert.False(report.HasLoss);
             Assert.False(report.HasLoss);
             Assert.Null(report.Verification);
             Assert.False(File.Exists(checkpoint));
             Assert.False(File.Exists(checkpoint + ".verify-map"));
-            using EmailStoreSession result = EmailStoreSession.Open(destination);
+            using EmailStore result = EmailStore.Open(destination);
             Assert.Equal(new[] { "Message 1", "Message 2", "Message 3" },
                 result.EnumerateItems().Select(item => result.ReadSummary(item).Subject).ToArray());
             Assert.Equal(new[] { source, destination }.OrderBy(value => value, StringComparer.Ordinal),
                 Directory.EnumerateFiles(directory).OrderBy(value => value, StringComparer.Ordinal));
         } finally {
             if (File.Exists(checkpoint)) {
-                EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
+                EmailStorePstWriter.DeleteCheckpoint(checkpoint);
             }
             try { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
             catch (IOException) { }
@@ -639,10 +639,10 @@ public sealed class PstWriterTests {
                     if (value.CompletedCount == 1) cancellation.Cancel();
                 });
                 Assert.ThrowsAny<OperationCanceledException>(() =>
-                    EmailStoreConverter.ConvertToPst(source, destination,
-                        conversionOptions: new EmailStorePstConversionOptions {
+                    StoreConversion.ToPst(source, destination,
+                        conversionOptions: new EmailStorePstExportOptions {
                             CheckpointPath = checkpoint,
-                            CheckpointIntervalItems = 1,
+                            CheckpointInterval = 1,
                             Progress = progress
                         },
                         cancellationToken: cancellation.Token));
@@ -650,11 +650,11 @@ public sealed class PstWriterTests {
 
             Assert.True(File.Exists(checkpoint));
             Assert.True(File.Exists(checkpoint + ".verify-map"));
-            EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+            EmailStorePstExportReport report = StoreConversion.ToPst(
                 source, destination,
-                conversionOptions: new EmailStorePstConversionOptions {
+                conversionOptions: new EmailStorePstExportOptions {
                     CheckpointPath = checkpoint,
-                    CheckpointIntervalItems = 1
+                    CheckpointInterval = 1
                 });
 
             Assert.True(report.WasResumed);
@@ -665,7 +665,7 @@ public sealed class PstWriterTests {
             Assert.False(File.Exists(checkpoint + ".verify-map"));
         } finally {
             if (File.Exists(checkpoint)) {
-                EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
+                EmailStorePstWriter.DeleteCheckpoint(checkpoint);
             }
             try { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
             catch (IOException) { }
@@ -685,7 +685,7 @@ public sealed class PstWriterTests {
         string folderId;
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = 1 })) {
                 folderId = writer.AddFolder("Legacy folder").Value;
                 var document = EmailDocument.Create().Subject("before upgrade");
                 for (int index = 0; index < 1010; index++) {
@@ -710,7 +710,7 @@ public sealed class PstWriterTests {
                 Assert.Equal(1025u, reader.ReadUInt32());
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.True(session.IsOfficeImoWriterStore);
             Assert.Equal(new[] { "after upgrade", "before upgrade" }, session.EnumerateItems()
                 .Select(reference => session.ReadSummary(reference).Subject)
@@ -867,7 +867,7 @@ public sealed class PstWriterTests {
         string destination = Path.Combine(directory, "writer.pst");
         try {
             File.WriteAllText(missingSidecar, "unrelated");
-            EmailStoreConverter.DeletePstConversionCheckpoint(missingCheckpoint);
+            EmailStorePstWriter.DeleteCheckpoint(missingCheckpoint);
             Assert.True(File.Exists(missingSidecar));
 
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(destination,
@@ -876,9 +876,8 @@ public sealed class PstWriterTests {
             }
             File.WriteAllText(writerSidecar, "unrelated");
 
-            Assert.Throws<InvalidDataException>(() =>
-                EmailStoreConverter.DeletePstConversionCheckpoint(writerCheckpoint));
-            Assert.True(File.Exists(writerCheckpoint));
+            EmailStorePstWriter.DeleteCheckpoint(writerCheckpoint);
+            Assert.False(File.Exists(writerCheckpoint));
             Assert.True(File.Exists(writerSidecar));
         } finally {
             if (File.Exists(writerCheckpoint)) EmailStorePstWriter.DeleteCheckpoint(writerCheckpoint);
@@ -908,7 +907,7 @@ public sealed class PstWriterTests {
                 MappingPath = mapping
             };
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(destination,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, RetainCheckpointOnDispose = true })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, KeepCheckpoint = true })) {
                 writer.Checkpoint(state.Serialize());
             }
             File.WriteAllBytes(mapping, Array.Empty<byte>());
@@ -916,12 +915,12 @@ public sealed class PstWriterTests {
             using (var heldMapping = new FileStream(mapping, FileMode.Open, FileAccess.Read,
                 FileShare.None)) {
                 Assert.Throws<IOException>(() =>
-                    EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint));
+                    EmailStorePstWriter.DeleteCheckpoint(checkpoint));
                 Assert.True(File.Exists(checkpoint));
                 Assert.True(File.Exists(mapping));
             }
 
-            EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
+            EmailStorePstWriter.DeleteCheckpoint(checkpoint);
             Assert.False(File.Exists(checkpoint));
             Assert.False(File.Exists(mapping));
         } finally {
@@ -963,20 +962,20 @@ public sealed class PstWriterTests {
             }
             File.WriteAllText(existingManifest, "keep");
 
-            Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(
-                sourcePath, destinationPath, conversionOptions: new EmailStorePstConversionOptions {
+            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(
+                sourcePath, destinationPath, conversionOptions: new EmailStorePstExportOptions {
                     VerificationManifestPath = destinationPath
                 }));
             Assert.False(File.Exists(destinationPath));
 
-            Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(
-                sourcePath, destinationPath, conversionOptions: new EmailStorePstConversionOptions {
+            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(
+                sourcePath, destinationPath, conversionOptions: new EmailStorePstExportOptions {
                     VerificationManifestPath = sourcePath
                 }));
             Assert.False(File.Exists(destinationPath));
 
-            Assert.Throws<IOException>(() => EmailStoreConverter.ConvertToPst(
-                sourcePath, destinationPath, conversionOptions: new EmailStorePstConversionOptions {
+            Assert.Throws<IOException>(() => StoreConversion.ToPst(
+                sourcePath, destinationPath, conversionOptions: new EmailStorePstExportOptions {
                     FileConflict = OfficeFileConflictPolicy.Fail,
                     VerificationManifestPath = existingManifest
                 }));
@@ -1021,8 +1020,8 @@ public sealed class PstWriterTests {
             }
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                EmailStoreConverter.ConvertToPst(sourcePath, destinationPath,
-                    conversionOptions: new EmailStorePstConversionOptions { VerificationManifestPath = manifestAlias }));
+                StoreConversion.ToPst(sourcePath, destinationPath,
+                    conversionOptions: new EmailStorePstExportOptions { VerificationManifestPath = manifestAlias }));
 
             Assert.Contains("different paths", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -1037,11 +1036,11 @@ public sealed class PstWriterTests {
     [Fact]
     public void Verification_manifest_requires_post_write_verification() {
         using var source = new MemoryStream(Encoding.ASCII.GetBytes(CreateThreeMessageMbox()));
-        using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+        using EmailStore session = EmailStore.Open(source, "source.mbox");
         string destination = TemporaryPstPath();
 
         Assert.Throws<ArgumentException>(() => session.SaveAsPst(destination,
-            new EmailStorePstConversionOptions { VerifyAfterWrite = false, VerificationManifestPath = "verification.tsv" }));
+            new EmailStorePstExportOptions { VerifyAfterWrite = false, VerificationManifestPath = "verification.tsv" }));
 
         Assert.False(File.Exists(destination));
     }
@@ -1081,10 +1080,10 @@ public sealed class PstWriterTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Mailbox");
             EmailStoreItemReference visible = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
+                new EmailStoreScope { FolderId = folder.Id }));
             EmailStoreItem item = session.ReadItem(visible);
             Assert.Equal(document.Body.Rtf, item.Document.Body.Rtf);
             Assert.Equal(payload, item.Document.Attachments.Single(
@@ -1092,7 +1091,7 @@ public sealed class PstWriterTests {
             Assert.Equal("Embedded subject", item.Document.Attachments.Single(
                 attachment => attachment.FileName == "embedded.msg").EmbeddedDocument?.Subject);
             EmailStoreItemReference[] all = session.EnumerateItems(
-                new EmailStoreEnumerationOptions {
+                new EmailStoreScope {
                     FolderId = folder.Id,
                     IncludeAssociatedItems = true
                 }).ToArray();

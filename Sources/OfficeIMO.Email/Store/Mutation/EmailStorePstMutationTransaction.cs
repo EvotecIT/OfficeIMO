@@ -15,15 +15,15 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
     private readonly DateTime _sourceLastWriteTimeUtc;
     private readonly string _sourceIdentity;
     private readonly Dictionary<string, FolderState> _folders;
-    private readonly List<EmailStoreDiagnostic> _diagnostics;
+    private readonly List<EmailDiagnostic> _diagnostics;
     private PstMutationTransactionLock? _transactionLock;
-    private EmailStoreSession? _source;
+    private EmailStore? _source;
     private Dictionary<string, ItemState>? _items;
     private bool _committed;
     private bool _disposed;
 
     private EmailStorePstMutationTransaction(string sourcePath,
-        EmailStorePstMutationOptions options, EmailStoreSession source,
+        EmailStorePstMutationOptions options, EmailStore source,
         long sourceLength, DateTime sourceLastWriteTimeUtc,
         PstMutationTransactionLock transactionLock) {
         _sourcePath = sourcePath;
@@ -34,7 +34,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         _sourceIdentity = transactionLock.Identity;
         _folders = source.Folders.ToDictionary(folder => folder.Id.Value,
             folder => new FolderState(folder, source.IsOfficeImoWriterStore), StringComparer.Ordinal);
-        _diagnostics = new List<EmailStoreDiagnostic>(source.Diagnostics);
+        _diagnostics = new List<EmailDiagnostic>(source.Diagnostics);
         _transactionLock = transactionLock;
         RootFolderId = ResolveRootFolderId(source.Folders);
     }
@@ -46,18 +46,18 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string sourcePath = EmailStorePathIdentity.ResolvePhysicalPath(path);
         if (!File.Exists(sourcePath)) throw new FileNotFoundException("The PST does not exist.", sourcePath);
-        var effective = (options ?? new EmailStorePstMutationOptions()).Validated();
+        var effective = EmailStorePstMutationOptions.Snapshot(options);
         if (effective.BackupPath != null && EmailStorePathIdentity.AreEquivalent(
             sourcePath, effective.BackupPath)) {
             throw new ArgumentException("The backup path must differ from the source PST.", nameof(options));
         }
         if (effective.BackupPath != null && File.Exists(effective.BackupPath) &&
-            !effective.OverwriteBackup) {
-            throw new IOException("The backup path already exists and overwriteBackup is false.");
+            effective.BackupFileConflict == OfficeFileConflictPolicy.Fail) {
+            throw new IOException("The backup path already exists and BackupFileConflict is Fail.");
         }
         var readerOptions = new EmailStoreReaderOptions {
-            MaxFolderCount = effective.MaxFolderCount,
-            MaxItemCount = effective.MaxItemCount,
+            MaxFolders = effective.MaxFolders,
+            MaxItems = effective.MaxItems,
             RetainAttachmentContent = false,
             PstPassword = effective.PstPassword,
             PstPasswordEncoding = effective.PstPasswordEncoding,
@@ -65,7 +65,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             IncludeOrphanedItems = true,
             MaxNestedMessageDepth = effective.MaxNestedMessageDepth
         };
-        EmailStoreSession? source = null;
+        EmailStore? source = null;
         FileStream? input = null;
         PstMutationTransactionLock? transactionLock = null;
         try {
@@ -97,7 +97,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
                     "Existing-store mutation supports Unicode PST files only; ANSI PST files remain read-only sources.");
             }
             input.Position = 0;
-            source = EmailStoreSession.Open(input, Path.GetFileName(sourcePath),
+            source = EmailStore.Open(input, Path.GetFileName(sourcePath),
                 readerOptions, leaveOpen: false, cancellationToken);
             input = null;
             if (source.Format != EmailStoreFormat.Pst) {
@@ -108,10 +108,10 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
                 throw new NotSupportedException(
                     "Existing-store mutation rejects password-protected PST files because the managed writer cannot preserve password protection.");
             }
-            if (source.Folders.Count > effective.MaxFolderCount) {
+            if (source.Folders.Count > effective.MaxFolders) {
                 throw EmailStoreLimit.Exceeded(
-                    nameof(EmailStorePstMutationOptions.MaxFolderCount),
-                    source.Folders.Count, effective.MaxFolderCount);
+                    nameof(EmailStorePstMutationOptions.MaxFolders),
+                    source.Folders.Count, effective.MaxFolders);
             }
             EnsureSourceUnchanged(sourcePath, transactionLock.Identity,
                 sourceLength, sourceLastWriteTimeUtc);
@@ -201,9 +201,9 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
     private void EnsureItemsIndexed(CancellationToken cancellationToken) {
         if (_items != null) return;
         var items = new Dictionary<string, ItemState>(StringComparer.Ordinal);
-        int maximum = _options.MaxItemCount == int.MaxValue
+        int maximum = _options.MaxItems == int.MaxValue
             ? int.MaxValue
-            : _options.MaxItemCount + 1;
+            : _options.MaxItems + 1;
         var enumeration = new EmailStoreEnumerationOptions {
             IncludeAssociatedItems = true,
             IncludeOrphanedItems = true,
@@ -212,10 +212,10 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         foreach (EmailStoreItemReference reference in _source!.EnumerateItems(
             enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (items.Count >= _options.MaxItemCount) {
+            if (items.Count >= _options.MaxItems) {
                 throw EmailStoreLimit.Exceeded(
-                    nameof(EmailStorePstMutationOptions.MaxItemCount),
-                    items.Count + 1L, _options.MaxItemCount);
+                    nameof(EmailStorePstMutationOptions.MaxItems),
+                    items.Count + 1L, _options.MaxItems);
             }
             if (!_folders.ContainsKey(reference.FolderId.Value)) {
                 throw new InvalidDataException("A source PST item references an unknown folder.");

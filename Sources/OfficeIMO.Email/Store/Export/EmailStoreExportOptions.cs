@@ -19,11 +19,20 @@ public sealed class EmailStoreExportOptions : OfficeOutputOptions {
     /// <summary>Destination format: EML (the default), MSG, OFT or TNEF.</summary>
     public EmailFileFormat Format { get; set; } = EmailFileFormat.Eml;
 
-    /// <summary>Which source items are exported.</summary>
-    public EmailStoreSelection Selection { get; set; } = new EmailStoreSelection();
+    /// <summary>Items to export. Defaults to the normal items of every folder.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope();
 
-    /// <summary>Directory layout, manifest and failure handling.</summary>
-    public EmailStoreOutput Output { get; set; } = new EmailStoreOutput();
+    /// <summary>Maximum items attempted. There is no limit by default; an export that stops at the limit reports that it was truncated.</summary>
+    public int MaxItems { get; set; } = int.MaxValue;
+
+    /// <summary>Whether the source folder hierarchy is represented in destination directories. Defaults to true.</summary>
+    public bool PreserveFolderHierarchy { get; set; } = true;
+
+    /// <summary>Whether a tab-separated preservation manifest is written after the export. Defaults to true.</summary>
+    public bool WriteManifest { get; set; } = true;
+
+    /// <summary>Whether later items are attempted after one fails to read or write. Defaults to true.</summary>
+    public bool ContinueOnError { get; set; } = true;
 
     /// <summary>
     /// Settings for each message. The export's own loss policy, file conflict and progress settings replace the ones here, and
@@ -38,8 +47,11 @@ public sealed class EmailStoreExportOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = new EmailStoreExportOptions {
             Format = Format,
-            Selection = Selection?.Clone()!,
-            Output = Output?.Clone()!,
+            Scope = Scope?.Clone()!,
+            MaxItems = MaxItems,
+            PreserveFolderHierarchy = PreserveFolderHierarchy,
+            WriteManifest = WriteManifest,
+            ContinueOnError = ContinueOnError,
             MessageOptions = MessageOptions?.Clone()!
         };
         CopyOutputOptionsTo(copy);
@@ -51,9 +63,8 @@ public sealed class EmailStoreExportOptions : OfficeOutputOptions {
         RejectCulture("Email store");
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         ValidateFormat(Format, nameof(Format));
-        ArgumentNullException.ThrowIfNull(Selection, nameof(Selection));
-        Selection.Validate();
-        ArgumentNullException.ThrowIfNull(Output, nameof(Output));
+        EmailStoreScope.Require(Scope, "Store export");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
     }

@@ -24,7 +24,7 @@ internal static class EmailAttachmentExtractor {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         cancellationToken.ThrowIfCancellationRequested();
-        var effective = (options ?? new EmailAttachmentExtractionOptions()).Validated();
+        var effective = EmailAttachmentExtractionOptions.Snapshot(options);
         var selected = effective.SelectedAttachmentIndexes == null ? null : new HashSet<int>(effective.SelectedAttachmentIndexes);
         if (selected != null && selected.Any(i => i >= document.Attachments.Count))
             throw new ArgumentOutOfRangeException(nameof(options), "An attachment index is outside the source collection.");
@@ -43,8 +43,18 @@ internal static class EmailAttachmentExtractor {
         }
         long consumed = 0;
         int visitedAttachments = 0;
+        int saved = 0;
+        long savedBytes = 0;
+        bool incomplete = false;
         bool truncated = false;
         await Visit(document, string.Empty, 0).ConfigureAwait(false);
+        if (effective.LossPolicy == OfficeLossPolicy.Fail && (incomplete || truncated)) {
+            throw new OfficeConversionException(string.Concat("Not every attachment could be saved and LossPolicy is Fail. ",
+                saved.ToString(CultureInfo.InvariantCulture), " attachment(s) were saved. Set LossPolicy to Report to get the outcome of each attachment."),
+                new OfficeConversionReport("Email", "Attachments", itemsWritten: saved,
+                    diagnostics: EmailConversionReport.Project(diagnostics.Concat(entries.SelectMany(static entry => entry.Diagnostics)).ToArray())));
+        }
+        effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, saved, saved, destinationPath: root, completedBytes: savedBytes));
         return new EmailAttachmentExtractionResult(entries.AsReadOnly(), consumed, truncated, diagnostics.AsReadOnly());
 
         async Task Visit(EmailDocument current, string prefix, int depth) {
@@ -57,7 +67,7 @@ internal static class EmailAttachmentExtractor {
                 for (int index = 0; index < current.Attachments.Count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (depth == 0 && selected != null && !selected.Contains(index)) continue;
-                    if (visitedAttachments >= effective.MaxAttachments || consumed >= effective.MaxTotalBytes) {
+                    if (visitedAttachments >= effective.MaxAttachments || consumed >= effective.MaxOutputBytes) {
                         truncated = true;
                         diagnostics.Add(new EmailDiagnostic("EMAIL_EXTRACTION_BUDGET", "Attachment count or total byte budget stopped traversal.", location: prefix));
                         return;
@@ -76,7 +86,7 @@ internal static class EmailAttachmentExtractor {
                         } else if (attachment.EmbeddedDocument == null && attachment.Content == null && attachment.ContentSource == null) {
                             itemDiagnostics.Add(new EmailDiagnostic("EMAIL_EXTRACTION_CONTENT_UNAVAILABLE", "Decoded content is unavailable; linked attachment paths are never opened.", location: sourcePath));
                         } else {
-                            long maximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxTotalBytes - consumed);
+                            long maximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxOutputBytes - consumed);
                             string path = Path.Combine(root, effective.UseOriginalNames
                                 ? CreateOriginalName(root, attachment, effective.FileNamePrefix, usedNames, cancellationToken)
                                 : CreateIndexedName(attachment, effective.FileNamePrefix, entries.Count, sourcePath));
@@ -85,12 +95,12 @@ internal static class EmailAttachmentExtractor {
                             await OfficeFileCommit.WriteAsync(path, async (output, token) => {
                                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                                 if (regenerates) {
-                                    int remainingDepth = effective.MaxDepth - depth - 1;
+                                    int remainingDepth = effective.MaxNestedMessageDepth - depth - 1;
                                     if (remainingDepth < 0 && attachment.EmbeddedDocument!.Attachments.Count > 0)
-                                        throw EmailLimit.Exceeded(nameof(effective.MaxDepth), depth + 1, effective.MaxDepth);
+                                        throw EmailLimit.Exceeded(nameof(effective.MaxNestedMessageDepth), depth + 1, effective.MaxNestedMessageDepth);
                                     remainingDepth = Math.Max(0, remainingDepth);
                                     int stagingLimit = effective.MaxAttachments - visitedAttachments;
-                                    ReserveEmbeddedVisits(attachment.EmbeddedDocument!, depth + 1, effective.MaxDepth, () => {
+                                    ReserveEmbeddedVisits(attachment.EmbeddedDocument!, depth + 1, effective.MaxNestedMessageDepth, () => {
                                         cancellationToken.ThrowIfCancellationRequested();
                                         if (visitedAttachments >= effective.MaxAttachments)
                                             throw EmailLimit.Exceeded(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
@@ -107,8 +117,8 @@ internal static class EmailAttachmentExtractor {
                                     using var staging = await EmailAttachmentStaging.CreateAsync(attachment.EmbeddedDocument!, maximum,
                                         cancellationToken, count => consumed += count, remainingDepth, stagingLimit).ConfigureAwait(false);
                                     using var scope = staging.EnterScope();
-                                    long outputMaximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxTotalBytes - consumed);
-                                    if (outputMaximum <= 0) throw EmailLimit.Exceeded(nameof(effective.MaxTotalBytes), consumed + 1, effective.MaxTotalBytes);
+                                    long outputMaximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxOutputBytes - consumed);
+                                    if (outputMaximum <= 0) throw EmailLimit.Exceeded(nameof(effective.MaxOutputBytes), consumed + 1, effective.MaxOutputBytes);
                                     var writer = new EmailDocumentWriter(new EmailSaveOptions {
                                         PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = outputMaximum
                                     });
@@ -150,8 +160,13 @@ internal static class EmailAttachmentExtractor {
                     }
                     entries.Add(new EmailAttachmentExtractionEntry(sourcePath, attachment.FileName, outputPath,
                         outputPath == null ? 0 : written, outputPath == null ? null : digest, itemDiagnostics.AsReadOnly()));
+                    if (outputPath != null) {
+                        saved++;
+                        savedBytes += written;
+                        effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, saved, destinationPath: outputPath, completedBytes: savedBytes));
+                    } else if (included) incomplete = true;
                     if (included && effective.RecurseEmbeddedMessages && attachment.EmbeddedDocument != null) {
-                        if (depth >= effective.MaxDepth) {
+                        if (depth >= effective.MaxNestedMessageDepth) {
                             truncated = true;
                             diagnostics.Add(new EmailDiagnostic("EMAIL_EXTRACTION_DEPTH", "Nested attachment traversal reached its depth limit.", location: sourcePath));
                         } else await Visit(attachment.EmbeddedDocument, sourcePath + "/", depth + 1).ConfigureAwait(false);
@@ -237,7 +252,7 @@ internal static class EmailAttachmentExtractor {
             try {
                 foreach (EmailAttachment attachment in current.Attachments) {
                     if (currentDepth > maxDepth)
-                        throw EmailLimit.Exceeded("MaxDepth", currentDepth, maxDepth);
+                        throw EmailLimit.Exceeded(nameof(EmailAttachmentExtractionOptions.MaxNestedMessageDepth), currentDepth, maxDepth);
                     visit();
                     if (attachment.EmbeddedDocument != null) Reserve(attachment.EmbeddedDocument, currentDepth + 1);
                 }

@@ -19,7 +19,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private readonly PstWriterNodeJournal _nodes;
     private readonly PstWriterItemJournal _items;
     private readonly Dictionary<uint, FolderState> _folders = new Dictionary<uint, FolderState>();
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private uint _nextFolderIndex = 0x10000;
     private uint _nextMessageIndex = 0x200000;
     private int _userFolderCount;
@@ -198,7 +198,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _itemCount++;
         ReportProgress(OfficeProgressStage.Rendering);
         if (_options.CheckpointPath != null &&
-            _itemCount - _lastCheckpointItemCount >= _options.CheckpointIntervalItems) {
+            _itemCount - _lastCheckpointItemCount >= _options.CheckpointInterval) {
             Checkpoint();
         }
         return FormatId(itemNid);
@@ -244,7 +244,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _disposed = true;
         bool preserve = false;
         if (!_completed && !_abandon && _options.CheckpointPath != null &&
-            _options.RetainCheckpointOnDispose) {
+            _options.KeepCheckpoint) {
             if (!_finalizing) {
                 try { CheckpointCore(); }
                 catch (IOException) { }
@@ -326,7 +326,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         if (_completed) throw new InvalidOperationException("The PST writer has already completed.");
     }
 
-    private void Report(EmailStoreDiagnostic diagnostic) {
+    private void Report(EmailDiagnostic diagnostic) {
         // Diagnostics of an item count once the item is kept.
         if (_pendingDiagnostics != null) {
             // Held within the same bound and by the same rule: a full list gives up information, never a loss.
@@ -353,12 +353,12 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private void NoteInformationOmitted() {
         if (_informationOmitted) return;
         _informationOmitted = true;
-        ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
+        ReplaceInformation(EmailDiagnostic.ForStore(InformationOmittedCode,
             "The report reached its diagnostic limit, so some informational entries were left out.",
             OfficeDiagnosticSeverity.Information));
     }
 
-    private bool ReplaceInformation(EmailStoreDiagnostic replacement) {
+    private bool ReplaceInformation(EmailDiagnostic replacement) {
         int index = _diagnostics.FindLastIndex(existing =>
             existing.Code != InformationOmittedCode && !EmailStoreFidelityProjection.HasLoss(existing));
         if (index < 0) return false;

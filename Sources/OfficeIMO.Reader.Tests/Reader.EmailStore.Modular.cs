@@ -163,7 +163,7 @@ public sealed class ReaderEmailStoreModularTests {
             ["Local/com.microsoft.__Messages/Inbox/messages.xml"] = Encoding.UTF8.GetBytes(xml)
         });
         var adapterOptions = new ReaderEmailStoreOptions {
-            Query = new EmailStoreQuery(subjectContains: "keep"),
+            Query = new EmailStoreQuery { SubjectContains = "keep" },
             MaxItems = 10
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
@@ -210,13 +210,13 @@ public sealed class ReaderEmailStoreModularTests {
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "first.eml"), "Subject: First\r\n\r\nBody");
             File.WriteAllText(Path.Combine(root, "second.eml"), "Subject: Second\r\n\r\nBody");
-            var storeOptions = new EmailStoreReaderOptions { MaxItemCount = 1 };
+            var storeOptions = new EmailStoreReaderOptions { MaxItems = 1 };
             var adapterOptions = new ReaderEmailStoreOptions {
                 MaxItems = 10,
                 StoreOptions = storeOptions
             };
             // Catalog validity and the Reader's narrower projection bound are separate.
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
 
             OfficeIMO.Reader.Email.EmailStoreProjection projection = EmailStoreReaderProjection.Create(
                 session,
@@ -369,7 +369,7 @@ public sealed class ReaderEmailStoreModularTests {
                 "Subject: First\r\n\r\nFirst selected body");
             File.WriteAllText(Path.Combine(folder, "02-second.eml"),
                 "Subject: Second\r\n\r\nSecond unrelated body");
-            using EmailStoreSession session = EmailStoreSession.Open(folder);
+            using EmailStore session = EmailStore.Open(folder);
             EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
             EmailStoreItemReference selected = references.Single(reference => session.ReadSummary(reference).Subject == "First");
             EmailStoreItemReference other = references.Single(reference => session.ReadSummary(reference).Subject == "Second");
@@ -392,7 +392,7 @@ public sealed class ReaderEmailStoreModularTests {
             Assert.Equal(result.LogicalPath, streamed.Single(item => item.Reference.Id == selected.Id).LogicalPath);
             Assert.Equal(second.LogicalPath, streamed.Single(item => item.Reference.Id == other.Id).LogicalPath);
             ReaderEmailStoreItemResult matched = Assert.Single(reader.ReadEmailStoreItems(folder,
-                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery(subjectContains: "Second") }));
+                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery { SubjectContains = "Second" } }));
             Assert.Equal(second.LogicalPath, matched.LogicalPath);
             Assert.All(second.Chunks, chunk => Assert.Equal(second.LogicalPath, chunk.Location.Path));
             Assert.Contains(second.Chunks, chunk => chunk.Text.Contains("Second unrelated body", StringComparison.Ordinal));

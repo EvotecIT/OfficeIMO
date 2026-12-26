@@ -18,7 +18,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         Assert.Empty(blocked);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
         Assert.Equal(new[] { "recipients/0", "recipients/1" }, result.NativeDiagnostics
-            .Where(item => item.Code == EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml)
+            .Where(item => item.Code == EmailDiagnosticCodes.RecipientRoleNotRepresentedInEml)
             .Select(item => item.Location));
 
         var permissive = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -48,7 +48,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         } else {
             Assert.Empty(data);
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-            Assert.Contains(result.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+            Assert.Contains(result.NativeDiagnostics, item => item.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml &&
                 item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "recipients/0");
         }
     }
@@ -72,14 +72,14 @@ public sealed class EmailMimeNativeEnvelopeTests {
             Assert.Empty(data);
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
             Assert.Equal(new[] { "headers/from", "headers/sender" }, result.NativeDiagnostics
-                .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml)
+                .Where(diagnostic => diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml)
                 .Select(diagnostic => diagnostic.Location));
             return;
         }
 
         Assert.False(result.HasErrors);
         Assert.DoesNotContain(result.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
+            diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml);
         using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(data);
         Assert.Equal("author@example.test", reopened.Document.From?.Address);
         Assert.Equal("sender@example.test", reopened.Document.Sender?.Address);
@@ -128,7 +128,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
 
         if (!valid) {
             Assert.Empty(eml);
-            Assert.Contains(write.NativeDiagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+            Assert.Contains(write.NativeDiagnostics, diagnostic => diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml &&
                 diagnostic.Location == "headers/to");
             return;
         }

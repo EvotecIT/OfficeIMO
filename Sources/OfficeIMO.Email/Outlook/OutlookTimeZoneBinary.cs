@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>MS-OXOCAL time-zone definition and legacy structure reader/writer.</summary>
-public static class OutlookTimeZoneBinary {
+internal static class OutlookTimeZoneBinary {
     private const int TimeZoneRuleSize = 66;
     private const int MaxRules = 512;
 

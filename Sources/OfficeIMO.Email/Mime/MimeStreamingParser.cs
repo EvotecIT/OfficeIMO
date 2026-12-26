@@ -161,9 +161,9 @@ internal sealed class MimeStreamingParser {
 
     private void CountAnalyzedAttachment() {
         _analyzedAttachmentCount++;
-        if (_analyzedAttachmentCount > _options.MaxAttachmentCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxAttachmentCount),
-                _analyzedAttachmentCount, _options.MaxAttachmentCount);
+        if (_analyzedAttachmentCount > _options.MaxAttachments) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxAttachments),
+                _analyzedAttachmentCount, _options.MaxAttachments);
         }
     }
 

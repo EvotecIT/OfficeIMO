@@ -79,7 +79,7 @@ internal static partial class EmailReaderProjection {
                 string.Equals(attachment.ContentType, "application/rtf", StringComparison.OrdinalIgnoreCase);
             bool text = !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
             EmailAttachmentTextResult? decoded = text
-                ? EmailAttachmentTextReader.Read(attachment, options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
+                ? attachment.ReadText(options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
                 : null;
             if (decoded != null) {
                 foreach (EmailDiagnostic diagnostic in decoded.Diagnostics) {

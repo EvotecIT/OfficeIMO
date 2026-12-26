@@ -48,7 +48,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreBulkReadBackend {
     public string? DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _reader.Diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _reader.Diagnostics;
     public EmailStoreReadResources Resources => _resources;
 
     public IDisposable? BeginBulkRead(CancellationToken cancellationToken) =>

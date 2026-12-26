@@ -158,7 +158,7 @@ internal sealed partial class OlmStoreReader {
     }
 
     private void RecordProjectionIssue(EmailDocument document, string code, string message, string location) {
-        _diagnostics.Add(new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
+        _diagnostics.Add(EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, location));
         document.MimeSemanticProjectionIsIncomplete = true;
         string[] previous = document.Properties.TryGetValue("Olm:ProjectionIssues", out object? value) && value is string[] issues
             ? issues : Array.Empty<string>();

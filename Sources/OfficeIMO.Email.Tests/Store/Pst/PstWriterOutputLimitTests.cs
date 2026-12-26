@@ -54,7 +54,7 @@ public sealed class PstWriterOutputLimitTests {
             Assert.True(parts.Count >= 2);
             var subjects = new List<string>();
             foreach (string part in parts) {
-                using EmailStoreSession session = EmailStoreSession.Open(part);
+                using EmailStore session = EmailStore.Open(part);
                 foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
                     EmailStoreItem item = session.ReadItem(reference);
                     Assert.Equal(48 * 1024, Assert.Single(item.Document.Attachments).Length);
@@ -87,7 +87,7 @@ public sealed class PstWriterOutputLimitTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.DoesNotContain(session.Folders, folder => folder.Name == "Archive");
             Assert.Equal(new[] { "First", "Second" },
                 session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Subject));

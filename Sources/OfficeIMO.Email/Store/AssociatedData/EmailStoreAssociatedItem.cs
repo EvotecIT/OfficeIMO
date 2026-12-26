@@ -29,7 +29,7 @@ public sealed class EmailStoreAssociatedItem {
         EmailStoreRuleOrganizer? ruleOrganizer,
         EmailStoreSearchFolderDefinition? searchFolderDefinition,
         EmailStoreFolderUserPropertyCatalog? folderUserProperties,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         Reference = reference;
         Folder = folder;
         Document = document;
@@ -74,7 +74,7 @@ public sealed class EmailStoreAssociatedItem {
     public EmailStoreFolderUserPropertyCatalog? FolderUserProperties { get; }
 
     /// <summary>Item-scoped parse and protocol diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>Last MAPI modification time used for duplicate resolution.</summary>
     public DateTimeOffset? ModifiedAt => Document.MessageMetadata.ModifiedDate;

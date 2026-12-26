@@ -34,7 +34,7 @@ public sealed class EmailSemanticComparisonOptions {
     public long MaxTotalAttachmentBytes { get; set; } = 64L * 1024 * 1024 * 1024;
 
     /// <summary>Maximum embedded-message recursion depth.</summary>
-    public int MaxEmbeddedMessageDepth { get; set; } = 32;
+    public int MaxNestedMessageDepth { get; set; } = 32;
 
     /// <summary>Maximum detailed differences retained by one comparison report.</summary>
     public int MaxDifferences { get; set; } = 10_000;
@@ -50,7 +50,7 @@ public sealed class EmailSemanticComparisonOptions {
     internal EmailSemanticComparisonOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalAttachmentBytes);
-        ArgumentOutOfRangeException.ThrowIfNegative(MaxEmbeddedMessageDepth);
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDifferences);
         if (_digestKey != null && _digestKey.Length < 16) {
             throw new ArgumentException("A semantic HMAC key must contain at least 16 bytes.", nameof(DigestKey));

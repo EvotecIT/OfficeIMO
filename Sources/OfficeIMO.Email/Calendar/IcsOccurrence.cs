@@ -59,7 +59,7 @@ public sealed class IcsOccurrence {
     /// <summary>Whether an <c>RDATE</c> period gives this occurrence an end of its own.</summary>
     internal bool HasPeriodEnd { get; }
     /// <summary>Whether the component is marked with <c>STATUS:CANCELLED</c>.</summary>
-    public bool IsCancelled => string.Equals(Component.GetFirstProperty("STATUS")?.Value.Trim(), "CANCELLED",
+    public bool IsCanceled => string.Equals(Component.GetFirstProperty("STATUS")?.Value.Trim(), "CANCELLED",
         StringComparison.OrdinalIgnoreCase);
 }
 

@@ -145,7 +145,7 @@ public sealed class OutlookTimeZoneTests {
 
         Assert.True(consistent.IsConsistent);
         Assert.Equal(OutlookTimeZoneConsistencyStatus.Inconsistent, mismatch.Status);
-        Assert.Contains(mismatch.Issues, issue => issue.Field == "DaylightBiasMinutes");
+        Assert.Contains(mismatch.Issues, issue => issue.Location == "DaylightBiasMinutes");
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class OutlookTimeZoneTests {
         };
 
         OutlookRecurrenceOccurrence occurrence = Assert.Single(
-            OutlookRecurrenceExpander.Expand(recurrence).Occurrences);
+            recurrence.Expand().Occurrences);
 
         Assert.Equal(TimeSpan.FromHours(-7), occurrence.ResolveStart(definition).Offset);
         Assert.Equal(new DateTime(2007, 7, 15, 16, 0, 0),

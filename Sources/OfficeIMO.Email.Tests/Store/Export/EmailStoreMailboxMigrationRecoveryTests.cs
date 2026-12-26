@@ -2,7 +2,7 @@ using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store.Tests;
 
-public sealed class EmailStoreMailboxMigrationRecoveryTests {
+public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
     private const uint RootNid = 0x122;
     private const uint InboxNid = 0x602;
     private const uint ArchiveNid = 0x622;
@@ -14,7 +14,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void MigrationTreatsNegativeFolderCountAsUnknown() {
         using var fixture = new Fixture(negativeInboxCount: true);
 
-        EmailStoreMailboxMigrationReport result = Migrate(fixture);
+        EmailStoreThunderbirdMigrationReport result = Migrate(fixture);
 
         AssertPublished(result);
         Assert.Equal(0, result.SkippedItems);
@@ -26,7 +26,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void WarnSkipsACrossFolderReferenceAndStillPublishesValidMessages() {
         using var fixture = new Fixture(wrongFolderReference: true);
 
-        EmailStoreMailboxMigrationReport result = Migrate(fixture);
+        EmailStoreThunderbirdMigrationReport result = Migrate(fixture);
 
         AssertPublished(result);
         Assert.True(result.HasLoss);
@@ -38,7 +38,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void WarnSkipsAnUnreadableMessageAndRecordsItInTheManifest() {
         using var fixture = new Fixture(unreadableInboxMessage: true);
 
-        EmailStoreMailboxMigrationReport result = Migrate(fixture);
+        EmailStoreThunderbirdMigrationReport result = Migrate(fixture);
 
         Assert.True(result.IsCommitted);
         Assert.True(result.HasLoss);
@@ -57,8 +57,8 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void DiagnosticLimitRetainsTheFirstOverflowSourceError(OfficeLossPolicy policy, bool publishes) {
         using var fixture = new Fixture(withoutMessageProperties: true, overflowingDiagnostics: true);
 
-        EmailStoreMailboxMigrationReport result = EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, new EmailStoreMailboxMigrationOptions { LossPolicy = policy });
+        EmailStoreThunderbirdMigrationReport result = EmailStore.MigrateToThunderbird(fixture.Source,
+            fixture.Destination, new EmailStoreThunderbirdMigrationOptions { LossPolicy = policy });
 
         Assert.Equal(publishes, result.IsCommitted);
         Assert.Equal(publishes, Directory.Exists(fixture.Destination));
@@ -84,7 +84,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void StrictMigrationRejectsDuplicateSourceRowsEvenWhenTheFolderCountMatches() {
         using var fixture = new Fixture(duplicateInboxReference: true, withoutMessageProperties: true);
 
-        EmailStoreMailboxMigrationReport result = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination);
+        EmailStoreThunderbirdMigrationReport result = EmailStore.MigrateToThunderbird(fixture.Source, fixture.Destination);
 
         Assert.False(result.IsCommitted);
         Assert.True(result.HasLoss);
@@ -99,10 +99,10 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void ResumeSkipsDuplicateOfAnAlreadyCheckpointedMessage() {
         using var fixture = new Fixture(duplicateInboxReference: true);
         using var cancellation = new CancellationTokenSource();
-        Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, Options(false), new CancelAfterFirstMessage(cancellation), cancellation.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStore.MigrateToThunderbird(fixture.Source,
+            fixture.Destination, Options(false, new CancelAfterFirstMessage(cancellation)), cancellation.Token));
 
-        EmailStoreMailboxMigrationReport result = Migrate(fixture, resume: true);
+        EmailStoreThunderbirdMigrationReport result = Migrate(fixture, resume: true);
 
         AssertPublished(result);
         Assert.True(result.WasResumed);
@@ -122,13 +122,13 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     [InlineData(true)]
     public void ResumeCleansAnEmptySpentWorkspaceAndPreservesUnexpectedEntries(bool hasUnknownFile) {
         using var fixture = new Fixture();
-        EmailStoreMailboxMigrationReport published = Migrate(fixture);
+        EmailStoreThunderbirdMigrationReport published = Migrate(fixture);
         AssertPublished(published);
         Directory.CreateDirectory(published.CheckpointDirectory);
         string unknown = Path.Combine(published.CheckpointDirectory, ".officeimo-" + Guid.NewGuid().ToString("N") + ".tmp");
         if (hasUnknownFile) File.WriteAllText(unknown, "keep");
 
-        EmailStoreMailboxMigrationReport resumed = Migrate(fixture, resume: true);
+        EmailStoreThunderbirdMigrationReport resumed = Migrate(fixture, resume: true);
 
         AssertPublished(resumed);
         Assert.True(resumed.WasResumed);
@@ -140,13 +140,13 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     public void ResumeReplacesAnInterruptedCheckpointWriteAndCleansTheWorkspace() {
         using var fixture = new Fixture();
         using var cancellation = new CancellationTokenSource();
-        EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination);
-        Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, Options(false), new CancelAfterFirstMessage(cancellation), cancellation.Token));
+        EmailStoreThunderbirdMigrationPlan plan = EmailStore.PlanThunderbirdMigration(fixture.Source, fixture.Destination);
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStore.MigrateToThunderbird(fixture.Source,
+            fixture.Destination, Options(false, new CancelAfterFirstMessage(cancellation)), cancellation.Token));
         Assert.True(File.Exists(Path.Combine(plan.CheckpointDirectory, "checkpoint.bin")));
         File.WriteAllBytes(Path.Combine(plan.CheckpointDirectory, "checkpoint.pending"), new byte[] { 1, 0 });
 
-        EmailStoreMailboxMigrationReport result = Migrate(fixture, resume: true);
+        EmailStoreThunderbirdMigrationReport result = Migrate(fixture, resume: true);
 
         AssertPublished(result);
         Assert.True(result.WasResumed);
@@ -156,12 +156,12 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     [Fact]
     public void ResumePlanAndRunRejectAFileAtTheCheckpointPath() {
         using var fixture = new Fixture();
-        string workspace = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination).CheckpointDirectory;
+        string workspace = EmailStore.PlanThunderbirdMigration(fixture.Source, fixture.Destination).CheckpointDirectory;
         File.WriteAllText(workspace, "existing file");
         var options = Options(resume: true);
 
-        EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, options);
-        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, options);
+        EmailStoreThunderbirdMigrationPlan plan = EmailStore.PlanThunderbirdMigration(fixture.Source, fixture.Destination, options);
+        EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(fixture.Source, fixture.Destination, options);
 
         const string invalidCheckpoint = "EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_INVALID";
         Assert.False(plan.CanMigrate);
@@ -175,28 +175,28 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
-    private static EmailStoreMailboxMigrationOptions Options(bool resume) =>
-        new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = resume, CheckpointInterval = 1 };
+    private static EmailStoreThunderbirdMigrationOptions Options(bool resume, IProgress<OfficeProgress>? progress = null) =>
+        new EmailStoreThunderbirdMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = resume, CheckpointInterval = 1, Progress = progress };
 
-    private static EmailStoreMailboxMigrationReport Migrate(Fixture fixture, bool resume = false) =>
-        EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options(resume));
+    private static EmailStoreThunderbirdMigrationReport Migrate(Fixture fixture, bool resume = false) =>
+        EmailStore.MigrateToThunderbird(fixture.Source, fixture.Destination, Options(resume));
 
-    private static void AssertPublished(EmailStoreMailboxMigrationReport result) {
+    private static void AssertPublished(EmailStoreThunderbirdMigrationReport result) {
         string diagnostics = string.Join(Environment.NewLine, result.Diagnostics.Select(item => item.Message));
         Assert.True(result.IsCommitted, diagnostics);
         Assert.Equal(2, result.WrittenItems);
-        var verification = Assert.IsType<EmailStoreMailboxMigrationVerification>(result.Verification);
+        var verification = Assert.IsType<EmailStoreThunderbirdMigrationVerification>(result.Verification);
         Assert.True(verification.IsSuccessful);
         Assert.Equal(2, verification.ItemCount);
     }
 
-    private sealed class CancelAfterFirstMessage : IProgress<EmailStoreMailboxMigrationProgress> {
+    private sealed class CancelAfterFirstMessage : IProgress<OfficeProgress> {
         private readonly CancellationTokenSource _cancellation;
 
         internal CancelAfterFirstMessage(CancellationTokenSource cancellation) => _cancellation = cancellation;
 
-        public void Report(EmailStoreMailboxMigrationProgress value) {
-            if (value.WrittenItems == 1) _cancellation.Cancel();
+        public void Report(OfficeProgress value) {
+            if (value.CompletedCount == 1) _cancellation.Cancel();
         }
     }
 

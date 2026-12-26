@@ -4,7 +4,7 @@
 
 These are the changes from OfficeIMO 4.0.1. The [upgrade guide](../../../MIGRATION.md) lists the earlier versions to apply first.
 
-OfficeIMO 4.1 tidies up parts of the 4.0 API that did not follow its own rules, mainly in the archive package. There are no compatibility wrappers.
+OfficeIMO 4.1 tidies up parts of the 4.0 API that did not follow its own rules, mainly in the archive and email packages. There are no compatibility wrappers.
 
 Update every OfficeIMO package reference to 4.1 together, rebuild, and work through the compiler errors with the sections below. Behaviour changes that still compile are listed with the package they affect.
 
@@ -16,3 +16,4 @@ Update every OfficeIMO package reference to 4.1 together, rebuild, and work thro
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
 | [OfficeIMO.Tool](tool.md) | `OfficeIMO.Tool` |
+| [OfficeIMO.Email](email.md) | `OfficeIMO.Email`, `OfficeIMO.Email.Html` |

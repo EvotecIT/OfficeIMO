@@ -36,7 +36,7 @@ internal sealed class ZimbraFolderIndex {
         var described = new List<KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode>>();
         foreach (ZimbraArchiveItem item in archive.Items) {
             if (item.Type == ZimbraItemType.Mountpoint) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_SHARED_FOLDER",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_ZIMBRA_SHARED_FOLDER",
                     "A folder shared from another mailbox is only a link; its items are not part of the export.",
                     OfficeDiagnosticSeverity.Information, item.Path));
                 continue;
@@ -121,7 +121,7 @@ internal sealed class ZimbraFolderIndex {
     }
 
     private void ReportParent(string path) =>
-        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_FOLDER_PARENT_INVALID",
+        _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_ZIMBRA_FOLDER_PARENT_INVALID",
             "A folder is its own ancestor or is nested too deeply; it is shown at the top level.",
             OfficeDiagnosticSeverity.Warning, path));
 
@@ -152,8 +152,8 @@ internal sealed class ZimbraFolderIndex {
     }
 
     private ZimbraFolderNode Add(string id, string name) {
-        if (_nodes.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount), _nodes.Count + 1L, _options.MaxFolderCount);
+        if (_nodes.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders), _nodes.Count + 1L, _options.MaxFolders);
         }
         var node = new ZimbraFolderNode("zimbra:folder:" + id, name);
         _nodes.Add(node);

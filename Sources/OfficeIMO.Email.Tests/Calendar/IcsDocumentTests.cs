@@ -19,7 +19,7 @@ public sealed class IcsDocumentTests {
             exception.AddProperty("RECURRENCE-ID", "20260722T110000Z");
         }
 
-        IReadOnlyList<ContentLineValidationIssue> issues = document.Validate();
+        IReadOnlyList<EmailDiagnostic> issues = document.Validate();
 
         Assert.DoesNotContain(issues, issue => issue.Code.StartsWith("ICAL_RECURRENCE_ID_", StringComparison.Ordinal));
     }
@@ -84,13 +84,13 @@ public sealed class IcsDocumentTests {
         productId.Group = "X";
         summary.Group = "X";
 
-        ContentLineValidationIssue[] issues = document.Validate().Where(issue =>
+        EmailDiagnostic[] issues = document.Validate().Where(issue =>
             issue.Code == "ICAL_PROPERTY_GROUP_FORBIDDEN").ToArray();
 
         Assert.Equal(3, issues.Length);
-        Assert.Contains(issues, issue => issue.PropertyName == "VERSION");
-        Assert.Contains(issues, issue => issue.PropertyName == "PRODID");
-        Assert.Contains(issues, issue => issue.PropertyName == "SUMMARY");
+        Assert.Contains(issues, issue => issue.Location!.EndsWith("/VERSION", StringComparison.Ordinal));
+        Assert.Contains(issues, issue => issue.Location!.EndsWith("/PRODID", StringComparison.Ordinal));
+        Assert.Contains(issues, issue => issue.Location!.EndsWith("/SUMMARY", StringComparison.Ordinal));
         Assert.Equal("X", version.Group);
         Assert.Equal("X", productId.Group);
         Assert.Equal("X", summary.Group);
@@ -139,7 +139,7 @@ public sealed class IcsDocumentTests {
 
         IcsRecurrenceRule reparsed = IcsDocument.Parse(document.ToIcs()).GetComponents("VEVENT")
             .Single().GetRecurrenceRules().Single();
-        ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
+        EmailDiagnostic issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_RRULE_COUNT_UNTIL_CONFLICT");
 
         Assert.Equal("YES", reparsed.GetValue("X-WORKDAY"));
@@ -155,10 +155,10 @@ public sealed class IcsDocumentTests {
             "UID:two\r\nDTSTAMP:20260717T090000Z\r\nDTSTART;TZID=Example/Zone:20260717T100000\r\n" +
             "END:VEVENT\r\nEND:VCALENDAR\r\n";
 
-        ContentLineValidationIssue issue = Assert.Single(IcsDocument.Parse(source).Validate(),
+        EmailDiagnostic issue = Assert.Single(IcsDocument.Parse(source).Validate(),
             finding => finding.Code == "ICAL_TIMEZONE_DEFINITION_MISSING");
 
-        Assert.Equal("DTSTART", issue.PropertyName);
+        Assert.EndsWith("/DTSTART", issue.Location, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -174,12 +174,12 @@ public sealed class IcsDocumentTests {
         start.Parameters.Add(new ContentLineParameter("TZID", "Europe/Warsaw"));
         start.Parameters.Add(new ContentLineParameter("TZID", "Missing/Zone"));
 
-        ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
+        EmailDiagnostic issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_TIMEZONE_DEFINITION_MISSING");
 
         Assert.Contains("Missing/Zone", issue.Message, StringComparison.Ordinal);
         Assert.Contains(document.Validate(), finding =>
-            finding.Code == "ICAL_PARAMETER_CARDINALITY" && finding.PropertyName == "DTSTART");
+            finding.Code == "ICAL_PARAMETER_CARDINALITY" && finding.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -199,7 +199,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), finding =>
             finding.Code == "ICAL_TEMPORAL_VALUE_INVALID" &&
-            finding.PropertyName == propertyName);
+            finding.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class IcsDocumentTests {
         ContentLineProperty recurrenceProperty = appointment.AddProperty("RDATE", recurrence);
         if (recurrenceType != null) recurrenceProperty.SetParameter("VALUE", recurrenceType);
 
-        Assert.DoesNotContain(document.Validate(), issue => issue.PropertyName == "RDATE" &&
+        Assert.DoesNotContain(document.Validate(), issue => issue.Location!.EndsWith("/RDATE", StringComparison.Ordinal) &&
             issue.Severity == OfficeDiagnosticSeverity.Error);
     }
 
@@ -253,7 +253,7 @@ public sealed class IcsDocumentTests {
         if (exceptionType != null) exceptionProperty.SetParameter("VALUE", exceptionType);
 
         Assert.Contains(document.Validate(), issue => issue.Code == expectedCode &&
-            issue.PropertyName == "EXDATE");
+            issue.Location!.EndsWith("/EXDATE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public sealed class IcsDocumentTests {
         if (exceptionTimeZone != null) exception.SetParameter("TZID", exceptionTimeZone);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_EXDATE_REPRESENTATION_MISMATCH" && issue.PropertyName == "EXDATE");
+            issue.Code == "ICAL_EXDATE_REPRESENTATION_MISMATCH" && issue.Location!.EndsWith("/EXDATE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -321,13 +321,13 @@ public sealed class IcsDocumentTests {
 
         Assert.False(IcsTemporalValue.TryParse(repeatedValue, out _));
         Assert.False(IcsTemporalValue.TryParse(emptyTimeZone, out _));
-        ContentLineValidationIssue[] issues = document.Validate().ToArray();
+        EmailDiagnostic[] issues = document.Validate().ToArray();
         Assert.Contains(issues, issue => issue.Code == "ICAL_TEMPORAL_VALUE_INVALID" &&
-            issue.PropertyName == "DTSTART");
+            issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Code == "ICAL_TEMPORAL_VALUE_INVALID" &&
-            issue.PropertyName == "DTEND");
+            issue.Location!.EndsWith("/DTEND", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Code == "ICAL_PARAMETER_CARDINALITY" &&
-            issue.PropertyName == "DTEND");
+            issue.Location!.EndsWith("/DTEND", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -387,10 +387,10 @@ public sealed class IcsDocumentTests {
         freeBusy.AddProperty("DTEND", "20170101T000000Z");
         freeBusy.AddProperty("FREEBUSY", "20161231T235960Z/20170101T000000Z");
 
-        ContentLineValidationIssue[] issues = document.Validate().ToArray();
+        EmailDiagnostic[] issues = document.Validate().ToArray();
         Assert.DoesNotContain(issues, issue => issue.Code == "ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID");
         Assert.DoesNotContain(issues, issue => issue.Code == "ICAL_TEMPORAL_VALUE_INVALID" &&
-            issue.PropertyName == "RDATE");
+            issue.Location!.EndsWith("/RDATE", StringComparison.Ordinal));
         Assert.DoesNotContain(issues, issue => issue.Code == "ICAL_FREEBUSY_PERIOD_INVALID");
     }
 
@@ -408,7 +408,7 @@ public sealed class IcsDocumentTests {
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=DAILY;BAD_NAME=value");
 
-        ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
+        EmailDiagnostic issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_RRULE_INVALID");
 
         Assert.Equal(OfficeDiagnosticSeverity.Error, issue.Severity);
@@ -420,7 +420,7 @@ public sealed class IcsDocumentTests {
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=DAILY;FREQ=WEEKLY;COUNT=2;COUNT=3");
 
-        ContentLineValidationIssue[] issues = document.Validate().Where(finding =>
+        EmailDiagnostic[] issues = document.Validate().Where(finding =>
             finding.Code == "ICAL_RRULE_PART_DUPLICATE").ToArray();
 
         Assert.Equal(2, issues.Length);
@@ -438,7 +438,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("RRULE", "FREQ=WEEKLY");
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_PROPERTY_CARDINALITY" &&
-            issue.ComponentName == "VEVENT" && issue.PropertyName == "RRULE");
+            issue.Location!.Split('/')[0] == "VEVENT" && issue.Location!.EndsWith("/RRULE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -460,7 +460,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("RRULE", "FREQ=YEARLY;" + selector);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_RRULE_PART_VALUE_INVALID" && issue.PropertyName == "RRULE");
+            issue.Code == "ICAL_RRULE_PART_VALUE_INVALID" && issue.Location!.EndsWith("/RRULE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -489,7 +489,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("RRULE", "FREQ=" + frequency + ";" + selectors);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_RRULE_PART_RELATION_INVALID" && issue.PropertyName == "RRULE");
+            issue.Code == "ICAL_RRULE_PART_RELATION_INVALID" && issue.Location!.EndsWith("/RRULE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -500,7 +500,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("RRULE", "FREQ=DAILY;BYHOUR=9");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_RRULE_PART_RELATION_INVALID" && issue.PropertyName == "RRULE");
+            issue.Code == "ICAL_RRULE_PART_RELATION_INVALID" && issue.Location!.EndsWith("/RRULE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -532,7 +532,7 @@ public sealed class IcsDocumentTests {
         component.AddProperty(propertyName, "20260718T090000Z");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.PropertyName == propertyName);
+            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -545,7 +545,7 @@ public sealed class IcsDocumentTests {
         if (missingProperty != "DTSTAMP") freeBusy.AddProperty("DTSTAMP", "20260718T090000Z");
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_PROPERTY_REQUIRED" &&
-            issue.ComponentName == "VFREEBUSY" && issue.PropertyName == missingProperty);
+            issue.Location!.Split('/')[0] == "VFREEBUSY" && issue.Location!.EndsWith("/" + missingProperty, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -565,7 +565,7 @@ public sealed class IcsDocumentTests {
         if (componentName == "VEVENT") component.AddProperty("DTSTART", "20260718T100000Z");
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_UID_INVALID" &&
-            issue.ComponentName == componentName && issue.PropertyName == "UID");
+            issue.Location!.Split('/')[0] == componentName && issue.Location!.EndsWith("/UID", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -577,8 +577,8 @@ public sealed class IcsDocumentTests {
 
         Assert.DoesNotContain(document.Validate(), issue =>
             (issue.Code == "ICAL_PROPERTY_REQUIRED" || issue.Code == "ICAL_PROPERTY_CARDINALITY") &&
-            issue.ComponentName == "VFREEBUSY" &&
-            (issue.PropertyName == "UID" || issue.PropertyName == "DTSTAMP"));
+            issue.Location!.Split('/')[0] == "VFREEBUSY" &&
+            (issue.Location!.EndsWith("/UID", StringComparison.Ordinal) || issue.Location!.EndsWith("/DTSTAMP", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -589,13 +589,13 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TIMEZONE_OBSERVANCE_REQUIRED" &&
-            issue.ComponentName == "VTIMEZONE");
+            issue.Location!.Split('/')[0] == "VTIMEZONE");
 
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.ComponentName == "STANDARD" &&
-            issue.PropertyName == "DTSTART");
+            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.Location!.Split('/')[0] == "STANDARD" &&
+            issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
 
         standard.AddProperty("DTSTART", "20261025T030000");
         standard.AddProperty("TZOFFSETFROM", "+0200");
@@ -603,7 +603,7 @@ public sealed class IcsDocumentTests {
 
         Assert.DoesNotContain(document.Validate(), issue =>
             issue.Code == "ICAL_TIMEZONE_OBSERVANCE_REQUIRED" ||
-            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.ComponentName == "STANDARD");
+            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.Location!.Split('/')[0] == "STANDARD");
     }
 
     [Theory]
@@ -620,7 +620,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TIMEZONE_ID_INVALID" &&
-            issue.ComponentName == "VTIMEZONE" && issue.PropertyName == "TZID");
+            issue.Location!.Split('/')[0] == "VTIMEZONE" && issue.Location!.EndsWith("/TZID", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -638,7 +638,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_COMPONENT_UID_DUPLICATE" &&
-            issue.ComponentName == componentName && issue.PropertyName == "UID");
+            issue.Location!.Split('/')[0] == componentName && issue.Location!.EndsWith("/UID", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -676,8 +676,8 @@ public sealed class IcsDocumentTests {
         standard.GetFirstProperty(propertyName)!.Value = value;
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_TIMEZONE_OFFSET_INVALID" && issue.ComponentName == "STANDARD" &&
-            issue.PropertyName == propertyName);
+            issue.Code == "ICAL_TIMEZONE_OFFSET_INVALID" && issue.Location!.Split('/')[0] == "STANDARD" &&
+            issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -718,7 +718,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TIMEZONE_OBSERVANCE_START_INVALID" &&
-            issue.ComponentName == "STANDARD" && issue.PropertyName == "DTSTART");
+            issue.Location!.Split('/')[0] == "STANDARD" && issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -740,7 +740,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TIMEZONE_OBSERVANCE_RDATE_INVALID" &&
-            issue.ComponentName == "STANDARD" && issue.PropertyName == "RDATE");
+            issue.Location!.Split('/')[0] == "STANDARD" && issue.Location!.EndsWith("/RDATE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -774,7 +774,7 @@ public sealed class IcsDocumentTests {
         freeBusy.AddProperty("DTEND", end);
 
         Assert.Contains(document.Validate(), issue => issue.Code == expectedCode &&
-            issue.ComponentName == "VFREEBUSY" && issue.PropertyName == propertyName);
+            issue.Location!.Split('/')[0] == "VFREEBUSY" && issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -791,7 +791,7 @@ public sealed class IcsDocumentTests {
         freeBusy.AddProperty("FREEBUSY", value);
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_FREEBUSY_PERIOD_INVALID" &&
-            issue.ComponentName == "VFREEBUSY" && issue.PropertyName == "FREEBUSY");
+            issue.Location!.Split('/')[0] == "VFREEBUSY" && issue.Location!.EndsWith("/FREEBUSY", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -817,7 +817,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_RECURRENCE_ID_RANGE_INVALID" &&
-            issue.ComponentName == "VEVENT" && issue.PropertyName == "RECURRENCE-ID");
+            issue.Location!.Split('/')[0] == "VEVENT" && issue.Location!.EndsWith("/RECURRENCE-ID", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -861,7 +861,7 @@ public sealed class IcsDocumentTests {
         freeBusy.AddProperty("FREEBUSY", "20260718T090000Z/PT1H").SetParameter("VALUE", "PERIOD");
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_FREEBUSY_PERIOD_INVALID" &&
-            issue.ComponentName == "VFREEBUSY" && issue.PropertyName == "FREEBUSY");
+            issue.Location!.Split('/')[0] == "VFREEBUSY" && issue.Location!.EndsWith("/FREEBUSY", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -889,7 +889,7 @@ public sealed class IcsDocumentTests {
         if (recurrenceValue.Length == 8) recurrence.SetParameter("VALUE", "DATE");
 
         Assert.Contains(document.Validate(), issue => issue.Code == expectedCode &&
-            issue.ComponentName == "VEVENT" && issue.PropertyName == "RECURRENCE-ID");
+            issue.Location!.Split('/')[0] == "VEVENT" && issue.Location!.EndsWith("/RECURRENCE-ID", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -909,7 +909,7 @@ public sealed class IcsDocumentTests {
         if (recurrenceTimeZone != null) recurrence.SetParameter("TZID", recurrenceTimeZone);
 
         Assert.Contains(document.Validate(), issue => issue.Code == expectedCode &&
-            issue.ComponentName == "VEVENT" && issue.PropertyName == "RECURRENCE-ID");
+            issue.Location!.Split('/')[0] == "VEVENT" && issue.Location!.EndsWith("/RECURRENCE-ID", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -968,7 +968,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TEMPORAL_ENDPOINT_TYPE_MISMATCH" &&
-            issue.PropertyName == endpointName);
+            issue.Location!.EndsWith("/" + endpointName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -983,7 +983,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID" &&
-            issue.PropertyName == endpointName);
+            issue.Location!.EndsWith("/" + endpointName, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -996,7 +996,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "ICAL_TEMPORAL_ENDPOINT_REPRESENTATION_MISMATCH" &&
-            issue.PropertyName == "DTEND");
+            issue.Location!.EndsWith("/DTEND", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1012,7 +1012,7 @@ public sealed class IcsDocumentTests {
         parent.AddComponent(childName);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_COMPONENT_PARENT_INVALID" && issue.ComponentName == childName);
+            issue.Code == "ICAL_COMPONENT_PARENT_INVALID" && issue.Location!.Split('/')[0] == childName);
     }
 
     [Fact]
@@ -1035,7 +1035,7 @@ public sealed class IcsDocumentTests {
         task.AddProperty(propertyName, value);
 
         Assert.Contains(document.Validate(), issue => issue.Code == expectedCode &&
-            issue.PropertyName == propertyName);
+            issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1049,7 +1049,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("RRULE", "FREQ=DAILY;UNTIL=" + until);
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_RRULE_UNTIL_INVALID" &&
-            issue.PropertyName == "RRULE");
+            issue.Location!.EndsWith("/RRULE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1066,7 +1066,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("RRULE", "FREQ=DAILY;UNTIL=" + until);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_RRULE_UNTIL_TYPE_MISMATCH" && issue.PropertyName == "RRULE");
+            issue.Code == "ICAL_RRULE_UNTIL_TYPE_MISMATCH" && issue.Location!.EndsWith("/RRULE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1108,7 +1108,7 @@ public sealed class IcsDocumentTests {
         if (related != null) trigger.SetParameter("RELATED", related);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_ALARM_TRIGGER_INVALID" && issue.PropertyName == "TRIGGER");
+            issue.Code == "ICAL_ALARM_TRIGGER_INVALID" && issue.Location!.EndsWith("/TRIGGER", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1148,7 +1148,7 @@ public sealed class IcsDocumentTests {
         if (valueType != null) duration.SetParameter("VALUE", valueType);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_DURATION_INVALID" && issue.PropertyName == "DURATION");
+            issue.Code == "ICAL_DURATION_INVALID" && issue.Location!.EndsWith("/DURATION", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1174,7 +1174,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("DURATION", "PT2H");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.PropertyName == "DURATION");
+            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.Location!.EndsWith("/DURATION", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1189,7 +1189,7 @@ public sealed class IcsDocumentTests {
         component.AddProperty("DURATION", "PT1H");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_DURATION_END_CONFLICT" && issue.PropertyName == "DURATION");
+            issue.Code == "ICAL_DURATION_END_CONFLICT" && issue.Location!.EndsWith("/DURATION", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1198,7 +1198,7 @@ public sealed class IcsDocumentTests {
         document.Calendars.Single().AddComponent("VTODO").AddProperty("DURATION", "PT1H");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_DURATION_START_REQUIRED" && issue.PropertyName == "DURATION");
+            issue.Code == "ICAL_DURATION_START_REQUIRED" && issue.Location!.EndsWith("/DURATION", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1207,7 +1207,7 @@ public sealed class IcsDocumentTests {
         document.Calendars.Single().AddComponent("VEVENT");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.PropertyName == "DTSTART");
+            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1218,7 +1218,7 @@ public sealed class IcsDocumentTests {
         calendar.AddComponent("VEVENT");
 
         Assert.DoesNotContain(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.PropertyName == "DTSTART");
+            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1231,11 +1231,11 @@ public sealed class IcsDocumentTests {
         calendar.AddProperty("METHOD", value);
         calendar.AddComponent("VEVENT");
 
-        IReadOnlyList<ContentLineValidationIssue> issues = document.Validate();
+        IReadOnlyList<EmailDiagnostic> issues = document.Validate();
         Assert.Contains(issues, issue => issue.Code == "ICAL_METHOD_INVALID" &&
-            issue.PropertyName == "METHOD");
+            issue.Location!.EndsWith("/METHOD", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Code == "ICAL_PROPERTY_REQUIRED" &&
-            issue.PropertyName == "DTSTART");
+            issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1247,7 +1247,7 @@ public sealed class IcsDocumentTests {
         document.Calendars.Single().AddProperty("CALSCALE", value);
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_CALSCALE_INVALID" &&
-            issue.PropertyName == "CALSCALE");
+            issue.Location!.EndsWith("/CALSCALE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1271,7 +1271,7 @@ public sealed class IcsDocumentTests {
         calendar.AddComponent(componentName).AddProperty("RRULE", "FREQ=DAILY;COUNT=2");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.PropertyName == "DTSTART");
+            issue.Code == "ICAL_PROPERTY_REQUIRED" && issue.Location!.EndsWith("/DTSTART", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1286,7 +1286,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("SEQUENCE", value);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_SEQUENCE_INVALID" && issue.PropertyName == "SEQUENCE");
+            issue.Code == "ICAL_SEQUENCE_INVALID" && issue.Location!.EndsWith("/SEQUENCE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1319,7 +1319,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("DURATION", "PT1H");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_DURATION_DATE_START_INVALID" && issue.PropertyName == "DURATION");
+            issue.Code == "ICAL_DURATION_DATE_START_INVALID" && issue.Location!.EndsWith("/DURATION", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1395,7 +1395,7 @@ public sealed class IcsDocumentTests {
         alarm.GetFirstProperty("ACTION")!.Value = action;
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_ALARM_ACTION_INVALID" &&
-            issue.ComponentName == "VALARM" && issue.PropertyName == "ACTION");
+            issue.Location!.Split('/')[0] == "VALARM" && issue.Location!.EndsWith("/ACTION", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1416,7 +1416,7 @@ public sealed class IcsDocumentTests {
         alarm.AddProperty(propertyName, propertyName == "DURATION" ? "PT10M" : "4");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.PropertyName == propertyName);
+            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -1515,9 +1515,9 @@ public sealed class IcsDocumentTests {
         if (missingProperty != "UID") component.AddProperty("UID", "required@example.test");
         if (missingProperty != "DTSTAMP") component.AddProperty("DTSTAMP", "20260718T090000Z");
 
-        ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
+        EmailDiagnostic issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_PROPERTY_REQUIRED" &&
-            finding.ComponentName == componentName && finding.PropertyName == missingProperty);
+            finding.Location!.Split('/')[0] == componentName && finding.Location!.EndsWith("/" + missingProperty, StringComparison.Ordinal));
         Assert.Equal(OfficeDiagnosticSeverity.Error, issue.Severity);
     }
 
@@ -1535,8 +1535,8 @@ public sealed class IcsDocumentTests {
         alarm.AddProperty("ATTACH", "https://example.test/second.wav");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.ComponentName == "VALARM" &&
-            issue.PropertyName == "ATTACH");
+            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.Location!.Split('/')[0] == "VALARM" &&
+            issue.Location!.EndsWith("/ATTACH", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1552,8 +1552,8 @@ public sealed class IcsDocumentTests {
         alarm.AddProperty("ATTACH", "https://example.test/sound.wav");
 
         Assert.DoesNotContain(document.Validate(), issue =>
-            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.ComponentName == "VALARM" &&
-            issue.PropertyName == "ATTACH");
+            issue.Code == "ICAL_PROPERTY_CARDINALITY" && issue.Location!.Split('/')[0] == "VALARM" &&
+            issue.Location!.EndsWith("/ATTACH", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -191,7 +191,7 @@ public sealed class OutlookMessageToEmlTests {
     private static void AssertBlocked(EmailDocument source, string name) {
         OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() => ToEml(source));
         Assert.Contains(blocked.Report.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml && diagnostic.Message.Contains(name));
+            diagnostic.Code == EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml && diagnostic.Message.Contains(name));
     }
 
     private static byte[] ToEml(EmailDocument document) => document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });

@@ -23,14 +23,13 @@ public sealed class ExternalEmailStoreCorpusTests {
             var before = new FileInfo(path);
             long beforeLength = before.Length;
             DateTime beforeWriteTimeUtc = before.LastWriteTimeUtc;
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true });
             var references = new List<EmailStoreItemReference>();
-            foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions {
-                MaxItems = maximumItems,
+            foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreScope {
                 IncludeAssociatedItems = true,
                 IncludeOrphanedItems = true
-            })) {
+            }).Take(maximumItems)) {
                 references.Add(reference);
             }
             int itemCount = references.Count;
@@ -46,7 +45,7 @@ public sealed class ExternalEmailStoreCorpusTests {
                 _ = session.ReadItem(reference, safeProjection);
             }
 
-            EmailStoreDiagnostic[] tableFailures = session.Diagnostics.Where(diagnostic =>
+            EmailDiagnostic[] tableFailures = session.Diagnostics.Where(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_PST_TABLE_CONTEXT").ToArray();
             if (tableFailures.Length > 0) {
                 failures.Add(string.Concat(
@@ -96,20 +95,19 @@ public sealed class ExternalEmailStoreCorpusTests {
                 string.Concat("officeimo-private-conversion-", Guid.NewGuid().ToString("N"), ".pst"));
             try {
                 var readerOptions = new EmailStoreReaderOptions {
-                    MaxItemCount = maximumItems,
+                    MaxItems = maximumItems,
                     MaxAttachmentBytes = 64L * 1024 * 1024,
                     MaxTotalAttachmentBytes = 256L * 1024 * 1024,
                     RetainAttachmentContent = false,
                     IncludeAssociatedItems = true,
                     IncludeOrphanedItems = true
                 };
-                EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+                EmailStorePstExportReport report = StoreConversion.ToPst(
                     sourcePath, destinationPath, readerOptions,
-                    new EmailStorePstConversionOptions {
+                    new EmailStorePstExportOptions {
                         LossPolicy = OfficeLossPolicy.Report,
                         ContinueOnError = true,
-                        IncludeAssociatedItems = true,
-                        IncludeOrphanedItems = true,
+                        Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
                         MaxItems = maximumItems
                     });
                 convertedItems = checked(convertedItems + report.ConvertedItems);
@@ -120,17 +118,16 @@ public sealed class ExternalEmailStoreCorpusTests {
                 Assert.Equal(report.ConvertedItems, report.Verification.MatchedItems);
                 Assert.Empty(report.Verification.Issues);
                 Assert.Null(report.Verification.ManifestPath);
-                using EmailStoreSession converted = EmailStoreSession.Open(destinationPath,
+                using EmailStore converted = EmailStore.Open(destinationPath,
                     new EmailStoreReaderOptions {
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true
                     });
                 Assert.Equal(report.ConvertedItems, converted.EnumerateItems(
-                    new EmailStoreEnumerationOptions {
-                        MaxItems = maximumItems,
+                    new EmailStoreScope {
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true
-                    }).Count());
+                    }).Take(maximumItems).Count());
 
                 source.Refresh();
                 Assert.Equal(sourceLength, source.Length);

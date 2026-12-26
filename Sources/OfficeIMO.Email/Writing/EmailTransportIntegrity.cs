@@ -67,11 +67,9 @@ internal static class EmailTransportIntegrity {
             }
             if (policy == OfficeSignatureMutationPolicy.BlockSave) {
                 return new EmailDiagnostic(Code, "Writing the message again would invalidate its transport signatures.",
-                    OfficeDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
-                    EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.Confirmed,
-                    "To save it anyway, set EmailSaveOptions.SignatureMutationPolicy to RemoveInvalidatedSignatures or PreserveSignatureMarkup. " +
-                    "To keep an unchanged message valid, set PreserveRawSource when loading and saving it.",
-                    isRetryable: false, lossKind: OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Error, location, OfficeConversionLossKind.Omission, "artifact-conversion",
+                    suggestedAction: "To save it anyway, set EmailSaveOptions.SignatureMutationPolicy to RemoveInvalidatedSignatures or PreserveSignatureMarkup. " +
+                    "To keep an unchanged message valid, set PreserveRawSource when loading and saving it.");
             }
             return new EmailDiagnostic(Code, policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
                     ? "Transport signature headers are removed from regenerated output."

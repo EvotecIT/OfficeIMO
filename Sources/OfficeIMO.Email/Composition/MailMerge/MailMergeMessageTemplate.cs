@@ -50,12 +50,12 @@ internal sealed class MailMergeMessageTemplate {
 
     private void Read(bool isProtected) {
         if (isProtected) {
-            Findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedMessage, null, string.Empty,
+            Findings.Add(EmailDiagnosticCodes.MergeUnsupportedMessage, null, string.Empty,
                 "A signed or encrypted message cannot be a mail merge template. Use the message as it was before it was protected.");
             return;
         }
         if (_message.OutlookItemKind != OutlookItemKind.Message) {
-            Findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedMessage, null, string.Empty,
+            Findings.Add(EmailDiagnosticCodes.MergeUnsupportedMessage, null, string.Empty,
                 "A mail merge template must be an email message, not an Outlook item of kind " + _message.OutlookItemKind + ".");
             return;
         }
@@ -83,7 +83,7 @@ internal sealed class MailMergeMessageTemplate {
         if (rtf == null) return;
         if (_message.Body.Text == null && _message.Body.Html == null) {
             if (rtf.IndexOf(@"\{\{", StringComparison.Ordinal) >= 0) {
-                Findings.Add(EmailMailMergeTemplateIssueKind.RichTextBody, null, string.Empty,
+                Findings.Add(EmailDiagnosticCodes.MergeRichTextBody, null, string.Empty,
                     "The template has only a rich-text body, which cannot be merged. Save it with an HTML or plain-text body.");
             }
             return;
@@ -93,7 +93,7 @@ internal sealed class MailMergeMessageTemplate {
         _message.Body.Rtf = null;
         if (_message.Body.Html != null) return;
         const string message = "The rich-text body of the template was left out, so its formatting is lost. Save the template with an HTML body to keep it.";
-        Findings.Add(EmailMailMergeTemplateIssueKind.RichTextBody, null, string.Empty, message, preventsMerge: false);
+        Findings.Add(EmailDiagnosticCodes.MergeRichTextBody, null, string.Empty, message, preventsMerge: false);
         _diagnostics.Add(new EmailDiagnostic("EMAIL_MAIL_MERGE_RICH_TEXT_REMOVED", message, OfficeDiagnosticSeverity.Warning, "body/rtf",
             OfficeConversionLossKind.Omission));
     }
@@ -157,12 +157,12 @@ internal sealed class MailMergeMessageTemplate {
             if (!MimeWriter.IsManagedHeader(header.Name)) {
                 _headers[index] = ReadText(header.Value, EmailMailMergePart.Header);
             } else if (!MimeWriter.IsAddressHeader(header.Name) && !IsReplacedReceipt(header.Name) && HasField(header.Value)) {
-                Findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.Header, header.Name,
+                Findings.Add(EmailDiagnosticCodes.MergeUnsupportedLocation, EmailMailMergePart.Header, header.Name,
                     "The '" + header.Name + "' header cannot hold merge fields.");
             }
         }
         if (_message.MessageMetadata.Categories.Any(HasField) && !_message.Headers.Any(header => header.Name.Equals("Keywords", StringComparison.OrdinalIgnoreCase))) {
-            Findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.Header, "Keywords",
+            Findings.Add(EmailDiagnosticCodes.MergeUnsupportedLocation, EmailMailMergePart.Header, "Keywords",
                 "Categories cannot hold merge fields.");
         }
     }

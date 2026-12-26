@@ -7,7 +7,7 @@ public sealed class EmailStorePstCompactionPlan {
         int selectedItems, int associatedItems, int orphanedItems,
         int excludedSearchFolderItems, int unknownSizeItems,
         long estimatedOutputBytes, bool itemLimitReached,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         DestinationPath = destinationPath;
         Options = options;
         SourceBytes = sourceBytes;
@@ -47,7 +47,7 @@ public sealed class EmailStorePstCompactionPlan {
     /// <summary>Whether at least one source reference existed beyond the configured bound.</summary>
     public bool ItemLimitReached { get; }
     /// <summary>Format, protection, bounds, destination, source, and selection diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Whether the verified rewrite may start.</summary>
     public bool IsExecutable => SelectedItems > 0 && !ItemLimitReached &&
         !Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error) &&

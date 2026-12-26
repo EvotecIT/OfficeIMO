@@ -17,7 +17,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
             Length = 1
         });
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
 
         Assert.Contains("src=\"cid:officeimo-resource-", projection.Html,
             StringComparison.OrdinalIgnoreCase);
@@ -34,7 +34,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.AddAttachment(CreateInlineAttachment("second", 1));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailBodyProjection.Create(document, new EmailBodyProjectionOptions {
+            document.ProjectBody(new EmailBodyProjectionOptions {
                 MaxResourceBytes = long.MaxValue,
                 MaxTotalResourceBytes = long.MaxValue
             }));
@@ -54,7 +54,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.AddAttachment(CreateInlineAttachment(
             "duplicate@example.test", 1, "second.png", "images/second.png"));
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
         string alias = projection.Document.CreateDocumentForConversion()
             .QuerySelector("img")!.GetAttribute("src")!;
 
@@ -71,7 +71,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.AddAttachment(CreateInlineAttachment(
             "location@example.test", 1, "other.png", "logo.png"));
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
 
         Assert.Contains("src=\"cid:location@example.test\"", projection.Html,
             StringComparison.OrdinalIgnoreCase);
@@ -83,7 +83,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.AddAttachment(CreateInlineAttachment(
             "filename@example.test", 1, "logo.png", null));
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
 
         Assert.Contains("src=\"cid:filename@example.test\"", projection.Html,
             StringComparison.OrdinalIgnoreCase);
@@ -99,7 +99,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<img src='cid:old@example.test'>"; });
         document.AddAttachment(attachment);
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
         EmailBodyResource resource = Assert.Single(projection.Resources);
 
         attachment.ContentId = "new@example.test";
@@ -130,7 +130,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.AddAttachment(CreateInlineAttachment(
             "lower@example.test", 1, "lower.png", "images/logo.png"));
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
 
         Assert.Contains("src=\"cid:lower@example.test\"", projection.Html,
             StringComparison.OrdinalIgnoreCase);
@@ -144,7 +144,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.AddAttachment(CreateInlineAttachment(
             "second@example.test", 1, "second.png", "shared.png"));
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult projection = document.ProjectBody();
         OfficeIMO.Html.Dom.HtmlElement image = projection.Document.CreateDocumentForConversion()
             .QuerySelector("img")!;
 

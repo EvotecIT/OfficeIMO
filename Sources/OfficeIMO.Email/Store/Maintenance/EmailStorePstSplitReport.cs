@@ -6,7 +6,7 @@ public sealed class EmailStorePstSplitPartReport : OfficeConversionReport {
 
     internal EmailStorePstSplitPartReport(EmailStorePstSplitPlanPart plan,
         EmailStorePstWriteReport writeReport, EmailStorePstVerificationReport verification,
-        int skippedItems, IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        int skippedItems, IReadOnlyList<EmailDiagnostic> diagnostics) {
         Plan = plan;
         WriteReport = writeReport;
         Verification = verification;
@@ -43,7 +43,7 @@ public sealed class EmailStorePstSplitPartReport : OfficeConversionReport {
     /// <summary>Selected items skipped under explicit continuation policy.</summary>
     public int SkippedItems { get; }
     /// <summary>Part-specific preservation and verification diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Final bytes minus the dry-run estimate. Positive means the final PST was larger.</summary>
     public long EstimateDeltaBytes => WriteReport.BytesWritten - Plan.EstimatedBytes;
     /// <summary>Whether the final PST exceeded the configured estimated partition target.</summary>
@@ -67,7 +67,7 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
 
     internal EmailStorePstSplitReport(EmailStorePstSplitPlan plan,
         IReadOnlyList<EmailStorePstSplitPartReport> parts,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         Plan = plan;
         Parts = parts;
         NativeDiagnostics = diagnostics;
@@ -89,7 +89,7 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
     /// <summary>Committed verified parts.</summary>
     public IReadOnlyList<EmailStorePstSplitPartReport> Parts { get; }
     /// <summary>Aggregate commit and fidelity diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Total committed items.</summary>
     public int WrittenItems => Parts.Sum(part => part.WriteReport.ItemCount);
     /// <summary>Total committed output bytes.</summary>

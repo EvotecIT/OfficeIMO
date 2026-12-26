@@ -16,12 +16,12 @@ public sealed class MeetingCompositionTests {
     public void MessagesAboutAMeetingBelongTogether(string format) {
         EmailDocument request = Request("Agenda", new OutlookAppointment { Uid = "planning-1@example.com", Location = "Room 1", ReminderIsSet = true, ReminderDeltaMinutes = 15 });
         EmailDocument received = Through(request, format);
-        EmailDocument update = EmailComposer.MeetingUpdate(received, options: At(1)).Document;
+        EmailDocument update = received.CreateMeetingUpdate(options: At(1)).Document;
         update.Appointment!.Start = Start.AddDays(1);
         update.Appointment.End = Start.AddDays(1).AddHours(2);
         EmailDocument updated = Through(update, format);
-        EmailDocument cancellation = EmailComposer.MeetingCancellation(updated, options: At(2)).Document;
-        EmailDocument response = EmailComposer.MeetingResponse(updated, Bob, OutlookMeetingCommunicationKind.ResponseTentative, options: At(3)).Document;
+        EmailDocument cancellation = updated.CreateMeetingCancellation(options: At(2)).Document;
+        EmailDocument response = updated.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseTentative, options: At(3)).Document;
 
         const string attendee = " ATTENDEE;ROLE=REQ-PARTICIPANT;CN=Bob;RSVP=TRUE:mailto:bob@example.com";
         Assert.Equal("METHOD:REQUEST UID:planning-1@example.com DTSTAMP:20270104T080000Z SUMMARY:Planning DESCRIPTION:Agenda DTSTART:20270107T090000Z DTEND:20270107T100000Z LOCATION:Room 1 SEQUENCE:0 " +
@@ -41,8 +41,8 @@ public sealed class MeetingCompositionTests {
     [Fact]
     public void OutlookGetsWhatItKeepsForAMeetingThatWasReceived() {
         EmailDocument request = Through(Request(), "msg");
-        EmailDocument cancellation = Through(EmailComposer.MeetingCancellation(request).Document, "msg");
-        EmailDocument response = Through(EmailComposer.MeetingResponse(request, Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Document, "msg");
+        EmailDocument cancellation = Through(request.CreateMeetingCancellation().Document, "msg");
+        EmailDocument response = Through(request.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Document, "msg");
 
         // MS-OXOCAL 3.1.4.6.1, 3.1.4.9 and 3.1.4.8.
         Assert.Equal("IPM.Schedule.Meeting.Request 3 1 2 InitialRequest", State(request));
@@ -59,18 +59,18 @@ public sealed class MeetingCompositionTests {
     [Fact]
     public void MeetingWithoutAUidGetsOneThatStaysAndCanBePassedOn() {
         var appointment = new OutlookAppointment { Start = Start };
-        EmailDocument first = EmailComposer.MeetingRequest(Ann, "Planning", appointment).Document;
+        EmailDocument first = EmailDocument.CreateMeetingRequest(Ann, "Planning", appointment).Document;
         string? uid = first.Appointment!.Uid;
 
         Assert.False(string.IsNullOrEmpty(uid));
         Assert.Null(appointment.Uid);
-        Assert.NotEqual(uid, EmailComposer.MeetingRequest(Ann, "Planning", appointment).Document.Appointment!.Uid);
+        Assert.NotEqual(uid, EmailDocument.CreateMeetingRequest(Ann, "Planning", appointment).Document.Appointment!.Uid);
         first.AddRecipient(EmailRecipientKind.To, Bob);
         foreach (string format in new[] { "eml", "msg", "ics" }) Assert.Equal(uid, Through(first, format).Appointment!.Uid);
 
         // Only the UID and the number of the last version were kept.
         var kept = new OutlookAppointment { Start = Start, Uid = uid, Sequence = 2 };
-        EmailDocument later = EmailComposer.MeetingRequest(Ann, "Planning", kept).Document;
+        EmailDocument later = EmailDocument.CreateMeetingRequest(Ann, "Planning", kept).Document;
         Assert.Equal(OutlookMeetingRequestTypes.FullUpdate, later.MeetingCommunication!.RequestType);
         Assert.Equal(first.Appointment.CleanGlobalObjectId, later.Appointment!.CleanGlobalObjectId);
         // An identifier of Outlook is its own UID (MS-OXCICAL 2.1.3.1.1.20.26).
@@ -87,15 +87,15 @@ public sealed class MeetingCompositionTests {
         Assert.Null(request.Body.Text);
         Assert.DoesNotContain("DESCRIPTION", Describe(read), StringComparison.Ordinal);
 
-        EmailDocument update = EmailComposer.MeetingUpdate(read).Document;
+        EmailDocument update = read.CreateMeetingUpdate().Document;
         update.Appointment!.IsAllDay = true;
         update.Appointment.Start = new DateTimeOffset(2027, 1, 11, 0, 0, 0, TimeSpan.Zero);
         update.Appointment.End = new DateTimeOffset(2027, 1, 13, 0, 0, 0, TimeSpan.Zero);
         update.Appointment.Location = "Room 2";
         Assert.Equal("This meeting has been updated.\n\nSubject: Planning\nWhen: Monday, 11 January 2027 - Tuesday, 12 January 2027 (all day)\nWhere: Room 2\nOrganizer: Ann", Text(Through(update, "eml")));
-        Assert.StartsWith("This meeting has been canceled.\n", Text(Through(EmailComposer.MeetingCancellation(read).Document, "eml")), StringComparison.Ordinal);
+        Assert.StartsWith("This meeting has been canceled.\n", Text(Through(read.CreateMeetingCancellation().Document, "eml")), StringComparison.Ordinal);
         Assert.StartsWith("Bob has declined this meeting.\n",
-            Text(Through(EmailComposer.MeetingResponse(read, Bob, OutlookMeetingCommunicationKind.ResponseDeclined).Document, "eml")), StringComparison.Ordinal);
+            Text(Through(read.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseDeclined).Document, "eml")), StringComparison.Ordinal);
 
         // A message that was read without a text is written as it was.
         Assert.Null(Through(Through(request, "msg"), "eml").Body.Text);
@@ -113,7 +113,7 @@ public sealed class MeetingCompositionTests {
         request.Appointment!.Recurrence!.DeletedOccurrenceDates.Add(new DateTime(2027, 2, 4));
 
         Assert.Contains("\nWhen: Thursday, 7 January 2027 10:00 - 11:00 (Europe/Warsaw)\nRepeats: every 2 weeks, 10 times\n", Text(Through(request, "eml")), StringComparison.Ordinal);
-        EmailDocument update = EmailComposer.MeetingUpdate(Through(request, "msg")).Document;
+        EmailDocument update = Through(request, "msg").CreateMeetingUpdate().Document;
         update.Appointment!.Recurrence!.DeletedOccurrenceDates.Add(new DateTime(2027, 1, 21));
 
         string[] before = Occurrences(request), after = Occurrences(Through(update, "msg"));
@@ -127,7 +127,7 @@ public sealed class MeetingCompositionTests {
             "RECURRENCE-ID:20270107T090000Z\nDTSTART:20270108T120000Z\nDTEND:20270108T130000Z\nSUMMARY:Planning\nORGANIZER:mailto:ann@example.com\nATTENDEE;RSVP=TRUE:mailto:bob@example.com\nEND:VEVENT\nEND:VCALENDAR\n").Replace("\n", "\r\n"));
         EmailDocument message = Assert.Single(EmailPortableContentImport.FromCalendar(request).Value);
 
-        EmailDocument response = EmailComposer.MeetingResponse(message, Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Document;
+        EmailDocument response = message.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Document;
 
         foreach (string format in new[] { "eml", "msg", "ics" }) {
             ContentLineComponent written = Assert.Single(ToCalendar(Through(response, format)).GetComponents("VEVENT"));
@@ -144,8 +144,8 @@ public sealed class MeetingCompositionTests {
             "--a\nContent-Type: text/plain\n\nThursday 7 Jan 2027, 10am\n--a\nContent-Type: text/html\n\n<b>Thursday 7 Jan 2027, 10am</b>\n--a\nContent-Type: text/calendar; method=REQUEST; charset=utf-8\n\n" + calendar + "--a--\n" +
             "--m\nContent-Type: application/ics; name=invite.ics\nContent-Disposition: attachment; filename=invite.ics\n\n" + calendar + "--m\nContent-Type: text/plain\nContent-Disposition: attachment; filename=agenda.txt\n\nAgenda\n--m--\n").Replace("\n", "\r\n"))).Document;
 
-        EmailDocument update = Through(EmailComposer.MeetingUpdate(invitation, options: At(0)).Document, "eml");
-        Assert.Empty(EmailComposer.MeetingCancellation(invitation).Document.Attachments);
+        EmailDocument update = Through(invitation.CreateMeetingUpdate(options: At(0)).Document, "eml");
+        Assert.Empty(invitation.CreateMeetingCancellation().Document.Attachments);
 
         Assert.Equal("Planning", update.Subject);
         Assert.StartsWith("This meeting has been updated.", update.Body.Text, StringComparison.Ordinal);
@@ -170,16 +170,16 @@ public sealed class MeetingCompositionTests {
         // The mail text has the link beside the old time, and the description does not have it.
         EmailDocument invitation = Invitation("Agenda. Thursday 10am. Join: " + link, "DESCRIPTION:Agenda\n" + line + "\n");
 
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(invitation);
+        EmailCompositionResult result = invitation.CreateMeetingUpdate();
         EmailDocument update = Through(result.Document, "eml");
 
         Assert.Empty(result.Diagnostics);
         Assert.Equal("Agenda\n\n" + link, Text(update));
         Assert.Contains("DESCRIPTION:Agenda\\n\\n" + link + " ", Describe(update), StringComparison.Ordinal);
-        Assert.Equal("New agenda\n\n" + link, Text(EmailComposer.MeetingUpdate(invitation, "New agenda").Document));
+        Assert.Equal("New agenda\n\n" + link, Text(invitation.CreateMeetingUpdate("New agenda").Document));
         // It is there only once in the update after that, and nobody joins a cancelled meeting.
-        Assert.Equal(Text(update), Text(EmailComposer.MeetingUpdate(update).Document));
-        Assert.Equal("Agenda", Text(EmailComposer.MeetingCancellation(invitation).Document));
+        Assert.Equal(Text(update), Text(update.CreateMeetingUpdate().Document));
+        Assert.Equal("Agenda", Text(invitation.CreateMeetingCancellation().Document));
     }
 
     [Fact]
@@ -187,21 +187,21 @@ public sealed class MeetingCompositionTests {
         EmailDocument invitation = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:https://example.com/meet\nLOCATION:https://example.com/room\nURL:https://example.com/room\nCONTACT:Eve\nATTACH:https://example.com/meet\nATTACH:cid:plan\n",
             "<html><body><p>Agenda</p></body></html>");
 
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(invitation);
+        EmailCompositionResult result = invitation.CreateMeetingUpdate();
 
         Assert.Equal("Agenda\n\nhttps://example.com/meet", Text(result.Document));
         Assert.Equal("<html><body><p>Agenda</p><p><a href=\"https://example.com/meet\">https://example.com/meet</a></p></body></html>", result.Document.Body.Html!.Trim());
         EmailDiagnostic omitted = Assert.Single(result.Diagnostics);
         Assert.Equal("EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED", omitted.Code);
         Assert.EndsWith(": CONTACT, ATTACH.", omitted.Message, StringComparison.Ordinal);
-        Assert.Empty(EmailComposer.MeetingCancellation(invitation).Diagnostics);
+        Assert.Empty(invitation.CreateMeetingCancellation().Diagnostics);
     }
 
     [Fact]
     public void UpdateKeepsTheHtmlDescriptionOfTheCalendar() {
         EmailDocument invitation = Invitation("Thursday 10am", "X-ALT-DESC;FMTTYPE=text/html:<p>Agenda <a href=\"https://example.com/a\">file</a></p>\n");
 
-        EmailDocument update = EmailComposer.MeetingUpdate(invitation).Document;
+        EmailDocument update = invitation.CreateMeetingUpdate().Document;
 
         Assert.Equal("<p>Agenda <a href=\"https://example.com/a\">file</a></p>", update.Body.Html);
         Assert.StartsWith("Agenda file", Text(update), StringComparison.Ordinal);
@@ -247,17 +247,17 @@ public sealed class MeetingCompositionTests {
         // Only the calendar of the ICS file has the link, so MSG would not take it.
         EmailDocument stored = place == "ics" ? request : Through(request, "msg");
 
-        EmailDocument same = EmailComposer.MeetingUpdate(stored).Document;
+        EmailDocument same = stored.CreateMeetingUpdate().Document;
         AssertHasLinkOnce(same, link);
         if (same.Body.Html != null) Assert.Equal(1, Count(System.Net.WebUtility.HtmlDecode(same.Body.Html), "href=" + (place == "html" ? "'" : "\"") + link));
         foreach (string format in new[] { "eml", "msg", "ics" }) {
-            EmailCompositionResult first = EmailComposer.MeetingUpdate(stored, "New agenda");
+            EmailCompositionResult first = stored.CreateMeetingUpdate("New agenda");
             Assert.Empty(first.Diagnostics);
             AssertHasLinkOnce(first.Document, link);
             EmailDocument saved = Through(first.Document, format);
             AssertHasLinkOnce(saved, link);
-            AssertHasLinkOnce(EmailComposer.MeetingUpdate(saved).Document, link);
-            EmailCompositionResult second = EmailComposer.MeetingUpdate(saved, "Last agenda");
+            AssertHasLinkOnce(saved.CreateMeetingUpdate().Document, link);
+            EmailCompositionResult second = saved.CreateMeetingUpdate("Last agenda");
             Assert.Empty(second.Diagnostics);
             AssertHasLinkOnce(Through(second.Document, format), link);
             Assert.StartsWith("Last agenda", Text(second.Document), StringComparison.Ordinal);
@@ -269,7 +269,7 @@ public sealed class MeetingCompositionTests {
     public void NewTextLeavesOutLinksOfTheOldTextAndNamesThem() {
         EmailDocument request = Request("Agenda: https://example.com/a. Thursday 10am. Join " + Teams + " or call tel:+1-412-555-0123, see <https://example.com/b>");
 
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(request, "New agenda, https://example.com/b");
+        EmailCompositionResult result = request.CreateMeetingUpdate("New agenda, https://example.com/b");
 
         Assert.Equal("New agenda, https://example.com/b\n\n" + Teams, Text(result.Document));
         EmailDiagnostic omitted = Assert.Single(result.Diagnostics);
@@ -284,13 +284,13 @@ public sealed class MeetingCompositionTests {
     public void NewTextWithAnotherLinkToJoinReplacesTheOldOne(string old, string link) {
         EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:" + old + "\nATTACH:https://files.example.com/plan\n");
 
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(request, "Join " + link);
+        EmailCompositionResult result = request.CreateMeetingUpdate("Join " + link);
 
         Assert.Equal("Join " + link + "\n\nhttps://files.example.com/plan", Text(result.Document));
         Assert.EndsWith(": " + old + ".", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
         Assert.DoesNotContain(old, ToCalendar(result.Document).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
         // The text can also be changed in the draft.
-        EmailDocument draft = EmailComposer.MeetingUpdate(request).Document;
+        EmailDocument draft = request.CreateMeetingUpdate().Document;
         EmailDocument saved = Through(draft, "msg");
         draft.Body.Text = saved.Body.Text = "Join " + link;
         foreach (EmailDocument changed in new[] { draft, saved, Through(saved, "msg") })
@@ -304,16 +304,16 @@ public sealed class MeetingCompositionTests {
     public void LinkToJoinOfANewTextIsTheOneToReplaceNextTime(string format) {
         const string room = "https://meet.example.com/room-";
         EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:" + room + "1\n");
-        EmailDocument changed = EmailComposer.MeetingUpdate(request).Document;
+        EmailDocument changed = request.CreateMeetingUpdate().Document;
         changed.Body.Text = "Join " + room + "2";
 
-        foreach (EmailDocument second in new[] { EmailComposer.MeetingUpdate(request, "Join " + room + "2").Document, changed }) {
+        foreach (EmailDocument second in new[] { request.CreateMeetingUpdate("Join " + room + "2").Document, changed }) {
             EmailDocument saved = Through(second, format);
             Assert.Contains("X-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + room + "2\r\n", ToCalendar(saved).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
             // The text of an item that Outlook saved can be changed too.
             EmailDocument edited = Through(second, format);
             edited.Body.Text = "Join " + room + "3";
-            foreach (EmailDocument third in new[] { EmailComposer.MeetingUpdate(saved, "Join " + room + "3").Document }.Concat(format == "msg" ? new[] { Through(edited, "msg") } : new EmailDocument[0])) {
+            foreach (EmailDocument third in new[] { saved.CreateMeetingUpdate("Join " + room + "3").Document }.Concat(format == "msg" ? new[] { Through(edited, "msg") } : new EmailDocument[0])) {
                 Assert.Equal("Join " + room + "3", Text(third));
                 string calendar = ToCalendar(Through(third, format)).ToIcs().Replace("\r\n ", "");
                 Assert.Contains("X-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + room + "3\r\n", calendar, StringComparison.Ordinal);
@@ -327,7 +327,7 @@ public sealed class MeetingCompositionTests {
         string[] links = Enumerable.Range(0, 1500).Select(index => "https://files.example.com/plan-" + index).ToArray();
         string lines = string.Concat(links.Concat(links).Select(link => "ATTACH:" + link + "\n"));
 
-        EmailDocument update = EmailComposer.MeetingUpdate(Invitation("Agenda", "DESCRIPTION:Agenda\n" + lines, "<p>Agenda</p>")).Document;
+        EmailDocument update = Invitation("Agenda", "DESCRIPTION:Agenda\n" + lines, "<p>Agenda</p>").CreateMeetingUpdate().Document;
 
         Assert.Equal("Agenda\n\n" + string.Join("\n\n", links), Text(update));
     }
@@ -340,7 +340,7 @@ public sealed class MeetingCompositionTests {
         const string join = "https://meet.example.com/room-1";
         EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:" + join + "\n");
 
-        EmailDocument update = EmailComposer.MeetingUpdate(request, "See " + link).Document;
+        EmailDocument update = request.CreateMeetingUpdate("See " + link).Document;
 
         Assert.Equal("See " + link + "\n\n" + join, Text(update));
         Assert.Contains(":" + join + "\r\n", ToCalendar(Through(update, "msg")).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
@@ -360,15 +360,70 @@ public sealed class MeetingCompositionTests {
         const string link = "https://us02web.zoom.us/j/123";
         EmailDocument request = Request("Agenda", new OutlookAppointment { Location = location.Replace("{0}", Teams) });
 
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(request, "Join " + link);
+        EmailCompositionResult result = request.CreateMeetingUpdate("Join " + link);
 
         Assert.Equal(expected, result.Document.Appointment!.Location);
         Assert.EndsWith(": " + Teams + ".", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
         Assert.DoesNotContain(Teams, ToCalendar(result.Document).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
         // A text that keeps the link, or has none, leaves the place alone.
-        Assert.Equal(request.Appointment!.Location, EmailComposer.MeetingUpdate(request, "New agenda").Document.Appointment!.Location);
-        Assert.Equal(request.Appointment.Location, EmailComposer.MeetingUpdate(request, "Join " + Teams + " or " + link).Document.Appointment!.Location);
+        Assert.Equal(request.Appointment!.Location, request.CreateMeetingUpdate("New agenda").Document.Appointment!.Location);
+        Assert.Equal(request.Appointment.Location, request.CreateMeetingUpdate("Join " + Teams + " or " + link).Document.Appointment!.Location);
     }
+
+    [Theory]
+    [InlineData("eml", "CONFERENCE;VALUE=URI:{0}\n", "{0}", "")]
+    [InlineData("msg", "CONFERENCE;VALUE=URI:{0}\n", "Room 5; {0}", "Room 5")]
+    [InlineData("ics", "CONFERENCE;VALUE=URI:{0}\n", "Room 5; {0}", "Room 5")]
+    [InlineData("msg", "", "Room 5; {0}", "Room 5")]
+    public void TextChangedInTheDraftTakesTheOldLinkOutOfThePlace(string format, string lines, string location, string expected) {
+        const string old = "https://us02web.zoom.us/j/123", link = "https://us02web.zoom.us/j/456";
+        EmailDocument draft = Invitation("Agenda", ("DESCRIPTION:Agenda\nLOCATION:" + location.Replace(";", "\\;") + "\n" + lines).Replace("{0}", old)).CreateMeetingUpdate().Document;
+        string? inherited = draft.Appointment!.Location;
+        draft.Body.Text = "Join " + link;
+
+        EmailDocument saved = Through(draft, format);
+
+        Assert.Equal(expected, saved.Appointment!.Location ?? "");
+        string calendar = ToCalendar(saved).ToIcs().Replace("\r\n ", "");
+        Assert.Contains("\r\nX-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + link + "\r\n", calendar, StringComparison.Ordinal);
+        Assert.DoesNotContain(old, calendar, StringComparison.Ordinal);
+        Assert.Empty(SaveFindings(draft, format));
+        // The draft is still the one the caller has, and the next version starts from what was sent.
+        Assert.Equal(inherited, draft.Appointment.Location);
+        Assert.Equal(expected, draft.CreateMeetingUpdate().Document.Appointment!.Location ?? "");
+        Assert.Equal(expected, draft.CreateMeetingCancellation().Document.Appointment!.Location ?? "");
+    }
+
+    [Theory]
+    [InlineData("eml")]
+    [InlineData("msg")]
+    [InlineData("ics")]
+    public void PlaceStaysWhenTheChangedTextDoesNotReplaceItsLink(string format) {
+        const string old = "https://us02web.zoom.us/j/123", link = "https://us02web.zoom.us/j/456";
+        const string place = "DESCRIPTION:Agenda {1}\nLOCATION:Room 5\\; {0}\nCONFERENCE;VALUE=URI:{0}\n";
+        // The place was changed by hand, so it stays, and the save says that it does not fit the text.
+        Check("", draft => { draft.Appointment!.Location = "Room 6; " + old; draft.Body.Text = "Join " + link; }, "Room 6; " + old, link, isUnclear: true);
+        Check("", draft => { draft.Appointment!.Location = "Room 6"; draft.Body.Text = "Join " + link; }, "Room 6", link, isUnclear: false);
+        // Another link was in the text from the start. It only counts when the old one is taken out, and then nobody knows why.
+        Check(link, draft => draft.Body.Text = "New agenda " + link, "Room 5; " + old, old, isUnclear: false);
+        Check(old + " " + link, draft => draft.Body.Text = "Agenda " + link, "Room 5; " + old, old, isUnclear: true);
+        Check("", draft => draft.Body.Text = "New agenda", "Room 5; " + old, old, isUnclear: false);
+        Check("", draft => draft.Body.Text = "Join " + old + " or " + link, "Room 5; " + old, old, isUnclear: false);
+
+        void Check(string text, Action<EmailDocument> change, string location, string joins, bool isUnclear) {
+            EmailDocument draft = Invitation("Agenda " + text, place.Replace("{0}", old).Replace("{1}", text)).CreateMeetingUpdate().Document;
+            change(draft);
+            EmailDocument saved = Through(draft, format);
+            Assert.Equal(location, saved.Appointment!.Location);
+            Assert.Contains("\r\nX-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + joins + "\r\n", ToCalendar(saved).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+            Assert.Equal(isUnclear ? new[] { "EMAIL_CALENDAR_JOIN_LINK_UNCLEAR None" } : Array.Empty<string>(), SaveFindings(draft, format));
+        }
+    }
+
+    private static string[] SaveFindings(EmailDocument draft, string format) => (format == "ics"
+        ? EmailPortableContentExport.ToCalendar(draft).Diagnostics.Select(item => item.Code + " " + item.LossKind)
+        : new EmailDocumentWriter().Write(draft, Stream.Null, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml).Diagnostics.Select(item => item.Code + " " + item.LossKind))
+        .Where(finding => finding.Contains("LINK")).ToArray();
 
     [Theory]
     [InlineData("https://teams.microsoft.com/l/channel/19%3aabc/General")]
@@ -376,7 +431,7 @@ public sealed class MeetingCompositionTests {
     [InlineData("https://meet.google.com/about")]
     [InlineData("https://example.com/?next=https://us02web.zoom.us/j/123")]
     public void LinkThatOnlyLooksLikeOneToJoinIsNamed(string link) {
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(Request("See " + link), "New agenda");
+        EmailCompositionResult result = Request("See " + link).CreateMeetingUpdate("New agenda");
 
         Assert.Equal("New agenda", Text(result.Document));
         Assert.EndsWith(": " + link + ".", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
@@ -405,18 +460,18 @@ public sealed class MeetingCompositionTests {
         request.Mapi.Set(new MapiPropertyKey<int>("PidLidConferencingType", MapiPropertySets.Appointment, 0x8241, MapiPropertyType.Integer32), type);
         request.Mapi.Set(new MapiPropertyKey<string>("PidLidNetShowUrl", MapiPropertySets.Appointment, 0x8248, MapiPropertyType.Unicode), link);
 
-        Assert.Equal(isKept ? "Agenda\n\n" + link : "Agenda", Text(EmailComposer.MeetingUpdate(Through(request, "msg")).Document));
+        Assert.Equal(isKept ? "Agenda\n\n" + link : "Agenda", Text(Through(request, "msg").CreateMeetingUpdate().Document));
     }
 
     [Fact]
     public void ChangedLocationDoesNotTakeTheLinkToJoinAway() {
         const string link = "https://meet.example.com/room-1";
-        EmailDocument draft = EmailComposer.MeetingUpdate(Invitation("Agenda", "DESCRIPTION:Agenda\nLOCATION:" + link + "\nCONFERENCE;VALUE=URI:" + link + "\n")).Document;
+        EmailDocument draft = Invitation("Agenda", "DESCRIPTION:Agenda\nLOCATION:" + link + "\nCONFERENCE;VALUE=URI:" + link + "\n").CreateMeetingUpdate().Document;
         Assert.Equal("Agenda", Text(draft));
         draft.Appointment!.Location = "Room 2";
 
         foreach (string format in new[] { "eml", "msg", "ics" })
-            Assert.Equal("Agenda\n\n" + link, Text(EmailComposer.MeetingUpdate(Through(draft, format)).Document));
+            Assert.Equal("Agenda\n\n" + link, Text(Through(draft, format).CreateMeetingUpdate().Document));
     }
 
     [Theory]
@@ -425,7 +480,7 @@ public sealed class MeetingCompositionTests {
     [InlineData("Room <5>", true, false)]
     [InlineData("tel:+1-412-555-0123", true, true)]
     public void OnlyAnAddressBecomesALinkInTheMarkup(string value, bool isKept, bool isLink) {
-        EmailCompositionResult result = EmailComposer.MeetingUpdate(Invitation("Agenda", "X-ALT-DESC;FMTTYPE=text/html:<p>Agenda</p>\nCONFERENCE:" + value + "\n", "<p>Agenda</p>"));
+        EmailCompositionResult result = Invitation("Agenda", "X-ALT-DESC;FMTTYPE=text/html:<p>Agenda</p>\nCONFERENCE:" + value + "\n", "<p>Agenda</p>").CreateMeetingUpdate();
 
         string encoded = System.Net.WebUtility.HtmlEncode(value);
         Assert.Equal("<p>Agenda</p>" + (isLink ? "<p><a href=\"" + encoded + "\">" + encoded + "</a></p>" : isKept ? "<p>" + encoded + "</p>" : ""), result.Document.Body.Html!.Trim());
@@ -437,7 +492,7 @@ public sealed class MeetingCompositionTests {
     public void TextOfADescriptionWithMarkupHasTheAddressesOfItsLinks() {
         EmailDocument request = Invitation("Thursday 10am", "X-ALT-DESC;FMTTYPE=text/html:<p>Agenda <a href=\"https://example.com/plan?a=1&amp;b=2\">Plan</a></p>\n");
 
-        EmailDocument update = EmailComposer.MeetingUpdate(request).Document;
+        EmailDocument update = request.CreateMeetingUpdate().Document;
 
         Assert.Equal("Agenda Plan\nhttps://example.com/plan?a=1&b=2", Text(update));
         Assert.Contains("https://example.com/plan?a=1&b=2", ToCalendar(update).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
@@ -448,8 +503,8 @@ public sealed class MeetingCompositionTests {
         EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\n");
         request.RecipientList.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("eve@example.com")));
 
-        Assert.Empty(EmailComposer.MeetingResponse(request, Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics);
-        Assert.Equal("EMAIL_COMPOSITION_ATTENDEE_NOT_INVITED", Assert.Single(EmailComposer.MeetingResponse(request, new EmailAddress("eve@example.com"),
+        Assert.Empty(request.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics);
+        Assert.Equal("EMAIL_COMPOSITION_ATTENDEE_NOT_INVITED", Assert.Single(request.CreateMeetingResponse(new EmailAddress("eve@example.com"),
             OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics).Code);
     }
 
@@ -459,7 +514,7 @@ public sealed class MeetingCompositionTests {
         request.RecipientList.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("eve@example.com")));
         request.RecipientList.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("office@example.com")));
 
-        foreach (EmailCompositionResult result in new[] { EmailComposer.MeetingUpdate(request), EmailComposer.MeetingCancellation(request) }) {
+        foreach (EmailCompositionResult result in new[] { request.CreateMeetingUpdate(), request.CreateMeetingCancellation() }) {
             Assert.Equal(new[] { "bob@example.com", "office@example.com", "room@example.com" }, result.Document.Recipients.Select(recipient => recipient.Address.Address).OrderBy(address => address));
             Assert.Equal(new[] { "mailto:bob@example.com", "mailto:room@example.com" },
                 Assert.Single(ToCalendar(result.Document).GetComponents("VEVENT")).GetProperties("ATTENDEE").Select(property => property.Value).OrderBy(address => address));
@@ -471,7 +526,7 @@ public sealed class MeetingCompositionTests {
     [InlineData("https://redirect.example.com/?u=https://meet.example.com/room-1", 2)]
     [InlineData("Join:https://meet.example.com/room-1", 1)]
     public void LinkInsideOfAnotherLinkIsNotTheLink(string text, int count) {
-        EmailDocument update = EmailComposer.MeetingUpdate(Invitation(text, "DESCRIPTION:" + text + "\nCONFERENCE;VALUE=URI:https://meet.example.com/room-1\n")).Document;
+        EmailDocument update = Invitation(text, "DESCRIPTION:" + text + "\nCONFERENCE;VALUE=URI:https://meet.example.com/room-1\n").CreateMeetingUpdate().Document;
 
         Assert.Equal(count, Count(Text(update), "https://meet.example.com/room-1"));
     }
@@ -481,9 +536,9 @@ public sealed class MeetingCompositionTests {
         EmailDocument invitation = Invitation("Thursday 10am", "X-ALT-DESC;FMTTYPE=text/html:<p>Agenda <img src=\"cid:plan@example.com\"></p>\n",
             "<p>Thursday 10am <img src=\"cid:clock@example.com\"></p>", "plan@example.com", "clock@example.com");
 
-        foreach (EmailDocument message in new[] { EmailComposer.MeetingUpdate(invitation).Document, EmailComposer.MeetingCancellation(invitation).Document })
+        foreach (EmailDocument message in new[] { invitation.CreateMeetingUpdate().Document, invitation.CreateMeetingCancellation().Document })
             Assert.Equal("plan@example.com", Assert.Single(Through(message, "eml").Attachments, attachment => attachment.ContentType == "image/png").ContentId!.Trim('<', '>'));
-        Assert.Empty(EmailComposer.MeetingUpdate(invitation, "New agenda").Document.Attachments);
+        Assert.Empty(invitation.CreateMeetingUpdate("New agenda").Document.Attachments);
     }
 
     private static void AssertHasLinkOnce(EmailDocument message, string link) {
@@ -506,7 +561,7 @@ public sealed class MeetingCompositionTests {
         request.AddAttachment(new MemoryStream(Encoding.ASCII.GetBytes(calendar)), "schedule.ics");
 
         foreach (string format in new[] { "eml", "msg" }) {
-            EmailDocument update = Through(EmailComposer.MeetingUpdate(Through(request, format)).Document, format);
+            EmailDocument update = Through(Through(request, format).CreateMeetingUpdate().Document, format);
 
             EmailAttachment[] files = update.Attachments.Where(attachment => attachment.FileName == "schedule.ics").ToArray();
             Assert.Equal(isKept ? 1 : 0, files.Length);
@@ -518,17 +573,17 @@ public sealed class MeetingCompositionTests {
     [Fact]
     public void ComposerRefusesOrReportsWhatCannotWork() {
         EmailDocument request = Request();
-        EmailDocument response = EmailComposer.MeetingResponse(request, Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Document;
-        Assert.Throws<ArgumentException>(() => EmailComposer.MeetingRequest(Ann, "Planning", new OutlookAppointment()));
-        Assert.Throws<ArgumentException>(() => EmailComposer.MeetingUpdate(new EmailDocument()));
-        Assert.Throws<ArgumentException>(() => EmailComposer.MeetingUpdate(response));
-        Assert.Throws<ArgumentException>(() => EmailComposer.MeetingResponse(EmailComposer.MeetingCancellation(request).Document, Bob, OutlookMeetingCommunicationKind.ResponseAccepted));
-        Assert.Throws<ArgumentOutOfRangeException>(() => EmailComposer.MeetingResponse(request, Bob, OutlookMeetingCommunicationKind.Cancellation));
+        EmailDocument response = request.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Document;
+        Assert.Throws<ArgumentException>(() => EmailDocument.CreateMeetingRequest(Ann, "Planning", new OutlookAppointment()));
+        Assert.Throws<InvalidOperationException>(() => new EmailDocument().CreateMeetingUpdate());
+        Assert.Throws<InvalidOperationException>(() => response.CreateMeetingUpdate());
+        Assert.Throws<InvalidOperationException>(() => request.CreateMeetingCancellation().Document.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseAccepted));
+        Assert.Throws<ArgumentOutOfRangeException>(() => request.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.Cancellation));
 
-        Assert.Equal("EMAIL_COMPOSITION_ATTENDEE_NOT_INVITED", Assert.Single(EmailComposer.MeetingResponse(request, new EmailAddress("eve@example.com"),
+        Assert.Equal("EMAIL_COMPOSITION_ATTENDEE_NOT_INVITED", Assert.Single(request.CreateMeetingResponse(new EmailAddress("eve@example.com"),
             OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics).Code);
         request.From = new EmailAddress("/o=Example/cn=ann", "Ann", "EX");
-        EmailCompositionResult unresolved = EmailComposer.MeetingResponse(request, Bob, OutlookMeetingCommunicationKind.ResponseAccepted);
+        EmailCompositionResult unresolved = request.CreateMeetingResponse(Bob, OutlookMeetingCommunicationKind.ResponseAccepted);
         Assert.Equal("EMAIL_COMPOSITION_UNRESOLVED_ADDRESS", Assert.Single(unresolved.Diagnostics).Code);
         Assert.Empty(unresolved.Document.Recipients);
     }
@@ -592,7 +647,7 @@ public sealed class MeetingCompositionTests {
         appointment ??= new OutlookAppointment();
         appointment.Start = Start;
         appointment.End = Start.AddHours(1);
-        EmailDocument request = EmailComposer.MeetingRequest(Ann, "Planning", appointment, text, At(0)).Document;
+        EmailDocument request = EmailDocument.CreateMeetingRequest(Ann, "Planning", appointment, text, At(0)).Document;
         request.AddRecipient(EmailRecipientKind.To, Bob);
         return request;
     }

@@ -37,7 +37,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
         // Outlook leaves the root folder of a PST without a name.
         Assert.Equal(string.Empty, rootName);
         Assert.Equal(expected.Skip(1), Subjects(_source));
-        using EmailStoreSession edited = EmailStoreSession.Open(_source);
+        using EmailStore edited = EmailStore.Open(_source);
         Assert.Single(edited.Folders, folder => folder.Name == "Added");
         Assert.Single(edited.Folders, folder => folder.Name == "Workshop Contacts");
     }
@@ -46,7 +46,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     public void ConvertingKeepsEveryItem() {
         string destination = Path.Combine(_root, "converted.pst");
 
-        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(_source, destination);
+        EmailStorePstExportReport report = StoreConversion.ToPst(_source, destination);
 
         Assert.Equal(ItemCount, report.ConvertedItems);
         Assert.True(report.Verification?.IsSuccessful, Describe(report.NativeDiagnostics));
@@ -57,10 +57,10 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     [Fact]
     public void CompactingKeepsEveryItem() {
         string destination = Path.Combine(_root, "compact.pst");
-        using (EmailStoreSession session = EmailStoreSession.Open(_source)) {
-            EmailStorePstCompactionReport report = session.CompactToPst(destination);
-            Assert.True(report.IsVerified);
-            Assert.False(report.HasLoss, Describe(report.Conversion.NativeDiagnostics));
+        using (EmailStore session = EmailStore.Open(_source)) {
+            EmailStorePstExportReport report = session.CompactToPst(destination);
+            Assert.True(report.Verification!.IsSuccessful);
+            Assert.False(report.HasLoss, Describe(report.NativeDiagnostics));
         }
         Assert.Equal(Subjects(_source), Subjects(destination));
     }
@@ -68,7 +68,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     [Fact]
     public void SplittingKeepsEveryItemOnce() {
         EmailStorePstSplitReport report;
-        using (EmailStoreSession session = EmailStoreSession.Open(_source)) {
+        using (EmailStore session = EmailStore.Open(_source)) {
             report = session.SplitToPst(Path.Combine(_root, "part.pst"),
                 new EmailStorePstSplitOptions { MaxEstimatedBytesPerPart = 200_000 });
         }
@@ -83,7 +83,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
         File.Copy(_source, second);
         string destination = Path.Combine(_root, "merged.pst");
 
-        EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
+        EmailStorePstMergeReport report = EmailStore.MergeToPst(
             new[] { new EmailStoreMergeSource(_source, "One"), new EmailStoreMergeSource(second, "Two") }, destination,
             new EmailStorePstMergeOptions { Deduplicate = false });
 
@@ -97,7 +97,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     [InlineData(EmailFileFormat.Eml)]
     [InlineData(EmailFileFormat.OutlookMsg)]
     public void ExportingWritesEveryItem(EmailFileFormat format) {
-        using EmailStoreSession session = EmailStoreSession.Open(_source);
+        using EmailStore session = EmailStore.Open(_source);
         EmailStoreExportReport report = session.SaveAsMessages(Path.Combine(_root, "export"),
             new EmailStoreExportOptions { Format = format });
         Assert.Equal(ItemCount, report.SucceededCount);
@@ -105,12 +105,12 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     }
 
     private static string[] Subjects(string path) {
-        using EmailStoreSession session = EmailStoreSession.Open(path);
+        using EmailStore session = EmailStore.Open(path);
         return session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Subject ?? string.Empty)
             .OrderBy(subject => subject, StringComparer.Ordinal).ToArray();
     }
 
-    private static string Describe(IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+    private static string Describe(IEnumerable<EmailDiagnostic> diagnostics) =>
         string.Join(Environment.NewLine, diagnostics.Select(diagnostic =>
             diagnostic.Severity + " " + diagnostic.Code + ": " + diagnostic.Message + " @" + diagnostic.Location));
 }

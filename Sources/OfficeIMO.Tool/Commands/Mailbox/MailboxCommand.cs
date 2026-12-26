@@ -43,19 +43,19 @@ The commands write versioned JSON to standard output.
             token.ThrowIfCancellationRequested();
             switch (arguments.Operation) {
                 case MailboxOperation.Plan:
-                    EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(
+                    EmailStoreThunderbirdMigrationPlan plan = EmailStore.PlanThunderbirdMigration(
                         arguments.Source!, arguments.Destination, arguments.Options, token);
                     await WriteJsonAsync(output, "officeimo.mailbox.plan.v1", plan,
                         MailboxCommandJsonContext.Default.MailboxPlanResult).ConfigureAwait(false);
                     return (int)(plan.CanMigrate ? OfficeImoToolExitCode.Success : OfficeImoToolExitCode.ValidationFailed);
                 case MailboxOperation.Migrate:
-                    EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox(
+                    EmailStoreThunderbirdMigrationReport migration = EmailStore.MigrateToThunderbird(
                         arguments.Source!, arguments.Destination, arguments.Options, cancellationToken: token);
                     await WriteJsonAsync(output, "officeimo.mailbox.migrate.v1", migration,
                         MailboxCommandJsonContext.Default.MailboxMigrationResult).ConfigureAwait(false);
                     return (int)MigrationExitCode(migration);
                 case MailboxOperation.Verify:
-                    EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration(
+                    EmailStoreThunderbirdMigrationVerification verification = EmailStore.VerifyThunderbirdMigration(
                         arguments.Destination, token);
                     await WriteJsonAsync(output, "officeimo.mailbox.verify.v1", verification,
                         MailboxCommandJsonContext.Default.MailboxVerificationResult).ConfigureAwait(false);
@@ -75,7 +75,7 @@ The commands write versioned JSON to standard output.
         }
     }
 
-    private static OfficeImoToolExitCode MigrationExitCode(EmailStoreMailboxMigrationReport report) {
+    private static OfficeImoToolExitCode MigrationExitCode(EmailStoreThunderbirdMigrationReport report) {
         if (report.IsCommitted) return OfficeImoToolExitCode.Success;
         return report.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_DESTINATION_EXISTS")
             ? OfficeImoToolExitCode.OutputFailed
@@ -97,7 +97,7 @@ The commands write versioned JSON to standard output.
 internal sealed record MailboxCommandResult<T>(string Schema, T Result);
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
-[JsonSerializable(typeof(MailboxCommandResult<EmailStoreMailboxMigrationPlan>), TypeInfoPropertyName = "MailboxPlanResult")]
-[JsonSerializable(typeof(MailboxCommandResult<EmailStoreMailboxMigrationReport>), TypeInfoPropertyName = "MailboxMigrationResult")]
-[JsonSerializable(typeof(MailboxCommandResult<EmailStoreMailboxMigrationVerification>), TypeInfoPropertyName = "MailboxVerificationResult")]
+[JsonSerializable(typeof(MailboxCommandResult<EmailStoreThunderbirdMigrationPlan>), TypeInfoPropertyName = "MailboxPlanResult")]
+[JsonSerializable(typeof(MailboxCommandResult<EmailStoreThunderbirdMigrationReport>), TypeInfoPropertyName = "MailboxMigrationResult")]
+[JsonSerializable(typeof(MailboxCommandResult<EmailStoreThunderbirdMigrationVerification>), TypeInfoPropertyName = "MailboxVerificationResult")]
 internal sealed partial class MailboxCommandJsonContext : JsonSerializerContext;

@@ -6,7 +6,7 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
 
     internal EmailStoreSalvageReport(EmailStoreFormat sourceFormat, string destinationDirectory,
         string? manifestPath, bool stoppedAtLimit, IReadOnlyList<EmailStoreSalvageEntry> entries,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, bool discoveryCompleted) {
+        IReadOnlyList<EmailDiagnostic> diagnostics, bool discoveryCompleted) {
         SourceFormat = sourceFormat;
         DestinationDirectory = destinationDirectory;
         ManifestPath = manifestPath;
@@ -55,7 +55,7 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
     /// <summary>Per-item outcomes in source order.</summary>
     public IReadOnlyList<EmailStoreSalvageEntry> Entries { get; }
     /// <summary>Source-level damage, limit, and publication diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Items recovered completely.</summary>
     public int RecoveredCount => Entries.Count(static entry => entry.Status == EmailStoreSalvageStatus.Recovered);
     /// <summary>Items recovered with damaged, missing, or unverified parts.</summary>

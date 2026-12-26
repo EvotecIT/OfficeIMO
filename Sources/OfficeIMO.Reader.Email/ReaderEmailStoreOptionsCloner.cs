@@ -10,7 +10,7 @@ internal static class ReaderEmailStoreOptionsCloner {
         return new ReaderEmailStoreOptions {
             ConcealedTextPolicy = policy,
             StoreOptions = CloneStoreOptions(options?.StoreOptions ?? EmailStoreReaderOptions.Defaults),
-            Query = CloneQuery(options?.Query),
+            Query = options?.Query?.Clone(),
             ItemReadOptions = CloneItemReadOptions(options?.ItemReadOptions),
             StreamAttachmentContent = options?.StreamAttachmentContent ?? true,
             MaxItems = options?.MaxItems ?? 1_000,
@@ -41,11 +41,11 @@ internal static class ReaderEmailStoreOptionsCloner {
             MaxNodeCount = source.MaxNodeCount,
             MaxBTreeDepth = source.MaxBTreeDepth,
             MaxCachedBTreePages = source.MaxCachedBTreePages,
-            MaxFolderCount = source.MaxFolderCount,
-            MaxItemCount = source.MaxItemCount,
+            MaxFolders = source.MaxFolders,
+            MaxItems = source.MaxItems,
             MaxPropertiesPerItem = source.MaxPropertiesPerItem,
-            MaxDecodedPropertyBytesPerItem = source.MaxDecodedPropertyBytesPerItem,
-            MaxAttachmentsPerItem = source.MaxAttachmentsPerItem,
+            MaxDecodedPropertyBytes = source.MaxDecodedPropertyBytes,
+            MaxAttachments = source.MaxAttachments,
             MaxAttachmentBytes = source.MaxAttachmentBytes,
             MaxTotalAttachmentBytes = source.MaxTotalAttachmentBytes,
             RetainAttachmentContent = source.RetainAttachmentContent,
@@ -74,21 +74,4 @@ internal static class ReaderEmailStoreOptionsCloner {
             MaxDecodedPropertyBytes = options.MaxDecodedPropertyBytes,
             PreferStreamingAttachmentContent = options.PreferStreamingAttachmentContent
         };
-
-    private static EmailStoreQuery? CloneQuery(EmailStoreQuery? query) => query == null
-        ? null
-        : new EmailStoreQuery(
-            query.FolderId,
-            query.IncludeDescendants,
-            query.IncludeAssociatedItems,
-            query.IncludeOrphanedItems,
-            query.ItemKind,
-            query.SubjectContains,
-            query.SenderContains,
-            query.Since,
-            query.Before,
-            query.HasAttachments,
-            query.IsRead,
-            query.MaxItemsScanned,
-            query.MaxResults);
 }

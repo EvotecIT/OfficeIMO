@@ -273,7 +273,7 @@ public sealed class IcsOccurrenceExpansionTests {
         IcsOccurrenceExpansionResult result = Expand(content, "20260601", "20260701");
 
         Assert.Equal("20260601T090000,20260602T090000,20260603T090000", Starts(result));
-        Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCancelled));
+        Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCanceled));
         Assert.Equal(IcsTemporalValueKind.Date, result.Occurrences[1].RecurrenceId.Kind);
         Assert.Equal("ICAL_RECURRENCE_ID_TYPE_MISMATCH", Assert.Single(result.Diagnostics).Code);
     }
@@ -303,7 +303,7 @@ public sealed class IcsOccurrenceExpansionTests {
             Event("UID:d", "RECURRENCE-ID:" + recurrenceId, "STATUS:CANCELLED"), "20260601", "20260701");
 
         Assert.Equal("20260601T000000,20260602T000000,20260603T000000", Starts(result));
-        Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCancelled));
+        Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCanceled));
         Assert.Equal("ICAL_RECURRENCE_ID_TYPE_MISMATCH", Assert.Single(result.Diagnostics).Code);
     }
 
@@ -314,7 +314,7 @@ public sealed class IcsOccurrenceExpansionTests {
                 "RRULE:FREQ=DAILY;COUNT=1") + Event("UID:n", "RECURRENCE-ID:20260601T220000Z", "STATUS:CANCELLED"),
             "20260602", "20260603").Occurrences);
 
-        Assert.True(occurrence.IsCancelled);
+        Assert.True(occurrence.IsCanceled);
         Assert.Equal(TimeSpan.FromHours(4), occurrence.EndInstant - occurrence.StartInstant);
     }
 
@@ -329,7 +329,7 @@ public sealed class IcsOccurrenceExpansionTests {
             Event("UID:z", "RECURRENCE-ID:" + recurrenceId, "STATUS:CANCELLED"), "20260301", "20260401",
             new IcsOccurrenceExpansionOptions { FloatingTimeZone = floating }).Occurrences);
 
-        Assert.True(occurrence.IsCancelled);
+        Assert.True(occurrence.IsCanceled);
         Assert.Equal("2026-03-07T12:00:00-05:00", Instant(occurrence));
         Assert.Equal(TimeSpan.FromHours(23), occurrence.EndInstant - occurrence.StartInstant);
     }
@@ -444,7 +444,7 @@ public sealed class IcsOccurrenceExpansionTests {
             "2026-06-03T09:00:00-04:00 override cancelled", "2026-06-04T09:00:00-04:00", "2026-06-04T15:00:00+00:00 override",
             "2026-06-05T09:00:00-04:00", "2026-06-20T14:00:00-04:00 override"
         }, result.Occurrences.Select(item => Instant(item) + (item.IsOverride ? " override" : "") +
-            (item.IsCancelled ? " cancelled" : "")));
+            (item.IsCanceled ? " cancelled" : "")));
         IcsOccurrence moved = result.Occurrences.Last();
         Assert.Equal(new DateTime(2026, 6, 2, 9, 0, 0), moved.RecurrenceId.Value);
         Assert.Equal("Moved", moved.Component.GetFirstProperty("SUMMARY")!.Value);

@@ -16,7 +16,7 @@ public sealed class PstNamedPropertyMapTests {
             BinaryProperty(0x0003, entries),
             BinaryProperty(0x0004, strings)
         };
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
 
         PstNamedPropertyMap map = PstNamedPropertyMap.Read(mappingProperties, diagnostics, "nameid");
         var values = new[] {
@@ -40,7 +40,7 @@ public sealed class PstNamedPropertyMapTests {
         byte[] entries = new byte[16];
         WriteEntry(entries, 0, 7, guidIndex: 8, stringNamed: false, propertyIndex: 0);
         WriteEntry(entries, 8, 500, guidIndex: 2, stringNamed: true, propertyIndex: 1);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
 
         PstNamedPropertyMap map = PstNamedPropertyMap.Read(
             new[] { BinaryProperty(0x0003, entries) }, diagnostics, "nameid");

@@ -1,8 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Controls bounded lightweight item enumeration from an open store.</summary>
-[PowerForge.Fluent.Fluent]
-public sealed class EmailStoreEnumerationOptions {
+/// <summary>A scope and the largest number of references one internal enumeration may return.</summary>
+internal sealed class EmailStoreEnumerationOptions {
     /// <summary>Optional folder identifier. Null enumerates every folder.</summary>
     public EmailStoreFolderId? FolderId { get; set; }
 
@@ -20,28 +19,6 @@ public sealed class EmailStoreEnumerationOptions {
 
     /// <summary>Whether normal folder contents are included.</summary>
     public bool IncludeRegularItems { get; set; } = true;
-
-    /// <summary>Creates options for one typed folder scope.</summary>
-    public static EmailStoreEnumerationOptions ForFolder(EmailStoreFolderId folderId,
-        bool includeDescendants = false, bool includeAssociatedItems = false,
-        int maxItems = int.MaxValue) =>
-        new EmailStoreEnumerationOptions {
-            FolderId = folderId, IncludeDescendants = includeDescendants,
-            IncludeAssociatedItems = includeAssociatedItems, MaxItems = maxItems
-        };
-
-    /// <summary>Creates an associated-information-only scope without scanning normal item tables.</summary>
-    public static EmailStoreEnumerationOptions ForAssociated(
-        EmailStoreFolderId? folderId = null, bool includeDescendants = false,
-        int maxItems = int.MaxValue) =>
-        new EmailStoreEnumerationOptions {
-            FolderId = folderId,
-            IncludeDescendants = includeDescendants,
-            IncludeAssociatedItems = true,
-            IncludeOrphanedItems = false,
-            MaxItems = maxItems,
-            IncludeRegularItems = false
-        };
 
     internal EmailStoreEnumerationOptions Validated() {
         if (FolderId is { IsEmpty: true }) throw new ArgumentException("The folder identifier cannot be empty.", nameof(FolderId));

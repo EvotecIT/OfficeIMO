@@ -29,7 +29,7 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `pdf-load`, `pdf-text`, `pdf-render` | `PdfDocument.Load` with page enumeration, `ExtractText`, `Render.Pages` for page 1 |
 | `rtf` | `RtfDocument.Load` |
 | `eml`, `msg` | `EmailDocument.Load` |
-| `pst` | `EmailStoreSession.Open`, then the first 32 items; an item whose reference no longer resolves (`KeyNotFoundException` from `ReadItem`) is skipped, as mailbox migration and search do |
+| `pst` | `EmailStore.Open`, then the first 32 items; an item whose reference no longer resolves (`KeyNotFoundException` from `ReadItem`) is skipped, as mailbox migration and search do |
 | `mbox` | `EmailMailbox.Load` |
 | `zip`, `7z`, `rar`, `tar`, `cab-cpio-ar` | `ArchiveReader.Open`, then up to 64 members |
 | `gzip`, `zstd`, `xz`, `bzip2`, `lz4` | `ArchiveCodec.Decompress` (`xz` also covers lzip) |

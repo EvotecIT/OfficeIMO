@@ -29,7 +29,7 @@ public sealed class EmlxMetadataPreservationTests {
         using var output = new MemoryStream();
         EmailSaveReport result = new EmailStoreEmlxWriter().Write(original, output);
         result.ThrowIfLoss();
-        EmailDocument rewritten = new EmailStoreReader().Read(output, "rewritten.emlx").Store.Folders.Single().Items.Single().Document;
+        EmailDocument rewritten = EmailStore.ReadAll(output, "rewritten.emlx").Store.Folders.Single().Items.Single().Document;
 
         IReadOnlyDictionary<string, object?> values = Metadata(rewritten);
         Assert.Equal(1L << 40, values["flags"]);
@@ -61,7 +61,7 @@ public sealed class EmlxMetadataPreservationTests {
         document.Properties["Emlx:Metadata"] = exact;
         using var output = new MemoryStream();
         new EmailStoreEmlxWriter().Write(document, output).ThrowIfLoss();
-        EmailDocument rewritten = new EmailStoreReader().Read(output, "edited.emlx")
+        EmailDocument rewritten = EmailStore.ReadAll(output, "edited.emlx")
             .Store.Folders.Single().Items.Single().Document;
         Assert.Equal("new", Metadata(rewritten)["vendor"]);
         Assert.False(Metadata(rewritten).ContainsKey("remove"));
@@ -86,11 +86,11 @@ public sealed class EmlxMetadataPreservationTests {
             Assert.Equal(new byte[] { 123 }, output.ToArray());
         } else {
             Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
-            EmailDocument loaded = new EmailStoreReader().Read(output, "opaque.emlx").Store.Folders.Single().Items.Single().Document;
+            EmailDocument loaded = EmailStore.ReadAll(output, "opaque.emlx").Store.Folders.Single().Items.Single().Document;
             Assert.Equal(raw, Assert.IsType<byte[]>(loaded.Properties["Emlx:RawMetadata"]));
             using var second = new MemoryStream();
             await writer.WriteAsync(loaded, second);
-            EmailDocument reloaded = new EmailStoreReader().Read(second, "opaque-again.emlx").Store.Folders.Single().Items.Single().Document;
+            EmailDocument reloaded = EmailStore.ReadAll(second, "opaque-again.emlx").Store.Folders.Single().Items.Single().Document;
             Assert.Equal(raw, Assert.IsType<byte[]>(reloaded.Properties["Emlx:RawMetadata"]));
         }
     }
@@ -103,7 +103,7 @@ public sealed class EmlxMetadataPreservationTests {
         Assert.Empty(result.Diagnostics);
         using var output = new MemoryStream();
         new EmailStoreEmlxWriter().Write(original, output).ThrowIfLoss();
-        EmailDocument rewritten = new EmailStoreReader().Read(output, "integers.emlx").Store.Folders.Single().Items.Single().Document;
+        EmailDocument rewritten = EmailStore.ReadAll(output, "integers.emlx").Store.Folders.Single().Items.Single().Document;
         foreach (long value in new[] { 128L, 255L, 32768L, 65535L, 2147483648L, 4294967295L, -1L, -2L }) {
             string key = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Assert.Equal(value, Metadata(original)[key]);
@@ -116,7 +116,7 @@ public sealed class EmlxMetadataPreservationTests {
         byte[] metadata = Convert.FromBase64String(BinaryFixture);
         using var input = Envelope(metadata);
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailStoreReader(new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 }).Read(input, "bounded.emlx"));
+            EmailStore.ReadAll(input, "bounded.emlx", new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 }));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), error.LimitName);
     }
 
@@ -141,7 +141,7 @@ public sealed class EmlxMetadataPreservationTests {
 
     private static EmailDocument Read(byte[] metadata, out EmailStoreReadResult result) {
         using var input = Envelope(metadata);
-        result = new EmailStoreReader().Read(input, "fixture.emlx");
+        result = EmailStore.ReadAll(input, "fixture.emlx");
         return Assert.Single(Assert.Single(result.Store.Folders).Items).Document;
     }
 

@@ -69,7 +69,7 @@ public sealed class MsgLocaleTests {
                 Assert.False(report.HasLoss);
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { RetainAttachmentContent = true });
             EmailDocument parsed = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             AssertNestedMessages(parsed, assertLanguage: false);

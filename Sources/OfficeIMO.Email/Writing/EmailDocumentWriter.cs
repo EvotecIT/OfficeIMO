@@ -148,7 +148,7 @@ internal sealed class EmailDocumentWriter {
                 EnsureOutputLimit(subjectEdit.Length);
                 return new WritePreparation(document, format, diagnostics, preservedSource: null, subjectEdit: subjectEdit);
             }
-            diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.PreservedSourceModelChanged,
+            diagnostics.Add(new EmailDiagnostic(EmailDiagnosticCodes.PreservedSourceModelChanged,
                 "The preserved source was not reused because the email model changed after reading or could not be verified as unchanged.",
                 OfficeDiagnosticSeverity.Warning));
         }
@@ -262,7 +262,7 @@ internal sealed class EmailDocumentWriter {
 
         internal EmailSaveReport CreateCompletedResult(long bytesWritten) {
             bool hasCompletedDataLoss = HasPotentialDataLoss || Diagnostics.Any(item =>
-                item.DataLossRisk != EmailDataLossRisk.None ||
+                item.HasEstablishedLoss ||
                 item.Severity == OfficeDiagnosticSeverity.Error);
             EmailArtifactSourceSelection sourceSelection = EmailArtifactSourceSelection.Regenerated;
             if (PreservedSource != null) sourceSelection = EmailArtifactSourceSelection.PreservedSource;

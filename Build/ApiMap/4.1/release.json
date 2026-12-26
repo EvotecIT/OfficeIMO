@@ -3,13 +3,14 @@
   "version": "4.1",
   "baseline": "4.0.1",
   "title": "OfficeIMO 4.1",
-  "intro": "OfficeIMO 4.1 tidies up parts of the 4.0 API that did not follow its own rules, mainly in the archive package. There are no compatibility wrappers.\n\nUpdate every OfficeIMO package reference to 4.1 together, rebuild, and work through the compiler errors with the sections below. Behaviour changes that still compile are listed with the package they affect.",
+  "intro": "OfficeIMO 4.1 tidies up parts of the 4.0 API that did not follow its own rules, mainly in the archive and email packages. There are no compatibility wrappers.\n\nUpdate every OfficeIMO package reference to 4.1 together, rebuild, and work through the compiler errors with the sections below. Behaviour changes that still compile are listed with the package they affect.",
   "files": [
     "general",
     "core",
     "word",
     "excel",
     "archives",
-    "tool"
+    "tool",
+    "email"
   ]
 }

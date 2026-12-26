@@ -9,13 +9,13 @@ public sealed class MboxStoreReaderTests {
     public void SessionDetectsEnumeratesSearchesAndReadsMbox() {
         byte[] bytes = CreateMailboxBytes();
         using var stream = new MemoryStream(bytes);
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "archive.mbox");
+        using EmailStore session = EmailStore.Open(stream, "archive.mbox");
 
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
-        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery(subjectContains: "Second")).Results);
+        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery { SubjectContains = "Second" }).Results);
         EmailStoreItem first = session.ReadItem(references[0]);
 
-        Assert.Equal(EmailStoreFormat.Mbox, EmailStoreReader.DetectFormat(stream, "renamed.bin"));
+        Assert.Equal(EmailStoreFormat.Mbox, EmailStore.DetectFormat(stream, "renamed.bin"));
         Assert.Equal(EmailStoreFormat.Mbox, session.Format);
         Assert.Equal("archive", session.DisplayName);
         Assert.Equal(bytes.LongLength, session.SourceLength);
@@ -34,8 +34,8 @@ public sealed class MboxStoreReaderTests {
         Buffer.BlockCopy(mailbox, 0, bytes, preamble.Length, mailbox.Length);
         using var stream = new MemoryStream(bytes);
 
-        Assert.Equal(EmailStoreFormat.Mbox, EmailStoreReader.DetectFormat(stream, "renamed.bin"));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "renamed.bin");
+        Assert.Equal(EmailStoreFormat.Mbox, EmailStore.DetectFormat(stream, "renamed.bin"));
+        using EmailStore session = EmailStore.Open(stream, "renamed.bin");
         Assert.Equal(2, session.EnumerateItems().Count());
     }
 
@@ -46,7 +46,7 @@ public sealed class MboxStoreReaderTests {
         const string body = "quoted\n\nFrom x@example.com Fri Jul 10 12:00:00 2026\nSubject: Quoted\n\nend\n";
         byte[] bytes = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\nContent-Length: " + body.Length +
             "\n\n" + body + "\nFrom b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\nContent-Length: 5\n\nlast\n");
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "archive.mbox",
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "archive.mbox",
             new EmailStoreReaderOptions { MboxVariant = MboxVariant.Mboxcl2 });
 
         EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference,
@@ -66,7 +66,7 @@ public sealed class MboxStoreReaderTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(stream, "archive.mbox", options));
+            EmailStore.Open(stream, "archive.mbox", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes), exception.LimitName);
     }
@@ -78,7 +78,7 @@ public sealed class MboxStoreReaderTests {
         Assert.True(bytes.Length > 64 * 1024);
         using var stream = new MaximumReadSizeStream(bytes, 64 * 1024);
 
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "large.mbox");
+        using EmailStore session = EmailStore.Open(stream, "large.mbox");
 
         Assert.Equal(2, session.Folders.Single().ItemCount);
         Assert.Equal(2, session.EnumerateItems().Count());
@@ -92,7 +92,7 @@ public sealed class MboxStoreReaderTests {
             MaxTotalAttachmentBytes = 10
         };
 
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "attachments.mbox", options);
+        using EmailStore session = EmailStore.Open(stream, "attachments.mbox", options);
         Assert.All(session.EnumerateItems(), reference =>
             Assert.Equal(6, Assert.Single(session.ReadItem(reference).Document.Attachments).Content!.Length));
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => session.ReadAll());
@@ -104,7 +104,7 @@ public sealed class MboxStoreReaderTests {
     [Fact]
     public void SelectiveMboxReadsOnlyDecodeRequestedAttachmentContent() {
         using var stream = new MemoryStream(CreateMailboxWithAttachments());
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "attachments.mbox");
+        using EmailStore session = EmailStore.Open(stream, "attachments.mbox");
         EmailStoreItemReference reference = session.EnumerateItems().First();
         var metadataOnly = new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata };
 
@@ -125,7 +125,7 @@ public sealed class MboxStoreReaderTests {
     [Fact]
     public void SelectedMboxReadsDoNotDelegateThroughSingleByteBufferReads() {
         using var stream = new RejectSingleByteBufferReadStream(CreateMailboxBytes());
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "archive.mbox");
+        using EmailStore session = EmailStore.Open(stream, "archive.mbox");
         EmailStoreItemReference reference = session.EnumerateItems().First();
 
         EmailStoreItem item = session.ReadItem(reference);
@@ -138,7 +138,7 @@ public sealed class MboxStoreReaderTests {
         byte[] bytes = Encoding.ASCII.GetBytes(
             "From sender@example.com Fri Jul 10 12:00:00 2026\nplain body\n");
         using var stream = new MemoryStream(bytes);
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "diagnostics.mbox");
+        using EmailStore session = EmailStore.Open(stream, "diagnostics.mbox");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         int indexedCount = session.Diagnostics.Count;
 
@@ -155,7 +155,7 @@ public sealed class MboxStoreReaderTests {
         byte[] archive = new byte[pair.Length * 10];
         for (int index = 0; index < 10; index++) Buffer.BlockCopy(pair, 0, archive, index * pair.Length, pair.Length);
         using var stream = new CountingReadStream(archive);
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "bulk.mbox");
+        using EmailStore session = EmailStore.Open(stream, "bulk.mbox");
         stream.BytesRead = 0;
 
         EmailStoreReadResult result = session.ReadAll();
@@ -170,9 +170,9 @@ public sealed class MboxStoreReaderTests {
         string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mbox");
         try {
             using var stream = new MemoryStream(CreateMailboxBytes());
-            using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
+            using EmailStore session = EmailStore.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
             EmailMailbox mailbox = EmailMailbox.Load(destination);
 
             Assert.False(report.WasTruncated);
@@ -198,9 +198,9 @@ public sealed class MboxStoreReaderTests {
         string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mbox");
         try {
             using var stream = new MemoryStream(source);
-            using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
+            using EmailStore session = EmailStore.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
             EmailMailboxEntry exported = Assert.Single(EmailMailbox.Load(destination).Messages);
 
             Assert.Equal(1, report.SucceededCount);
@@ -219,7 +219,7 @@ public sealed class MboxStoreReaderTests {
         byte[] original = CreateMailboxBytes();
         try {
             File.WriteAllBytes(source, original);
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 session.SaveAsMbox(source,
@@ -244,9 +244,9 @@ public sealed class MboxStoreReaderTests {
                 .Subject("Valid")
                 .Body(mailBody => { mailBody.Text = "Small body"; })));
             using var stream = new MemoryStream(sourceMailbox.ToBytes());
-            using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
+            using EmailStore session = EmailStore.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
+            EmailStoreExportReport report = session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report, MessageOptions = { MaxOutputBytes = 4_096 } });
 
             Assert.Equal(2, report.Entries.Count);

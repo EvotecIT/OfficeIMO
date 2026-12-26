@@ -40,7 +40,7 @@ profile formats.
 
 ## Large-store contract
 
-`EmailStoreSession` is the primary PST/OST API. Opening builds a lightweight folder catalog while NBT entries are
+`EmailStore` is the primary PST/OST API. Opening builds a lightweight folder catalog while NBT entries are
 streamed. B-tree pages use a bounded LRU cache. Item enumeration streams contents-table rows and resolves NIDs/BIDs
 on demand. `ReadSummary` decodes only browsing properties. `ReadItem` is the explicit boundary that projects one
 complete item.
@@ -85,14 +85,14 @@ and become files only when they outgrow them or a checkpoint has to keep them. I
 folder state, counters, named properties, and diagnostics; resume truncates every writer-owned artifact back to
 that committed boundary before continuing. The final PST still commits through a same-directory temporary file.
 
-`EmailStoreSession.SaveAsPst` remains a thin orchestration surface:
+`EmailStore.SaveAsPst` remains a thin orchestration surface:
 it enumerates the source, maps its folder tree, streams selected attachments, and reports source items that cannot
 be represented. All message and typed-item property projection stays in `OfficeIMO.Email` and is shared with MSG.
 A same-directory staging destination is reopened for versioned semantic comparison before the final atomic commit.
 With fail-on-data-loss enabled, verification failures preserve any existing destination and manifest. Optional
 manifests contain only keyed digests, aggregate status, ordinals, and keyed HMAC difference-path tokens.
 
-`EmailStoreConverter.MergeToPst` reuses the same session and writer boundaries for multiple PST, OST, OLM, EMLX,
+`EmailStore.MergeToPst` reuses the same session and writer boundaries for multiple PST, OST, OLM, EMLX,
 and mailbox-directory sources. It owns folder mapping policy, a bounded on-disk semantic hash set, source-read
 retries, aggregate progress, and conflict diagnostics. It never retries or skips after an uncertain destination
 mutation: writer/index failures abort the atomic output.

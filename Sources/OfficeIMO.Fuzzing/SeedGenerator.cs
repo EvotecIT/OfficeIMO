@@ -64,7 +64,7 @@ internal static class SeedGenerator {
                 string target = Path.ChangeExtension(source, ".tgz");
                 byte[]? data = TryWrite(() => {
                     File.WriteAllBytes(source, mailbox);
-                    EmailStoreConverter.ConvertMailbox(source, target, EmailStoreMailboxFormat.ZimbraTgz);
+                    using (EmailStore store = EmailStore.Open(source)) store.SaveAsZimbraArchive(target);
                     using var input = new GZipStream(File.OpenRead(target), CompressionMode.Decompress);
                     using var output = new MemoryStream();
                     input.CopyTo(output);
