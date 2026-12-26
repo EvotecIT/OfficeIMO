@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "XFDF files with nested fields, as Acrobat writes them, import under the full field names, and exported XFDF nests fields the same way. Forms that repeat a field with the same value can be exported.",
+  "pr": 4855
+}

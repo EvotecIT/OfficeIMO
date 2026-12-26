@@ -40,6 +40,40 @@ internal static partial class HtmlPdfRenderedConverter {
         internal bool Covered { get; }
     }
 
+    // The order in which a family's faces stand in for the requested one, for regular, bold, italic and bold italic.
+    private static readonly OfficeFontStyle[][] FaceStylePreferences = [
+        OrderFaceStyles(OfficeFontStyle.Regular), OrderFaceStyles(OfficeFontStyle.Bold),
+        OrderFaceStyles(OfficeFontStyle.Italic), OrderFaceStyles(OfficeFontStyle.Bold | OfficeFontStyle.Italic)
+    ];
+
+    private static OfficeFontStyle[] OrderFaceStyles(OfficeFontStyle requested) {
+        OfficeFontStyle[] styles = [OfficeFontStyle.Regular, OfficeFontStyle.Bold,
+            OfficeFontStyle.Italic, OfficeFontStyle.Bold | OfficeFontStyle.Italic];
+        Array.Sort(styles, (left, right) => OfficeFontFaceCollection.CompareFaceDescriptors(
+            OfficeFontFaceDescriptor.FromStyle(left), OfficeFontFaceDescriptor.FromStyle(right),
+            OfficeFontFaceDescriptor.FromStyle(requested)));
+        return styles;
+    }
+
+    private static int FaceIndex(bool bold, bool italic) => (bold ? 1 : 0) + (italic ? 2 : 0);
+
+    /// <summary>Asks a family's faces about the elements of one text, looking up the program of each face once.</summary>
+    private sealed class FamilyFaceCoverage(PdfCore.PdfCreateOptions options, string family) {
+        private readonly object?[] _programs = new object?[4];
+        private int _resolvedFaces;
+
+        internal bool Covers(string text, OfficeFontStyle style) {
+            bool bold = (style & OfficeFontStyle.Bold) != 0;
+            bool italic = (style & OfficeFontStyle.Italic) != 0;
+            int index = FaceIndex(bold, italic);
+            if ((_resolvedFaces & 1 << index) == 0) {
+                _programs[index] = ResolveNamedFontProgram(options, family, bold, italic);
+                _resolvedFaces |= 1 << index;
+            }
+            return _programs[index] is object program && FontProgramCoversText(program, text);
+        }
+    }
+
     private static IReadOnlyList<NamedFaceStyleRun> PlanNamedFaceStyleRuns(
         string text,
         string family,
@@ -54,14 +88,9 @@ internal static partial class HtmlPdfRenderedConverter {
 
         // Resource policy controls loading new fonts; already registered faces can serve
         // missing glyphs in the same CSS family regardless of their source.
-        OfficeFontStyle requested = (bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-            | (italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        OfficeFontStyle[] styles = [OfficeFontStyle.Regular, OfficeFontStyle.Bold,
-            OfficeFontStyle.Italic, OfficeFontStyle.Bold | OfficeFontStyle.Italic];
-        Array.Sort(styles, (left, right) => OfficeFontFaceCollection.CompareFaceDescriptors(
-            OfficeFontFaceDescriptor.FromStyle(left), OfficeFontFaceDescriptor.FromStyle(right),
-            OfficeFontFaceDescriptor.FromStyle(requested)));
+        OfficeFontStyle[] styles = FaceStylePreferences[FaceIndex(bold, italic)];
 
+        var faces = new FamilyFaceCoverage(options, family);
         var result = new List<NamedFaceStyleRun>();
         var current = new StringBuilder();
         bool currentBold = bold;
@@ -72,11 +101,9 @@ internal static partial class HtmlPdfRenderedConverter {
             bool selectedItalic = italic;
             bool covered = false;
             foreach (OfficeFontStyle style in styles) {
-                bool candidateBold = (style & OfficeFontStyle.Bold) != 0;
-                bool candidateItalic = (style & OfficeFontStyle.Italic) != 0;
-                if (!NamedFontCoversText(options, family, element, candidateBold, candidateItalic)) continue;
-                selectedBold = candidateBold;
-                selectedItalic = candidateItalic;
+                if (!faces.Covers(element, style)) continue;
+                selectedBold = (style & OfficeFontStyle.Bold) != 0;
+                selectedItalic = (style & OfficeFontStyle.Italic) != 0;
                 covered = true;
                 break;
             }
@@ -98,9 +125,20 @@ internal static partial class HtmlPdfRenderedConverter {
         string family,
         string text,
         bool bold,
-        bool italic) =>
-        (text.Length > 0 || options.TryResolveNamedFontFace(family, bold, italic, out _))
-        && PlanNamedFaceStyleRuns(text, family, bold, italic, options).All(run => run.Covered);
+        bool italic) {
+        if (text.Length == 0) return options.TryResolveNamedFontFace(family, bold, italic, out _);
+        if (NamedFontCoversText(options, family, text, bold, italic)) return true;
+        if (!options.HasNamedFontFamily(family)) return false;
+        // The plan covers the text when some face covers each element, so the first uncovered one decides.
+        var faces = new FamilyFaceCoverage(options, family);
+        OfficeFontStyle[] styles = FaceStylePreferences[FaceIndex(bold, italic)];
+        foreach (string element in OfficeTextElements.Enumerate(text)) {
+            bool covered = false;
+            for (int index = 0; index < styles.Length && !covered; index++) covered = faces.Covers(element, styles[index]);
+            if (!covered) return false;
+        }
+        return true;
+    }
 
     private static double? MeasureNamedFaceStyledText(
         PdfCore.PdfCreateOptions options,

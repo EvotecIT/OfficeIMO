@@ -10,7 +10,6 @@ internal static partial class HtmlPdfRenderedConverter {
         HtmlRenderText visual,
         RegisteredWebFonts webFonts,
         PdfCore.PdfConversionReport conversionReport,
-        OfficeFontStyle requestedStyle,
         CancellationToken cancellationToken) {
         string text = visual.Text;
         StringBuilder? retained = null;
@@ -19,7 +18,7 @@ internal static partial class HtmlPdfRenderedConverter {
             int scalarLength = ScalarLength(text, index);
             if (CharUnicodeInfo.GetUnicodeCategory(text, index) == UnicodeCategory.PrivateUse) {
                 string glyph = text.Substring(index, scalarLength);
-                if (!CanPaintPrivateUseGlyph(visual, glyph, requestedStyle, webFonts)) {
+                if (!CanPaintPrivateUseGlyph(visual, glyph, webFonts, cancellationToken)) {
                     retained ??= new StringBuilder(text.Substring(0, index));
                     int scalar = scalarLength == 2 ? char.ConvertToUtf32(text, index) : text[index];
                     string codePoint = "U+" + scalar.ToString("X4", CultureInfo.InvariantCulture);
@@ -59,18 +58,18 @@ internal static partial class HtmlPdfRenderedConverter {
         CancellationToken cancellationToken) {
         if (webFonts.LossPolicy != OfficeLossPolicy.Report
             || !RequiresUnicodeFont(text)
-            || IsPaintable(text, visual, webFonts, createRuns)) return text;
+            || IsPaintable(text, visual, webFonts, createRuns, cancellationToken)) return text;
         var retained = new StringBuilder(text.Length);
         foreach (string element in OfficeTextElements.Enumerate(text)) {
             cancellationToken.ThrowIfCancellationRequested();
             // The PDF text route joins an emoji sequence through the font's own ligature; an element
             // it cannot encode, such as a sequence in a font without its components, is replaced.
-            if (!RequiresUnicodeFont(element) || IsPaintable(element, visual, webFonts, createRuns)) {
+            if (!RequiresUnicodeFont(element) || IsPaintable(element, visual, webFonts, createRuns, cancellationToken)) {
                 retained.Append(element);
                 continue;
             }
             string replacement = PdfCore.PdfUncoveredText.ChooseReplacement(element,
-                candidate => IsPaintable(candidate, visual, webFonts, createRuns));
+                candidate => IsPaintable(candidate, visual, webFonts, createRuns, cancellationToken));
             retained.Append(replacement);
             string family = visual.Font.FamilyName ?? string.Empty;
             if (webFonts.ReportedUnpaintableText.Add(family + "\0" + element)) {
@@ -91,15 +90,14 @@ internal static partial class HtmlPdfRenderedConverter {
         string text,
         HtmlRenderText visual,
         RegisteredWebFonts webFonts,
-        Func<string, PdfCore.PdfTextRun[]> createRuns) {
-        OfficeFontStyle style = (visual.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-            | (visual.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        IReadOnlyList<OfficeFontFallbackRun> runs = webFonts.Faces.PlanFallbackRuns(text, visual.Font.FamilyName, style);
+        Func<string, PdfCore.PdfTextRun[]> createRuns,
+        CancellationToken cancellationToken) {
+        IReadOnlyList<OfficeFontFallbackRun> runs = webFonts.Faces.PlanFallbackRuns(text, visual.Font.FamilyName, visual.FontDescriptor);
         for (int index = 0; index < runs.Count; index++) {
             OfficeFontFallbackRun run = runs[index];
-            if (webFonts.Faces.TryResolveFaceForText(run.Text, run.FamilyRequest, style, out OfficeFontFace? face)
+            if (webFonts.Faces.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, visual.FontDescriptor)
                 && face?.Program is OfficeTrueTypeFont program
-                && program.ContainsUnpaintableColorGlyph(run.Text)) return false;
+                && program.ContainsUnpaintableColorGlyph(run.Text, cancellationToken)) return false;
         }
         return PdfCore.PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
             createRuns(text), webFonts.Options, PdfCore.PdfStandardFont.Helvetica).Count == 0;
@@ -113,14 +111,12 @@ internal static partial class HtmlPdfRenderedConverter {
         if (logicalText.Length == 0) return logicalText;
         var paintability = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (HtmlRenderText child in EnumerateVisuals(visuals).OfType<HtmlRenderText>()) {
-            OfficeFontStyle style = (child.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-                | (child.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
             for (int index = 0; index < child.Text.Length; index++) {
                 if ((index & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int length = ScalarLength(child.Text, index);
                 if (CharUnicodeInfo.GetUnicodeCategory(child.Text, index) == UnicodeCategory.PrivateUse) {
                     string glyph = child.Text.Substring(index, length);
-                    bool canPaint = CanPaintPrivateUseGlyph(child, glyph, style, webFonts);
+                    bool canPaint = CanPaintPrivateUseGlyph(child, glyph, webFonts, cancellationToken);
                     int state = canPaint ? 1 : 2;
                     paintability[glyph] = state | (paintability.TryGetValue(glyph, out int previous) ? previous : 0);
                 }
@@ -168,13 +164,11 @@ internal static partial class HtmlPdfRenderedConverter {
         if (!activeClip.HasValue && visual is not (HtmlRenderLayoutRegion or HtmlRenderSemanticGroup or HtmlRenderLogicalTextGroup)
             && !IntersectsSurface(visual, surfaceWidth, surfaceHeight)) return false;
         if (visual is HtmlRenderText text) {
-            OfficeFontStyle style = (text.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-                | (text.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
             for (int index = 0; index < text.Text.Length; index++) {
                 if ((index & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int length = ScalarLength(text.Text, index);
                 if (CharUnicodeInfo.GetUnicodeCategory(text.Text, index) != UnicodeCategory.PrivateUse
-                    || CanPaintPrivateUseGlyph(text, text.Text.Substring(index, length), style, webFonts)) return true;
+                    || CanPaintPrivateUseGlyph(text, text.Text.Substring(index, length), webFonts, cancellationToken)) return true;
                 index += length - 1;
             }
             return false;
@@ -197,26 +191,28 @@ internal static partial class HtmlPdfRenderedConverter {
     private static bool CanPaintPrivateUseGlyph(
         HtmlRenderText visual,
         string glyph,
-        OfficeFontStyle style,
-        RegisteredWebFonts webFonts) {
+        RegisteredWebFonts webFonts,
+        CancellationToken cancellationToken) {
         // Paintability cached while outlines were available cannot be reused after
         // exhaustion; a named or embedded PDF font may still cover the same glyph.
         bool outlinesAvailable = !webFonts.OutlineBudget.IsPathLimitReached;
+        OfficeFontFaceDescriptor face = visual.FontDescriptor;
         string key = (outlinesAvailable ? "outline" : "pdf-text") + "\0" + visual.Font.FamilyName
-            + "\0" + ((int)style).ToString(CultureInfo.InvariantCulture)
+            + "\0" + string.Join(",", new[] { face.Weight, face.StretchPercent, (double)face.Slant, face.ObliqueAngleDegrees }
+                .Select(static value => value.ToString(CultureInfo.InvariantCulture)))
             + "\0" + (visual.FeatureSettings.IsDefault ? "default" : "features") + "\0" + glyph;
         if (webFonts.PrivateUsePaintability.TryGetValue(key, out bool cached)) return cached;
 
         bool paintable = false;
-        if (webFonts.Faces.TryResolveFaceForText(glyph, visual.Font.FamilyName, style, out OfficeFontFace? face)
-            && face != null
+        if (webFonts.Faces.TryResolveFaceForText(glyph, visual.Font.FamilyName, out OfficeFontFace? resolved, face)
+            && resolved != null
             && outlinesAvailable
-            && (!face.CanEmbedAsStaticPdfFont || !visual.FeatureSettings.IsDefault
-                || ContainsColorGlyph(face.Program, glyph))) {
+            && (!resolved.CanEmbedAsStaticPdfFont || !visual.FeatureSettings.IsDefault
+                || ContainsColorGlyph(resolved.Program, glyph, cancellationToken))) {
             paintable = true;
         } else {
             OfficeFontFallbackRun? fallback = webFonts.Faces.PlanFallbackRuns(
-                glyph, visual.Font.FamilyName, style).FirstOrDefault();
+                glyph, visual.Font.FamilyName, face).FirstOrDefault();
             string family = fallback?.FamilyRequest ?? visual.Font.FamilyName;
             if (EnumerateBoundedSystemFamilies(family).Any(candidate =>
                     NamedFontCoversTextWithStyleFallback(webFonts.Options, OfficeFontFamilyParser.Quote(candidate), glyph,
@@ -229,7 +225,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 bold: visual.Font.IsBold,
                 italic: visual.Font.IsItalic,
                 fontSize: global::OfficeIMO.OfficeLength.Points(visual.Font.Size * PointsPerCssPixel),
-                standardFont: MapFont(family, glyph, style, webFonts),
+                standardFont: MapFont(family, glyph, face, webFonts),
                 fontFamily: family).WithFeatureSettings(visual.FeatureSettings);
             try {
                 paintable = PdfCore.PdfWriter.MeasurePositionedText(run, webFonts.Options).HasValue;

@@ -57,7 +57,7 @@ public static partial class OfficeSvgDrawingReader {
         try {
             repeated.AddTilingPattern(
                 tile,
-                new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height),
+                ResolvePatternArea(drawing, strokeClip!, shape.X + clipOffset.X, shape.Y + clipOffset.Y),
                 tileWidth,
                 tileHeight,
                 repeatX: true,

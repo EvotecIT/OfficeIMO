@@ -16,17 +16,22 @@ internal readonly struct PdfColorGlyphLayer {
     internal bool Foreground { get; }
 }
 
-/// <summary>Painted artwork of one glyph in a run that contains color glyphs: COLR layers, a PNG bitmap or the plain outline.</summary>
+/// <summary>Painted artwork of one glyph in a run that contains color glyphs: COLR layers, a picture or the plain outline.</summary>
 internal sealed class PdfColorGlyphArt {
-    internal PdfColorGlyphArt(int unitsPerEm, IReadOnlyList<PdfColorGlyphLayer> layers, OfficeBitmapGlyphImage? bitmap = null, bool isPlainOutline = false) {
-        UnitsPerEm = unitsPerEm; Layers = layers; Bitmap = bitmap; IsPlainOutline = isPlainOutline;
+    internal PdfColorGlyphArt(int unitsPerEm, IReadOnlyList<PdfColorGlyphLayer> layers, Func<OfficeColor, OfficeBitmapGlyphImage?>? picture = null, bool isPlainOutline = false,
+        Func<PdfColorGlyphArt?>? flattened = null) {
+        Flattened = flattened;
+        UnitsPerEm = unitsPerEm; Layers = layers; Picture = picture; IsPlainOutline = isPlainOutline;
     }
 
     internal int UnitsPerEm { get; }
     /// <summary>Whether this is an ordinary glyph's outline in a run that also has color glyphs.</summary>
     internal bool IsPlainOutline { get; }
     internal IReadOnlyList<PdfColorGlyphLayer> Layers { get; }
-    internal OfficeBitmapGlyphImage? Bitmap { get; }
+    /// <summary>Returns the PNG or drawing of the glyph for a text color, or null when the art is filled layers.</summary>
+    internal Func<OfficeColor, OfficeBitmapGlyphImage?>? Picture { get; }
+    /// <summary>Returns filled layers in place of the picture, for output without a page to hold it, or null for a PNG or SVG glyph.</summary>
+    internal Func<PdfColorGlyphArt?>? Flattened { get; }
 
     internal static string ToPathOperators(List<List<OfficePoint>> contours) {
         var path = new StringBuilder();
@@ -44,9 +49,9 @@ internal sealed class PdfColorGlyphArt {
     private static string Number(double value) => OfficeRounding.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-/// <summary>The page that content is written for: it gives PNG color glyphs and translucent layers their resources.</summary>
+/// <summary>The page that content is written for: it gives glyph pictures and translucent layers their resources.</summary>
 internal interface IColorGlyphPage {
-    /// <summary>Registers a PNG glyph drawn through the given image unit-square transform and returns the token that draws it.</summary>
+    /// <summary>Registers a glyph picture drawn through the given image unit-square transform and returns the token that draws it.</summary>
     string? PlaceImage(OfficeBitmapGlyphImage image, OfficeTransform unitSquare);
 
     /// <summary>Returns the name of an ExtGState with this fill and stroke alpha, shared by every use of that alpha.</summary>
@@ -56,9 +61,13 @@ internal interface IColorGlyphPage {
 internal sealed partial class ContentStreamBuilder {
     private readonly struct DeferredGlyphArt {
         internal DeferredGlyphArt(double a, double b, double c, double d, double e, double f, PdfColorGlyphArt art, OfficeColor fill,
-            double syntheticBoldStroke) {
+            double syntheticBoldStroke, double uprightC, double uprightE) {
             A = a; B = b; C = c; D = d; E = e; F = f; Art = art; Fill = fill; SyntheticBoldStroke = syntheticBoldStroke;
+            UprightC = uprightC; UprightE = uprightE;
         }
+        /// <summary>C and E without the slant of a synthetic style, which leaves PNG artwork upright.</summary>
+        internal double UprightC { get; }
+        internal double UprightE { get; }
         /// <summary>The synthetic-bold stroke width in glyph units, or 0 when the run is not synthetic bold.</summary>
         internal double SyntheticBoldStroke { get; }
         internal double A { get; }
@@ -72,7 +81,7 @@ internal sealed partial class ContentStreamBuilder {
     }
 
     // The page being written. The layout context and page assembly install it around page content.
-    // Without one (annotation appearances), PNG glyphs stay ordinary text and translucent layers paint opaque.
+    // Without one (annotation appearances), glyph pictures stay ordinary text and translucent layers paint opaque.
     [ThreadStatic] private static IColorGlyphPage? _colorGlyphPage;
     // 1 minus the opacity the enclosing content already applies, such as a translucent watermark's,
     // stored as the complement so the thread-static default means fully opaque.
@@ -101,6 +110,9 @@ internal sealed partial class ContentStreamBuilder {
         public void Dispose() => _colorGlyphAlphaComplement = _previous;
     }
 
+    /// <summary>The skew, and the shift in points, that a synthetic style adds to the text matrix of the current run on an unrotated line.</summary>
+    internal (double Skew, double Shift) SyntheticSlant { get; set; }
+
     private List<DeferredGlyphArt>? _deferredGlyphArt;
     private int _textRenderingMode;
 
@@ -112,9 +124,9 @@ internal sealed partial class ContentStreamBuilder {
         if (arts == null || !T._positionKnown || _textRenderingMode is 3 or 7 || command.SimpleFontKerning != null) return false;
         IReadOnlyList<PdfGlyphInfo>? glyphs = command.PositionedGlyphs ?? command.VisualGlyphs;
         if (glyphs == null || glyphs.Count != arts.Count || glyphs.Count != command.GlyphCount) return false;
-        // A PNG glyph needs a page to become an image of; without one the run keeps its ordinary glyphs.
+        // A glyph picture needs a page to become an image of; without one the run keeps its ordinary glyphs.
         for (int index = 0; index < arts.Count; index++)
-            if (arts[index]?.Bitmap != null && _colorGlyphPage == null) return false;
+            if (arts[index]?.Picture != null && _colorGlyphPage == null) return false;
         double scale = T._textScale, pen = 0D;
         // Tracking is written as a TJ adjustment after each boundary glyph, as AppendPositionedGlyphs does.
         double tracking = (command.Tracking?.GetAdjustment(fontSize / command.FontMetricScale) ?? 0D)
@@ -132,7 +144,8 @@ internal sealed partial class ContentStreamBuilder {
                 _deferredGlyphArt.Add(new DeferredGlyphArt(
                     ga * T._textA, ga * T._textB, gd * T._textC, gd * T._textD,
                     x * T._textA + y * T._textC + T._textE, x * T._textB + y * T._textD + T._textF,
-                    art, _paintFillColor, T._syntheticBold ? SyntheticBoldStrokeWidth(fontSize) / unit : 0D));
+                    art, _paintFillColor, T._syntheticBold ? SyntheticBoldStrokeWidth(fontSize) * SyntheticBoldScale / unit : 0D,
+                    gd * (T._textC - SyntheticSlant.Skew), x * T._textA + y * (T._textC - SyntheticSlant.Skew) + T._textE - SyntheticSlant.Shift));
             }
             pen += glyph.AdvanceWidth1000 * fontSize / 1000D + T._textCharacterSpacing
                 + command.GetJustificationAdvance(index) / scale
@@ -147,10 +160,12 @@ internal sealed partial class ContentStreamBuilder {
     private void FlushDeferredGlyphArt() {
         if (_deferredGlyphArt == null || _deferredGlyphArt.Count == 0) return;
         foreach (DeferredGlyphArt item in _deferredGlyphArt) {
-            if (item.Art.Bitmap is { } bitmap) {
+            if (item.Art.Picture != null) {
+                if (item.Art.Picture(item.Fill) is not { } bitmap || bitmap.Drawing is { Elements.Count: 0 }) continue;
+                double c = bitmap.Drawing == null ? item.UprightC : item.C, e = bitmap.Drawing == null ? item.UprightE : item.E;
                 // The image's unit square through its glyph box and the full glyph matrix: rotation, skew and scale.
-                var unitSquare = new OfficeTransform(item.A * bitmap.Width, item.B * bitmap.Width, item.C * bitmap.Height, item.D * bitmap.Height,
-                    item.A * bitmap.Left + item.C * bitmap.Bottom + item.E, item.B * bitmap.Left + item.D * bitmap.Bottom + item.F);
+                var unitSquare = new OfficeTransform(item.A * bitmap.Width, item.B * bitmap.Width, c * bitmap.Height, item.D * bitmap.Height,
+                    item.A * bitmap.Left + c * bitmap.Bottom + e, item.B * bitmap.Left + item.D * bitmap.Bottom + item.F);
                 string? token = _colorGlyphPage?.PlaceImage(bitmap, unitSquare);
                 if (token != null) _sb.Append(token);
                 continue;

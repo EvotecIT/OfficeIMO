@@ -11,14 +11,16 @@ namespace OfficeIMO.Html.Tests;
 public sealed class HtmlPdfColorEmojiTests {
     private const string Text = "\U0001F600\U0001F600";
 
-    // HTML paints color fonts as vector outlines: COLR layers as filled paths, PNG glyphs as drawing images.
+    // Color artwork covers embedded text, so it needs no outlines and the text stays selectable.
     [Theory]
     [InlineData("colr")]
     [InlineData("cbdt")]
     [InlineData("sbix")]
+    [InlineData("svg")]
     public void HtmlColorGlyphIsPaintedInColorWithItsText(string kind) {
         byte[] font = kind switch {
             "colr" => ManagedTextShapingTestAssets.CreateColorFont(0x1F600),
+            "svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600),
             "cbdt" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false),
             _ => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: true)
         };
@@ -41,6 +43,20 @@ public sealed class HtmlPdfColorEmojiTests {
         Assert.Contains(sequence, PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.True(CountRed(pdf) > 0, "The ligature's red layer is painted.");
         Assert.Equal(1, CountInkSegmentsOnTheDensestRow(pdf));
+    }
+
+    // Synthetic italic slants outlines and drawings; a PNG stays the upright box it is without the style.
+    [Theory]
+    [InlineData("cbdt", true)]
+    [InlineData("svg", false)]
+    public void SyntheticItalicKeepsPngGlyphsUpright(string kind, bool upright) {
+        byte[] font = kind == "cbdt" ? ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false)
+            : ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600);
+
+        byte[] normal = ConvertHtml(font, Text), italic = ConvertHtml(font, Text, "font-style:italic");
+
+        Assert.True(CountRed(normal) > 0, "The color glyph artwork is painted.");
+        Assert.Equal(upright, Render(normal).GetPixels().SequenceEqual(Render(italic).GetPixels()));
     }
 
     // Glyph artwork keeps source paint order: a letter after a PNG glyph and overlapping it stays on top.
@@ -68,11 +84,12 @@ public sealed class HtmlPdfColorEmojiTests {
         Assert.True(CountRed(pdf) > 0, "The PNG glyph is painted.");
     }
 
-    private static byte[] ConvertHtml(byte[] font, string text) {
-        string html = "<style>@font-face{font-family:Emoji;src:url(data:font/ttf;base64," + Convert.ToBase64String(font)
-            + ")}p{font:60px Emoji}</style><p>" + text + "</p>";
-        return HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(new HtmlPdfExportOptions()).ToBytes();
-    }
+    private static string EmojiHtml(byte[] font, string text, string style) =>
+        "<style>@font-face{font-family:Emoji;src:url(data:font/ttf;base64," + Convert.ToBase64String(font)
+            + ")}p{font:60px Emoji;" + style + "}</style><p>" + text + "</p>";
+
+    private static byte[] ConvertHtml(byte[] font, string text, string style = "") =>
+        HtmlConversionDocument.Parse(EmojiHtml(font, text, style)).ConvertToPdfWithEvidence(new HtmlPdfExportOptions()).ToBytes();
 
     private static OfficeRasterImage Render(byte[] pdf) =>
         OfficeRasterImageDecoder.Decode(PdfCore.PdfPageImageRenderer.RenderPageAsPng(pdf, 1, 1D));

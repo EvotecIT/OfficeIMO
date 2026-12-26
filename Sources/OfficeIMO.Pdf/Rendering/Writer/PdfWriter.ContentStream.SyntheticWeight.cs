@@ -5,13 +5,16 @@ internal sealed partial class ContentStreamBuilder {
 
     private const double OutlineStrokeWidth = 0.25D;
 
+    /// <summary>Scales the synthetic-bold stroke, also of the ordinary glyphs painted beside color artwork.</summary>
+    internal double SyntheticBoldScale { get; set; } = 1D;
+
     internal static double SyntheticBoldStrokeWidth(double size) => size / 24D;
 
     private void ApplySyntheticWeight(double size, bool bold) {
         if (bold) {
             BeginStrokedTextScope();
             TextRenderingMode(2);
-            LineWidth(SyntheticBoldStrokeWidth(size));
+            LineWidth(SyntheticBoldStrokeWidth(size) * SyntheticBoldScale);
             LineJoin(1);
             StrokeDash();
             StrokeColor(_paintFillColor);
