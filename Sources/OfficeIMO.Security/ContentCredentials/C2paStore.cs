@@ -155,10 +155,10 @@ internal static class C2paCbor {
     private const int DefaultItems = 50_000;
 
     /// <summary>Decodes CBOR. Malformed data returns false, while data over a limit ends the check without a verdict.</summary>
-    internal static bool TryDecode(byte[] data, int offset, int length, out object? value, int maximumItems = DefaultItems) {
+    internal static bool TryDecode(byte[] data, int offset, int length, out object? value, int maximumItems = DefaultItems, bool allowZeroPadding = false) {
         try {
             return OfficeCborReader.TryDecode(data, offset, length, out value,
-                new OfficeCborMapComparisonBudget((int)Math.Min(OfficeCborMapComparisonBudget.DefaultLimit, maximumItems * 8L)), maximumItems, throwOnLimit: true);
+                new OfficeCborMapComparisonBudget((int)Math.Min(OfficeCborMapComparisonBudget.DefaultLimit, maximumItems * 8L)), maximumItems, throwOnLimit: true, allowZeroPadding);
         } catch (OfficeCborLimitException) {
             throw new C2paLimitException("A part of the credential holds more data than the verifier reads.");
         }

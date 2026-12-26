@@ -29,7 +29,9 @@ public enum OfficeProvenanceAssetFormat {
     /// <summary>AVIF image data.</summary>
     Avif,
     /// <summary>HEIC or other HEIF image data.</summary>
-    Heic
+    Heic,
+    /// <summary>MP4, MOV, M4A and other ISO media files. Credentials are found and verified, not removed.</summary>
+    Mp4
 }
 
 /// <summary>Identifies a standards-defined provenance carrier.</summary>
