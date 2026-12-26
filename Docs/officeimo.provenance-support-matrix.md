@@ -192,7 +192,7 @@ Comments, descriptions and credits are written by people too, so they count only
 | TIFF / BigTIFF | Yes | Yes | Yes (tags 270, 305 and 315, XMP) | Yes (EXIF `UserComment`) | No |
 | SVG | Yes | Yes | Partial: XMP; generator comments are a gap | No | Gap (embedded `data:` images) |
 | HEIC / AVIF | Yes | Yes | Yes (EXIF, XMP) | Yes (EXIF `UserComment`) | No |
-| MP4, MOV, M4A | Found and verified, not removed | No | No | No | No |
+| MP4, MOV, M4A | Found and verified, not removed | Not read or removed | Not read or removed (such as the QuickTime software field) | Not read or removed | Not read or removed (such as cover pictures) |
 | Word, Excel, PowerPoint, Visio | Yes | Yes (embedded images) | Partial: `DocumentProperties` removes authors, not the application name; embedded images as for JPEG | Yes for embedded images | Yes for images; Gap for embedded OLE packages and attached files |
 | OpenDocument | Yes | Yes (embedded images) | Partial: generator string removed with `DocumentProperties`; embedded images as for JPEG | Yes for embedded images | Yes for package images |
 | EPUB | Yes | Yes (manifest images) | Partial: embedded images as for JPEG; `dc:contributor`/generator `meta` is a gap | Yes for manifest images | Yes for manifest images |
