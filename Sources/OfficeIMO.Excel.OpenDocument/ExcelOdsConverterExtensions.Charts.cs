@@ -23,7 +23,7 @@ public static partial class ExcelOdsConverterExtensions {
             foreach (OdsChart chart in charts) {
                 (long Row, long Column, OfficeLength X, OfficeLength Y) anchor = FindChartAnchor(odsSheet, chart);
                 if (!TryCreateExcelChartData(source, odsSheet.Name, chart, anchor.Row, anchor.Column, options, readers,
-                    out OfficeChartData? data, out OfficeChartType chartType,
+                    out OfficeChartData? data, out OfficeChartType chartType, out string? title,
                     out OfficeLength width, out OfficeLength height, out bool sourceLimitExceeded)) {
                     if (sourceLimitExceeded) truncated = true;
                     continue;
@@ -43,7 +43,7 @@ public static partial class ExcelOdsConverterExtensions {
                     continue;
                 }
                 int row = checked((int)anchor.Row + 1), column = checked((int)anchor.Column + 1);
-                ExcelChart added = excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = chart.Title });
+                ExcelChart added = excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = title });
                 if (anchor.X > OfficeLength.Zero || anchor.Y > OfficeLength.Zero) added.SetAt(ExcelA1.CellReference(row, column), anchor.X, anchor.Y);
                 expandedCells += chartCells;
                 nextChartDataRow += reservedRows;
@@ -84,9 +84,10 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool TryCreateExcelChartData(OdsDocument document, string hostSheetName, OdsChart chart, long anchorRow, long anchorColumn,
         OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers,
         out OfficeChartData? data,
-        out OfficeChartType type, out OfficeLength width, out OfficeLength height,
+        out OfficeChartType type, out string? title, out OfficeLength width, out OfficeLength height,
         out bool sourceLimitExceeded) {
         data = null;
+        title = chart.Title;
         type = OfficeChartType.ColumnClustered;
         width = height = OfficeLength.Zero;
         sourceLimitExceeded = false;
@@ -95,77 +96,105 @@ public static partial class ExcelOdsConverterExtensions {
             return false;
         }
         double widthPoints = chart.Bounds.Width.ToPoints(), heightPoints = chart.Bounds.Height.ToPoints();
-        if (chart.IsStacked || chart.IsPercentage || chart.IsThreeDimensional
-            || chart.TitleCellRangeAddress != null
-            || chart.Series.Count < 1 || chart.Series.Count > MaximumConvertedChartSeries
+        if (chart.Series.Count < 1 || chart.Series.Count > MaximumConvertedChartSeries
             || widthPoints <= 0 || heightPoints <= 0
-            || widthPoints > 1500 || heightPoints > 1500) return false;
-        switch (chart.ChartClass) {
-            case "chart:bar":
-                type = chart.VerticalBars == true ? OfficeChartType.BarClustered : OfficeChartType.ColumnClustered;
-                break;
-            case "chart:line": type = OfficeChartType.Line; break;
-            case "chart:area": type = OfficeChartType.Area; break;
-            case "chart:radar": type = OfficeChartType.Radar; break;
-            case "chart:circle":
-                if (chart.Series.Count != 1) return false;
-                type = OfficeChartType.Pie;
-                break;
-            case "chart:ring": type = OfficeChartType.Doughnut; break;
-            default: return false;
+            || widthPoints > 1500 || heightPoints > 1500
+            || !TryGetExcelChartType(chart, out type)) return false;
+        bool TryReadCells(string? address, out OdsCellValue[] cells, ref bool exceeded) {
+            bool read = TryReadChartCells(document, hostSheetName, address, options, readers, out cells, out bool limitExceeded);
+            exceeded |= limitExceeded;
+            return read;
         }
-        if (type == OfficeChartType.Line && chart.Series.Any(series =>
-                series.PointStyles?.Any(style => style != null) == true)) return false;
-        if (!TryReadChartCells(document, hostSheetName, chart.CategoriesAddress, options, readers,
-            out OdsCellValue[] categories, out bool categoryLimitExceeded)) {
-            sourceLimitExceeded = categoryLimitExceeded;
-            return false;
+        static string ReadText(OdsCellValue cell) => cell.DisplayText.Length > 0 ? cell.DisplayText : cell.LexicalValue;
+        static bool TryReadNumbers(OdsCellValue[] cells, out double[] numbers) {
+            numbers = new double[cells.Length];
+            for (int index = 0; index < cells.Length; index++) {
+                if (cells[index].Kind is not (OdsCellValueKind.Number or OdsCellValueKind.Percentage or OdsCellValueKind.Currency)
+                    || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cells[index].LexicalValue, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[index])
+                    || double.IsNaN(numbers[index]) || double.IsInfinity(numbers[index])) return false;
+            }
+            return true;
         }
-        if (categories.Length < 1 || categories.Length > MaximumConvertedChartPoints) return false;
-        var labels = new string[categories.Length];
-        for (int index = 0; index < labels.Length; index++) {
-            labels[index] = categories[index].DisplayText.Length > 0
-                ? categories[index].DisplayText : categories[index].LexicalValue;
+        if (chart.TitleCellRangeAddress != null) {
+            if (!TryReadCells(chart.TitleCellRangeAddress, out OdsCellValue[] titleCells, ref sourceLimitExceeded)) return false;
+            title = string.Join(" ", titleCells.Select(ReadText).Where(static text => text.Length > 0));
+        }
+        string[]? labels = null;
+        if (type != OfficeChartType.Scatter && !string.IsNullOrEmpty(chart.CategoriesAddress)) {
+            if (!TryReadCells(chart.CategoriesAddress, out OdsCellValue[] categories, ref sourceLimitExceeded)) return false;
+            labels = categories.Select(ReadText).ToArray();
         }
         var series = new List<OfficeSeries>(chart.Series.Count);
+        double[]? sharedX = null;
         for (int seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             OdsChartSeries sourceSeries = chart.Series[seriesIndex];
             string expectedSeriesClass = chart.ChartClass == "chart:ring" ? "chart:circle" : chart.ChartClass;
             if (sourceSeries.ChartClass != null && sourceSeries.ChartClass != expectedSeriesClass) return false;
-            if (sourceSeries.HasUnprojectedAppearance ||
-                sourceSeries.PointStyles != null && sourceSeries.PointStyles.Count != labels.Length) return false;
-            if (!TryReadChartCells(document, hostSheetName, sourceSeries.ValuesAddress, options, readers,
-                out OdsCellValue[] values, out bool valuesLimitExceeded)) {
-                sourceLimitExceeded = valuesLimitExceeded;
-                return false;
-            }
+            if (!TryReadCells(sourceSeries.ValuesAddress, out OdsCellValue[] values, ref sourceLimitExceeded)
+                || !TryReadNumbers(values, out double[] numbers)) return false;
+            // A chart without a category range counts its points.
+            labels ??= Enumerable.Range(1, values.Length).Select(static number => number.ToString(CultureInfo.InvariantCulture)).ToArray();
             if (values.Length != labels.Length) return false;
             string name = "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture);
             if (sourceSeries.LabelAddress != null) {
-                if (!TryReadChartCells(document, hostSheetName, sourceSeries.LabelAddress, options, readers,
-                    out OdsCellValue[] nameCell, out bool labelLimitExceeded)) {
-                    sourceLimitExceeded = labelLimitExceeded;
-                    return false;
+                if (!TryReadCells(sourceSeries.LabelAddress, out OdsCellValue[] nameCells, ref sourceLimitExceeded)) return false;
+                string text = string.Join(" ", nameCells.Select(ReadText).Where(static part => part.Length > 0));
+                if (!string.IsNullOrWhiteSpace(text)) name = text;
+            }
+            // The series colors are the application's own when a point has a look that Excel cannot take over.
+            bool keepsPoints = !sourceSeries.HasUnprojectedAppearance && sourceSeries.PointStyles?.Count == labels.Length
+                && type is not (OfficeChartType.Line or OfficeChartType.Scatter);
+            var target = new OfficeSeries(name, numbers) { PointStyles = keepsPoints ? sourceSeries.PointStyles : null };
+            if (type == OfficeChartType.Scatter) {
+                // Series after the first use its X values unless they name their own.
+                if (sourceSeries.DomainAddress != null) {
+                    if (!TryReadCells(sourceSeries.DomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded)) return false;
+                    // Text cannot be placed on an axis of numbers, so the points are counted instead.
+                    sharedX = TryReadNumbers(domain, out double[] xValues) ? xValues : null;
                 }
-                if (nameCell.Length != 1) return false;
-                name = nameCell[0].DisplayText.Length > 0 ? nameCell[0].DisplayText : nameCell[0].LexicalValue;
-                if (string.IsNullOrWhiteSpace(name)) return false;
+                double[] x = sharedX ?? Enumerable.Range(1, numbers.Length).Select(static number => (double)number).ToArray();
+                if (x.Length != numbers.Length) return false;
+                target = target with { XValues = x };
             }
-            var numbers = new double[values.Length];
-            for (int index = 0; index < values.Length; index++) {
-                if (values[index].Kind is not (OdsCellValueKind.Number or OdsCellValueKind.Percentage or OdsCellValueKind.Currency)
-                    || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(values[index].LexicalValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
-                    || double.IsNaN(number) || double.IsInfinity(number)) return false;
-                numbers[index] = number;
-            }
-            series.Add(new OfficeSeries(name, numbers) {
-                PointStyles = sourceSeries.PointStyles
-            });
+            series.Add(target);
         }
+        if (labels == null || labels.Length < 1) return false;
         data = new OfficeChartData(labels, series);
         width = OfficeLength.Points(widthPoints);
         height = OfficeLength.Points(heightPoints);
         return true;
+    }
+
+    private static bool TryGetExcelChartType(OdsChart chart, out OfficeChartType type) {
+        type = OfficeChartType.ColumnClustered;
+        bool deep = chart.IsThreeDimensional;
+        OfficeChartType Pick(OfficeChartType plain, OfficeChartType stacked, OfficeChartType percentage) =>
+            chart.IsPercentage ? percentage : chart.IsStacked ? stacked : plain;
+        switch (chart.ChartClass) {
+            case "chart:bar" when chart.VerticalBars == true:
+                type = deep ? Pick(OfficeChartType.Bar3DClustered, OfficeChartType.Bar3DStacked, OfficeChartType.Bar3DStacked100)
+                    : Pick(OfficeChartType.BarClustered, OfficeChartType.BarStacked, OfficeChartType.BarStacked100);
+                return true;
+            case "chart:bar":
+                type = deep ? Pick(OfficeChartType.Column3DClustered, OfficeChartType.Column3DStacked, OfficeChartType.Column3DStacked100)
+                    : Pick(OfficeChartType.ColumnClustered, OfficeChartType.ColumnStacked, OfficeChartType.ColumnStacked100);
+                return true;
+            case "chart:area":
+                type = deep ? Pick(OfficeChartType.Area3D, OfficeChartType.Area3DStacked, OfficeChartType.Area3DStacked100)
+                    : Pick(OfficeChartType.Area, OfficeChartType.AreaStacked, OfficeChartType.AreaStacked100);
+                return true;
+            case "chart:line" when !deep || !chart.IsStacked && !chart.IsPercentage:
+                type = deep ? OfficeChartType.Line3D
+                    : Pick(OfficeChartType.Line, OfficeChartType.LineStacked, OfficeChartType.LineStacked100);
+                return true;
+            case "chart:circle" when chart.Series.Count == 1:
+                type = deep ? OfficeChartType.Pie3D : OfficeChartType.Pie;
+                return true;
+            case "chart:radar" when !deep && !chart.IsStacked && !chart.IsPercentage: type = OfficeChartType.Radar; return true;
+            case "chart:ring" when !deep: type = OfficeChartType.Doughnut; return true;
+            case "chart:scatter" when !deep: type = OfficeChartType.Scatter; return true;
+            default: return false;
+        }
     }
 
     private static bool TryReadChartCells(OdsDocument document, string hostSheetName, string? address,

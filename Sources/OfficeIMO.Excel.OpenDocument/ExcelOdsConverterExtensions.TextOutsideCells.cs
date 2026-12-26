@@ -60,6 +60,8 @@ public static partial class ExcelOdsConverterExtensions {
             // LibreOffice and Excel hide the variants of a master whose pages all share the ordinary header, so hidden means unused.
             if (kind is not ("header" or "footer" or "header-first" or "footer-first" or "header-left" or "footer-left") ||
                 !OdfBoolean.ReadCompatible((string?)story.Attribute(OdfNamespaces.Style + "display"), true)) continue;
+            // Excel writes a bare first page element on every sheet, also when that page has the ordinary header.
+            if (kind is not ("header" or "footer") && !story.HasElements && story.Attribute(OdfNamespaces.Style + "display") == null) continue;
             var sections = new[] { "region-left", "region-center", "region-right" }
                 .Select(region => ReadHeaderFooter(story.Element(OdfNamespaces.Style + region))).ToArray();
             // A header without regions is centered.

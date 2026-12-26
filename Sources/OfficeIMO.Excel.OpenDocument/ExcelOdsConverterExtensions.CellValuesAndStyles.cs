@@ -29,7 +29,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellValue value, bool hasFormula) {
         try {
-            if (hasFormula && TryGetExcelError(value, out string error)) {
+            if ((hasFormula || value is { Kind: OdsCellValueKind.String, LexicalValue.Length: 0 }) && TryGetExcelError(value, out string error)) {
                 target.SetError(error);
                 return ExcelValueProjectionStatus.Exact;
             }
