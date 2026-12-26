@@ -42,20 +42,35 @@ public partial class Word {
     // Word 2007 layout knows no break after the hyphen character.
     [InlineData("aaaa ab\u2010cdefg", "ab-")]
     [InlineData("aaaa ab\u2010cdefg", "aaaa", 12)]
-    // Older layouts that compress punctuation keep hyphens inside words when the run names an East Asian font.
-    [InlineData("aaaa ab-cdefgh", "aaaa", 14, "compressPunctuation", "<w:rFonts w:eastAsia=\"SimSun\"/>")]
-    [InlineData("aaaa ab\u2013cdefgh", "ab\u2013", 14, "compressPunctuation", "<w:rFonts w:eastAsia=\"SimSun\"/>")]
-    [InlineData("aaaa ab-cdefgh", "ab-", 14, "compressPunctuation", "<w:rFonts w:eastAsia=\"Arial\"/>")]
-    [InlineData("aaaa ab-cdefgh", "ab-", 14, "doNotCompress", "<w:rFonts w:eastAsia=\"SimSun\"/>")]
+    // Older layouts that compress punctuation keep hyphens inside words when the document's default East Asian font is one.
+    [InlineData("aaaa ab-cdefgh", "aaaa", 14, "compressPunctuation", "<w:rFonts w:eastAsia=\"Arial\"/>", null, "SimSun")]
+    [InlineData("aaaa ab\u2013cdefgh", "ab\u2013", 14, "compressPunctuation", null, null, "SimSun")]
+    [InlineData("aaaa ab-cdefgh", "ab-", 14, "compressPunctuation", "<w:rFonts w:eastAsia=\"SimSun\"/>", null, "Arial")]
+    [InlineData("aaaa ab-cdefgh", "ab-", 14, "doNotCompress", null, null, "SimSun")]
     // The current layout keeps the characters an East Asian language does not start a line with.
     [InlineData("aaaa ab-)cdefg", "aaaa", 15, null, "<w:lang w:eastAsia=\"zh-CN\"/>")]
     [InlineData("aaaa ab-)cdefg", "ab-", 15, null, "<w:lang w:eastAsia=\"zh-CN\"/>", "<w:kinsoku w:val=\"0\"/>")]
     [InlineData("aaaa ab-(cdefg", "ab-", 15, null, "<w:lang w:eastAsia=\"zh-CN\"/>")]
-    public void SaveAsPdf_LineEndsAfterTheDashesWordBreaksAt(string text, string lastWord, int mode = 15, string? punctuation = null, string? run = null, string? paragraph = null) {
+    public void SaveAsPdf_LineEndsAfterTheDashesWordBreaksAt(string text, string lastWord, int mode = 15, string? punctuation = null, string? run = null, string? paragraph = null, string defaultFont = "Courier New") {
         using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr>{paragraph}<w:ind w:right=\"{9026 - 64 * 20}\"/></w:pPr><w:r><w:rPr>{run}</w:rPr><w:t>{text}</w:t></w:r></w:p>",
-            MonospacedDefaults, compatibilityMode: mode, settings: punctuation == null ? null : $"<w:characterSpacingControl w:val=\"{punctuation}\"/>");
+            MonospacedDefaults.Replace("<w:rFonts", $"<w:rFonts w:eastAsia=\"{defaultFont}\""), compatibilityMode: mode, settings: punctuation == null ? null : $"<w:characterSpacingControl w:val=\"{punctuation}\"/>");
         // A font with the hyphen character keeps it; others draw the hyphen-minus.
         Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text.Replace('\u2010', '-'));
+    }
+
+    // The line is 7 of its 114 points too long: more than a quarter of its three spaces, less than the half that older layouts take
+    // from the spaces of every line, whatever its alignment.
+    [Theory]
+    [InlineData(14, "compressPunctuation", "SimSun", "left", "bbbb")]
+    [InlineData(14, "compressPunctuation", "SimSun", "both", "bbbb")]
+    [InlineData(14, "doNotCompress", "SimSun", "left", "aaaa")]
+    [InlineData(14, "compressPunctuation", "Arial", "left", "aaaa")]
+    [InlineData(15, "compressPunctuation", "SimSun", "both", "aaaa")]
+    public void SaveAsPdf_OlderLayoutOfAnEastAsianDocumentNarrowsSpacesToFitAWord(int mode, string punctuation, string defaultFont, string alignment, string lastWord) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:ind w:right=\"{9026 - 107 * 20}\"/><w:jc w:val=\"{alignment}\"/></w:pPr><w:r><w:t>aaaa aaaa aaaa bbbb cccc</w:t></w:r></w:p>",
+            MonospacedDefaults.Replace("<w:rFonts", $"<w:rFonts w:eastAsia=\"{defaultFont}\""), compatibilityMode: mode, settings: $"<w:characterSpacingControl w:val=\"{punctuation}\"/>");
+        Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text);
     }
 
     [Theory]

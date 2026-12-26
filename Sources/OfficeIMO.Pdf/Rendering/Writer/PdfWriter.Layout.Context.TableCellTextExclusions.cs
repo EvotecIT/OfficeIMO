@@ -70,10 +70,12 @@ internal static partial class PdfWriter {
             /// <summary>The free room of each row of a paragraph that starts at this depth, or null when nothing is beside or below it.</summary>
             internal RichRowLayout? CreateRowLayout((double X, double Width, double FirstLineX, double FirstLineWidth) frame, double lineDepth) =>
                 !regions.Any(region => region.Bottom < -lineDepth) ? null : (row, completed, height, minimumWidth, clearance) => {
-                    double left = row == 0 ? frame.FirstLineX : frame.X, width = row == 0 ? frame.FirstLineWidth : frame.Width;
+                    double indent = row == 0 ? Math.Max(0D, frame.FirstLineX - frame.X) : 0D;
+                    double left = row == 0 ? frame.FirstLineX - indent : frame.X, width = row == 0 ? frame.FirstLineWidth + indent : frame.Width;
                     double flowTop = -lineDepth - completed;
                     double top = clearance == PdfFloatClearance.None ? flowTop : ClearTextRowOfFloats(left, width, flowTop, height, clearance, regions);
-                    RichTextRowFrame free = ResolveTextRowFrame(left, width, top, height, minimumWidth > 0D ? minimumWidth : MinimumWrappedLineWidth, regions);
+                    RichTextRowFrame free = IndentFirstRow(ResolveTextRowFrame(left, width, top, height,
+                        minimumWidth > 0D ? minimumWidth + indent : MinimumWrappedLineWidth, regions), indent);
                     return new RichTextRowFrame(free.Intervals.Select(slot => new RichTextInterval(slot.X - frame.X, slot.Width)).ToArray(), free.Gap + flowTop - top);
                 };
         }

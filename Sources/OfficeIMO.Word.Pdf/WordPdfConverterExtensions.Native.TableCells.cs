@@ -358,7 +358,7 @@ namespace OfficeIMO.Word.Pdf {
                     (paragraphFontSize.HasValue ? global::OfficeIMO.OfficeLength.Points(paragraphFontSize.Value) : (global::OfficeIMO.OfficeLength?)null),
                     lineSpacing, pagination.WidowControl, pagination.KeepTogether ?? false, pagination.KeepWithNext ?? false,
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
-                    fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
+                    fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, IndentsFromRight = justification.IndentsFromRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
                         AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
                             ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule };
                 paragraphs.Add(cellParagraph);
@@ -731,8 +731,8 @@ namespace OfficeIMO.Word.Pdf {
                 mark.ContributesLineBoxDescent = false;
                 result.Add(mark);
             }
-            return ApplyNativeEastAsianSpacing(paragraph,
-                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, tableStyleDefaults);
+            return StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
+                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, tableStyleDefaults));
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
@@ -889,6 +889,7 @@ namespace OfficeIMO.Word.Pdf {
             left.BaselineShift == right.BaselineShift &&
             left.Hyphenation == right.Hyphenation &&
             left.LineBreakRules == right.LineBreakRules &&
+            left.Embedding == right.Embedding &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

@@ -49,15 +49,28 @@ internal static partial class WordRunFormatting {
     private static OfficeXmlNode GetLiveColorScheme(WordDocument? document) {
         if (document == null) return default;
         RunPaintConversion? conversion = RunPaintConversions.Value;
-        if (conversion == null) return ReadColorScheme(document);
+        if (conversion == null) return ReadDrawnColorScheme(document);
         lock (conversion.ColorSchemes) {
             if (!conversion.ColorSchemes.TryGetValue(document, out OfficeXmlNode scheme)) {
-                scheme = ReadColorScheme(document);
+                scheme = ReadDrawnColorScheme(document);
                 conversion.ColorSchemes.Add(document, scheme);
             }
             return scheme;
         }
     }
+
+    // Word draws a document without a theme part in the colours of its own current theme.
+    private static readonly Lazy<OfficeXmlTree> DefaultColorScheme = new(() => {
+        const string slots = "dk1:000000 lt1:FFFFFF dk2:0E2841 lt2:E8E8E8 accent1:156082 accent2:E97132 accent3:196B24 accent4:0F9ED5 " +
+            "accent5:A02B93 accent6:4EA72E hlink:467886 folHlink:96607D";
+        byte[] markup = System.Text.Encoding.UTF8.GetBytes("<a:clrScheme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office\">" +
+            string.Concat(slots.Split(' ').Select(slot => slot.Split(':')).Select(slot => $"<a:{slot[0]}><a:srgbClr val=\"{slot[1]}\"/></a:{slot[0]}>")) + "</a:clrScheme>");
+        return OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+    });
+
+    private static OfficeXmlNode ReadDrawnColorScheme(WordDocument document) =>
+        WordPackageView.For(document).Main is { } main && main.FirstPart(WordPackageView.ThemeRelationshipType) == null
+            ? new OfficeXmlNode(DefaultColorScheme.Value, DefaultColorScheme.Value.Root) : ReadColorScheme(document);
 
     internal static OfficeXmlNode ReadColorScheme(WordDocument document) {
         OfficeXmlNode theme = WordPackageView.For(document).Main?.FirstPart(WordPackageView.ThemeRelationshipType)?.Root ?? default;

@@ -35,7 +35,7 @@ public sealed class WordPdfListJustificationTests {
         else Assert.True(lastEnd < right - 20D, $"The last line ends at {lastEnd:F2}.");
     }
 
-    // A justified bulleted item followed by a right-to-left item: both keep their alignment in one list.
+    // A justified bulleted item followed by a right-to-left item, whose text ends at its indent from the right.
     [Fact]
     public void SaveAsPdf_ListItemsKeepJustificationAndDirection() {
         using WordDocument document = WordDocument.Create();
@@ -48,7 +48,7 @@ public sealed class WordPdfListJustificationTests {
         List<List<Letter>> lines = ConvertLines(document);
         double right = lines[0].Last().EndBaseLine.X;
         Assert.InRange(lines[1].Last().EndBaseLine.X, right - .05D, right + .05D);
-        Assert.InRange(lines.Last().Last().EndBaseLine.X, right - .05D, right + .05D);
+        Assert.InRange(lines.Last().Last(letter => letter.Value == "M").EndBaseLine.X, right - 36.05D, right - 35.95D);
     }
 
     private static List<List<Letter>> ConvertLines(WordDocument document) {

@@ -56,6 +56,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.BaselineShift = style.TextSpacing.Position ?? 0D;
             builder.RunDefaults.Hyphenation = style.TextSpacing.Hyphenation;
             builder.RunDefaults.LineBreakRules = style.TextSpacing.LineBreakRules;
+            builder.RunDefaults.Embedding = style.TextSpacing.RightToLeft == true ? new PdfCore.PdfTextEmbedding(true, false) : null;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
             builder.RunDefaults.Bold = style.Bold;
@@ -166,7 +167,7 @@ namespace OfficeIMO.Word.Pdf {
             if (resolvedNativeDefaults.LineBreaks?.For(paragraph.Text, textSpacing.EastAsianLanguage, fontFamilies.EastAsia, nativeFontMap,
                     () => ResolveNativeParagraphSpacing(styleSource, styleDefaults, resolvedNativeDefaults, NativeTableStyleDefaults.Empty with {
                         ParagraphSpacing = new NativeParagraphSpacing { Kinsoku = tableRunStyleDefaults.Kinsoku }
-                    }).Kinsoku != false) is { } lineBreakRules)
+                    })) is { } lineBreakRules)
                 textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
@@ -193,6 +194,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.BaselineShift = 0D;
             builder.RunDefaults.Hyphenation = null;
             builder.RunDefaults.LineBreakRules = null;
+            builder.RunDefaults.Embedding = null;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;

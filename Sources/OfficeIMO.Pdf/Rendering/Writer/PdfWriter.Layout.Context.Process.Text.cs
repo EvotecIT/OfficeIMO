@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
             HashSet<int>? TrackExclusionPageStarts() => exclusionPageStarts = HasFloatingTables ? new HashSet<int>() : null;
             (List<List<RichSeg>> Lines, List<double> LineHeights) WrapUnobstructedParagraph() =>
                 WrapRichRunsCoreWithFirstLineOrigin(rpb.Runs, textFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
-                    textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
+                    textFrame.FirstLineWidth, textFrame.Width - textFrame.FirstLineWidth, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
                     GetParagraphTabStops(paragraphStyle, width), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode,
                     wordJustificationMode: paragraphStyle?.WordCompressionMode(rpb.Alignment),
                     cancellationToken: cancellationToken);
@@ -242,7 +242,7 @@ internal static partial class PdfWriter {
                         BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);
                     var wrapped = WrapRichRunsCoreWithFirstLineOrigin(remainingRuns, textFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                         firstLogicalLine ? textFrame.FirstLineWidth : textFrame.Width,
-                        firstLogicalLine ? textFrame.FirstLineX - textFrame.X : 0D, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
+                        firstLogicalLine ? textFrame.Width - textFrame.FirstLineWidth : 0D, GetParagraphTabStopWidth(paragraphStyle), currentOpts,
                         GetParagraphTabStops(paragraphStyle, width), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(rpb.Alignment), cancellationToken: cancellationToken);
                     var carriedBidi = CarryParagraphBidiLevel();
                     lines = wrapped.Lines; lineHeights = wrapped.LineHeights;

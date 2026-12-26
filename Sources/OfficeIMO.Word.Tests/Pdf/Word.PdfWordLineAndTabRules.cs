@@ -10,9 +10,9 @@ public partial class Word {
     // Default stops stand half an inch apart from the margin, not from the paragraph's own indent.
     [InlineData("<w:ind w:left=\"360\"/>", 36D)]
     [InlineData("<w:ind w:left=\"1000\" w:firstLine=\"100\"/>", 72D)]
-    // Text left of the margin reaches the margin first, unless it is there already.
+    // Text left of the margin reaches the margin first, however little it stands out.
     [InlineData("<w:ind w:left=\"-400\"/>", 0D)]
-    [InlineData("<w:ind w:left=\"-3\"/>", 36D)]
+    [InlineData("<w:ind w:left=\"-3\"/>", 0D)]
     public void SaveAsPdf_DefaultTabStopsCountFromTheMargin(string indent, double expected) {
         using PdfPigDocument pdf = RenderTextFlow(
             $"<w:p><w:pPr>{indent}</w:pPr><w:r><w:tab/><w:t>Stop</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
@@ -42,6 +42,17 @@ public partial class Word {
             string.Format(TextFlowDefaults, string.Empty));
         Assert.True(TextFlowWord(pdf, "Start").Y > TextFlowWord(pdf, "Next").Y + 5D);
         Assert.Equal(72D + 72D, TextFlowWord(pdf, "Next").X, 1);
+    }
+
+    // The room ends between the first and the second default stop, so the second and the third tab each start a line of their own.
+    [Fact]
+    public void SaveAsPdf_TabToADefaultStopPastTheLineEndStartsTheNextLine() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:ind w:right=\"{(int)((451.3D - 60D) * 20D)}\"/></w:pPr><w:r><w:t>Start</w:t><w:tab/><w:tab/><w:tab/><w:t>on</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double line = TextFlowWord(pdf, "on").Y - TextFlowWord(pdf, "Next").Y;
+        Assert.Equal(2D * line, TextFlowWord(pdf, "Start").Y - TextFlowWord(pdf, "on").Y, 1);
+        Assert.Equal(72D + 36D, TextFlowWord(pdf, "on").X, 1);
     }
 
     [Theory]
@@ -147,6 +158,51 @@ public partial class Word {
         Assert.InRange(pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X - lastEnd, 0D, advance);
     }
 
+    // In a right-to-left paragraph the left indent, the first line and the number of a list item count from the right margin.
+    [Theory]
+    [InlineData("<w:ind w:left=\"1000\" w:right=\"400\"/>", 50D, false)]
+    [InlineData("<w:ind w:left=\"1000\" w:firstLine=\"600\"/>", 80D, false)]
+    [InlineData("<w:ind w:left=\"1000\" w:hanging=\"600\"/>", 20D, true)]
+    [InlineData("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>", 36D, false)]
+    public void SaveAsPdf_RightToLeftParagraphCountsItsIndentsFromTheRight(string properties, double expected, bool inCell) {
+        string body = $"<w:p><w:pPr>{properties}<w:bidi/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(inCell
+                ? "<w:tbl><w:tblPr><w:tblW w:w=\"9026\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+                    $"<w:tblGrid><w:gridCol w:w=\"9026\"/></w:tblGrid><w:tr><w:tc>{body}</w:tc></w:tr></w:tbl><w:p/>"
+                : body, string.Format(TextFlowDefaults, string.Empty));
+        double RightEdge(string text) => pdf.GetPage(1).Letters.First(letter => letter.Value == text).EndBaseLine.X;
+        Assert.Equal(595.3D - 72D - expected, RightEdge("t"), 1);
+        if (properties.Contains("w:numPr")) Assert.Equal(595.3D - 72D - 18D, RightEdge("1"), 1);
+    }
+
+    // Runs take their direction from their own mark, not from their letters, and follow each other in the paragraph's direction.
+    // A right-to-left run reads its numbers one by one around a slash, but a decimal comma holds its number together.
+    [Theory]
+    [InlineData("", "<w:rtl/>", "12,34", "ab12,34cd")]
+    [InlineData("", "<w:rtl/>", "12/34", "ab34/12cd")]
+    [InlineData("<w:bidi/>", "<w:rtl/>", "12,34", "cd12,34ab")]
+    [InlineData("<w:bidi/>", "<w:rtl/>", "12/34", "cd34/12ab")]
+    [InlineData("<w:bidi/>", "", "12,34", "ab12,34cd")]
+    public void SaveAsPdf_RunsAreOrderedByTheirStatedDirection(string paragraph, string run, string text, string expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{paragraph}</w:pPr><w:r><w:t>ab</w:t></w:r><w:r><w:rPr>{run}</w:rPr><w:t>{text}</w:t></w:r><w:r><w:t>cd</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(expected, string.Concat(pdf.GetPage(1).Letters.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)));
+    }
+
+    // Arabic letters connect across runs of one format, so a word that editing split keeps its shape and width.
+    [Fact]
+    public void SaveAsPdf_ArabicWordSplitIntoRunsIsSetAsOneWord() {
+        string? family = new[] { "Arial", "DejaVu Sans" }.FirstOrDefault(name => OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem(name, out _));
+        if (family == null) return;
+        double Width(params string[] parts) {
+            string runs = string.Concat(parts.Select(part =>
+                $"<w:r><w:rPr><w:rFonts w:ascii=\"{family}\" w:hAnsi=\"{family}\" w:cs=\"{family}\"/><w:rtl/></w:rPr><w:t>{part}</w:t></w:r>"));
+            using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:bidi/></w:pPr>{runs}</w:p>", string.Format(TextFlowDefaults, string.Empty));
+            return 595.3D - 72D - pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X);
+        }
+        Assert.Equal(Width("\u0633\u0645\u0633\u0645"), Width("\u0633", "\u0645\u0633", "\u0645"), 1);
+    }
+
     private static string FloatingRectangle(string wrap) =>
         "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
         "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
@@ -227,6 +283,71 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
 
+    // A document without a theme part takes its theme colours from Word's own current theme, whatever value it states beside them.
+    [Theory]
+    [InlineData("w:themeColor=\"text2\"", 0x0E2841)]
+    [InlineData("w:val=\"112233\" w:themeColor=\"hyperlink\"", 0x467886)]
+    [InlineData("w:themeColor=\"accent1\"", 0x156082)]
+    public void SaveAsPdf_ThemeColorsWithoutAThemePartComeFromTheDefaultTheme(string color, int expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:rPr><w:color {color}/></w:rPr><w:t>Text</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var (red, green, blue) = pdf.GetPage(1).Letters[0].Color!.ToRGBValues();
+        Assert.Equal(expected, (int)Math.Round(red * 255D) << 16 | (int)Math.Round(green * 255D) << 8 | (int)Math.Round(blue * 255D));
+    }
+
+    // Wide spaces at a line end hang past it, as ordinary ones do. A thin space keeps the words around it together.
+    [Theory]
+    [InlineData("\u2003", true)]
+    [InlineData("\u3000", true)]
+    [InlineData("\u2009", false)]
+    public void SaveAsPdf_RightAlignedLineEndsBeforeItsWideSpaces(string space, bool hangs) {
+        List<UglyToad.PdfPig.Content.Letter> Render(string between) {
+            string text = "Alpha " + string.Concat(Enumerable.Repeat("trial" + between, 30));
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            return pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        }
+        List<UglyToad.PdfPig.Content.Letter> letters = Render(space);
+        double first = letters[0].StartBaseLine.Y;
+        var line = letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - first) < 1D).ToList();
+        Assert.Equal(hangs, line.Count > "Alpha".Length);
+        Assert.Equal(hangs ? "l" : "a", line[line.Count - 1].Value);
+        if (!hangs) return;
+        Assert.Equal(595.3D - 72D, line[line.Count - 1].EndBaseLine.X, 1);
+        Assert.Equal(595.3D - 72D, letters[letters.Count - 1].EndBaseLine.X, 1);
+        // A space in a run of its own does the same.
+        List<UglyToad.PdfPig.Content.Letter> runs = Render($"</w:t></w:r><w:r><w:t>{space}</w:t></w:r><w:r><w:t>");
+        Assert.Equal(letters.Count, runs.Count);
+        Assert.All(letters.Zip(runs, (together, apart) => apart.StartBaseLine.X - together.StartBaseLine.X), shift => Assert.InRange(shift, -1D, 1D));
+    }
+
+    // A page break inside a list item leaves the number where it is; the text after it keeps the item's indent.
+    [Fact]
+    public void SaveAsPdf_ListItemKeepsItsIndentsAcrossAPageBreak() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Before</w:t><w:br w:type=\"page\"/><w:t>After</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:br w:type=\"page\"/><w:t>Later</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double Left(int page, string text) => pdf.GetPage(page).GetWords().First(word => word.Text.StartsWith(text, StringComparison.Ordinal)).Letters[0].StartBaseLine.X;
+        Assert.Equal(72D + 18D, Left(1, "1"), 1);
+        Assert.Equal(72D + 36D, Left(1, "Before"), 1);
+        Assert.Equal(72D + 36D, Left(2, "After"), 1);
+        Assert.Equal(72D + 18D, Left(3, "2"), 1);
+        Assert.Equal(72D + 36D, Left(3, "Later"), 1);
+    }
+
+    // The text of a box or a nested content control is drawn in its own font also when nothing else in the document uses it.
+    [Theory]
+    [InlineData("<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"box\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:50pt;margin-top:20pt;width:200pt;height:40pt\"><v:textbox><w:txbxContent>{0}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>")]
+    [InlineData("<w:sdt><w:sdtContent><w:sdt><w:sdtContent>{0}</w:sdtContent></w:sdt></w:sdtContent></w:sdt>")]
+    public void SaveAsPdf_TextInABoxOrContentControlUsesItsOwnFont(string container) {
+        string? family = new[] { "Georgia", "DejaVu Serif" }.FirstOrDefault(name => OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem(name, out _));
+        if (family == null) return;
+        string paragraph = $"<w:p><w:r><w:rPr><w:rFonts w:ascii=\"{family}\" w:hAnsi=\"{family}\"/></w:rPr><w:t>Boxed</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>Plain</w:t></w:r></w:p>" + string.Format(container, paragraph), string.Format(TextFlowDefaults, string.Empty));
+        Assert.Contains(family.Replace(" ", string.Empty), pdf.GetPage(1).Letters.First(letter => letter.Value == "B").FontName!.Replace(" ", string.Empty));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("<w:r><w:rPr><w:b/></w:rPr></w:r>")]
@@ -239,18 +360,19 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("", true)]
-    [InlineData("<w:bidi/>", false)]
-    public void SaveAsPdf_ParagraphDirectionComesFromItsSettingAndNotFromItsText(string bidi, bool leftToRight) {
+    [InlineData("", "", true)]
+    [InlineData("<w:bidi/>", "", true)]
+    [InlineData("<w:bidi/>", "<w:rtl/>", false)]
+    public void SaveAsPdf_DirectionComesFromTheSettingsAndNotFromTheText(string bidi, string mark, bool leftToRight) {
         using PdfPigDocument pdf = RenderTextFlow(
-            $"<w:p><w:pPr>{bidi}</w:pPr><w:r><w:t xml:space=\"preserve\">\u05E9\u05DC\u05D5\u05DD \u05D0\u05D1\u05D2 </w:t></w:r><w:r><w:t>Latin</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            $"<w:p><w:pPr>{bidi}</w:pPr><w:r><w:rPr>{mark}</w:rPr><w:t xml:space=\"preserve\">\u05E9\u05DC\u05D5\u05DD \u05D0\u05D1\u05D2 </w:t></w:r><w:r><w:t>Latin</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
         double latin = letters.First(letter => letter.Value == "L").StartBaseLine.X;
         double hebrew = letters.First(letter => letter.Value == "\u05E9").StartBaseLine.X;
         Assert.Equal(leftToRight, hebrew < latin);
         // The Hebrew words keep their own order either way.
         Assert.True(letters.First(letter => letter.Value == "\u05D0").StartBaseLine.X < hebrew - 10D);
-        double edge = leftToRight ? letters.Min(letter => letter.GlyphRectangle.Left) - 72D : 595.3D - 72D - letters.Max(letter => letter.GlyphRectangle.Right);
+        double edge = bidi.Length == 0 ? letters.Min(letter => letter.GlyphRectangle.Left) - 72D : 595.3D - 72D - letters.Max(letter => letter.GlyphRectangle.Right);
         Assert.InRange(edge, -1D, 2D);
     }
 

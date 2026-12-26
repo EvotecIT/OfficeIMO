@@ -108,6 +108,8 @@ namespace OfficeIMO.Word.Pdf {
             if (string.IsNullOrEmpty(marker.Marker)) return false;
             // A list block cannot rule its label and the tab after it.
             if (GetNativeListMarkerRevision(paragraph) != null) return false;
+            // A list block keeps its markers at the left.
+            if (IsNativeBiDiParagraph(paragraph)) return false;
             // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
             if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
 

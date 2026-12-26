@@ -65,7 +65,7 @@ internal static partial class PdfWriter {
             if (run.Bold || run.Italic || run.Underline || run.Strikethrough || run.Color.HasValue ||
                 run.BackgroundColor.HasValue || run.DecorationColor.HasValue || (run.FontSize?.ToPoints()).HasValue || run.StandardFont.HasValue ||
                 run.FontFamily != null || run.LinkUri != null || run.LinkDestinationName != null || run.LinkContents != null ||
-                run.Baseline != OfficeTextBaseline.Normal || run.BaselineShift != 0D || run.Hyphenation != null || run.LineBreakRules != null || run.HorizontalTextScaling != 100D || (run.CharacterSpacing.ToPoints()) != 0D ||
+                run.Baseline != OfficeTextBaseline.Normal || run.BaselineShift != 0D || run.Hyphenation != null || run.LineBreakRules != null || run.Embedding != null || run.HorizontalTextScaling != 100D || (run.CharacterSpacing.ToPoints()) != 0D ||
                 run.TabLeader != PdfTabLeaderStyle.None ||
                 run.TabAlignment != PdfTabAlignment.Left || run.InlineElement != null || run.FormField != null || run.FootnoteReference != null || run.HorizontalOffset != 0D ||
                 !run.FeatureSettings.IsDefault || run.TextDirection != OfficeTextDirection.Auto ||

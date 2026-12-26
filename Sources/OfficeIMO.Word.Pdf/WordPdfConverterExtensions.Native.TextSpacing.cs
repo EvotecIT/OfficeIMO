@@ -14,6 +14,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The East Asian proofing language, which keeps some characters off the start of a line.</summary>
             public string? EastAsianLanguage { get; init; }
             public PdfCore.PdfTextLineBreakRules? LineBreakRules { get; init; }
+            /// <summary>Whether the text is marked as right-to-left.</summary>
+            public bool? RightToLeft { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
@@ -22,7 +24,7 @@ namespace OfficeIMO.Word.Pdf {
                 ReadNativeLigatureSetting(properties),
                 ReadNativeTextPosition(properties.WChild("position"))) {
                     Language = properties.WChild("lang").WVal(), EastAsianLanguage = properties.WChild("lang").WAttr("eastAsia"),
-                    NoProof = ReadNativeOnOff(properties.WChild("noProof"))
+                    NoProof = ReadNativeOnOff(properties.WChild("noProof")), RightToLeft = ReadNativeOnOff(properties.WChild("rtl"))
                 });
 
             public NativeTextSpacing Merge(NativeTextSpacing overrides) => new(
@@ -32,12 +34,12 @@ namespace OfficeIMO.Word.Pdf {
                 overrides.LigatureSetting ?? LigatureSetting,
                 overrides.Position ?? Position) {
                     Language = overrides.Language ?? Language, EastAsianLanguage = overrides.EastAsianLanguage ?? EastAsianLanguage,
-                    NoProof = overrides.NoProof ?? NoProof
+                    NoProof = overrides.NoProof ?? NoProof, RightToLeft = overrides.RightToLeft ?? RightToLeft
                 };
 
             public NativeTextSpacing Resolve(bool openTypeFeaturesEnabled = true) => new(WidthPercentage ?? 100D, CharacterSpacing ?? 0D,
                 KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) {
-                    Language = Language, EastAsianLanguage = EastAsianLanguage, NoProof = NoProof
+                    Language = Language, EastAsianLanguage = EastAsianLanguage, NoProof = NoProof, RightToLeft = RightToLeft
                 };
 
             // Word uses half-points for the minimum size; zero explicitly disables
@@ -66,6 +68,7 @@ namespace OfficeIMO.Word.Pdf {
                     run.BaselineShift = Position ?? 0D;
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
                     if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
+                    if (RightToLeft == true) run.Embedding = new PdfCore.PdfTextEmbedding(true, false);
                 }
                 return run;
             }
