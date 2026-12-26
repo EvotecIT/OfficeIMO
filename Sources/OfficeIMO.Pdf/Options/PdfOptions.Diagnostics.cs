@@ -39,6 +39,7 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal void AddImageApproximation(string source, string message) {
         if (DiagnosticsReport == null) return;
+        if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddImageApproximation(source, message))) return;
         if (!PdfOutputDiagnosticScope.Admit("image|" + source + "|" + message, ref _reportedLayoutDiagnostics)) return;
         DiagnosticsReport.Add(new PdfConversionWarning(_diagnosticsConverter, OfficeDiagnosticCodes.ContentApproximated, source, message,
             OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));

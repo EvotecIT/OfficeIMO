@@ -91,6 +91,21 @@ public sealed class DrawingHdrColorTests {
             Assert.Equal("content-approximated", finding.Code);
             Assert.Equal(OfficeConversionLossKind.Approximation, finding.LossKind);
         });
+
+        // SVG viewers cannot be given the AVIF, so its tone-mapped pixels are written as PNG.
+        foreach (bool interpolate in new[] { true, false }) {
+            var sink = new List<OfficeDiagnostic>();
+            var single = new OfficeDrawing(49, 33);
+            single.AddImage(hdr, "image/avif", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)),
+                new OfficeDrawingImageOptions { Interpolate = interpolate });
+            string svg = OfficeDrawingSvgExporter.ToSvg(single, 1D, OfficeSvgSizeUnit.Pixel, imageCodec: new OfficeRasterImageFallbackCodec(null, sink, "picture"));
+            Assert.Contains("data:image/png", svg);
+            Assert.Equal("content-approximated", Assert.Single(sink).Code);
+        }
+
+        OfficeRasterFrames frames = OfficeRasterFrames.Load(hdr);
+        Assert.True(frames.DecodeInfo.HdrToneMapped);
+        Assert.Equal(OfficeRasterDecodeInfo.HdrToneMappedMessage, frames.DecodeInfo.Diagnostic);
     }
 
     private static byte[] WithColor(byte[] source, int primaries, int transfer) {

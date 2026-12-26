@@ -32,6 +32,8 @@ internal static partial class OfficeAvifColorConverter {
         int biasY = color.FullRange ? 0 : 16*rangeScale;
         byte[] rgba = new byte[checked(pixels * 4)];
         // Other SDR code points keep their samples: BT.709 and unspecified pictures are shown as sRGB.
+        // HDR with primaries that have no conversion is still tone-mapped, with its primaries taken as BT.709: a slightly
+        // wrong hue, reported as an approximation, serves a document better than a missing picture.
         bool hdr = OfficeCodedColorConverter.IsHdr(color.Transfer);
         bool convert = hdr || (color.Primaries is 9 or 12 && OfficeCodedColorConverter.IsSupported(color.Primaries, color.Transfer));
         var converter = convert ? new OfficeCodedColorConverter(color.Primaries, color.Transfer) : null;

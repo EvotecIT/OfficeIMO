@@ -14,8 +14,8 @@ internal static partial class OfficeSvgImageRenderer {
             if (info.AnimationDiscarded || info.FramesOrPagesDiscarded) fallback?.AddStaticFrameDiagnostic(info);
             if (info.UsedCallerCodec) fallback?.AddCallerCodecDiagnostic(contentType);
             useDecodedPayload = info.Format == OfficeImageFormat.Heic || info.UsedCallerCodec || info.AnimationDiscarded || info.FramesOrPagesDiscarded;
-            // An AVIF that stays in the SVG keeps its HDR samples; the viewer maps them.
-            if (useDecodedPayload && info.HdrToneMapped) fallback?.AddHdrToneMappedDiagnostic();
+            // AVIF and HEIC are never embedded as they are, so the SVG always gets the tone-mapped pixels.
+            if (info.HdrToneMapped) fallback?.AddHdrToneMappedDiagnostic();
             return true;
         }
         cancellationToken.ThrowIfCancellationRequested();
