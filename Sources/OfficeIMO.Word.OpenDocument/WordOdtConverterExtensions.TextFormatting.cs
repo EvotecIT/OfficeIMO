@@ -38,6 +38,23 @@ public static partial class WordOdtConverterExtensions {
         return unsupported;
     }
 
+    /// <summary>The height of a line without text follows the font of the paragraph mark in Word.</summary>
+    private static void SizeParagraphWithoutText(OdtParagraph source, WordParagraph target) {
+        OfficeXmlNode paragraph = target.Node();
+        if (paragraph.Elements(WordXml.W, "r").Any(run => run.WChild("t").Exists)) return;
+        int approximated = 0, unsupported = 0;
+        string? font = SelectOdfFontFamily(source.FontFamily, ref approximated, ref unsupported);
+        double size = source.FontSizeValue is { } value && value.TryToPoints(out double points) && points is >= 0.5D and <= 1638D ? points : 0D;
+        if (font == null && size == 0D) return;
+        OfficeXmlNode mark = paragraph.GetOrPrependChild(WordXml.W, "pPr").GetOrAddChild(WordXml.W, "rPr", WPPrView.Order);
+        if (font != null) {
+            OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(mark, "rFonts", WRPrView.Order);
+            foreach (string script in new[] { "ascii", "hAnsi", "eastAsia", "cs" }) fonts.SetAttribute(WordXml.W, script, font);
+        }
+        if (size > 0D) WordXmlEdits.ReplaceChild(mark, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val",
+            ((int)Math.Round(size * 2D)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private static int ApplyOdtParagraphTextFormatting(OdtParagraph source, WordParagraph target,
         ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold == true;

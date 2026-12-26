@@ -1,0 +1,172 @@
+using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
+using System.Xml.Linq;
+
+namespace OfficeIMO.Word.OpenDocument;
+
+public static partial class WordOdtConverterExtensions {
+    /// <summary>
+    /// The page styles that the blocks of an ODT body switch to. Word keeps them as sections. A page style that hands over
+    /// to another one after its page becomes a section with a different first page.
+    /// </summary>
+    private sealed class OdtPageStyles {
+        internal readonly record struct Start(OdtPageLayout First, OdtPageLayout? Following, int? PageNumber) {
+            /// <summary>The page style of all pages but the first one.</summary>
+            internal OdtPageLayout Main => Following ?? First;
+        }
+
+        internal readonly record struct Story(OdtHeaderFooter? Content, OfficeHeaderFooterKind Kind, bool IsHeader);
+
+        private readonly OdtDocument _document;
+        private readonly Dictionary<string, OdtPageLayout?> _layouts = new(StringComparer.Ordinal);
+        private readonly Dictionary<XElement, Start> _starts = new();
+
+        internal OdtPageStyles(OdtDocument document) {
+            _document = document;
+            bool first = true;
+            Initial = CreateStart(FindLayout("Standard") ?? document.PageLayout, null);
+            foreach (OdtContentBlock block in document.EnumerateStoryBlocks(document.TextBody)) {
+                XElement element = block.Paragraph?.Element ?? block.Table!.Element;
+                Start? start = ReadStart(element, block.Paragraph != null ? OdfStyleFamily.Paragraph : OdfStyleFamily.Table);
+                if (first) Initial = start ?? Initial;
+                else if (start != null) _starts[element] = start.Value;
+                first = false;
+            }
+            Layouts = _starts.Values.Prepend(Initial).SelectMany(item => new[] { item.First, item.Main }).Distinct().ToList();
+            HasLeftPages = Layouts.Any(layout => layout.LeftHeader != null || layout.LeftFooter != null);
+        }
+
+        internal Start Initial { get; }
+        /// <summary>Every page style in use, once.</summary>
+        internal IReadOnlyList<OdtPageLayout> Layouts { get; }
+        /// <summary>Whether left pages differ anywhere. Word switches this on for the whole document.</summary>
+        internal bool HasLeftPages { get; }
+
+        /// <summary>The page style that starts at a block after the first one.</summary>
+        internal Start? StartsAt(XElement block) => _starts.TryGetValue(block, out Start start) ? start : null;
+
+        /// <summary>The headers and footers as often as Word needs them. Sections with the same page style share theirs.</summary>
+        internal IEnumerable<OdtHeaderFooter> StoriesToWrite() => _starts.Values.Prepend(Initial).GroupBy(start => start.First).Select(group => group.First())
+            .SelectMany(Stories).Where(story => story.Content != null).Select(story => story.Content!);
+
+        /// <summary>The headers and footers in use, once each.</summary>
+        internal IEnumerable<OdtHeaderFooter> EnumerateHeadersAndFooters() => StoriesToWrite()
+            .GroupBy(story => story.Element).Select(group => group.First());
+
+        /// <summary>The headers and footers a Word section needs for a page style. An empty one hides that of other pages.</summary>
+        internal IEnumerable<Story> Stories(Start start) {
+            OdtPageLayout main = start.Main, first = start.First;
+            foreach (bool header in new[] { true, false }) {
+                OdtHeaderFooter? usual = Usual(main, header);
+                yield return new(usual, OfficeHeaderFooterKind.Default, header);
+                if (HasFirstPage(start)) yield return new((header ? first.FirstHeader : first.FirstFooter) ?? Usual(first, header), OfficeHeaderFooterKind.First, header);
+                if (HasLeftPages) yield return new((header ? main.LeftHeader : main.LeftFooter) ?? usual, OfficeHeaderFooterKind.Even, header);
+            }
+
+            static OdtHeaderFooter? Usual(OdtPageLayout layout, bool header) =>
+                header ? layout.HasHeader ? layout.Header : null : layout.HasFooter ? layout.Footer : null;
+        }
+
+        internal static bool HasFirstPage(Start start) => start.Following != null || start.First.FirstHeader != null || start.First.FirstFooter != null;
+
+        private Start? ReadStart(XElement block, OdfStyleFamily family) {
+            string? name = (string?)block.Attribute((family == OdfStyleFamily.Table ? OdfNamespaces.Table : OdfNamespaces.Text) + "style-name");
+            OdfStyle? style = string.IsNullOrEmpty(name) ? null : _document.Styles.FindInPart(family, name!, _document.GetPartPath(block));
+            if (style == null) return null;
+            string? master = null, number = null;
+            foreach (XElement candidate in _document.Styles.Resolve(style).Select(item => item.Element)) {
+                master ??= (string?)candidate.Attribute(OdfNamespaces.Style + "master-page-name");
+                number ??= (string?)candidate.Element(OdfNamespaces.Style + OdfStyleRepository.FamilyToken(family) + "-properties")?.Attribute(OdfNamespaces.Style + "page-number");
+            }
+            return string.IsNullOrEmpty(master) || FindLayout(master!) is not { } layout ? null
+                : CreateStart(layout, int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value > 0 ? value : null);
+        }
+
+        private Start CreateStart(OdtPageLayout layout, int? number) {
+            OdtPageLayout? following = layout.FollowingMasterPageName is { Length: > 0 } name && name != layout.MasterPageName ? FindLayout(name) : null;
+            return new(layout, following, number);
+        }
+
+        private OdtPageLayout? FindLayout(string name) {
+            if (!_layouts.TryGetValue(name, out OdtPageLayout? layout)) _layouts.Add(name, layout = OdtPageLayout.Find(_document, name));
+            return layout;
+        }
+    }
+
+    /// <summary>Starts a Word section where the ODT changes its page style.</summary>
+    private static bool StartPageStyle(OdtContentBlock block, OdtImportContext context) {
+        if (context.PageStyles.StartsAt(block.Paragraph?.Element ?? block.Table!.Element) is not { } start) return false;
+        WordSection ending = context.PageSections[context.PageSections.Count - 1].Section;
+        WordSection section = context.Target.AddSection(WordSectionBreakType.NextPage);
+        EndSectionInLastParagraph(ending);
+        context.PageSections.Add((section, start));
+        context.TextWidth = TextWidthOf(start.Main);
+        return true;
+    }
+
+    /// <summary>
+    /// Word ends a section in a paragraph. The last one of the text takes that part, so that no empty line is added.
+    /// After a table the line is needed and made as low as possible.
+    /// </summary>
+    private static void EndSectionInLastParagraph(WordSection section) {
+        OfficeXmlNode boundary = section.SectionNode, paragraph = boundary.Parent.Parent, last = paragraph.PreviousSibling;
+        if (last.Is(WordXml.W, "p") && !last.WChild("pPr").WChild("sectPr").Exists) {
+            OfficeXmlNode properties = last.WChild("pPr");
+            if (!properties.Exists) properties = last.InsertBefore(last.CreateElement(WordXml.W, "pPr"), last.FirstChild);
+            boundary.Remove();
+            properties.Append(boundary);
+            paragraph.Remove();
+            return;
+        }
+        OfficeXmlNode spacing = boundary.Parent.InsertBefore(boundary.CreateElement(WordXml.W, "spacing"), boundary);
+        foreach ((string name, string value) in new[] { ("before", "0"), ("after", "0"), ("line", "20"), ("lineRule", "exact") })
+            spacing.SetAttribute(WordXml.W, name, value);
+    }
+
+    private static double TextWidthOf(OdtPageLayout layout) =>
+        Math.Max(72D, (layout.Width - layout.MarginLeft - layout.MarginRight).ToPoints());
+
+    /// <summary>Writes the page measurements, headers and footers of every section. Returns the number of images that were left out of repeated stories.</summary>
+    private static int ApplyPageStyles(OdtImportContext context, bool writesStories, out int unsupportedMeasurements) {
+        unsupportedMeasurements = context.PageStyles.Layouts.Sum(layout => layout.CountUnreadableLengths());
+        int skippedImages = 0;
+        var written = new HashSet<XElement>();
+        var sections = new List<(WordSection Section, OdtPageStyles.Start Start)>();
+        foreach ((WordSection section, OdtPageStyles.Start start) in context.PageSections) {
+            unsupportedMeasurements += ApplyOdtPageLayout(start, section);
+            if (start.PageNumber is int number) section.PageNumberSettings.StartNumber = number;
+            if (!writesStories) continue;
+            WordSection? same = sections.FirstOrDefault(item => item.Start.First == start.First).Section;
+            if (same != null) {
+                ShareHeadersAndFooters(same, section);
+                continue;
+            }
+            sections.Add((section, start));
+            context.TextWidth = TextWidthOf(start.Main);
+            // Create the default stories before the first-page and even-page variants.
+            _ = section.PageSetup.Header;
+            if (OdtPageStyles.HasFirstPage(start)) section.PageSetup.DifferentFirstPage = true;
+            if (context.PageStyles.HasLeftPages) section.PageSetup.DifferentOddAndEvenPages = true;
+            foreach (OdtPageStyles.Story story in context.PageStyles.Stories(start)) {
+                WordHeaderFooter destination = story.IsHeader
+                    ? section.PageSetup.GetOrCreateHeader(story.Kind)
+                    : section.PageSetup.GetOrCreateFooter(story.Kind);
+                if (story.Content?.IsDisplayed != true) continue;
+                if (written.Add(story.Content.Element)) CopyBlocks(story.Content.Element, OdtWordTarget.For(destination), context);
+                else skippedImages += CopyRepeatedHeaderFooter(story.Content, destination, context);
+            }
+        }
+        return skippedImages;
+    }
+
+    /// <summary>Lets a section show the headers and footers that an earlier one already has.</summary>
+    private static void ShareHeadersAndFooters(WordSection source, WordSection target) {
+        OfficeXmlNode from = source.SectionNode, to = target.SectionNode, first = to.FirstChild;
+        foreach (string name in new[] { "headerReference", "footerReference" })
+            foreach (OfficeXmlNode reference in from.Elements(WordXml.W, name).ToList()) to.InsertBefore(reference.Clone(preserveMarkup: true), first);
+        if (from.WChild("titlePg").Exists) target.EnsureSectionChild("titlePg");
+    }
+}

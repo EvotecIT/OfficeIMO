@@ -176,7 +176,8 @@ public static partial class WordOdtConverterExtensions {
     private static OdfConversionResult<WordDocument> ConvertToWordWithEvidenceCore(OdtDocument source, OdtWordExportOptions? options, bool forRendering) {
         ArgumentNullException.ThrowIfNull(source);
         OdtWordExportOptions effective = OdtWordExportOptions.CreateEffective(options);
-        ValidateOdtTableExpansion(source, effective);
+        var pageStyles = new OdtPageStyles(source);
+        ValidateOdtTableExpansion(source, pageStyles, effective);
         WordDocument target = WordDocument.Create();
         var report = new OdfConversionReport("ODT", "DOCX");
         var notes = new NoteMappingStats {
@@ -188,61 +189,36 @@ public static partial class WordOdtConverterExtensions {
         };
         var context = new OdtImportContext(source, target, new OdtStyleReader(source), new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), effective, OdfTextCultureResolver.Resolve(source.Properties.Language), report, notes) {
             ForRendering = forRendering,
-            TextWidth = Math.Max(72D, (source.PageLayout.Width - source.PageLayout.MarginLeft - source.PageLayout.MarginRight).ToPoints())
+            TextWidth = TextWidthOf(pageStyles.Initial.Main),
+            PageStyles = pageStyles
         };
         ApplyOdtDefaults(context, target);
         context.Outline = OdtOutlineNumbering.Read(context);
-        int approximatedTextDecorations = CountNonSolidTextDecorations(source, effective);
-        int unsupportedWritingModes = CountUnsupportedWritingModes(source, effective);
-        OdtPageLayout sourcePageLayout = source.PageLayout;
-        OdtHeaderFooter[] sourceHeaderFooters = EnumerateOdtHeaderFooters(sourcePageLayout).ToArray();
+        int approximatedTextDecorations = CountNonSolidTextDecorations(source, pageStyles, effective);
+        int unsupportedWritingModes = CountUnsupportedWritingModes(source, pageStyles, effective);
+        OdtHeaderFooter[] sourceHeaderFooters = pageStyles.EnumerateHeadersAndFooters().ToArray();
         int sourceImages = EnumerateStoryParagraphs(source, source.TextBody).Sum(paragraph => paragraph.Images.Count) +
             sourceHeaderFooters.Where(part => part.IsDisplayed && effective.IncludeHeadersAndFooters)
                 .Sum(part => EnumerateStoryParagraphs(source, part.Element).Sum(paragraph => paragraph.Images.Count));
         OdtListConversionState.ReportUnsupportedItems(source, report);
+        context.PageSections.Add((target.Sections[0], pageStyles.Initial));
         CopyBlocks(source.TextBody, OdtWordTarget.For(target), context);
 
-        int unsupportedPageMeasurements = ApplyOdtPageLayout(sourcePageLayout, target.Sections[0]);
+        int skippedFallbackImages = ApplyPageStyles(context, effective.IncludeHeadersAndFooters && sourceHeaderFooters.Length > 0, out int unsupportedPageMeasurements);
         context.UnsupportedMeasurements += unsupportedPageMeasurements;
         report.Add("page-layout", unsupportedPageMeasurements == 0
             ? OdfConversionMappingStatus.Converted
-            : OdfConversionMappingStatus.Approximated, 1,
+            : OdfConversionMappingStatus.Approximated, pageStyles.Layouts.Count,
             unsupportedPageMeasurements == 0 ? null : "Relative or unreadable page measurements were replaced by defaults while absolute layout values were retained.");
 
         int displayedHeaderFooterBlocks = sourceHeaderFooters.Where(part => part.IsDisplayed).Sum(part => source.EnumerateStoryBlocks(part.Element).Count());
         int hiddenHeaderFooterBlocks = sourceHeaderFooters.Where(part => !part.IsDisplayed)
             .Sum(part => part.Paragraphs.Count + part.NonParagraphBlockCount);
-        bool hasAlternateHeaderFooter = sourcePageLayout.FirstHeader != null || sourcePageLayout.FirstFooter != null ||
-            sourcePageLayout.LeftHeader != null || sourcePageLayout.LeftFooter != null;
-        int skippedFallbackImages = 0;
-        if (effective.IncludeHeadersAndFooters && (displayedHeaderFooterBlocks > 0 || hiddenHeaderFooterBlocks > 0 || hasAlternateHeaderFooter)) {
-            WordSection firstSection = target.Sections[0];
-            // Create the default stories before the first-page and even-page variants.
-            _ = firstSection.PageSetup.Header;
-            if (sourcePageLayout.FirstHeader != null || sourcePageLayout.FirstFooter != null) {
-                firstSection.PageSetup.DifferentFirstPage = true;
-            }
-            if (sourcePageLayout.LeftHeader != null || sourcePageLayout.LeftFooter != null) {
-                firstSection.PageSetup.DifferentOddAndEvenPages = true;
-            }
-            foreach ((OdtHeaderFooter? story, OfficeHeaderFooterKind kind, bool isHeader) in
-                EnumerateOdtHeaderFooterVariants(sourcePageLayout)) {
-                OdtHeaderFooter? effectiveStory = story ?? ResolveOdtHeaderFooterFallback(sourcePageLayout, kind, isHeader);
-                if (effectiveStory == null) continue;
-                WordHeaderFooter destination = isHeader
-                    ? firstSection.PageSetup.GetOrCreateHeader(kind)
-                    : firstSection.PageSetup.GetOrCreateFooter(kind);
-                if (!effectiveStory.IsDisplayed) continue;
-                if (story == null) {
-                    skippedFallbackImages += CopyOdtHeaderFooterFallback(effectiveStory, destination, context);
-                } else {
-                    CopyBlocks(effectiveStory.Element, OdtWordTarget.For(destination), context);
-                }
-            }
+        if (effective.IncludeHeadersAndFooters) {
             AddCount(report, "headers-footers", displayedHeaderFooterBlocks);
             if (hiddenHeaderFooterBlocks > 0) report.Add("hidden-header-footer-content", OdfConversionMappingStatus.Skipped,
                 hiddenHeaderFooterBlocks, "Header and footer content marked style:display='false' is omitted from the Word story.");
-        } else if (!effective.IncludeHeadersAndFooters && (displayedHeaderFooterBlocks > 0 || hiddenHeaderFooterBlocks > 0 || hasAlternateHeaderFooter)) {
+        } else if (sourceHeaderFooters.Length > 0) {
             report.Add("headers-footers", OdfConversionMappingStatus.Skipped,
                 Math.Max(1, displayedHeaderFooterBlocks + hiddenHeaderFooterBlocks),
                 "Header and footer content was omitted because IncludeHeadersAndFooters is disabled.");
@@ -282,7 +258,7 @@ public static partial class WordOdtConverterExtensions {
             context.UnsupportedMeasurements,
             "Relative or unsupported ODF lengths could not be projected to fixed Word point measurements and were omitted.");
         AddImportedContentMappings(context, sourceHeaderFooters);
-        AddUnmappedOdfFindings(source, source.InspectFeatures(), context, pageLayouts: 1);
+        AddUnmappedOdfFindings(source, source.InspectFeatures(), context, pageStyles.Layouts.Count);
         int omittedLabels = WordDocumentTraversal.LimitConvertedListMarkers(target);
         if (omittedLabels > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, omittedLabels,
             "The remaining list items retain their text without numbering because the document reached the Word marker limit.");
@@ -473,6 +449,7 @@ public static partial class WordOdtConverterExtensions {
         }
 
         if (allowNotes) foreach (XElement comment in comments) CopyOdtComment(comment, target, context);
+        SizeParagraphWithoutText(source, target);
         if (hiddenContent) HideEmptyParagraphMark(target, hidden);
         target.PageBreakBefore = source.PageBreakBefore;
         context.UnsupportedMeasurements += ApplyOdtParagraphFormatting(source, target, context);
@@ -666,25 +643,54 @@ public static partial class WordOdtConverterExtensions {
 
     private static bool HasContent(WordHeaderFooterInfo? story) => story?.Elements.Count > 0;
 
-    private static int ApplyOdtPageLayout(OdtPageLayout source, WordSection target) {
-        int unsupported = source.CountUnreadableLengths();
+    private static int ApplyOdtPageLayout(OdtPageStyles.Start start, WordSection target) {
+        OdtPageLayout source = start.Main;
+        int unsupported = 0;
         if (TryPoints(source.Width, out double width) && width >= 0D) target.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(width * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.Height, out double height) && height >= 0D) target.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(height * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.MarginTop, out double top)) target.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(top * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.MarginBottom, out double bottom)) target.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(bottom * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.MarginLeft, out double left) && left >= 0D) target.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(left * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.MarginRight, out double right) && right >= 0D) target.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(right * 20D))) / 20D); else unsupported++;
+        // The margins of an ODT page end at its border, those of a Word page at the text inside it.
+        OfficeXmlNode borders = default;
+        foreach (string side in new[] { "top", "left", "bottom", "right" }) {
+            (OfficeBorderSide? line, double padding) = source.ReadBorder(side);
+            double inset = padding + (line?.Width.ToPoints() ?? 0D);
+            if (inset <= 0D) continue;
+            WordMargins margins = target.PageSetup.Margins;
+            if (side == "top") margins.Top = Twips(top += inset);
+            else if (side == "bottom") margins.Bottom = Twips(bottom += inset);
+            else if (side == "left") margins.Left = Twips(left + inset);
+            else margins.Right = Twips(right + inset);
+            if (line == null) continue;
+            if (borders.IsNone) borders = target.EnsureSectionChild("pgBorders");
+            WriteWordBorder(borders.Append(borders.CreateElement(WordXml.W, side)), line.Value, padding);
+        }
         // The margins of an ODT page end at the header and footer, those of a Word page at the text.
         double header = source.StoryHeight(header: true), footer = source.StoryHeight(header: false);
         if (header > 0D && top + header < height) {
             target.PageSetup.Margins.HeaderDistance = OfficeLength.Points(Math.Max(0D, top));
             target.PageSetup.Margins.Top = OfficeLength.Points(Math.Round((top + header) * 20D) / 20D);
+        } else if (start.First.StoryHeight(header: true) > 0D) {
+            target.PageSetup.Margins.HeaderDistance = OfficeLength.Points(Math.Max(0D, top));
+        } else {
+            target.PageSetup.Margins.HeaderDistance = UnusedDistance(top);
         }
         if (footer > 0D && bottom + footer < height) {
             target.PageSetup.Margins.FooterDistance = OfficeLength.Points(Math.Max(0D, bottom));
             target.PageSetup.Margins.Bottom = OfficeLength.Points(Math.Round((bottom + footer) * 20D) / 20D);
+        } else if (start.First.StoryHeight(header: false) > 0D) {
+            target.PageSetup.Margins.FooterDistance = OfficeLength.Points(Math.Max(0D, bottom));
+        } else {
+            target.PageSetup.Margins.FooterDistance = UnusedDistance(bottom);
         }
         return unsupported;
+
+        static OfficeLength Twips(double points) => OfficeLength.Points(Math.Round(points * 20D) / 20D);
+
+        // Word has a line in every header and footer. Without one in the ODT it must not reach the text.
+        static OfficeLength UnusedDistance(double margin) => Twips(Math.Max(0D, Math.Min(36D, margin - 20D)));
     }
 
     private static OfficeLength? ReadImageSize(OdfLength value) =>
