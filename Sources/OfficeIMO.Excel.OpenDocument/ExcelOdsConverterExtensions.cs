@@ -565,7 +565,22 @@ public static partial class ExcelOdsConverterExtensions {
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
             if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value));
-            long lastUsedRow = rowRuns.LastOrDefault(run => !run.CellRuns.All(IsBlankCellRun))?.StartRow ?? -1L;
+            // The last row with content, and the columns that content, painted cells and print ranges take. Few sheets need them.
+            (long LastRow, long Columns)? usedArea = null;
+            (long LastRow, long Columns) GetUsedArea() {
+                long lastRow = -1L, columns = GetPrintRangeColumnExtent(odsSheet, effective);
+                foreach (OdsRowRun run in rowRuns) {
+                    IReadOnlyList<OdsCellRun> runs = run.CellRuns;
+                    if (!runs.All(IsBlankCellRun)) lastRow = run.StartRow;
+                    for (int index = runs.Count - 1; index >= 0; index--) {
+                        if (runs[index].IsCovered || IsStyledBlankTail(runs, index) || IsBlankCellRun(runs[index]) &&
+                                !PaintsBlankCell(source, runs[index].StyleName, paintedBlankStyleCache)) continue;
+                        columns = Math.Max(columns, SaturatingAdd(runs[index].StartColumn, runs[index].RepeatCount));
+                        break;
+                    }
+                }
+                return (lastRow, columns);
+            }
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -577,11 +592,14 @@ public static partial class ExcelOdsConverterExtensions {
                 // A fill or border that runs to the sheet edge becomes the format of the row. Conditional styles need cells.
                 OdsCellRun? paintedTail = effective.IncludeBasicStyles && cellRuns.Count > 0 && !inertTail &&
                     IsStyledBlankTail(cellRuns, cellRuns.Count - 1) ? cellRuns[cellRuns.Count - 1] : null;
-                if (paintedTail != null && (paintedTail.StartColumn < retainedTailColumns ||
+                if (paintedTail != null && (!RunsToSheetEdge(paintedTail) || paintedTail.StartColumn < retainedTailColumns ||
                         paintedTail.StartColumn >= effective.MaxColumns || HasConditionalStyle(source, paintedTail.StyleName)))
                     paintedTail = null;
+                // Cells stay across the used columns, since pages show the format of cells. The rest of the row is its format.
+                if (paintedTail != null) usedArea ??= GetUsedArea();
+                long firstRowFormatColumn = paintedTail == null ? 0L : Math.Max(paintedTail.StartColumn, usedArea!.Value.Columns);
                 // The same padding below the data covers every remaining row, and nothing prints there.
-                if (paintedTail != null && !hiddenRowRun && rowRun.StartRow > lastUsedRow &&
+                if (paintedTail != null && !hiddenRowRun && rowRun.StartRow > usedArea!.Value.LastRow &&
                     rowRun.RepeatCount > 1 && SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) >= MinimumProducerSheetRows) {
                     long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows) - rowRun.StartRow;
                     if (count > 0) paintedBlankTailRows = (int)Math.Min(int.MaxValue, paintedBlankTailRows + count);
@@ -672,8 +690,8 @@ public static partial class ExcelOdsConverterExtensions {
                             lastColumnExclusive = retainedEnd;
                         }
                         if (cellRun.StartColumn >= lastColumnExclusive) continue;
-                        bool formatsRow = paintedTail != null && cellIndex == cellRuns.Count - 1;
-                        if (formatsRow) lastColumnExclusive = cellRun.StartColumn + 1;
+                        bool formatsRow = paintedTail != null && cellIndex == cellRuns.Count - 1 && firstRowFormatColumn < lastColumnExclusive;
+                        if (formatsRow) lastColumnExclusive = firstRowFormatColumn + 1;
                         if (!IsSignificant(cellRun)) {
                             if (unsupportedInheritedBlankStyles < int.MaxValue &&
                                 (inheritedBlankStyles?[cellIndex] ?? HasInheritedStyleOnBlankRun(rowRun, cellRun,
@@ -799,12 +817,14 @@ public static partial class ExcelOdsConverterExtensions {
                                     merges++;
                                 } else truncated = true;
                             }
-                            if (formatsRow) {
+                            if (formatsRow && column == firstRowFormatColumn) {
                                 // The columns before the padding that have no cell get an empty one, within the same limit.
                                 long emptyCells = column - (expandedCells - expandedBeforeRow - 1);
                                 if (emptyCells <= effective.MaxCells - expandedCells) {
                                     expandedCells += emptyCells;
                                     sheet.MoveCellFormatToRow(excelRow, excelColumn);
+                                    // The cell is gone. A row that keeps no other cell still counts as one.
+                                    if (expandedCells - 1 > expandedBeforeRow) expandedCells--;
                                 } else truncated = true;
                             }
                         }
@@ -1023,6 +1043,19 @@ public static partial class ExcelOdsConverterExtensions {
     private const int MinimumProducerSheetColumns = 1_024;
     // The shortest sheet the first ODF spreadsheet applications wrote.
     private const int MinimumProducerSheetRows = 32_000;
+
+    // Sheets have 1,024 or 16,384 columns. A single cell in the last column, or a run that ends elsewhere, is not padding.
+    private static bool RunsToSheetEdge(OdsCellRun run) => run.RepeatCount > 1 &&
+        SaturatingAdd(run.StartColumn, run.RepeatCount) is MinimumProducerSheetColumns or >= 16_384;
+
+    private static long GetPrintRangeColumnExtent(OdsSheet source, OdsExcelExportOptions options) {
+        long extent = 0;
+        foreach (string token in SplitOdfAddressList(source.PrintRanges ?? string.Empty)) {
+            if (SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) &&
+                range != null && TryGetPrintCell(range.End ?? range.Start, options, out _, out int column)) extent = Math.Max(extent, column);
+        }
+        return extent;
+    }
 
     private static long GetDataPilotColumnExtent(OdsDocument source, string sheetName) {
         long extent = 0;

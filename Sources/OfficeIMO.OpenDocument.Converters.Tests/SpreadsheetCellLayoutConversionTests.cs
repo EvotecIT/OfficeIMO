@@ -23,7 +23,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         sheet.Cell(0, 0).Text("Value");
         sheet.Cell(0, 2).StyleName = fontOnly.Name;
         XElement padding = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").Last();
-        padding.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 1023);
+        padding.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 1022);
         source.Package.MarkXmlDirty("content.xml");
 
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
@@ -59,6 +59,45 @@ public sealed class SpreadsheetCellLayoutConversionTests {
 
         Assert.InRange(output.Inspect().Worksheets.Single().Cells.Count, 1, 4);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Fact]
+    public void ACellRemovedForTheRowFormatDoesNotCountTowardsTheCellLimit() {
+        OdfConversionResult<ExcelDocument> result = PaintedPaddingAfterUnstyledCells(2).ConvertToExcelWithEvidence(
+            new OdsExcelExportOptions { MaxCells = 5 });
+        using ExcelDocument output = result.Value;
+
+        // Each row keeps the text in A and an empty B. The padding cell needs room only while its row is written.
+        Assert.Equal(4, output.Inspect().Worksheets.Single().Cells.Count);
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Fact]
+    public void PaintedPaddingKeepsItsCellsAcrossTheUsedColumns() {
+        OdsDocument source = PaintedPaddingAfterUnstyledCells(1);
+        source.Sheets.Single().Cell(1, 3).Text("D2");
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        // The PDF of the workbook shows the fill of cells, so C1 and D1 above the text in D2 keep theirs.
+        Assert.Equal(new[] { 1, 2, 3, 4 }, output.Inspect().Worksheets.Single().Cells.Where(cell => cell.Row == 1).Select(cell => cell.Column));
+        Assert.NotNull(output.Sheets.Single().GetCellStyle(1, 4).FillColorArgb);
+    }
+
+    [Fact]
+    public void ASinglePaintedCellFarToTheRightStaysACell() {
+        OdsDocument source = OdsDocument.Create();
+        OdfStyle red = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
+        red.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties",
+            new XAttribute(OdfNamespaces.Fo + "background-color", "#FF0000")));
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("Value");
+        sheet.Cell(0, 1023).StyleName = red.Name;
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.Equal(new[] { 1, 1024 }, output.Inspect().Worksheets.Single().Cells.Select(cell => cell.Column));
+        Assert.DoesNotContain(output.Sheets.Single().GetRowDefinitions(), row => row.CustomFormat);
     }
 
     [Fact]
