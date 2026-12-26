@@ -443,7 +443,7 @@ content.Element(element => element.Content(order => order
     .Table(orderLines)));
 ```
 
-`Repeat` works inside an element, row column, multi-column flow or a panel with `KeepTogether = false`: the content is painted again at the top of each page or column its container continues on. Tagged output reads it once and marks the copies as artifacts. Repeated content that leaves no room for the content after it throws an exception.
+`Repeat` works inside an element, row column, multi-column flow or a panel with `KeepTogether = false`: the content is painted again at the top of each page or column its container continues on. Tagged output reads it once and marks the copies as artifacts. Links in the copies stay clickable without a tag of their own, except in documents that declare PDF/UA, which requires one. Repeated content that leaves no room for the content after it throws an exception.
 
 `MinimumRemainingHeight` starts a new page when less than that height is left. The check happens once, so a value larger than the page starts at most one new page.
 
