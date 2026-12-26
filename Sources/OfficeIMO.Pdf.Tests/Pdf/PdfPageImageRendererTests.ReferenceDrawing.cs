@@ -92,7 +92,8 @@ public partial class PdfPageImageRendererTests {
         }
         content.Append("240 0 l h W n 0 0 1 rg ");
         for (int shape = 0; shape < 1000; shape++) content.Append(shape % 40 * 6).Append(' ').Append(shape / 40 * 8).Append(" 6 8 re f ");
-        PdfDocument document = PdfDocument.Load(BuildSingleStreamPdf(content.ToString(), "<< >>"), PdfLoadOptions.UntrustedDefaults);
+        PdfDocument document = PdfDocument.Load(BuildSingleStreamPdf(content.ToString(), "<< >>"),
+            new PdfLoadOptions { Limits = PdfLoadOptions.UntrustedDefaults.Limits });
 
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(document.Render.Drawing(1), background: OfficeColor.White);
 

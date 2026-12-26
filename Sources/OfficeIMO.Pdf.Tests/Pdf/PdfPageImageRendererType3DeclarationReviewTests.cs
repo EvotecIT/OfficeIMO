@@ -12,7 +12,7 @@ public partial class PdfPageImageRendererTests {
         const string graphicsState = "7 0 obj\n<< /Type /ExtGState /BM [/Multiply 0] >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, graphicsState);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -22,7 +22,7 @@ public partial class PdfPageImageRendererTests {
         string form = BuildStreamObject(7, "<< /Subtype /Form /BBox [0 0 500 700] /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, form);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public partial class PdfPageImageRendererTests {
         string softMask = BuildStreamObject(8, "<< /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8", "x");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, image, softMask);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public partial class PdfPageImageRendererTests {
         string softMask = BuildStreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /G /BitsPerComponent 8", "x");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, image, softMask);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public partial class PdfPageImageRendererTests {
         string group = BuildStreamObject(7, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /S /Transparency /I true /CS /DeviceRGB >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, group);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -84,14 +84,14 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
-    public void RenderPage_FailsClosedForMissingTypeOnType3SoftMaskGroupForm() {
+    public void RenderPage_DrawsType3SoftMaskGroupFormWithoutItsType() {
         string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /PaintType 1 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [500] /Resources << /ExtGState << /GS1 7 0 R >> >> >>\nendobj";
         string glyph = BuildStreamObject(6, "<<", "500 0 d0 /GS1 gs 0 0 500 700 re f");
         const string graphicsState = "7 0 obj\n<< /Type /ExtGState /SMask << /S /Alpha /G 8 0 R >> >>\nendobj";
         string softMaskGroup = BuildStreamObject(8, "<< /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /I true /CS /DeviceRGB >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, graphicsState, softMaskGroup);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3DrawsWithoutWarning(pdf);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public partial class PdfPageImageRendererTests {
         string softMaskGroup = BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group << /Type /Group /S /Transparency /I true /CS /DeviceRGB >> /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, graphicsState, softMaskGroup);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -118,6 +118,6 @@ public partial class PdfPageImageRendererTests {
             glyph,
             graphicsState);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 }

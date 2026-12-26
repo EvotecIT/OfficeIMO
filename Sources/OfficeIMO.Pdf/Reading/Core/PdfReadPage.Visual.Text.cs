@@ -229,7 +229,7 @@ public sealed partial class PdfReadPage {
     // Character and word spacing move the next glyph without stretching the painted glyph.
     // Project these runs individually instead of fitting the whole run as a drawing label.
     private static bool TryAddSpacedText(OfficeDrawing drawing, double pageHeight, PdfTextSpan span, PageContentBudget pageContentBudget,
-        IReadOnlyList<double>? substituteAdvances, System.Threading.CancellationToken cancellationToken) {
+        double[]? substituteAdvances, System.Threading.CancellationToken cancellationToken) {
         // Nested forms, patterns and transparency groups share the render invocation token.
         cancellationToken = pageContentBudget.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
@@ -441,7 +441,8 @@ public sealed partial class PdfReadPage {
             var key = (font.FamilyName, font.Style, character);
             if (_substituteAdvances != null && _substituteAdvances.TryGetValue(key, out double advance)) return advance;
             const double Size = 100D;
-            advance = OfficeDrawingTextLayout.CreateMetrics(drawing, CancellationToken, shareFonts: true)
+            // One character needs no shaping, which the page's limits count when the text is drawn.
+            advance = OfficeDrawingTextLayout.CreateUnshapedMetrics(drawing)
                 .MeasureText(character.ToString(), Size, font.FamilyName, font.Style) / Size;
             (_substituteAdvances ??= new())[key] = advance;
             return advance;

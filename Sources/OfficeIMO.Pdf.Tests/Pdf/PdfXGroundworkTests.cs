@@ -269,7 +269,7 @@ public class PdfXGroundworkTests {
     }
 
     [Fact]
-    public void PdfResourceResolverRejectsOpenTypeCffProgramDeclaredAsTrueType() {
+    public void PdfResourceResolverReadsOpenTypeCffProgramDeclaredAsTrueType() {
         string? fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont();
         Assert.NotNull(fontPath);
         byte[] fontBytes = File.ReadAllBytes(fontPath!);
@@ -287,7 +287,7 @@ public class PdfXGroundworkTests {
             font,
             new Dictionary<int, PdfIndirectObject>());
 
-        Assert.Null(resource.EmbeddedTrueTypeFont);
+        Assert.NotNull(resource.EmbeddedTrueTypeFont);
     }
 
     [Fact]

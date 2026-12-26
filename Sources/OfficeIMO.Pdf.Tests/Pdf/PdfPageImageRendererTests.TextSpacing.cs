@@ -267,7 +267,7 @@ public partial class PdfPageImageRendererTests {
         var expected = new OfficeDrawing(240, 200).ApplyImageExportOptions(options);
         expected.AddClippedPositionedText("A", 260, 90, 6, 12.5, 0, 0, OfficeClipPath.Rectangle(240, 200),
             new OfficeImageFrameTransform(-90, 260, 100), new OfficeFontInfo("Courier New", 10),
-            OfficeColor.Black, textAdvanceWidth: 6);
+            OfficeColor.Black, textAdvanceWidth: 5); // The caller's glyph keeps its own width.
         byte[] pixels = OfficeDrawingRasterRenderer.Render(expected).GetPixels();
         Assert.Contains(pixels, channel => channel != 0);
         var projected = PdfReadDocument.Open(pdf).Pages[0].ToDrawing(options.Fonts,

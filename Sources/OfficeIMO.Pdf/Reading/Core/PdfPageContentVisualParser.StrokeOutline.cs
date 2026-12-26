@@ -36,6 +36,9 @@ internal static partial class PdfPageContentVisualParser {
         /// </summary>
         internal bool OutlinesStrokes { get; init; }
 
+        /// <summary>False when the content is only checked, without the patterns that its visible paint does not use.</summary>
+        private bool PaintsPatterns => OutlinesStrokes && !_requireExactType3ShadingProjection;
+
         internal PdfStrokeOutlineBudget StrokeOutlineBudget { get; init; } = new();
 
         /// <summary>

@@ -26,7 +26,7 @@ public partial class PdfPageImageRendererTests {
         string form = BuildStreamObject(7, "<< /Type /XObject /Subtype /Form /BBox [0 0 500 700] /Group 99 0 R /Resources << >>", "0 0 500 700 re f");
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, form);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public partial class PdfPageImageRendererTests {
 
     [Fact]
     public void RenderPage_FailsClosedForUnresolvedType3ImageDecode() {
-        AssertType3FallsBackWithoutNativeShapes(BuildStrictType3ImagePdf("/Decode 99 0 R"));
+        AssertType3ReportsIncompleteGlyph(BuildStrictType3ImagePdf("/Decode 99 0 R"));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, image);
         ReplaceAsciiPayload(pdf, marker, jpeg);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public partial class PdfPageImageRendererTests {
             glyph,
             graphicsState);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public partial class PdfPageImageRendererTests {
             "trailer\n<< /Root 1 0 R >>\n%%EOF"
         });
 
-        AssertType3FallsBackWithoutNativeShapes(Encoding.ASCII.GetBytes(pdfText));
+        AssertType3ReportsIncompleteGlyph(Encoding.ASCII.GetBytes(pdfText));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public partial class PdfPageImageRendererTests {
         byte[] jpeg = CreateType3ReviewJpeg(orientation: 6);
         byte[] pdf = BuildType3ReviewJpegPdf(jpeg, "q 500 0 0 700 0 0 cm /Im1 Do Q");
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     [Fact]

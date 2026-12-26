@@ -242,7 +242,7 @@ public partial class PdfOutputIntentRenderingTests {
     [Fact]
     public void RenderPage_DetectsTransparencyInInvokedType3GlyphBeforeSoftProofing() {
         byte[] profileBytes = IccMabTestProfiles.CreateRgbXyz16WithDistinctOutputIntents();
-        const string glyphContent = "500 0 0 0 500 700 d1 /Transparent gs 0.2 0.4 0.8 rg 0 0 500 700 re f";
+        const string glyphContent = "500 0 d0 /Transparent gs 0.2 0.4 0.8 rg 0 0 500 700 re f";
         string resources = "/Font << /F3 5 0 R >>";
         string extraObjects =
             "5 0 obj\n<< /Type /Font /Subtype /Type3 /PaintType 1 /FontBBox [0 0 500 700] " +
@@ -316,7 +316,7 @@ public partial class PdfOutputIntentRenderingTests {
     }
 
     [Fact]
-    public void RenderPage_RejectsUncertifiableDestinationProfileShadingAndConvertsPatternTiles() {
+    public void RenderPage_ConvertsDestinationProfileShadingAndPatternTiles() {
         byte[] profileBytes = IccMabTestProfiles.CreateRgbXyz16WithDistinctOutputIntents();
         OfficeColor expectedBlue = ExpectedOutputConversion(
             profileBytes,
@@ -338,12 +338,16 @@ public partial class PdfOutputIntentRenderingTests {
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
 
         OfficeDrawing drawing = page.ToDrawing();
-        OfficeDrawing patternSurface = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>()).Drawing;
-        OfficeDrawing tile = Assert.Single(patternSurface.Elements.OfType<OfficeDrawingTilingPattern>()).Tile;
+        OfficeDrawing tile = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>()
+            .SelectMany(group => group.Drawing.Elements).OfType<OfficeDrawingTilingPattern>()).Tile;
 
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillGradient != null);
         Assert.Equal(expectedBlue, Assert.Single(tile.Shapes).Shape.FillColor);
-        Assert.Contains(page.GetRenderCapabilityDiagnostics(),
+        // The shading is calculated for each pixel, so it starts at the converted colour as well.
+        OfficeColor start = OfficeDrawingRasterRenderer.Render(drawing).GetPixel(0, 10);
+        Assert.InRange(Math.Abs(start.R - expectedBlue.R), 0, 4);
+        Assert.InRange(Math.Abs(start.B - expectedBlue.B), 0, 4);
+        Assert.DoesNotContain(page.GetRenderCapabilityDiagnostics(),
             diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
     }
 

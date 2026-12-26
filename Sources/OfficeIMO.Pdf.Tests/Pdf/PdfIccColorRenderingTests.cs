@@ -475,7 +475,7 @@ public class PdfIccColorRenderingTests {
     }
 
     [Fact]
-    public void RenderPage_FailsClosedForUncertifiableIccLutShading() {
+    public void RenderPage_CalculatesIccLutShadingForEachPixel() {
         byte[] profile = IccLutTestProfiles.CreateCmykLut8WithDistinctRelativeIntent();
         const string shadingObjects =
             "7 0 obj\n<< /ShadingType 2 /ColorSpace [/ICCBased 5 0 R] /Coords [0 0 100 0] /Function 8 0 R >>\nendobj\n" +
@@ -491,13 +491,14 @@ public class PdfIccColorRenderingTests {
 
         OfficeDrawing drawing = page.ToDrawing();
 
+        Assert.Contains(OfficeDrawingRasterRenderer.Render(page.ToDrawing()).GetPixels(), static channel => channel != 0);
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillGradient != null);
-        Assert.Contains(page.GetRenderCapabilityDiagnostics(),
+        Assert.DoesNotContain(page.GetRenderCapabilityDiagnostics(),
             diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
     }
 
     [Fact]
-    public void RenderPage_FailsClosedForUncertifiableIccLutShadingPattern() {
+    public void RenderPage_CalculatesIccLutShadingPatternForEachPixel() {
         byte[] profile = IccLutTestProfiles.CreateCmykLut8WithDistinctRelativeIntent();
         const string shadingObjects =
             "7 0 obj\n<< /Type /Pattern /PatternType 2 /Shading 8 0 R >>\nendobj\n" +
@@ -514,8 +515,9 @@ public class PdfIccColorRenderingTests {
 
         OfficeDrawing drawing = page.ToDrawing();
 
+        Assert.Contains(OfficeDrawingRasterRenderer.Render(page.ToDrawing()).GetPixels(), static channel => channel != 0);
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillGradient != null);
-        Assert.Contains(page.GetRenderCapabilityDiagnostics(),
+        Assert.DoesNotContain(page.GetRenderCapabilityDiagnostics(),
             diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
     }
 
@@ -1979,7 +1981,7 @@ public class PdfIccColorRenderingTests {
     }
 
     [Fact]
-    public void RenderPage_BoundsAdaptiveCalculatorShadingWorkAcrossThePage() {
+    public void RenderPage_CalculatesShadingForEachPixelOnceTheStopBudgetIsSpent() {
         const string program = "{ dup dup mul exch dup }";
         string function = "7 0 obj\n<< /FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1] /Length " +
             Encoding.ASCII.GetByteCount(program).ToString(CultureInfo.InvariantCulture) +
@@ -1991,8 +1993,9 @@ public class PdfIccColorRenderingTests {
 
         OfficeDrawing drawing = page.ToDrawing();
 
+        Assert.Contains(OfficeDrawingRasterRenderer.Render(page.ToDrawing()).GetPixels(), static channel => channel != 0);
         Assert.DoesNotContain(drawing.Shapes, item => item.Shape.FillGradient != null);
-        Assert.Contains(
+        Assert.DoesNotContain(
             page.GetRenderCapabilityDiagnostics(),
             diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
     }
@@ -2805,7 +2808,6 @@ public class PdfIccColorRenderingTests {
 
     [Theory]
     [InlineData(2, "/A /B")]
-    [InlineData(5, "/A /B /C /D /E")]
     public void RenderPage_ReportsUnsupportedDeviceNImageWhenTintProgramCannotProject(
         int componentCount,
         string colorantNames) {

@@ -70,7 +70,7 @@ public partial class PdfPageImageRendererTests {
 
     [Fact]
     public void RenderPage_FailsClosedForMalformedViewUsageStateInType3OptionalContent() {
-        AssertType3FallsBackWithoutNativeShapes(BuildViewUsageType3Pdf("/ViewState /Bad"));
+        AssertType3ReportsIncompleteGlyph(BuildViewUsageType3Pdf("/ViewState /Bad"));
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public partial class PdfPageImageRendererTests {
     [InlineData("/Usage << /View /Bad >>")]
     [InlineData("/Usage << /View 99 0 R >>")]
     public void RenderPage_FailsClosedForMalformedViewUsageDictionaryInType3OptionalContent(string usageEntry) {
-        AssertType3FallsBackWithoutNativeShapes(BuildViewUsageType3Pdf("", usageEntry));
+        AssertType3ReportsIncompleteGlyph(BuildViewUsageType3Pdf("", usageEntry));
     }
 
     [Theory]
@@ -96,7 +96,7 @@ public partial class PdfPageImageRendererTests {
         string image = BuildStreamObject(7, $"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 {imageEntry}", imageData);
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyph, image);
 
-        AssertType3FallsBackWithoutNativeShapes(pdf);
+        AssertType3ReportsIncompleteGlyph(pdf);
     }
 
     private static byte[] BuildViewUsageType3Pdf(string viewState, string? usageEntry = null) {

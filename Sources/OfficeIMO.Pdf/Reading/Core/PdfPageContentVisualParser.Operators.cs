@@ -177,7 +177,7 @@ internal static partial class PdfPageContentVisualParser {
                             _fillTilingTint = null;
                             _fillPatternPaintTransform = PatternBaseTransform;
                             _state = _state.WithFillPattern(fillPattern);
-                        } else {
+                        } else if (PaintsPatterns) {
                             // A pattern that cannot be read paints nothing instead of the colour set before it.
                             _fillTilingPattern = null;
                             _fillTilingTint = null;
@@ -209,7 +209,7 @@ internal static partial class PdfPageContentVisualParser {
                             _strokeTilingTint = null;
                             _strokePatternPaintTransform = PatternBaseTransform;
                             _state = _state.WithStrokePattern(strokePattern);
-                        } else {
+                        } else if (PaintsPatterns) {
                             _strokeTilingPattern = null;
                             _strokeTilingTint = null;
                             _state = _state.WithStrokePattern(PdfPageShadingPatternResource.Unsupported);
