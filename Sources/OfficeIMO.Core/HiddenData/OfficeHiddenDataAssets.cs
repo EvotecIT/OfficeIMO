@@ -215,7 +215,7 @@ internal static class OfficeHiddenDataAssets {
                     if (isXmp) hasXmp |= content == null || !HasOnlyDeclarations(content, allowAuxiliaryValues: true);
                     else if (content != null && TryParseExif(content) is OfficeImageMetadata exif) {
                         Exif(exif);
-                        hasExif |= LinksAnotherDirectory(content);
+                        hasExif |= LinksOtherDirectories(content);
                     }
                     else hasExif = true;
                 }
@@ -241,11 +241,14 @@ internal static class OfficeHiddenDataAssets {
 
     private static bool IsHeif(byte[] data) => OfficeProvenanceHeif.DetectFormat(data) != OfficeProvenanceAssetFormat.Unknown;
 
-    /// <summary>Whether a parsed EXIF structure has a second directory, which holds a thumbnail and its own fields.</summary>
-    private static bool LinksAnotherDirectory(byte[] tiff) {
+    /// <summary>Whether a parsed EXIF structure links a second directory or SubIFDs, which hold thumbnails and fields the parser does not list.</summary>
+    private static bool LinksOtherDirectories(byte[] tiff) {
         bool littleEndian = tiff[0] == (byte)'I';
         int directory = (int)OfficeProvenanceBinary.ReadUInt32(tiff, 4, littleEndian);
         int next = directory + 2 + OfficeProvenanceBinary.ReadUInt16(tiff, directory, littleEndian) * 12;
+        for (int entry = directory + 2; entry < next; entry += 12) {
+            if (OfficeProvenanceBinary.ReadUInt16(tiff, entry, littleEndian) == 330) return true;
+        }
         return next <= tiff.Length - 4 && OfficeProvenanceBinary.ReadUInt32(tiff, next, littleEndian) != 0;
     }
 

@@ -222,10 +222,13 @@ public sealed class ProvenanceHeifContracts {
         Assert.Equal((kinds & OfficeHiddenDataKinds.Provenance) == 0, text.Contains("ComfyUI"));
     }
 
-    [Fact]
-    public void ExifInALinkedDirectoryIsRemoved() {
-        // Orientation in the first directory, an artist in the one it links to.
-        byte[] tiff = Join(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 26, 0, 0, 0 },
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExifInALinkedDirectoryIsRemoved(bool subIfd) {
+        // Orientation in the first directory, an artist in the one it links to as the next directory or as a SubIFD.
+        byte[] tiff = subIfd ? Join(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 2, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0x4A, 1, 4, 0, 1, 0, 0, 0, 38, 0, 0, 0, 0, 0, 0, 0 },
+            new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0, 56, 0, 0, 0, 0, 0, 0, 0 }, Encoding.ASCII.GetBytes("Alice\0")) : Join(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 26, 0, 0, 0 },
             new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0 }, Encoding.ASCII.GetBytes("Alice\0"));
         byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Join(new byte[4], tiff)) });
 
