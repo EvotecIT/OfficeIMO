@@ -164,17 +164,24 @@ internal static partial class PdfWriter {
 
         /// <summary>Marks the fonts of runs that can continue over many pages. Keep <paramref name="use"/> between the pages, so the runs are read once.</summary>
         private void MarkRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, ref RichFontUse? use, bool forceBold = false) {
-            if (!ReferenceEquals(use?.Options, currentOpts)) use = CollectRichFonts(runs, forceBold);
-            foreach ((PdfStandardFont font, PdfNamedFontFace? named) in use!.Fonts) MarkPageRichTextFont(currentPage!, currentOpts, font, named);
+            if (!ReferenceEquals(use?.Options, currentOpts))
+                use = CollectRichFonts(NormalizeFallbackRuns(runs, GetTableRowFont(currentOpts, forceBold), currentOpts), forceBold);
+            MarkRichFontUse(use!);
+        }
+
+        /// <summary>Marks the fonts of runs whose fallback fonts are already resolved for the current options.</summary>
+        private void MarkResolvedRichFonts(System.Collections.Generic.IReadOnlyList<PdfTextRun> resolvedRuns) =>
+            MarkRichFontUse(CollectRichFonts(resolvedRuns, forceBold: false));
+
+        private void MarkRichFontUse(RichFontUse use) {
+            foreach ((PdfStandardFont font, PdfNamedFontFace? named) in use.Fonts) MarkPageRichTextFont(currentPage!, currentOpts, font, named);
             if (use.HasBold) { currentPage!.UsedBold = true; usedBold = true; }
             if (use.HasItalic) { currentPage!.UsedItalic = true; usedItalic = true; }
             if (use.HasBoldItalic) { currentPage!.UsedBoldItalic = true; usedBoldItalic = true; }
         }
 
-        private RichFontUse CollectRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, bool forceBold) {
+        private RichFontUse CollectRichFonts(System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns, bool forceBold) {
             var use = new RichFontUse(currentOpts);
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = NormalizeFallbackRuns(runs,
-                GetTableRowFont(currentOpts, forceBold), currentOpts);
             for (int runIndex = 0; runIndex < effectiveRuns.Count; runIndex++) {
                 PdfTextRun run = effectiveRuns[runIndex];
                 // An ascent-only strut sits beside the painted text it raises, such as a list marker
