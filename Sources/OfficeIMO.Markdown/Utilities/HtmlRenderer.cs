@@ -4,11 +4,19 @@ namespace OfficeIMO.Markdown;
 /// Composes HTML fragments/documents from a MarkdownDocument with options.
 /// </summary>
 internal static class HtmlRenderer {
-    internal static string Render(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
+    internal static string Render(MarkdownDocument doc, MarkdownHtmlExportOptions options) =>
+        ReadOutput(RenderOutput(doc, options), options);
+
+    /// <summary>
+    /// Renders the HTML into a builder that <see cref="ReadOutput"/> turns into text. The text is the largest
+    /// allocation of a conversion, so a caller that reads it after its last use of the document lets a
+    /// collection at that point drop the object tree instead of keeping it.
+    /// </summary>
+    internal static StringBuilder RenderOutput(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
         OfficeHtmlDocumentOptions output = options.DocumentOutput;
-        MarkdownHtmlParts parts = RenderParts(doc, options);
+        MarkdownHtmlParts parts = RenderParts(doc, options, out StringBuilder body);
         if (output.Shell == OfficeHtmlShell.Fragment && parts.Css.Length == 0 && parts.Head.Length == 0 && parts.Scripts.Length == 0) {
-            return ApplyNewLine(parts.Body, output.NewLine);
+            return body;
         }
 
         bool document = output.Shell == OfficeHtmlShell.Document;
@@ -25,10 +33,18 @@ internal static class HtmlRenderer {
             if (output.BodyClass.Length > 0) sb.Append(" class=\"").Append(HtmlTextEncoder.Encode(output.BodyClass, options)).Append('"');
             sb.Append('>');
         }
-        sb.Append(parts.Body);
+        sb.Append(body);
+        ReturnBodyBuilder(body);
         if (parts.Scripts.Length > 0) sb.Append("<script>\n").Append(parts.Scripts).Append("\n</script>");
         if (document) sb.Append("</body></html>");
-        return ApplyNewLine(sb.ToString(), output.NewLine);
+        return sb;
+    }
+
+    /// <summary>Reads the text of a rendered builder, which must not be used afterwards.</summary>
+    internal static string ReadOutput(StringBuilder output, MarkdownHtmlExportOptions options) {
+        string html = output.ToString();
+        ReturnBodyBuilder(output);
+        return ApplyNewLine(html, options.DocumentOutput.NewLine);
     }
 
     /// <summary>Renders only the content, without the styles and scripts, for a host page that already carries them.</summary>
@@ -37,7 +53,10 @@ internal static class HtmlRenderer {
         var footnotes = options.GitHubFootnoteHtml ? HtmlFootnoteRenderState.Create(blocks) : null;
         var context = new MarkdownBodyRenderContext(doc, doc.Blocks, options, headings);
         using var _context = HtmlRenderContext.Push(options, footnotes, context);
-        return RenderBodyContent(context, MarkdownBodyRenderPlan.Create(context.Blocks, blocks));
+        StringBuilder body = RenderBodyContent(context, MarkdownBodyRenderPlan.Create(context.Blocks, blocks));
+        string html = body.ToString();
+        ReturnBodyBuilder(body);
+        return html;
     }
 
     // Most fragments carry no head links, scripts or styles, so their builders are created on first use.
@@ -53,6 +72,14 @@ internal static class HtmlRenderer {
         newLine == "\n" ? html : html.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", newLine);
 
     internal static MarkdownHtmlParts RenderParts(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
+        MarkdownHtmlParts parts = RenderParts(doc, options, out StringBuilder body);
+        parts.Body = body.ToString();
+        ReturnBodyBuilder(body);
+        return parts;
+    }
+
+    // The body stays in its builder, for the caller to read or append and then return.
+    private static MarkdownHtmlParts RenderParts(MarkdownDocument doc, MarkdownHtmlExportOptions options, out StringBuilder body) {
         var (realizedBlocks, headingCatalog) = doc.GetBlocksAndHeadingSlugs(options.HeadingIdentifierStyle);
         var footnoteState = options.GitHubFootnoteHtml
             ? HtmlFootnoteRenderState.Create(realizedBlocks)
@@ -62,7 +89,7 @@ internal static class HtmlRenderer {
         var css = BuildCss(options, out string? cssLinkTag, out string? cssToWrite, out string? extraHeadLinks);
 
         var plan = MarkdownBodyRenderPlan.Create(context.Blocks, realizedBlocks);
-        string bodyContent = RenderBodyContent(context, plan);
+        body = RenderBodyContent(context, plan);
 
         var head = new LazyStringBuilder();
         if (!string.IsNullOrEmpty(cssLinkTag)) head.Builder.Append(cssLinkTag);
@@ -126,7 +153,6 @@ internal static class HtmlRenderer {
 
         // Capture final strings after optional asset emission.
         parts.Head = head.ToString();
-        parts.Body = bodyContent;
         parts.Css = css ?? string.Empty;
         parts.Scripts = scripts.ToString();
         return parts;
@@ -144,7 +170,7 @@ internal static class HtmlRenderer {
 
     // The body is written once into one builder: the optional article wrapper, theme toggle and
     // top anchor for back-to-top links, then the blocks.
-    private static string RenderBodyContent(MarkdownBodyRenderContext context, MarkdownBodyRenderPlan plan) {
+    private static StringBuilder RenderBodyContent(MarkdownBodyRenderContext context, MarkdownBodyRenderPlan plan) {
         var options = context.Options;
         var body = RentBodyBuilder();
         bool wrapInArticle = !string.IsNullOrEmpty(options.ArticleClass);
@@ -162,9 +188,7 @@ internal static class HtmlRenderer {
         if (wrapInArticle) {
             body.Append("</article>");
         }
-        string bodyContent = body.ToString();
-        ReturnBodyBuilder(body);
-        return bodyContent;
+        return body;
     }
 
     // The body builder is kept for the next render on the thread, so a render allocates its output

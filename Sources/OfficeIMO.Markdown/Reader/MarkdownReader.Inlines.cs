@@ -118,11 +118,13 @@ internal static partial class MarkdownReader {
             return root;
         }
 
+        // Asked once for the whole text, so text without an address needs no check at every character.
+        bool mayContainBareAutolink = allowLinks && ContainsPotentialBareAutolinkSyntax(text, options);
         // Without autolinks, abbreviations or parser extensions a text run ends only at characters that
         // FindPlainTextRunEnd searches for.
         bool plainTextScan = inlineParserExtensions.Count == 0
             && !options.Abbreviations
-            && (!allowLinks || !(options.AutolinkUrls || options.AutolinkWwwUrls || options.AutolinkBareSchemeUrls || options.AutolinkEmails));
+            && !mayContainBareAutolink;
         using var scanIndexScope = InlineScanIndexCache.Enter();
         inlineHtmlWrapperMatches ??= options.InlineHtml
             ? BuildInlineHtmlWrapperMatchIndex(text)
@@ -247,7 +249,7 @@ internal static partial class MarkdownReader {
         }
         bool TryConsumeBareAutolinkNode(int start, out int nextPosition) {
             nextPosition = start;
-            if (!allowLinks) return false;
+            if (!mayContainBareAutolink) return false;
 
             if (options.AutolinkUrls && StartsWithHttp(text, start, options, out int urlEnd)) {
                 var url = text.Substring(start, urlEnd - start);
@@ -871,10 +873,10 @@ internal static partial class MarkdownReader {
                 if (text[pos] == '\\' && pos + 1 < text.Length && IsBackslashEscapable(text[pos + 1])) break;
                 if (text[pos] == '&' && TryConsumeHtmlEntityText(text, pos, out _, out _)) break;
                 if (text[pos] == '<' && IsAngleAutolinkStart(text, pos)) break;
-                if (allowLinks && options.AutolinkUrls && (text[pos] == 'h' || text[pos] == 'H') && StartsWithHttp(text, pos, options, out _)) break;
-                if (allowLinks && options.AutolinkWwwUrls && (text[pos] == 'w' || text[pos] == 'W') && StartsWithWww(text, pos, options, out _)) break;
-                if (allowLinks && options.AutolinkBareSchemeUrls && IsBareSchemeAutolinkStartCandidate(text[pos]) && TryConsumeBareSchemeAutolink(text, pos, options, out _, out _, out _)) break;
-                if (allowLinks && options.AutolinkEmails && IsEmailStartChar(text[pos]) && TryConsumePlainEmail(text, pos, options, out _, out _)) break;
+                if (mayContainBareAutolink && options.AutolinkUrls && (text[pos] == 'h' || text[pos] == 'H') && StartsWithHttp(text, pos, options, out _)) break;
+                if (mayContainBareAutolink && options.AutolinkWwwUrls && (text[pos] == 'w' || text[pos] == 'W') && StartsWithWww(text, pos, options, out _)) break;
+                if (mayContainBareAutolink && options.AutolinkBareSchemeUrls && IsBareSchemeAutolinkStartCandidate(text[pos]) && TryConsumeBareSchemeAutolink(text, pos, options, out _, out _, out _)) break;
+                if (mayContainBareAutolink && options.AutolinkEmails && IsEmailStartChar(text[pos]) && TryConsumePlainEmail(text, pos, options, out _, out _)) break;
                 if (options.Abbreviations && TryConsumeAbbreviation(text, pos, state, out _)) break;
                 if (inlineParserExtensions.Count > 0
                     && TryParseInlineExtension(
