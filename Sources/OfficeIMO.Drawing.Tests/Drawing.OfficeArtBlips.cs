@@ -236,6 +236,7 @@ public sealed class DrawingOfficeArtBlipTests {
             out OfficeArtBlipStoreEntry? smaller, png.Length - 1, cache));
         Assert.True(smaller!.WasImageRejectedBySizeLimit);
         Assert.Empty(smaller.ImageBytes);
+        Assert.Same(cache.Read(blip, 0, blip.Length, png.Length).ImageBytes, cache.Read(blip, 0, blip.Length, png.Length + 1).ImageBytes);
         byte[] truncated = BuildFbse(Array.Empty<byte>(), 0, (uint)blip.Length - 1);
         Assert.True(OfficeArtBlipStoreEntryReader.TryRead(truncated, 0, truncated.Length, 6, blip,
             out OfficeArtBlipStoreEntry? partial, png.Length, cache));

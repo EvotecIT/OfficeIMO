@@ -15,7 +15,8 @@ public sealed partial class ChmDocument : IDisposable {
     private string? _contentsPath;
     private string? _indexPath;
     // One navigation title can name many topics. The compiled topic table limits its titles the same way.
-    private string TopicTitle(string title) => title.Length <= _options.MaxPathLength ? title : title.Substring(0, _options.MaxPathLength);
+    private string TopicTitle(string title) => title.Length <= _options.MaxPathLength ? title
+        : title.Substring(0, char.IsHighSurrogate(title[_options.MaxPathLength - 1]) ? _options.MaxPathLength - 1 : _options.MaxPathLength);
     internal ChmDocument(IReadOnlyList<ChmEntry> entries, ChmLoadOptions options, uint version, uint locale, CancellationToken token) {
         _options = options; Version = version; LocaleId = locale; Entries = entries;
         _entries = entries.ToDictionary(entry => entry.Path, StringComparer.OrdinalIgnoreCase);

@@ -86,6 +86,22 @@ public sealed class RepeatedReferenceTests {
     }
 
     [Fact]
+    public void AllRecognitionAlternativesOfAWordSurviveASave() {
+        string[] alternatives = Enumerable.Range(0, 1_500).Select(index => "word" + index).ToArray();
+        var section = OneNoteSection.Create().Name("Ink");
+        var page = new OneNotePage { Title = "Ink" };
+        var ink = new OneNoteInk();
+        ink.Ink.Add(new global::OfficeIMO.Drawing.OfficeInkStroke { RecognizedText = "word0", RecognitionAlternatives = alternatives, LanguageId = 1033 }
+            .AddPoint(0.1, 0.2).AddPoint(0.3, 0.4));
+        page.AddDirectContent(ink);
+        section.AddPage(page);
+
+        using OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
+
+        Assert.Equal(alternatives, Assert.Single(OneNoteElementTraversal.Enumerate(Assert.Single(loaded.Pages)).OfType<OneNoteInk>()).Strokes.Single().RecognitionAlternatives);
+    }
+
+    [Fact]
     public void PasswordProtectedSectionIsSkippedAndTheRestOfTheNotebookIsRead() {
         static byte[] Section(string title) {
             var section = OneNoteSection.Create().Name(title);

@@ -431,10 +431,12 @@ internal static class OfficeArtBlipStoreEntryReader {
 
     // Cache failed as well as successful decoding: a repeated corrupt compressed
     // metafile must not repeat inflation merely because no image was extracted.
-    // Decoded ceilings are part of the key so a tighter later call stays strict.
+    // A decoded image serves every call whose ceiling it fits, and a rejection every call
+    // with the same or a tighter ceiling.
     internal sealed class DelayedBlipReadCache {
         private readonly byte[] _source;
-        private readonly Dictionary<(int Offset, int Boundary, int MaxBytes), BlipReadResult> _results = new();
+        private readonly Dictionary<(int Offset, int Boundary), BlipReadResult> _results = new();
+        private readonly Dictionary<(int Offset, int Boundary), (int MaxBytes, BlipReadResult Result)> _rejected = new();
         internal DelayedBlipReadCache(byte[] source) {
             _source = source ?? throw new ArgumentNullException(nameof(source));
             PayloadHashes = new DelayedBlipPayloadHashCache(source);
@@ -445,11 +447,12 @@ internal static class OfficeArtBlipStoreEntryReader {
             // Different FBSE sizes that contain the same complete record share a
             // result; genuinely shorter boundaries still preserve truncation.
             int effectiveBoundary = (int)Math.Min(boundary, (long)offset + 8 + ReadUInt32(source, offset + 4));
-            var key = (offset, effectiveBoundary, maximumBytes);
-            if (!_results.TryGetValue(key, out BlipReadResult result)) {
-                result = ReadBlip(source, offset, effectiveBoundary, OfficeArtBlipStorage.Delayed, maximumBytes, PayloadHashes);
-                _results.Add(key, result);
-            }
+            var key = (offset, effectiveBoundary);
+            if (_results.TryGetValue(key, out BlipReadResult result) && (result.ImageBytes?.Length ?? 0) <= maximumBytes) return result;
+            if (_rejected.TryGetValue(key, out var rejected) && maximumBytes <= rejected.MaxBytes) return rejected.Result;
+            result = ReadBlip(source, offset, effectiveBoundary, OfficeArtBlipStorage.Delayed, maximumBytes, PayloadHashes);
+            if (result.WasImageRejectedBySizeLimit) _rejected[key] = (maximumBytes, result);
+            else _results[key] = result;
             return result;
         }
     }

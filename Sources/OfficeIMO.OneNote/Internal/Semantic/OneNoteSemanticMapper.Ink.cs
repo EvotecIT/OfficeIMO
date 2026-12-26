@@ -4,11 +4,11 @@ namespace OfficeIMO.OneNote;
 
 internal static partial class OneNoteSemanticMapper {
     private sealed class InkRecognitionValue {
-        internal InkRecognitionValue(IReadOnlyList<string> alternatives, uint? languageId) {
+        internal InkRecognitionValue(string[] alternatives, uint? languageId) {
             Alternatives = alternatives;
             LanguageId = languageId;
         }
-        internal IReadOnlyList<string> Alternatives { get; }
+        internal string[] Alternatives { get; }
         internal uint? LanguageId { get; }
     }
 
@@ -163,7 +163,7 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteRevisionStoreObject? item = space.GetObject(id);
         if (item == null) return;
         if (item.Jcid.Value == OneNoteSchema.JcidRecognizedTextWord) {
-            IReadOnlyList<string> alternatives = DecodeRecognitionAlternatives(ReadData(item, OneNoteSchema.RecognizedText));
+            string[] alternatives = DecodeRecognitionAlternatives(ReadData(item, OneNoteSchema.RecognizedText));
             var value = new InkRecognitionValue(alternatives, ReadUInt16Value(item, OneNoteSchema.RecognizedTextLanguageId));
             byte[]? references = ReadData(item, OneNoteSchema.RecognizedTextStrokeReferences);
             if (references != null) {
@@ -188,7 +188,7 @@ internal static partial class OneNoteSemanticMapper {
             foreach (OfficeInkStroke stroke in ink.Strokes) {
                 if (!ink.StrokeObjectIds.TryGetValue(stroke, out OneNoteExtendedGuid? id) || !recognition.TryGetValue(id, out InkRecognitionValue? value)) continue;
                 stroke.RecognizedText = value.Alternatives.FirstOrDefault();
-                stroke.RecognitionAlternatives = value.Alternatives.ToArray();
+                stroke.ShareRecognitionAlternatives(value.Alternatives);
                 if (value.LanguageId.HasValue) stroke.LanguageId = value.LanguageId.Value;
                 if (ink.PreservedNativeStrokeSnapshots.ContainsKey(stroke)) {
                     ink.PreservedNativeStrokeSnapshots[stroke] = stroke.Clone();
@@ -200,11 +200,10 @@ internal static partial class OneNoteSemanticMapper {
         }
     }
 
-    private static IReadOnlyList<string> DecodeRecognitionAlternatives(byte[]? data) {
+    private static string[] DecodeRecognitionAlternatives(byte[]? data) {
         if (data == null || data.Length < 2) return Array.Empty<string>();
         string text = System.Text.Encoding.Unicode.GetString(data, 0, data.Length - data.Length % 2);
-        // Every stroke of the word keeps the list. The recognizer stores about ten.
-        return text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Take(1000).ToArray();
+        return text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static int IndexOfDimension(IReadOnlyList<OneNoteInkCodec.Dimension> dimensions, Guid id) {

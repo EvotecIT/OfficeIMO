@@ -337,7 +337,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         return false;
                 }
 
-                if (stack.Count != 0 && stack.Peek().Text.Length > MaxFormulaCharacters) return false;
+                if (stack.Count != 0 && stack.Peek().Length > MaxFormulaCharacters) return false;
             }
 
             if (stack.Count != 1) {
@@ -1085,14 +1085,18 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             internal FormulaExpression(string text, int precedence) {
                 _first = _last = new Piece(text);
+                Length = text.Length;
                 Precedence = precedence;
             }
 
-            private FormulaExpression(Piece first, Piece last, int precedence) {
+            private FormulaExpression(Piece first, Piece last, int length, int precedence) {
                 _first = first;
                 _last = last;
+                Length = length;
                 Precedence = precedence;
             }
+
+            internal int Length { get; }
 
             internal int Precedence { get; }
 
@@ -1118,12 +1122,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 var first = new Piece(before) { Next = _first };
                 var last = new Piece(after);
                 _last.Next = last;
-                return new FormulaExpression(first, last, 4);
+                return new FormulaExpression(first, last, before.Length + Length + after.Length, 4);
             }
 
             internal FormulaExpression Join(string separator, FormulaExpression right, int precedence) {
                 _last.Next = new Piece(separator) { Next = right._first };
-                return new FormulaExpression(_first, right._last, precedence);
+                return new FormulaExpression(_first, right._last, Length + separator.Length + right.Length, precedence);
             }
 
             private sealed class Piece {

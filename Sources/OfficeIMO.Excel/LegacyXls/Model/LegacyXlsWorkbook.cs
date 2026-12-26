@@ -408,15 +408,23 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private const long MaxExpandedCharacters = 128L * 1024 * 1024;
         private long _expandedCharacters;
         private long? _createdCellAllowance;
+        private bool _createdCellLimitReported;
 
         /// <summary>
-        /// Counts cells that a link or table range creates although the file does not store them; false when the workbook
-        /// would grow far beyond the cells it has.
+        /// Counts cells that a link or table range creates although the file does not store them; false, reported once, when
+        /// the workbook would grow far beyond the cells it has.
         /// </summary>
         internal bool TryCreateCells(int firstRow, int firstColumn, int lastRow, int lastColumn) {
             long cells = Math.Max(0L, lastRow - firstRow + 1L) * Math.Max(0L, lastColumn - firstColumn + 1L);
             _createdCellAllowance ??= 1_000_000L + 4L * Worksheets.Sum(static sheet => (long)sheet.Cells.Count);
-            if (cells > _createdCellAllowance) return false;
+            if (cells > _createdCellAllowance) {
+                if (!_createdCellLimitReported) {
+                    _createdCellLimitReported = true;
+                    _diagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-biff-range-style-limit",
+                        "A link or table covers far more cells than the workbook stores; the link or table is kept, and the cells that the file does not store get no formatting from it."));
+                }
+                return false;
+            }
             _createdCellAllowance -= cells;
             return true;
         }

@@ -200,10 +200,19 @@ namespace OfficeIMO.Visio {
             XNamespace vNs = VisioNamespace;
             XNamespace relNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-            foreach (XElement pageRef in pagesDoc?.Root?.Elements(vNs + "Page") ?? Enumerable.Empty<XElement>()) {
+            static int? StoredPageId(XElement pageRef) => int.TryParse(pageRef.Attribute("ID")?.Value, out int id) && id >= 0 ? id : null;
+            XElement[] pageRefs = pagesDoc?.Root?.Elements(vNs + "Page").ToArray() ?? Array.Empty<XElement>();
+            HashSet<int> pageIds = new(pageRefs.Select(StoredPageId).OfType<int>());
+            int freePageId = 0;
+            foreach (XElement pageRef in pageRefs) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string name = pageRef.Attribute("Name")?.Value ?? "Page";
-                int pageId = int.TryParse(pageRef.Attribute("ID")?.Value, out int tmp) && tmp >= 0 ? tmp : document.Pages.Count;
+                if (StoredPageId(pageRef) is not int pageId) {
+                    // A page without a usable ID gets one that no other page has.
+                    freePageId = Math.Max(freePageId, document.Pages.Count);
+                    while (!pageIds.Add(freePageId)) freePageId++;
+                    pageId = freePageId;
+                }
                 VisioPage page = document.AddPageInches(name, id: pageId);
                 page.NameU = pageRef.Attribute("NameU")?.Value ?? name;
                 page.IsBackground = TryParseTruthyCellValue(pageRef.Attribute("Background")?.Value);

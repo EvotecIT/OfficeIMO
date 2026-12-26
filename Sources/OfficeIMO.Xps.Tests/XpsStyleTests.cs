@@ -90,7 +90,7 @@ public sealed class XpsStyleTests {
         // One cluster that takes only the first half of the pair leaves the second half on its own.
         var page = Create("None").Pages[0]; var markup = page.GetMarkup(); var glyphs = markup.Elements().Single();
         glyphs.SetAttributeValue("UnicodeString", "\U0001F600"); glyphs.SetAttributeValue("Indices", "(1:1);"); page.ReplaceMarkup(markup);
-        Assert.NotNull(page.ToSvg().Svg);
+        Assert.Equal("\U0001F600", Assert.Single(page.ToSvg().TextSpans).Text);
     }
 
     private static XpsDocument Create(string simulation, bool sideways = false, bool rtl = false, XpsFormat format = XpsFormat.OpenXps) {

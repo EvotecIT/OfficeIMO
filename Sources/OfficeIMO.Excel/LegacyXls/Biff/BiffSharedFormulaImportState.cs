@@ -422,8 +422,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private void ResolveArrayCell(PendingSharedFormulaCell cell, ArrayFormulaDefinition definition) {
-            if (!definition.Contains(cell.Row - 1, cell.Column - 1)
-                || !_workbook.TryExpandText(definition.FormulaPayload.Length)) {
+            if (!definition.Contains(cell.Row - 1, cell.Column - 1)) {
+                return;
+            }
+
+            if (!_workbook.TryExpandText(definition.FormulaPayload.Length)) {
+                definition.ArrayFormulaRecord?.AddMatchedFormulaCell(false);
                 return;
             }
 

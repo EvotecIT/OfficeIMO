@@ -33,7 +33,8 @@ internal sealed partial class XpsSvgConverter {
             bool onlyWhitespace = string.IsNullOrWhiteSpace(span.Text);
             double left = Math.Min(span.TopLeft.X, span.TopRight.X), right = Math.Max(span.TopLeft.X, span.TopRight.X);
             double top = span.TopLeft.Y, bottom = span.BottomLeft.Y;
-            while (read < _textSpans.Count && (onlyWhitespace || string.IsNullOrWhiteSpace(_textSpans[read].Text))) {
+            // A cluster map can also part a surrogate pair, whose halves mean nothing on their own.
+            while (read < _textSpans.Count && (onlyWhitespace || string.IsNullOrWhiteSpace(_textSpans[read].Text) || char.IsHighSurrogate(text[text.Length - 1]))) {
                 _token.ThrowIfCancellationRequested();
                 var next = _textSpans[read++];
                 text.Append(next.Text);

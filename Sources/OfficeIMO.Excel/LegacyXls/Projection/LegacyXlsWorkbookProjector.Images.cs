@@ -29,6 +29,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 .Where(record => string.Equals(record.SheetName, legacySheet.Name, StringComparison.Ordinal)).ToArray();
             ExcelWorksheetGeometryIndex? geometry = null;
             var imageBytes = new Dictionary<LegacyXlsDrawingBlipStoreEntry, byte[]>();
+            var imageParts = new Dictionary<byte[], OpenXml.ExcelPartRef>();
             for (int index = 0; index < drawings.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 LegacyXlsDrawingRecord drawing = drawings[index];
@@ -49,7 +50,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 // The object record that follows a shape holds its lock and print settings.
                 ushort? objectFlags = index + 1 < drawings.Length && drawings[index + 1].Kind == LegacyXlsDrawingRecordKind.Object ? drawings[index + 1].ObjectFlags : null;
-                ProjectWorksheetImage(sheet, geometry, drawing, anchor, image, bytes, objectFlags);
+                ProjectWorksheetImage(sheet, geometry, drawing, anchor, image, bytes, imageParts, objectFlags);
             }
         }
 
@@ -163,6 +164,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             LegacyXlsDrawingAnchor anchor,
             LegacyXlsDrawingBlipStoreEntry image,
             byte[] imageBytes,
+            Dictionary<byte[], OpenXml.ExcelPartRef> imageParts,
             ushort? objectFlags) {
             int startRow = anchor.StartRow + 1;
             int startColumn = anchor.StartColumn + 1;
@@ -176,7 +178,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             OfficeLength Row(int row, ushort offset) => Fraction(geometry.GetRowLength(row), offset, 256);
 
             ExcelImage picture = sheet.AddImage(BuildA1Range(startRow, startColumn, endRow, endColumn), imageBytes, new ExcelImageOptions {
-                Deduplicate = true,
+                StoredImageParts = imageParts,
                 ContentType = image.EmbeddedBlipContentType!,
                 Name = name,
                 AltText = PictureText(drawing, 0x0381),

@@ -248,6 +248,9 @@ public sealed class OfficeInkStroke {
     }
     private string[] _recognitionAlternatives = Array.Empty<string>();
 
+    /// <summary>Uses a list that is not changed any more without a copy of its own; the strokes of one word have the same list.</summary>
+    internal void ShareRecognitionAlternatives(string[] alternatives) => _recognitionAlternatives = alternatives;
+
     /// <summary>Adds a sampled point and returns this stroke.</summary>
     public OfficeInkStroke AddPoint(OfficeInkPoint point) {
         _points.Add(point);
@@ -366,7 +369,7 @@ public sealed class OfficeInkStroke {
             LanguageId = LanguageId,
             RecognizedText = RecognizedText
         };
-        clone.RecognitionAlternatives = RecognitionAlternatives;
+        clone.ShareRecognitionAlternatives(_recognitionAlternatives);
         return clone;
     }
 
