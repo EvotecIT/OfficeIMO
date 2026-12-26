@@ -132,7 +132,7 @@ officeimo provenance audit .\documents --format sarif > provenance.sarif
 officeimo provenance sign .\small.jpg --output .\signed.jpg --certificate .\signer.pfx --parent .\original.jpg --action resized
 ```
 
-The commands cover the same formats as the libraries plus images, PDF, HTML and Markdown. Results use the `officeimo.provenance.result.v2` schema, shared with Studio. The [command guide](https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Tool#provenance-workflows) lists every option, including verification with `c2patool`.
+The commands cover the same formats as the libraries plus images, PDF, HTML and Markdown. Results use the `officeimo.provenance.result.v2` schema, shared with Studio; `sign` uses `officeimo.provenance.signing.v1`. The [command guide](https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Tool#provenance-workflows) lists every option, including verification with `c2patool`.
 
 In PowerShell, `Get-OfficeDocumentProvenance` reports the same evidence, and `Remove-OfficeHiddenData` with `New-OfficeHiddenDataOptions -Kind Default, Provenance` removes it together with other hidden data. `Add-OfficeDocumentProvenance` signs a file with your certificate. See [Clean files before sharing](/docs/pswriteoffice/before-sharing/#content-credentials-and-ai-labels).
 

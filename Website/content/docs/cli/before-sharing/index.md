@@ -55,7 +55,7 @@ officeimo provenance sign small.jpg --output signed.jpg --certificate signer.pfx
 officeimo provenance sign photo.jpg --output signed-photo.jpg --certificate signer.pfx --certificate-password-env SIGNER_PASSWORD --source-type digital-capture
 ```
 
-The credential states only the actions you name with `--action`. Add `--timestamp-server` with the address of an RFC 3161 server to keep the credential valid after the certificate expires. Without it no server is contacted, and the credential stops being valid when the certificate expires. PDF files can't be signed this way.
+The credential starts with `opened` when you name a parent, or `created` when you give a source type. After that it states only the actions you name with `--action`, in that order. Add `--timestamp-server` with the address of an RFC 3161 server to keep the credential valid after the certificate expires. Without it no server is contacted, and the credential stops being valid when the certificate expires. PDF files can't be signed this way.
 
 Batch commands are sequential and bounded:
 
