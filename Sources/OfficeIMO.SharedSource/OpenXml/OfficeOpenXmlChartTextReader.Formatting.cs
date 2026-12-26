@@ -71,7 +71,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             bool axisTitle = !title.IsNone && title.Parent != chart;
             double size = text.Size is not double stored ? OfficeOpenXmlChartAutomaticFrame.TextSize :
                 axisTitle ? stored : Math.Round(1.2D * stored, MidpointRounding.AwayFromZero);
-            inherited = new NativeText(size, text.Style, text.Color, text.Family);
+            // Resolved here so that it compares equal to a title that names the same font.
+            inherited = new NativeText(size, text.Style, text.Color, text.Family ?? SchemeTypeface(scheme.Parent.Child(NsA, "fontScheme"), "minorFont"));
         }
         return title.IsNone ? inherited : ReadNativeText(title, scheme, colorMap, inherited, allowMultiline);
     }

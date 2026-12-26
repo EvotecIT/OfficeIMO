@@ -158,7 +158,11 @@ namespace OfficeIMO.Word.Pdf {
             }
             // The shared reader knows Office's automatic look, so other flat charts use it too. The simple projection below
             // stays for the ones it cannot read and for a chart area stored inside c:chart.
-            if (flat && openXmlChart.Child(C, "spPr").IsNone && TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning)) return true;
+            if (flat && openXmlChart.Child(C, "spPr").IsNone) {
+                int checkpoint = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Checkpoint;
+                if (TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning)) return true;
+                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+            }
             snapshot = null;
             warning = null;
             if (seriesExtras) {

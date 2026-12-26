@@ -124,7 +124,9 @@ public sealed class PowerPointChartPlotDetailsTests {
     public void LegendsListSeriesInOfficeOrder(int number, bool lastFirst) {
         string svg = Render(number, OfficeChartFidelity.Strict, out _, "ChartFrame", "chart-frame");
 
-        Assert.Equal(lastFirst, svg.IndexOf(">Series 3<", StringComparison.Ordinal) < svg.IndexOf(">Series 1<", StringComparison.Ordinal));
+        int first = svg.IndexOf(">Series 1<", StringComparison.Ordinal), last = svg.IndexOf(">Series 3<", StringComparison.Ordinal);
+        Assert.True(first >= 0 && last >= 0, "Both legend entries are drawn.");
+        Assert.Equal(lastFirst, last < first);
     }
 
     // Values from 150 start at 1, a stored maximum of 5000 has no label, and labels count from a stored minimum of 20.

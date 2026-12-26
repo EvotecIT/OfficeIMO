@@ -118,12 +118,12 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         private string? ReadTitleTypeface(OfficeXmlNode title,
             string? chartDefaultTypeface) {
             if (title.IsNone) return null;
-            // A typed title without paragraph defaults does not follow the chart text.
-            string? defaultTypeface = IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : title.Children(NsC, "txPr").ToList()
+            // A typed title without paragraph defaults follows its own text properties, but not those of the chart.
+            string? defaultTypeface = title.Children(NsC, "txPr").ToList()
                 .SelectMany(properties => properties.ContentDescendants(NsA, "latin"))
                 .Select(font => font.Attribute("typeface"))
                 .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))
-                ?? chartDefaultTypeface;
+                ?? (IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : chartDefaultTypeface);
             OfficeXmlNode[] textRuns = title.ContentDescendants(NsC, "rich")
                 .SelectMany(richText => richText.DescendantsWhere(element =>
                     element.NamespaceId == NsA && element.LocalName is "r" or "fld"))

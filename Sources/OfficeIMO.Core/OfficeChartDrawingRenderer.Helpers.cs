@@ -425,7 +425,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static ValueRange ApplyValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         if (range.IsResolved) return range;
         ValueRange scaled = ResolveValueAxisScale(range, layout, horizontal);
-        return GetLogBase(layout, horizontal).HasValue ? scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal)) : scaled;
+        return layout.PlotDetails?.OfficeAxisSteps == true && GetLogBase(layout, horizontal).HasValue ? scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal)) : scaled;
     }
 
     private static ValueRange ResolveValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {

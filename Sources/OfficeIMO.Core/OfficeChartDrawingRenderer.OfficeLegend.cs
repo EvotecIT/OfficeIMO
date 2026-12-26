@@ -6,12 +6,15 @@ public static partial class OfficeChartDrawingRenderer {
     private const double LineKeyWidth = 1.92D;
     private const double LegendLineHeight = 1.21D;
 
-    private static OfficeChartLayout WithOfficeLegendSpacing(OfficeChartLayout layout, OfficeChartStyle style) {
-        if (layout.PlotDetails?.OfficeAxisSteps != true) return layout;
+    private static OfficeChartLayout WithOfficeLegendSpacing(OfficeChartLayout layout, OfficeChartStyle style, double chartHeight) {
+        if (layout.PlotDetails is not { OfficeAxisSteps: true } details) return layout;
         double fontSize = layout.LegendFontSize.ToPoints();
+        double rowHeight = LegendLineHeight * fontSize + 6D;
         return layout with {
+            // A legend above or below the plot takes the rows it needs, up to two fifths of the chart.
+            PlotDetails = details with { MaximumLegendRows = Math.Max(2, (int)Math.Floor(0.4D * chartHeight / rowHeight)) },
             LegendFontFamily = string.IsNullOrWhiteSpace(layout.LegendFontFamily) ? style.FontFamily : layout.LegendFontFamily,
-            LegendRowHeight = OfficeLength.Points(LegendLineHeight * fontSize + 6D),
+            LegendRowHeight = OfficeLength.Points(rowHeight),
             LegendSwatchSize = OfficeLength.Points(SeriesKeySize * fontSize),
             LegendTextGap = OfficeLength.Points(2.5D)
         };
@@ -50,13 +53,33 @@ public static partial class OfficeChartDrawingRenderer {
     private static double GetLegendKeyWidth(OfficeChartLayout layout, IReadOnlyList<OfficeSeries> entries) =>
         HasLineKeys(layout, entries) ? LineKeyWidth * layout.LegendFontSize.ToPoints() : layout.LegendSwatchSize.ToPoints();
 
+    private static bool IsOfficeChart(OfficeChartLayout layout) => layout.PlotDetails?.OfficeAxisSteps == true;
+
+    // Office shows the legend of a small chart as well, so only other charts leave it out below a width.
+    private static bool IsTooNarrowForLegend(OfficeChartLayout layout, double width, double minimum) => !IsOfficeChart(layout) && width < minimum;
+
+    // Whether an entry has room for its key and at least one letter; a legend of an Office chart is not dropped silently.
+    private static bool FitsLegendEntry(OfficeChartLayout layout, double width, double textOffset, double minimum) {
+        if (!IsOfficeChart(layout)) return width >= minimum;
+        if (width >= textOffset + 0.5D * layout.LegendFontSize.ToPoints()) return true;
+        ReportRenderApproximation("Legend", "The legend is left out because the chart is too narrow for it.");
+        return false;
+    }
+
+    private static void ReportHiddenLegendEntries(OfficeChartLayout layout, int count, double visible) {
+        if (IsOfficeChart(layout) && visible < count)
+            ReportRenderApproximation("Legend", "Legend entries that do not fit the chart are left out.");
+    }
+
     // Letters stand a little above the middle of their row.
     private static double GetLegendKeyCenter(double rowTop, double rowHeight, OfficeChartLayout layout) =>
         rowTop + rowHeight / 2D - 0.15D * layout.LegendFontSize.ToPoints();
 
     // Office breaks a chart title at the last word that fits; a longer word stays whole.
     private static string[] WrapChartTitle(string title, string fontFamily, double fontSize, OfficeFontStyle fontStyle, double width) {
-        if (title.IndexOf('\n') >= 0 || MeasureChartTextWidth(title, fontFamily, fontSize, fontStyle) <= width) return new[] { title };
+        if (title.IndexOf('\n') >= 0)
+            return title.Split('\n').SelectMany(line => WrapChartTitle(line.TrimEnd('\r'), fontFamily, fontSize, fontStyle, width)).ToArray();
+        if (MeasureChartTextWidth(title, fontFamily, fontSize, fontStyle) <= width) return new[] { title };
         var lines = new List<string>();
         string line = string.Empty;
         foreach (string word in title.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {

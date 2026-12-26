@@ -48,7 +48,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeOpenXmlChartFidelityScope.Approximate("The legend border dash cannot be projected.",
                     "The dashed legend border is drawn solid.");
             bool allowMultiline = kind == OfficeChartType.Bubble;
-            var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultiline);
+            var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultiline || presentation && kind == OfficeChartType.Scatter);
             var defaultText = ReadNativeText(chart, chart, scheme, allowMultiline);
             var labelText = kind == OfficeChartType.Bubble ? new LabelLayout() : ReadLabels(chart, scheme);
             var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultiline);

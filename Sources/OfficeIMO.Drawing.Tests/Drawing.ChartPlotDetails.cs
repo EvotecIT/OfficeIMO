@@ -252,4 +252,42 @@ public sealed class DrawingChartPlotDetailsTests {
             .Where(text => double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
             .OrderBy(text => double.Parse(text, System.Globalization.CultureInfo.InvariantCulture)).ToArray());
     }
+
+    // A legend is as wide as its names, however short they are, and one without any room is reported.
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered, false, 480D, true)]
+    [InlineData(OfficeChartType.ColumnClustered, true, 480D, true)]
+    [InlineData(OfficeChartType.Radar, false, 480D, true)]
+    [InlineData(OfficeChartType.ColumnClustered, false, 120D, true)]
+    [InlineData(OfficeChartType.ColumnClustered, false, 40D, false)]
+    public void ShortLegendNamesAreDrawnOrReported(OfficeChartType kind, bool overlay, double width, bool drawn) {
+        var snapshot = new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "C1", "C2", "C3" },
+            new[] { new OfficeSeries("A", new[] { 1D, 2D, 3D }), new OfficeSeries("B", new[] { 3D, 2D, 1D }) })) {
+            Width = OfficeLength.Points(width),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { LegendPosition = OfficeChartLegendPosition.Right, OverlayLegend = overlay, PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true } }
+        };
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        string[] texts = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+
+        Assert.Equal(drawn, texts.Contains("A") && texts.Contains("B"));
+        Assert.Equal(drawn, diagnostics.Count == 0);
+    }
+
+    // Labels next to an axis that crosses at the top of the plot stay inside it; labels placed high stay above it.
+    [Theory]
+    [InlineData(OfficeChartAxisTickLabelPosition.NextTo, false)]
+    [InlineData(OfficeChartAxisTickLabelPosition.High, true)]
+    public void CategoryLabelsOfNegativeColumnsFollowTheirStoredPosition(OfficeChartAxisTickLabelPosition position, bool above) {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "C1", "C2" }, new[] { new OfficeSeries("S", new[] { -2D, -4D }) })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, HorizontalAxisTickLabelPosition = position, PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true } }
+        });
+
+        OfficeDrawingText[] texts = drawing.Elements.OfType<OfficeDrawingText>().ToArray();
+        Assert.Equal(above, texts.Single(text => text.Text == "C1").Y < texts.Single(text => text.Text == "0").Y);
+    }
 }

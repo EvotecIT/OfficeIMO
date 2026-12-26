@@ -80,7 +80,7 @@ public static partial class OfficeChartDrawingRenderer {
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());
         double height = useMinimumCanvas ? Math.Max(MinimumChartCanvasHeight, snapshot.Height.ToPoints()) : Math.Max(1D, snapshot.Height.ToPoints());
         OfficeChartStyle style = snapshot.Style;
-        OfficeChartLayout layout = WithOfficeLegendSpacing(snapshot.Layout, style);
+        OfficeChartLayout layout = WithOfficeLegendSpacing(snapshot.Layout, style, height);
         var drawing = new OfficeDrawing(width, height);
 
         AddShape(
@@ -188,11 +188,13 @@ public static partial class OfficeChartDrawingRenderer {
             crossings.Vertical > 0D && crossings.Vertical < 1D;
         // Office keeps the labels of an axis that crosses at zero, or at 1 on a logarithmic axis, on its low side even where
         // that is the end of the plot.
-        if (horizontalAxisLabelsHigh && !barChart && CrossesAutomaticallyAtMaximum(layout, crossings.Horizontal, horizontal: true)) {
+        if (horizontalAxisLabelsHigh && !barChart && layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
+            CrossesAutomaticallyAtMaximum(layout, crossings.Horizontal, horizontal: true)) {
             horizontalAxisLabelsHigh = false;
             horizontalAxisLabelsAtAxis = true;
         }
         if (verticalAxisLabelsHigh && (barChart || IsScatterChart(snapshot.ChartType)) &&
+            layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo &&
             CrossesAutomaticallyAtMaximum(layout, crossings.Vertical, horizontal: false)) {
             verticalAxisLabelsHigh = false;
             verticalAxisLabelsAtAxis = true;
@@ -1341,8 +1343,8 @@ public static partial class OfficeChartDrawingRenderer {
                     double categoryHeight = plotHeight / slotIntervals;
                     double rowHeight = Math.Max(2D, categoryHeight / (clusterBars + gapRatio));
                     int categorySlot = GetHorizontalBarCategorySlotIndex(category, categories.Count, layout);
-                    // The first series lies nearest the start of the category axis.
-                    int seriesSlot = layout.ReverseCategoryAxis ? layoutSlot : barSeriesCount - 1 - layoutSlot;
+                    // In Office the first series lies nearest the start of the category axis.
+                    int seriesSlot = layout.ReverseCategoryAxis && layout.PlotDetails?.OfficeAxisSteps == true ? layoutSlot : barSeriesCount - 1 - layoutSlot;
                     double y = plotTop + categoryHeight * categorySlot +
                         ((onTickMarks ? 0D : categoryHeight) - rowHeight * clusterBars) / 2D + rowHeight * barStepRatio * seriesSlot;
                     double visibleBaseline = ClampValueToRange(baseline, min, max);
