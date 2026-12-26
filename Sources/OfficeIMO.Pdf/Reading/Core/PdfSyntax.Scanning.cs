@@ -202,7 +202,7 @@ internal static partial class PdfSyntax {
             if (c == 'e' &&
                 i + 6 <= limit &&
                 MatchesAt(text, i, "endobj") &&
-                HasKeywordBoundary(text, i - 1, start, limit) &&
+                (HasKeywordBoundary(text, i - 1, start, limit) || IsNumberBeforeObjectEnd(text, i, start, "endobj")) &&
                 HasKeywordBoundary(text, i + 6, start, limit)) {
                 isStream = false;
                 return i;
@@ -989,6 +989,10 @@ internal static partial class PdfSyntax {
         return TryReadIndirectObjectHeaderAt(text, index, text.Length, out _, cancellationToken: cancellationToken);
     }
 
+    // Some writers leave no white space between the number an object holds and its endobj.
+    private static bool IsNumberBeforeObjectEnd<TText>(TText text, int index, int start, string keyword) where TText : struct, IPdfContentText =>
+        index > start && text[index - 1] is >= '0' and <= '9' && string.Equals(keyword, "endobj", StringComparison.Ordinal);
+
     private static int IndexOfKeywordOutsideLiteralString(PdfByteContentText text, string keyword, int start, int limit,
         System.Threading.CancellationToken cancellationToken = default) {
         if (start < 0) start = 0;
@@ -1029,7 +1033,7 @@ internal static partial class PdfSyntax {
 
             if (i + keyword.Length <= limit &&
                 MatchesAt(text, i, keyword) &&
-                HasKeywordBoundary(text, i - 1, start, limit) &&
+                (HasKeywordBoundary(text, i - 1, start, limit) || IsNumberBeforeObjectEnd(text, i, start, keyword)) &&
                 HasKeywordBoundary(text, i + keyword.Length, start, limit)) {
                 return i;
             }

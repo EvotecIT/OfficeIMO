@@ -129,9 +129,12 @@ internal static partial class ResourceResolver {
                 int firstChar = (int)(fontVal.Get<PdfNumber>("FirstChar")?.Value ?? 0);
                 var widths = ResolveArray(fontVal.Items.TryGetValue("Widths", out var wobj) ? wobj : null, objects);
                 if (widths is null) {
-                    if (PdfWriter.TryGetStandardFontByBaseFontName(fontResource.BaseFont, out var standardFont)) {
-                        var decoder = BuildDecoderForFont(fontResource, PdfReadLimits.DefaultMaxDecodedTextCharacters);
-                        map[kv.Key] = bytes => PdfWriter.EstimateSimpleTextWidth1000(decoder(bytes), standardFont);
+                    if (CreateStandardWidthProvider(fontResource) is { } standardWidth) {
+                        map[kv.Key] = bytes => {
+                            double sum = 0D;
+                            foreach (byte code in bytes ?? System.Array.Empty<byte>()) sum += standardWidth(code);
+                            return sum;
+                        };
                     } else if (PdfSymbolicFontEncoding.ForFontName(StripSubsetPrefix(fontResource.BaseFont)) is string symbolic) {
                         map[kv.Key] = bytes => PdfSymbolicFontEncoding.SumWidths1000(symbolic, bytes);
                     } else {
@@ -141,21 +144,54 @@ internal static partial class ResourceResolver {
                     continue;
                 } else {
                     var tbl = new double[widths.Items.Count];
-                    for (int i = 0; i < widths.Items.Count; i++) tbl[i] = widths.Items[i] is PdfNumber num ? num.Value : 500.0;
-                    map[kv.Key] = bytes => SumWidthsSimple(bytes, firstChar, tbl);
+                    for (int i = 0; i < widths.Items.Count; i++) tbl[i] = ResolveObject(widths.Items[i], objects) is PdfNumber num ? num.Value : 500.0;
+                    PdfDictionary? descriptor = fontVal.Items.TryGetValue("FontDescriptor", out PdfObject? descriptorValue) ? ResolveDict(descriptorValue, objects) : null;
+                    double missingWidth = descriptor == null ? 500.0 : descriptor.Get<PdfNumber>("MissingWidth")?.Value ?? 0.0;
+                    // A font with a standard name keeps the standard widths of codes its own list leaves out.
+                    System.Func<byte, double> outside = (missingWidth == 0D && StripSubsetPrefix(fontResource.BaseFont) == fontResource.BaseFont ? CreateStandardWidthProvider(fontResource) : null) ?? (_ => missingWidth);
+                    map[kv.Key] = bytes => SumWidthsSimple(bytes, firstChar, tbl, outside);
                 }
             }
         }
         return map;
     }
 
-    private static double SumWidthsSimple(byte[] bytes, int firstChar, double[] widths) {
+    // The widths of the standard 14 fonts and of the names Windows uses for them, by character code.
+    private static System.Func<byte, double>? CreateStandardWidthProvider(PdfFontResource font) {
+        if (!TryGetStandardMetrics(font.BaseFont, out PdfStandardFont standardFont)) return null;
+        // The encoding names the glyphs a code paints; ToUnicode text can be anything.
+        System.Func<byte, string> encoding = CreateSimpleEncodingDecoder(font);
+        var widths = new double?[256];
+        return code => widths[code] ??= Measure(encoding(code));
+
+        // A code without a glyph paints .notdef, which is as wide as a space in these fonts.
+        double Measure(string text) => PdfWriter.EstimateSimpleTextWidth1000(text.Length == 0 ? " " : text, standardFont);
+    }
+
+    private static bool TryGetStandardMetrics(string baseFont, out PdfStandardFont font) {
+        if (PdfWriter.TryGetStandardFontByBaseFontName(baseFont, out font)) return true;
+        string name = StripSubsetPrefix(baseFont).Replace(" ", string.Empty);
+        string? family = name.StartsWith("ArialNarrow", StringComparison.OrdinalIgnoreCase) || name.StartsWith("ArialBlack", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("ArialRounded", StringComparison.OrdinalIgnoreCase) || name.StartsWith("ArialUnicode", StringComparison.OrdinalIgnoreCase) ? null
+            : name.StartsWith("Arial", StringComparison.OrdinalIgnoreCase) ? "Helvetica"
+            : name.StartsWith("TimesNewRoman", StringComparison.OrdinalIgnoreCase) ? "Times"
+            : name.StartsWith("CourierNew", StringComparison.OrdinalIgnoreCase) ? "Courier" : null;
+        if (family == null) return false;
+        bool bold = name.IndexOf("Bold", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool italic = name.IndexOf("Italic", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Oblique", StringComparison.OrdinalIgnoreCase) >= 0;
+        string slant = family == "Times" ? "Italic" : "Oblique";
+        string style = (bold ? "Bold" : string.Empty) + (italic ? slant : string.Empty);
+        if (style.Length == 0 && family == "Times") style = "Roman";
+        return PdfWriter.TryGetStandardFontByBaseFontName(style.Length == 0 ? family : family + "-" + style, out font);
+    }
+
+    private static double SumWidthsSimple(byte[] bytes, int firstChar, double[] widths, System.Func<byte, double> outside) {
         if (bytes == null) return 0.0;
         double sum = 0.0;
         for (int i = 0; i < bytes.Length; i++) {
             int code = bytes[i];
             int idx = code - firstChar;
-            if (idx >= 0 && idx < widths.Length) sum += widths[idx]; else sum += 500.0;
+            if (idx >= 0 && idx < widths.Length) sum += widths[idx]; else sum += outside(bytes[i]);
         }
         return sum;
     }
@@ -576,8 +612,10 @@ internal static partial class ResourceResolver {
             PdfDrawingFontProgram? drawingProgram = PdfTrueTypeUnicodeCmap.TryCreate(
                 resource,
                 program,
-                TryReadCidToGlyphMap(fontVal, current));
-            return drawingProgram == null ? resource : resource.WithDrawingProgram(drawingProgram);
+                TryReadCidToGlyphMap(fontVal, current),
+                ReadDeclaredWidths(resource, fontVal, current));
+            if (drawingProgram != null) return resource.WithDrawingProgram(drawingProgram);
+            return embeddedProgram.LoadingProgram != null ? resource : DrawWithCffProgram(resource, fontVal, graph, cancellationToken);
         }, embeddedProgram, hasOtherProgram: cffStream != null);
     }
 
@@ -795,10 +833,13 @@ internal static partial class ResourceResolver {
         }
         if ((string.Equals(embeddedProgramSubtype, "TrueType", StringComparison.Ordinal) ||
                 string.Equals(embeddedProgramSubtype, "OpenType", StringComparison.Ordinal)) &&
-            !PdfFontProgramCompatibility.IsCompatibleOpenTypeProgram(programFontSubtype, bytes)) return PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
+            !PdfFontProgramCompatibility.IsCompatibleOpenTypeProgram(programFontSubtype, bytes) &&
+            !(PdfFontProgramCompatibility.RequiresTrueTypeOutlines(programFontSubtype) &&
+                PdfFontProgramCompatibility.DetectFormat(bytes) == PdfFontProgramFormat.OpenTypeCff)) return PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
         bool loads = OfficeTrueTypeFont.LoadOrNull(bytes) != null;
-        // CIDFontType2 subsets often omit cmap because glyphs are selected through CIDToGIDMap.
-        return loads || string.Equals(programFontSubtype, "CIDFontType2", StringComparison.Ordinal)
+        // Subsets often omit cmap because glyphs are selected through CIDToGIDMap or glyph names, some carry damaged
+        // table records, and some hold CFF outlines. The drawing program is rebuilt from the tables that are there.
+        return loads || PdfFontProgramCompatibility.RequiresTrueTypeOutlines(programFontSubtype)
             ? new PdfEmbeddedTrueTypeProgramSource.DecodedProgram(bytes, loads)
             : PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
     }
@@ -982,7 +1023,7 @@ internal static partial class ResourceResolver {
 
     internal static bool TryDecodeStandardGlyphName(string glyphName, out string? value) => TryDecodeGlyphName(glyphName, out value);
 
-    private static bool TryDecodeGlyphName(string glyphName, out string? value) {
+    internal static bool TryDecodeGlyphName(string glyphName, out string? value) {
         value = null;
         if (string.IsNullOrEmpty(glyphName) || string.Equals(glyphName, ".notdef", System.StringComparison.Ordinal)) {
             return false;

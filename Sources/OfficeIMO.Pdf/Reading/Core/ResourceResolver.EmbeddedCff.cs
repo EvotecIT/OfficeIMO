@@ -116,17 +116,34 @@ internal static partial class ResourceResolver {
 
     private static void ApplySimpleWidths(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects, int[] codeToGlyph,
         double[] advances, double scale) {
+        // Several codes can select one glyph and only some of them are used: the width nearest to the program's own counts.
+        var declared = new Dictionary<int, double>();
+        foreach ((int code, double width) in ReadSimpleWidths(font, objects)) {
+            int glyph = codeToGlyph[code];
+            if (glyph <= 0 || glyph >= advances.Length) continue;
+            double own = advances[glyph] * scale * 1000D;
+            if (!declared.TryGetValue(glyph, out double known) || Math.Abs(own - width) < Math.Abs(own - known)) declared[glyph] = width;
+        }
+        foreach (KeyValuePair<int, double> entry in declared) advances[entry.Key] = entry.Value / 1000D / scale;
+    }
+
+    // The widths a font declares for its codes, or for the CIDs of a composite font.
+    private static IEnumerable<(int Code, double Width)> ReadDeclaredWidths(PdfFontResource resource, PdfDictionary font,
+        Dictionary<int, PdfIndirectObject> objects) {
+        if (!string.Equals(resource.FontSubtype, "Type0", StringComparison.Ordinal)) return ReadSimpleWidths(font, objects);
+        return GetCidWidthMap(resource, font, objects) is CidWidthMap widths
+            ? Enumerable.Range(0, CidCodeCount).Select(cid => (cid, widths.GetWidth(cid)))
+            : Enumerable.Empty<(int, double)>();
+    }
+
+    private static IEnumerable<(int Code, double Width)> ReadSimpleWidths(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects) {
         PdfArray? widths = ResolveArray(font.Items.TryGetValue("Widths", out PdfObject? widthsValue) ? widthsValue : null, objects);
-        if (widths == null || ResolveObject(font.Items.TryGetValue("FirstChar", out PdfObject? firstValue) ? firstValue : null, objects) is not PdfNumber first) return;
-        if (double.IsNaN(first.Value) || first.Value < 0D || first.Value > 255D) return;
+        if (widths == null || ResolveObject(font.Items.TryGetValue("FirstChar", out PdfObject? firstValue) ? firstValue : null, objects) is not PdfNumber first) yield break;
+        if (double.IsNaN(first.Value) || first.Value < 0D || first.Value > 255D) yield break;
         int firstChar = (int)first.Value;
-        var assigned = new HashSet<int>();
         for (int index = 0; index < widths.Items.Count && firstChar + index < 256; index++) {
-            int glyph = codeToGlyph[firstChar + index];
-            if (glyph <= 0 || glyph >= advances.Length || !assigned.Add(glyph) ||
-                ResolveObject(widths.Items[index], objects) is not PdfNumber width ||
-                double.IsNaN(width.Value) || double.IsInfinity(width.Value) || width.Value < 0D) continue;
-            advances[glyph] = width.Value / 1000D / scale;
+            if (ResolveObject(widths.Items[index], objects) is PdfNumber { Value: >= 0D } width && !double.IsInfinity(width.Value))
+                yield return (firstChar + index, width.Value);
         }
     }
 

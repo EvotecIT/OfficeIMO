@@ -390,14 +390,13 @@ internal sealed partial class OfficeCffFontData {
                 int firstGlyph = ReadUInt16(data, offset, end);
                 int fd = ValidateFd(data[offset + 2], fdCount);
                 offset += 3;
-                if (range == 0 && firstGlyph != 0 || firstGlyph <= previousGlyph) throw new InvalidDataException("The CFF FDSelect ranges are invalid.");
+                if (firstGlyph <= previousGlyph) throw new InvalidDataException("The CFF FDSelect ranges are invalid.");
                 if (range > 0) FillFd(result, previousGlyph, firstGlyph, previousFd);
                 previousGlyph = firstGlyph;
                 previousFd = fd;
             }
-            int sentinel = ReadUInt16(data, offset, end);
-            if (sentinel != glyphCount) throw new InvalidDataException("The CFF FDSelect sentinel does not match the glyph count.");
-            FillFd(result, previousGlyph, sentinel, previousFd);
+            // Glyphs before the first range keep the first dictionary, and the last range covers the remaining glyphs.
+            FillFd(result, previousGlyph, glyphCount, previousFd);
             return result;
         }
         if (format == 4) {
@@ -543,12 +542,13 @@ internal sealed partial class OfficeCffFontData {
                         : value;
                     values[operation] = operands.ToArray();
                     operands.Clear();
+                } else if (value == 31) {
+                    offset++; // Reserved; it starts no operand.
                 } else {
                     if (operands.Count >= 513) throw new InvalidDataException("The CFF DICT operand stack exceeds the managed limit.");
                     operands.Add(ReadNumber(data, ref offset, end, charString: false));
                 }
             }
-            if (operands.Count != 0) throw new InvalidDataException("The CFF DICT ends with unconsumed operands.");
             return new CffDictionary(values);
         }
 
@@ -636,7 +636,8 @@ internal sealed partial class OfficeCffFontData {
         }
         if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double result)
             || double.IsNaN(result) || double.IsInfinity(result)) {
-            throw new InvalidDataException("A CFF real number is invalid.");
+            // Embedded subsets carry empty or malformed reals in hint and metric entries that no outline needs.
+            return 0D;
         }
         return result;
     }
@@ -648,7 +649,6 @@ internal sealed partial class OfficeCffFontData {
         else if (value == 12) text.Append("E-");
         else if (value == 14) text.Append('-');
         else if (value == 15) return true;
-        else throw new InvalidDataException("A CFF real-number nibble is reserved.");
         return false;
     }
 

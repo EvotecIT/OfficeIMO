@@ -399,6 +399,9 @@ public sealed partial class PdfReadPage {
                 // Producers map colour-font layers and other inked glyphs to a space.
                 return _program.IsEmptyGlyph(glyph) ? scalar : Alias(glyph);
             }
+            // A code without a decoded text can equal a format character, which text layout leaves blank.
+            if (scalar <= char.MaxValue && char.GetUnicodeCategory((char)scalar) == System.Globalization.UnicodeCategory.Format &&
+                !_program.IsEmptyGlyph(glyph)) return Alias(glyph);
             if (TryGetGlyph(scalar, out int mapped)) {
                 if (mapped == glyph) return scalar;
             } else {

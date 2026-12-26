@@ -1255,6 +1255,8 @@ public sealed partial class PdfReadPage {
             TryGetFont(fontRes, out PdfFontResource? font) &&
             string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
             (font.Encoding is "Identity-H" or "Identity-V" || font.PredefinedCMap != null) ? font : null;
+        bool IsSimpleFont(string fontRes) =>
+            TryGetFont(fontRes, out PdfFontResource? font) && font.FontSubtype is "Type1" or "MMType1" or "TrueType" or "Type3";
         // Spans read the drawing family from the font when a caller asks for it, so plain text never hashes programs.
         PdfFontResource? ResolveDrawingFont(string fontRes) =>
             TryGetFont(fontRes, out PdfFontResource? font) ? font : null;
@@ -1423,6 +1425,7 @@ public sealed partial class PdfReadPage {
                 onActualTextForm: (offset, state) => actualTextForms[offset] = state,
                 onCompletedDrawingScope: onCompletedDrawingScope,
                 twoByteFontForResource: ResolveTwoByteFont,
+                isSimpleFontForResource: IsSimpleFont,
                 retainEditingEvidence: retainEditingEvidence,
                 formInvocations: formInvocations,
                 operatorVisitor: operatorVisitor,

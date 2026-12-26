@@ -24,11 +24,16 @@ internal static partial class PdfTrueTypeUnicodeCmap {
     /// <param name="font">The PDF font resource whose encoding and ToUnicode map describe the program codes.</param>
     /// <param name="program">The decoded embedded TrueType program.</param>
     /// <param name="cidToGlyphMap">A CIDFontType2 CIDToGIDMap (empty for identity), or null for simple fonts.</param>
-    internal static PdfDrawingFontProgram? TryCreate(PdfFontResource font, byte[] program, byte[]? cidToGlyphMap) {
-        if (!TryReadTables(program, out List<(string Tag, int Offset, int Length)> tables)) return null;
-        foreach (string required in new[] { "glyf", "head", "hhea", "hmtx", "loca", "maxp" }) {
-            if (!tables.Exists(table => string.Equals(table.Tag, required, StringComparison.Ordinal))) return null;
+    /// <param name="declaredWidths">Widths in thousandths of the em that the PDF declares for character codes or CIDs.</param>
+    internal static PdfDrawingFontProgram? TryCreate(PdfFontResource font, byte[] program, byte[]? cidToGlyphMap,
+        IEnumerable<(int Code, double Width)>? declaredWidths = null) {
+        long originalByteCount = program.LongLength;
+        if (!TryReadTables(program, out List<(string Tag, int Offset, int Length)> tables)) {
+            if (TryRepairTables(program) is not byte[] repaired || !TryReadTables(repaired, out tables)) return null;
+            program = repaired;
         }
+        if (!HasOutlineTables(program, tables)) return null;
+        if (TryOrderGlyphData(program, tables) is byte[] ordered && TryReadTables(ordered, out tables)) program = ordered;
         int cmapIndex = tables.FindIndex(static table => string.Equals(table.Tag, "cmap", StringComparison.Ordinal));
         int? symbolic = null;
         int? macintosh = null;
@@ -36,7 +41,14 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         if (cmapIndex >= 0 &&
             !TryReadCodeSubtables(program, tables[cmapIndex].Offset, tables[cmapIndex].Length, out symbolic, out macintosh, out unicode)) return null;
         int glyphCount = ReadGlyphCount(program, tables);
-        Func<int, bool> isEmptyGlyph = CreateEmptyGlyphTest(program, tables, glyphCount);
+        Func<int, bool> isEmptyGlyph;
+        if (ReadUInt32(program, 0) == OpenTypeCffFlavor) {
+            if (PdfCffFontProgram.TryExtractOpenTypeCff(program) is not byte[] outlines ||
+                PdfCffFontProgram.TryParse(outlines) is not PdfCffFontProgram cff) return null;
+            isEmptyGlyph = cff.IsEmptyGlyph;
+        } else {
+            isEmptyGlyph = CreateEmptyGlyphTest(program, tables, glyphCount);
+        }
 
         SortedDictionary<int, int>? mappings;
         Func<int, int> glyphForCode;
@@ -46,21 +58,25 @@ internal static partial class PdfTrueTypeUnicodeCmap {
             mappings = CreateCidMappings(font, cidToGlyphMap, glyphCount, isEmptyGlyph);
             glyphForCode = cid => GlyphForCid(cidToGlyphMap, cid, glyphCount);
         } else if (string.Equals(font.FontSubtype, "TrueType", StringComparison.Ordinal) &&
-            (font.EmbeddedProgramSubtype is "TrueType" or "OpenType") &&
-            (symbolic.HasValue || macintosh.HasValue || unicode.HasValue)) {
+            font.EmbeddedProgramSubtype is "TrueType" or "OpenType") {
             // PDF character codes select through the symbolic or Macintosh table. A Unicode
             // subtable can name a different glyph than the one that the PDF actually paints.
-            mappings = CreateSimpleMappings(font, program, symbolic, macintosh, unicode, glyphCount, isEmptyGlyph);
             bool isSymbolic = ((font.FontDescriptorFlags ?? SymbolicFlag) & SymbolicFlag) != 0;
             Func<byte, string> decodeEncoding = ResourceResolver.CreateSimpleEncodingDecoder(font);
-            glyphForCode = code => code is < 0 or > 255 ? 0 : ResolveGlyph(program, (byte)code, symbolic, macintosh, unicode, isSymbolic, decodeEncoding);
+            byte[] selected = program;
+            var postGlyphs = new Lazy<Dictionary<int, int>>(() => ReadPostGlyphs(selected, tables, glyphCount));
+            glyphForCode = code => code is < 0 or > 255 ? 0
+                : SelectSimpleGlyph(selected, (byte)code, symbolic, macintosh, unicode, isSymbolic, decodeEncoding, postGlyphs);
+            mappings = CreateSimpleMappings(font, glyphForCode, glyphCount, isEmptyGlyph);
         } else {
             return null;
         }
         if (mappings == null || mappings.Count == 0) return null;
-        byte[]? rebuilt = Rebuild(program, mappings);
+        byte[] spaced = declaredWidths == null ? program
+            : TryApplyDeclaredWidths(program, tables, glyphCount, glyphForCode, declaredWidths) ?? program;
+        byte[]? rebuilt = Rebuild(spaced, mappings);
         return rebuilt == null ? null : new PdfDrawingFontProgram(rebuilt, mappings, glyphForCode, isEmptyGlyph,
-            cidToGlyphMap, originalProgramByteCount: program.LongLength, codeMap: GetCodeMap(font, cidToGlyphMap));
+            cidToGlyphMap, originalProgramByteCount: Math.Max(originalByteCount, program.LongLength), codeMap: GetCodeMap(font, cidToGlyphMap));
     }
 
     /// <summary>Returns the program with additional Unicode-to-glyph mappings, keeping existing entries.</summary>
@@ -105,15 +121,13 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return IsLoadable(rebuilt, cff) ? rebuilt : null;
     }
 
-    private static SortedDictionary<int, int> CreateSimpleMappings(PdfFontResource font, byte[] program, int? symbolic, int? macintosh, int? unicode,
+    private static SortedDictionary<int, int> CreateSimpleMappings(PdfFontResource font, Func<int, int> glyphForCode,
         int glyphCount, Func<int, bool> isEmptyGlyph) {
-        bool isSymbolic = ((font.FontDescriptorFlags ?? SymbolicFlag) & SymbolicFlag) != 0;
         Func<byte[], int, string> decodeText = ResourceResolver.CreateBudgetedDecoder(font);
-        Func<byte, string> decodeEncoding = ResourceResolver.CreateSimpleEncodingDecoder(font);
         var mappings = new SortedDictionary<int, int>();
         int fallbackGlyph = -1;
         for (int code = 0; code < 256; code++) {
-            int glyph = ResolveGlyph(program, (byte)code, symbolic, macintosh, unicode, isSymbolic, decodeEncoding);
+            int glyph = glyphForCode(code);
             if (glyph >= glyphCount || glyph == 0 && isEmptyGlyph(0)) continue;
             if (fallbackGlyph < 0 && !isEmptyGlyph(glyph)) fallbackGlyph = glyph;
             string text;
@@ -156,7 +170,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         PdfPredefinedCMap? codeMap = GetCodeMap(font, cidToGlyphMap);
         bool identity = string.Equals(font.Encoding, "Identity-H", StringComparison.Ordinal) ||
             string.Equals(font.Encoding, "Identity-V", StringComparison.Ordinal);
-        if (codeMap == null && (font.CMap == null || !identity)) return null;
+        if (codeMap == null && !identity) return null;
         var entries = new List<(int Cid, int Scalar)>();
         int fallbackGlyph = -1;
         if (codeMap != null && (!font.HasToUnicode || font.CMap == null)) {
@@ -167,7 +181,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
                 if (entry.Scalar > 0) entries.Add(entry);
             }
         } else {
-            foreach (KeyValuePair<string, string> mapping in font.CMap!.Mappings) {
+            foreach (KeyValuePair<string, string> mapping in font.CMap?.Mappings ?? Enumerable.Empty<KeyValuePair<string, string>>()) {
                 int cid;
                 if (codeMap != null) {
                     if (mapping.Key.Length is < 2 or > 8 || (mapping.Key.Length & 1) != 0 ||
@@ -197,8 +211,8 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         }
         // A subset can contain only clusters, undecoded glyphs, or inked whitespace. Seed one private-use entry so the
         // drawing font is registered; the painted-glyph mapper assigns aliases for each run.
-        if (mappings.Count == 0 && fallbackGlyph >= 0) mappings.Add(0xE000, fallbackGlyph);
-        return mappings;
+        if (mappings.Count > 0) return mappings;
+        return fallbackGlyph >= 0 ? new SortedDictionary<int, int> { [0xE000] = fallbackGlyph } : SeedMapping(glyphCount, isEmptyGlyph);
     }
 
     private static int ResolveGlyph(byte[] data, byte code, int? symbolic, int? macintosh, int? unicode, bool isSymbolic,
@@ -302,9 +316,10 @@ internal static partial class PdfTrueTypeUnicodeCmap {
             int table = cmap + (int)offset;
             int format = ReadUInt16(data, table);
             if (platform == 0 || platform == 3 && (encoding == 1 || encoding == 10)) {
-                if (format == 4 && validFormat4.Contains(table) ||
+                bool compact = format is 0 or 6 && HasSubtableBody(data, table, cmap + length);
+                if (compact || format == 4 && validFormat4.Contains(table) ||
                     format == 12 && validFormat12.Contains(table)) {
-                    int score = OfficeOpenTypeCmap.ScoreSubtable(format, platform, encoding, preferFormat12: true);
+                    int score = compact ? 0 : OfficeOpenTypeCmap.ScoreSubtable(format, platform, encoding, preferFormat12: true);
                     if (score > unicodeScore) {
                         unicode = table;
                         unicodeScore = score;

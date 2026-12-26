@@ -596,10 +596,10 @@ public sealed partial class PdfTextSpan {
     /// width, so the slice can be scaled to its advance even when the run used character spacing.
     /// </summary>
     internal PdfTextSpan WithPaintedGlyph(int glyphIndex, int characterOffset, double x, double y,
-        PdfPageClipPath? clipPath = null) {
+        PdfPageClipPath? clipPath = null, double? drawnAdvance = null) {
         int characterLength = GlyphCharacterLengths![glyphIndex];
         string text = Text.Substring(characterOffset, characterLength);
-        double paintedAdvance = GlyphPaintedAdvances![glyphIndex];
+        double paintedAdvance = drawnAdvance ?? GlyphPaintedAdvances![glyphIndex];
         Matrix2D? glyphTransform = TextToPageTransform is Matrix2D matrix
             ? new Matrix2D(matrix.A, matrix.B, matrix.C, matrix.D, x, y) : null;
         var characterAdvances = new double[characterLength];

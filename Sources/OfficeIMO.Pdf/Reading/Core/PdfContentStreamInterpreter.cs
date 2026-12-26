@@ -611,6 +611,8 @@ internal static class PdfContentStreamInterpreter {
                 }
             }
             _index = index;
+            // A sign or point without digits is zero, as viewers read it, and does not refuse the operator.
+            if (!seenDigit && simple) return 0D;
 
 #if NET8_0_OR_GREATER
             if (simple && seenDigit && fractionDigits <= 22) {
