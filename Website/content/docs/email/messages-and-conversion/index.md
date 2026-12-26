@@ -112,6 +112,16 @@ forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.co
 forward.Save("forward.eml");
 ```
 
+A reply says who wrote the original and when, and a forward lists its From, Sent, To, Cc and Subject. The subject keeps one
+"Re:" or "Fwd:", also when the original has "AW:" or "Odp:". For another language, change `Wording`:
+
+```csharp
+var options = new EmailCompositionOptions();
+options.Wording.ReplyPrefix = "AW:";
+options.Wording.Line = "Am {date} schrieb {sender}:";
+message.Reply(me, "Vielen Dank.", options).Document.Save("antwort.eml");
+```
+
 `ReplyAsHtml`, `ReplyAllAsHtml` and `ForwardAsHtml` in `OfficeIMO.Email.Html` quote the HTML of the original.
 
 ## Convert MSG to EML and back

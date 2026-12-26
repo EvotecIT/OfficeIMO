@@ -230,6 +230,9 @@ forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.co
 forward.Save("forward.eml");
 ```
 
+A reply starts the quotation with "On 2026-12-03 09:15 +01:00, Ann Example <ann@example.com> wrote:", and a forward with the
+From, Sent, To, Cc and Subject of the original. Change the words with `EmailCompositionOptions.Wording`.
+
 These quote the plain text only. For HTML messages use `ReplyAsHtml`, `ReplyAllAsHtml` and `ForwardAsHtml` from
 `OfficeIMO.Email.Html`.
 
@@ -371,10 +374,42 @@ reply.Document.Save("reply.eml");
 ```
 
 `Reply` prefers Reply-To over From. `ReplyAll` also selects the original To/Cc recipients, excludes the
-composing address and configured aliases, and deduplicates addresses. Bcc is never copied. Exchange
-directory addresses that need resolution produce diagnostics. The new draft receives References and
-In-Reply-To, bounded to the most recent 100 identifiers by default. Source transport headers, signatures,
-MAPI metadata, and the original Message-ID are not inherited, and a reply has no attachments.
+composing address and configured aliases, and deduplicates addresses. A reply to a message you sent yourself goes to its To
+recipients. When a mailing list message names in Mail-Followup-To who gets an answer to all, `ReplyAll` goes there, and
+`EMAIL_COMPOSITION_FOLLOWUP_ADDRESSES_USED` says so. Bcc is never copied. Exchange
+directory addresses that need resolution produce diagnostics.
+
+The new draft receives References and In-Reply-To. `MaxReferences`, 100 by default, limits the identifiers to the first one and
+the most recent ones. A reply also continues the conversation index and topic of Outlook when the original has them. Source
+transport headers, signatures, other MAPI metadata, and the original Message-ID are not inherited, and a reply has no attachments.
+
+The subject gets one prefix, "Re:" or "Fwd:". It replaces those the subject already has, also in other languages and with a
+count, such as "AW:", "WG:", "Odp:", "SV:", "TR:", "回复：" or "Re[2]:". One-letter prefixes such as the Italian "R:" stay,
+because a subject can also start with them.
+
+`QuoteHeader` chooses what stands above the quotation: `Line` (the default of a reply), `Details` (the default of a forward) or
+`None`. `Wording` has every word that is added, in English by default whatever the culture of the computer is:
+
+```csharp
+using System.Globalization;
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
+var german = new EmailCompositionOptions {
+    Wording = {
+        ReplyPrefix = "AW:",
+        Line = "Am {date} schrieb {sender}:",
+        LineWithoutDate = "{sender} schrieb:",
+        UnknownSender = "ein unbekannter Absender",
+        DateFormat = "d. MMMM yyyy 'um' HH:mm",
+        Culture = CultureInfo.GetCultureInfo("de-DE")
+    }
+};
+message.Reply(new EmailAddress("me@example.com"), "Vielen Dank.", german).Document.Save("reply.eml");
+```
+
+A missing date or sender is left out, and Bcc recipients are never shown. The time has the offset the sender wrote it with.
+Names, addresses and subjects of the original are added as text on one line, without marks that would change the writing direction.
 
 `Forward` starts with no recipients. Set `EmailCompositionOptions.IncludeAttachments` to take the attachments along:
 
@@ -1056,7 +1091,11 @@ before you save them. Nothing is sent.
   The same happens on saving when you change `Body` of the draft, or of a loaded invitation, instead. A location you changed yourself stays as it is.
   `EMAIL_CALENDAR_JOIN_LINK_UNCLEAR` says when it still has the old link, or when it isn't clear which link the text means.
 - Outlook often knows the organizer of a meeting only by an Exchange name. Loading the item finds the SMTP address in its list
-  of people. The organizer isn't invited again.
+  of people. The organizer isn't invited again, also when Outlook didn't mark the organizer in that list.
+- A join link that Microsoft Safe Links or Proofpoint URL Defense rewrote counts as the link behind it. The calendar and an
+  update with a new text get that link, because the rewritten one names the person who received the message. Nothing is opened.
+- An occurrence of a series that was cancelled on its own has `STATUS:CANCELLED` in an exported calendar. A meeting request
+  has no such state, so it leaves the occurrence out with `EXDATE`.
 - A changed occurrence of a series keeps its own text in the calendar and in every update saved as EML or ICS. A new `text`
   replaces it, and `EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED` says so. An MSG message gives every occurrence the text of the
   series. `EMAIL_OUTLOOK_OCCURRENCE_TEXT_NOT_REPRESENTED` names the occurrences and blocks the save under the default policy.

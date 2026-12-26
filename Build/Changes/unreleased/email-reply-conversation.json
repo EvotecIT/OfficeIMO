@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html"
+  ],
+  "description": "Replies continue the conversation index and topic of Outlook. A long References header keeps its first message next to the most recent ones, a reply to your own message goes to its recipients, and a reply to all follows Mail-Followup-To of mailing list messages."
+}
