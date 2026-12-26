@@ -89,13 +89,17 @@ internal sealed partial class PdfAConverter {
             dictionary.Items.Remove("ActualText");
         }
         if (!ReferenceEquals(dictionary, catalog) && dictionary.Items.TryGetValue("Metadata", out PdfObject? objectMetadata) &&
-            Resolve(objectMetadata) is PdfStream &&
+            Resolve(objectMetadata) is PdfStream packet && !(_verifyOnly && _part == 1 && IsPlainXmp(packet)) &&
             Change(PdfAConversionChangeKind.StructureUpdated, location,
                 "Removed object-level XMP metadata, whose properties PDF/A cannot validate without extension schemas. Document metadata is kept.",
                 dictionary, OfficeConversionLossKind.Omission)) {
             dictionary.Items.Remove("Metadata");
         }
     }
+
+    /// <summary>PDF/A-1 allows metadata on any object as unfiltered XMP. Its properties are not compared with the allowed schemas.</summary>
+    private bool IsPlainXmp(PdfStream packet) =>
+        !packet.Dictionary.Items.ContainsKey("Filter") && PdfReadDocument.IsReadableXmp(packet.Data, _cancellationToken);
 
     private static bool ContainsPrivateUse(string text) {
         for (int index = 0; index < text.Length; index++) {

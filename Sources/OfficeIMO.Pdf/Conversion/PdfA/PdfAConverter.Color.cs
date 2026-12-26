@@ -73,17 +73,17 @@ internal sealed partial class PdfAConverter {
             }
         }
         if (state.Items.ContainsKey("HTP")) {
-            if (Change(PdfAConversionChangeKind.GraphicsStateUpdated, location, "Removed the halftone phase (HTP), which applies only to printing devices.", state)) {
+            if (ChangeUnknownToPart1(PdfAConversionChangeKind.GraphicsStateUpdated, location, "Removed the halftone phase (HTP), which applies only to printing devices.", state)) {
                 state.Items.Remove("HTP");
             }
         }
         if (state.Items.ContainsKey("HTO")) {
-            if (Change(PdfAConversionChangeKind.GraphicsStateUpdated, location, "Removed the halftone origin (HTO), which applies only to printing devices.", state)) {
+            if (ChangeUnknownToPart1(PdfAConversionChangeKind.GraphicsStateUpdated, location, "Removed the halftone origin (HTO), which applies only to printing devices.", state)) {
                 state.Items.Remove("HTO");
             }
         }
         if (state.Items.TryGetValue("HT", out PdfObject? halftone) && !IsCompliantHalftone(Resolve(halftone))) {
-            if (Change(PdfAConversionChangeKind.GraphicsStateUpdated, location,
+            if (ChangeUnknownToPart1(PdfAConversionChangeKind.GraphicsStateUpdated, location,
                     "Removed a halftone that PDF/A forbids. Halftones apply only to printing devices; the page renders the same.", state,
                     OfficeConversionLossKind.Approximation)) {
                 state.Items.Remove("HT");
@@ -416,6 +416,11 @@ internal sealed partial class PdfAConverter {
                 AddOutputIntent(catalog, intentArray, PdfIccProfiles.SrgbIec6196621, 3,
                     PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier, null, "http://www.color.org", "sRGB IEC61966-2.1");
             }
+        }
+
+        foreach ((PdfObject owner, string location, int groupComponents) in _removedGroupSpaces) {
+            if (groupComponents == components) continue;
+            RefuseTransparency(owner, location, "a transparency group in a colour space other than the output intent's, which can change its colours");
         }
 
         if (_usesIccCmyk || components == 4) {

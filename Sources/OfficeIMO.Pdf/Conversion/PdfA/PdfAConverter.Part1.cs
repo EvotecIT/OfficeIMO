@@ -57,14 +57,32 @@ internal sealed partial class PdfAConverter {
         AddViolation(PdfAConversionRefusalReason.ForbiddenGraphicsState, location,
             "The page draws with " + what + ". PDF/A-1 forbids transparency; choose PDF/A-2 or later to keep it.", owner);
 
-    /// <summary>A transparency group without anything transparent in it draws like the same content without the group.</summary>
+    private readonly List<(PdfObject Owner, string Location, int Components)> _removedGroupSpaces = new();
+
+    /// <summary>
+    /// A transparency group without anything transparent in it draws like the same content without the group. Its colour space
+    /// has to match the output intent, which <see cref="ProcessColor"/> knows: another one converts the colours painted in it.
+    /// </summary>
     private void RemoveTransparencyGroup(PdfDictionary owner, string location, PdfObject ownerObject) {
         if (ResolveDictionary(owner.Items.TryGetValue("Group", out PdfObject? group) ? group : null) is not PdfDictionary dictionary ||
             GetName(dictionary, "S") != "Transparency") return;
         if (Change(PdfAConversionChangeKind.XObjectUpdated, location,
                 "Removed a transparency group, which PDF/A-1 forbids. Nothing in the file is transparent, so the page draws the same.", ownerObject)) {
             owner.Items.Remove("Group");
+            if (dictionary.Items.TryGetValue("CS", out PdfObject? space)) _removedGroupSpaces.Add((ownerObject, location, CountGroupComponents(space)));
         }
+    }
+
+    private int CountGroupComponents(PdfObject space) {
+        PdfObject? resolved = Resolve(space);
+        PdfArray? array = resolved as PdfArray;
+        return NameOf(array is { Items.Count: > 0 } ? Resolve(array.Items[0]) : resolved) switch {
+            "DeviceGray" or "CalGray" => 1,
+            "DeviceRGB" or "CalRGB" => 3,
+            "DeviceCMYK" => 4,
+            "ICCBased" when array is { Items.Count: > 1 } && Resolve(array.Items[1]) is PdfStream profile => (int)(ReadNumber(profile.Dictionary, "N") ?? 0D),
+            _ => 0
+        };
     }
 
     /// <summary>Drops an image's soft mask when every sample of it is opaque, and refuses one that hides or blends anything.</summary>

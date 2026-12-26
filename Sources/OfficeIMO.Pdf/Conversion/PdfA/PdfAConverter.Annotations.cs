@@ -41,7 +41,7 @@ internal sealed partial class PdfAConverter {
             RepairPageBoxes(page, location);
             ProcessAdditionalActions(page, location, "page", restrictTriggers: true);
             if (page.Items.ContainsKey("PresSteps") &&
-                Change(PdfAConversionChangeKind.StructureUpdated, location, "Removed presentation steps (PresSteps), which PDF/A forbids.", page, OfficeConversionLossKind.Omission)) {
+                ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, location, "Removed presentation steps (PresSteps), which PDF/A forbids.", page, OfficeConversionLossKind.Omission)) {
                 page.Items.Remove("PresSteps");
             }
             if (Resolve(page.Items.TryGetValue("Annots", out PdfObject? annots) ? annots : null) is not PdfArray annotations) continue;

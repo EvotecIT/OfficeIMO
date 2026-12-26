@@ -198,6 +198,14 @@ internal sealed partial class PdfAConverter {
         return !_verifyOnly;
     }
 
+    /// <summary>
+    /// Records the removal of an entry that later parts forbid but PDF/A-1 has no rule about. A conversion still removes it,
+    /// while a check of a PDF/A-1 file accepts it.
+    /// </summary>
+    private bool ChangeUnknownToPart1(PdfAConversionChangeKind kind, string location, string message, PdfObject? owner,
+        OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) =>
+        !(_verifyOnly && _part == 1) && Change(kind, location, message, owner, lossKind);
+
     private void AddViolation(PdfAConversionRefusalReason reason, string location, string message, PdfObject? owner) =>
         AddViolation(reason, location, message, ObjectNumberOf(owner));
 

@@ -24,7 +24,7 @@ internal sealed partial class PdfAConverter {
     private void ProcessCatalog(PdfDictionary catalog) {
         ProcessAdditionalActions(catalog, "catalog", "document", restrictTriggers: true);
         if (catalog.Items.ContainsKey("Requirements") &&
-            Change(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the viewer requirements (Requirements), which PDF/A forbids.", catalog, OfficeConversionLossKind.Omission)) {
+            ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the viewer requirements (Requirements), which PDF/A forbids.", catalog, OfficeConversionLossKind.Omission)) {
             catalog.Items.Remove("Requirements");
         }
         // NeedsRendering asks viewers to render XFA. With a false value, or with no XFA form to render, it changes nothing;
@@ -33,7 +33,7 @@ internal sealed partial class PdfAConverter {
             bool hasXfa = ResolveDictionary(catalog.Items.TryGetValue("AcroForm", out PdfObject? formValue) ? formValue : null)?.Items.ContainsKey("XFA") == true;
             bool isFalse = Resolve(needsRenderingValue) is PdfBoolean { Value: false };
             if ((isFalse || !hasXfa) &&
-                Change(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the NeedsRendering entry, which PDF/A forbids; " +
+                ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the NeedsRendering entry, which PDF/A forbids; " +
                     (isFalse ? "its value was false" : "the file has no XFA form to render") + ", so viewers draw the same pages.", catalog)) {
                 catalog.Items.Remove("NeedsRendering");
             }
@@ -50,13 +50,13 @@ internal sealed partial class PdfAConverter {
                 nameDictionary.Items.Remove("JavaScript");
             }
             if (nameDictionary.Items.ContainsKey("AlternatePresentations") &&
-                Change(PdfAConversionChangeKind.StructureUpdated, "catalog names", "Removed alternate presentations (slide shows), which PDF/A forbids.", nameDictionary, OfficeConversionLossKind.Omission)) {
+                ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog names", "Removed alternate presentations (slide shows), which PDF/A forbids.", nameDictionary, OfficeConversionLossKind.Omission)) {
                 nameDictionary.Items.Remove("AlternatePresentations");
             }
         }
 
         if (catalog.Items.ContainsKey("Perms") &&
-            Change(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the permissions dictionary (usage rights), which a rewritten file cannot keep valid.", catalog, OfficeConversionLossKind.Omission)) {
+            ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the permissions dictionary (usage rights), which a rewritten file cannot keep valid.", catalog, OfficeConversionLossKind.Omission)) {
             catalog.Items.Remove("Perms");
         }
 
@@ -160,7 +160,7 @@ internal sealed partial class PdfAConverter {
             if (Resolve(catalog.Items.TryGetValue("NeedsRendering", out PdfObject? needsRendering) ? needsRendering : null) is PdfBoolean { Value: true }) {
                 AddViolation(PdfAConversionRefusalReason.DynamicXfaForm, "interactive form",
                     "The form is a dynamic XFA form; its pages exist only in XFA, which PDF/A forbids.", acroForm);
-            } else if (Change(PdfAConversionChangeKind.FormUpdated, "interactive form",
+            } else if (ChangeUnknownToPart1(PdfAConversionChangeKind.FormUpdated, "interactive form",
                     "Removed the XFA form data, which PDF/A forbids; the AcroForm fields and their appearances are kept.", acroForm, OfficeConversionLossKind.Omission)) {
                 acroForm.Items.Remove("XFA");
             }

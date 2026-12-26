@@ -92,6 +92,10 @@ internal sealed partial class PdfReadDocument {
         return document is null ? null : ReadElementTextByNamespace(document, name, PdfAIdentificationNamespaceUri, cancellationToken);
     }
 
+    /// <summary>Whether a metadata stream holds a well-formed XMP packet.</summary>
+    internal static bool IsReadableXmp(byte[] packet, CancellationToken cancellationToken) =>
+        DecodeMetadataText(packet, cancellationToken) is string xml && TryParseXml(xml, cancellationToken) is not null;
+
     private static string? DecodeMetadataText(byte[] data, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length == 0) {

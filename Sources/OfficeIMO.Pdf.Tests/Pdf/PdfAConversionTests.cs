@@ -208,6 +208,52 @@ public class PdfAConversionTests {
         Assert.Equal(keys, Keys());
     }
 
+    // An opaque group draws the same without its group unless the group converts the colours painted in it.
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("/CS /DeviceRGB", true)]
+    [InlineData("/CS /DeviceGray", false)]
+    [InlineData("/CS /DeviceCMYK", false)]
+    public void ConvertToPdfA_RemovesAnOpaqueGroupForPdfA1OnlyInTheOutputColorSpace(string space, bool converts) {
+        byte[] source = RawPdf.Build("/Fm1 Do\n", resources: "/XObject << /Fm1 5 0 R >>", extraObjects: new[] {
+            RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency " + space + " >>", "1 0 0 rg 20 20 80 80 re f")
+        });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
+
+        Assert.Equal(converts, result.Succeeded);
+        if (converts) AssertRendersSame(source, result.ToBytes());
+        else Assert.Contains("colour space", Assert.Single(result.Report.Violations).Message, StringComparison.Ordinal);
+    }
+
+    // PDF/A-1 has no rule about these, although a conversion removes them.
+    [Theory]
+    [InlineData("<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'/></x:xmpmeta>", true)]
+    [InlineData("<x:xmpmeta", false)]
+    public void CheckingPdfA1AcceptsWhatOnlyLaterPartsForbid(string packet, bool accepted) {
+        PdfReadDocument document = PdfReadDocument.Open(PdfDocument.Load(new MemoryStream(RawPdf.Build("/GS1 gs 0 g 0 0 10 10 re f\n",
+                resources: "/ExtGState << /GS1 << /Type /ExtGState /ca 1 >> >>")))
+            .TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B }).ToBytes());
+        PdfDictionary page = Assert.Single(document.Objects.Values.Select(static entry => entry.Value).OfType<PdfDictionary>(),
+            static dictionary => dictionary.Get<PdfName>("Type")?.Name == "Page");
+        var resources = (PdfDictionary)PdfObjectLookup.Resolve(document.Objects, page.Items["Resources"])!;
+        var states = (PdfDictionary)PdfObjectLookup.Resolve(document.Objects, resources.Items["ExtGState"])!;
+        ((PdfDictionary)PdfObjectLookup.Resolve(document.Objects, states.Items["GS1"])!).Items["HT"] = new PdfDictionary();
+        document.CatalogDictionary!.Items["Perms"] = new PdfDictionary();
+        document.CatalogDictionary!.Items["Requirements"] = new PdfArray();
+        var form = new PdfDictionary();
+        form.Items["Fields"] = new PdfArray();
+        form.Items["XFA"] = new PdfArray();
+        document.CatalogDictionary!.Items["AcroForm"] = form;
+        page.Items["PresSteps"] = new PdfDictionary();
+        var dictionary = new PdfDictionary();
+        dictionary.Items["Type"] = new PdfName("Metadata");
+        dictionary.Items["Subtype"] = new PdfName("XML");
+        page.Items["Metadata"] = new PdfStream(dictionary, Encoding.UTF8.GetBytes(packet));
+
+        Assert.Equal(accepted ? 0 : 1, PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None).Count);
+    }
+
     // Other producers choose their own prefix and write the identification as attributes.
     [Theory]
     [InlineData("1", true)]
