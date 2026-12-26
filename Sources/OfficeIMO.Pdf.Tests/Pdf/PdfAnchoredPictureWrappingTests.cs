@@ -262,6 +262,29 @@ public sealed class PdfAnchoredPictureWrappingTests {
         Assert.True(Baseline("CELL") < 200D - 30D - 114D);
     }
 
+    // Half of the ten-point border stands above the first row, so the table goes that much lower below the picture.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TableWithThePagesDefaultStyleKeepsItsBorderClearOfAPicture(bool keepTogether) {
+        double Top(bool defaultStyle) {
+            var style = new PdfTableStyle {
+                HeaderRowCount = 0, BorderColor = OfficeColor.Black, BorderWidth = OfficeLength.Points(10D), FontSize = OfficeLength.Points(8D),
+                SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+            };
+            var options = Options();
+            if (defaultStyle) options.DefaultTableStyle = style;
+            PdfTableStyle? own = defaultStyle ? null : style;
+            using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
+                .Paragraph(p => p.AddText("ANCHOR"), style: PictureStyle(PdfImageTextWrapKind.Square))
+                .Flow(flow => flow.Table(new[] { new[] { new PdfTableCell("CELL") } }, new PdfTableOptions { Style = own })
+                    .Paragraph(p => p.AddText("AFTER"), style: TextStyle()), new PdfFlowOptions { KeepTogether = keepTogether }).ToBytes());
+            return Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "CELL").Letters[0].StartBaseLine.Y;
+        }
+
+        Assert.Equal(Top(defaultStyle: false), Top(defaultStyle: true), 3);
+    }
+
     [Fact]
     public void PageContinuationReflowsWithoutOldPageFragmentGeometry() {
         string[] tokens = Enumerable.Range(1, 60).Select(index => "T" + index.ToString("00")).ToArray();

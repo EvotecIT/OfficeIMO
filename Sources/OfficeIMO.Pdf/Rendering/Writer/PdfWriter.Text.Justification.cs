@@ -33,6 +33,21 @@ internal static partial class PdfWriter {
     /// <summary>Plans one physical line's glyph and separator advances for paint and paint diagnostics.</summary>
     private static RichLineJustification PlanRichLineJustification(List<RichSeg> segments,
         OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
+        if (alignment != OfficeAlignment.Justify || !FollowsWordLines(style?.TextWhitespaceMode ?? options.TextWhitespaceMode, options))
+            return PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+        // The text before the wide spaces at the end reaches the edge of a stretched line. Other lines keep their decoration over them.
+        double wrappedWidth = MeasureRichLineWidth(segments);
+        HangEndingWideSpaces(segments, availableWidth, stretched: true, options);
+        if (MeasureRichLineWidth(segments) == wrappedWidth)
+            return PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+        RichLineJustification plan = PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+        if (plan.Width >= availableWidth - RichTextWidthTolerance) return plan;
+        HangEndingWideSpaces(segments, availableWidth, stretched: false, options);
+        return PlanLineJustification(segments, alignment, style, availableWidth, isFinalParagraphLine, options);
+    }
+
+    private static RichLineJustification PlanLineJustification(List<RichSeg> segments,
+        OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
         if (alignment != OfficeAlignment.Justify)
             return TryApplyWordCompressionPlan(segments, availableWidth, options, expands: false, out RichLineJustification narrowed) ? narrowed
                 : new RichLineJustification(segments, 0D, MeasureRichLineWidth(segments));

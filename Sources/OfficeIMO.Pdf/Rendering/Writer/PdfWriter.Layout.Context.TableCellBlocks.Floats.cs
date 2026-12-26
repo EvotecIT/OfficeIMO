@@ -4,6 +4,8 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         // What floats in the ordered cell being measured, or null when its text needs to clear nothing.
         private OrderedCellFloats? orderedCellFloats;
+        // The width the text of an ordered cell that does not wrap is broken at.
+        private double? orderedCellNoWrapWidth;
 
         /// <summary>Follows the depth of an ordered cell's content while the tables and drawings that float in it are placed.</summary>
         private sealed class OrderedCellFloats {
@@ -27,9 +29,11 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Lays out an ordered cell, again while the drawings and tables that float in it still move its text.</summary>
-        private List<FootnoteUnit> MeasureOrderedCellBlocks(IPdfBlock[] blocks, double width, double leftPadding, double rightPadding) {
+        private List<FootnoteUnit> MeasureOrderedCellBlocks(IPdfBlock[] blocks, double width, double leftPadding, double rightPadding, double? noWrapWidth) {
             var units = new List<FootnoteUnit>();
             OrderedCellFloats? outer = orderedCellFloats;
+            double? outerNoWrapWidth = orderedCellNoWrapWidth;
+            orderedCellNoWrapWidth = noWrapWidth;
             TableCellTextExclusions? exclusions = blocks.Any(block => block is TableBlock { Style.Position: not null } ||
                 block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new() : null;
             try {
@@ -46,7 +50,7 @@ internal static partial class PdfWriter {
                     if (exclusions!.Depth > depth + .001D) units.Add(new FootnoteUnit { Advance = exclusions.Depth - depth });
                     foreach ((int unit, double top, double bottom) in floats.Tables) KeepFloatingTableWithText(units, unit, top, bottom);
                 }
-            } finally { orderedCellFloats = outer; }
+            } finally { (orderedCellFloats, orderedCellNoWrapWidth) = (outer, outerNoWrapWidth); }
             return units;
         }
 

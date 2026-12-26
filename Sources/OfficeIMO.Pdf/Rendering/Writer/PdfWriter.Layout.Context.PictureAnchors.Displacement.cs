@@ -78,11 +78,11 @@ internal static partial class PdfWriter {
 
         /// <summary>Lowers the measured flow position by as much as wrapped pictures move the table's rows.</summary>
         private void ClearMeasuredTableOfPictures(TableBlock table, double frameX, double frameWidth) {
-            PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             if (table.Rows.Count == 0 || style.Position != null || !HasPictureExclusions) return;
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             double[] heights = geometry.Rows.Heights;
-            var outsets = MeasureTableCellBorderFlowOutsets(table);
+            var outsets = MeasureTableCellBorderFlowOutsets(table, style);
             // The room beside a picture has to hold the indent too, as when the table is drawn.
             double indent = table.Alignment != OfficeAlignment.Left ? 0D : ResolveTableX(table.Alignment, geometry.Style, frameX, frameWidth, geometry.Width) -
                 (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints();

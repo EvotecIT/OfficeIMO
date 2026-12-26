@@ -245,6 +245,7 @@ internal static partial class PdfWriter {
 
     // The wide spaces at the end of a line take no room, whatever runs they are in. An underline or another decoration covers
     // them up to the end of the line, which text that is stretched reaches by itself.
+    // Justification decides which lines are stretched, so it takes that part away again from those that are.
     private static void HangEndingWideSpaces(List<RichSeg> line, double availableWidth, bool stretched, PdfCreateOptions? options) {
         for (int index = line.Count - 1; index >= 0; index--) {
             RichSeg segment = line[index];
@@ -264,6 +265,9 @@ internal static partial class PdfWriter {
                 segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing, segment.TextDirection);
         }
     }
+
+    private static bool FollowsWordLines(PdfTextWhitespaceMode whitespaceMode, PdfCreateOptions? options) =>
+        whitespaceMode != PdfTextWhitespaceMode.Collapse && options?.UseFontUnitTextLayout == true;
 
     // Whether a line can end after a space of the token that does not separate words here, such as an en space.
     private static bool BreaksAfterInnerSpace(string token) {
