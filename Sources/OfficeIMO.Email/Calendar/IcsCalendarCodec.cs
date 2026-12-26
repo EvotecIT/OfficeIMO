@@ -149,7 +149,7 @@ internal static partial class IcsCalendarCodec {
             foreach (IcsTemporalValue excluded in series.ExcludedDates)
                 AppendTemporal(output, "EXDATE", excluded);
         }
-        AppendText(output, "LOCATION", appointment.Location);
+        AppendText(output, "LOCATION", GetMeetingLocation(document));
         WriteOnlineMeetingLink(output, document);
         if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
             appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
@@ -286,6 +286,7 @@ internal static partial class IcsCalendarCodec {
         OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions, OutlookTimeZoneDefinition? timeZone) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
+        string? location = GetMeetingLocation(document);
         var descriptions = new OccurrenceDescriptions(document, timeZone);
         // The changed occurrences of an all-day series can still have a time.
         ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetKey(value.OriginalStart));
@@ -304,7 +305,7 @@ internal static partial class IcsCalendarCodec {
             else AppendText(output, "DESCRIPTION", description);
             WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
-            else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
+            else AppendText(output, "LOCATION", exception.Location ?? location);
             if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
                 appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
             int? busy = exception.BusyStatus ?? appointment.BusyStatus;

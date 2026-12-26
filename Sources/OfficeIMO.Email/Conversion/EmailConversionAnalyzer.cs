@@ -169,6 +169,7 @@ internal static class EmailConversionAnalyzer {
                     " do not fit and are left out of the series."),
                 "appointment/recurrence");
         }
+        if (CreateUnclearMeetingLinkDiagnostic(document) is { } unclear) yield return unclear;
         if (IcsCalendarCodec.FindSeparateDescriptions(document) is { Count: > 0 } described) {
             yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_OCCURRENCE_TEXT_NOT_REPRESENTED",
                 string.Concat("Outlook keeps the text of a changed occurrence in an item of its own, which a message about the series does not have. The occurrences of ",
@@ -330,8 +331,14 @@ internal static class EmailConversionAnalyzer {
         return diagnostics;
     }
 
+    private static EmailDiagnostic? CreateUnclearMeetingLinkDiagnostic(EmailDocument document) =>
+        IcsCalendarCodec.FindUnclearMeetingLink(document) is not { } link ? null : new EmailDiagnostic("EMAIL_CALENDAR_JOIN_LINK_UNCLEAR",
+            "The location of the meeting still has the link " + link + ", but the changed text has another link to join. The location is written as it is. Change it when the old link no longer counts.",
+            OfficeDiagnosticSeverity.Warning, "appointment/location");
+
     internal static IReadOnlyList<EmailDiagnostic> AnalyzePortableContent(EmailDocument document, EmailSaveOptions options) {
         var diagnostics = new List<EmailDiagnostic>();
+        if (CreateUnclearMeetingLinkDiagnostic(document) is { } unclear) diagnostics.Add(unclear);
         if (document.OutlookItemKind == OutlookItemKind.Appointment) {
             if ((document.Appointment == null || !document.Appointment.Start.HasValue) &&
                 !HasUnchangedMimeSemanticSource(document)) {

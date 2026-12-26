@@ -371,6 +371,61 @@ public sealed class MeetingCompositionTests {
     }
 
     [Theory]
+    [InlineData("eml", "CONFERENCE;VALUE=URI:{0}\n", "{0}", "")]
+    [InlineData("msg", "CONFERENCE;VALUE=URI:{0}\n", "Room 5; {0}", "Room 5")]
+    [InlineData("ics", "CONFERENCE;VALUE=URI:{0}\n", "Room 5; {0}", "Room 5")]
+    [InlineData("msg", "", "Room 5; {0}", "Room 5")]
+    public void TextChangedInTheDraftTakesTheOldLinkOutOfThePlace(string format, string lines, string location, string expected) {
+        const string old = "https://us02web.zoom.us/j/123", link = "https://us02web.zoom.us/j/456";
+        EmailDocument draft = Invitation("Agenda", ("DESCRIPTION:Agenda\nLOCATION:" + location.Replace(";", "\\;") + "\n" + lines).Replace("{0}", old)).CreateMeetingUpdate().Document;
+        string? inherited = draft.Appointment!.Location;
+        draft.Body.Text = "Join " + link;
+
+        EmailDocument saved = Through(draft, format);
+
+        Assert.Equal(expected, saved.Appointment!.Location ?? "");
+        string calendar = ToCalendar(saved).ToIcs().Replace("\r\n ", "");
+        Assert.Contains("\r\nX-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + link + "\r\n", calendar, StringComparison.Ordinal);
+        Assert.DoesNotContain(old, calendar, StringComparison.Ordinal);
+        Assert.Empty(SaveFindings(draft, format));
+        // The draft is still the one the caller has, and the next version starts from what was sent.
+        Assert.Equal(inherited, draft.Appointment.Location);
+        Assert.Equal(expected, draft.CreateMeetingUpdate().Document.Appointment!.Location ?? "");
+        Assert.Equal(expected, draft.CreateMeetingCancellation().Document.Appointment!.Location ?? "");
+    }
+
+    [Theory]
+    [InlineData("eml")]
+    [InlineData("msg")]
+    [InlineData("ics")]
+    public void PlaceStaysWhenTheChangedTextDoesNotReplaceItsLink(string format) {
+        const string old = "https://us02web.zoom.us/j/123", link = "https://us02web.zoom.us/j/456";
+        const string place = "DESCRIPTION:Agenda {1}\nLOCATION:Room 5\\; {0}\nCONFERENCE;VALUE=URI:{0}\n";
+        // The place was changed by hand, so it stays, and the save says that it does not fit the text.
+        Check("", draft => { draft.Appointment!.Location = "Room 6; " + old; draft.Body.Text = "Join " + link; }, "Room 6; " + old, link, isUnclear: true);
+        Check("", draft => { draft.Appointment!.Location = "Room 6"; draft.Body.Text = "Join " + link; }, "Room 6", link, isUnclear: false);
+        // Another link was in the text from the start. It only counts when the old one is taken out, and then nobody knows why.
+        Check(link, draft => draft.Body.Text = "New agenda " + link, "Room 5; " + old, old, isUnclear: false);
+        Check(old + " " + link, draft => draft.Body.Text = "Agenda " + link, "Room 5; " + old, old, isUnclear: true);
+        Check("", draft => draft.Body.Text = "New agenda", "Room 5; " + old, old, isUnclear: false);
+        Check("", draft => draft.Body.Text = "Join " + old + " or " + link, "Room 5; " + old, old, isUnclear: false);
+
+        void Check(string text, Action<EmailDocument> change, string location, string joins, bool isUnclear) {
+            EmailDocument draft = Invitation("Agenda " + text, place.Replace("{0}", old).Replace("{1}", text)).CreateMeetingUpdate().Document;
+            change(draft);
+            EmailDocument saved = Through(draft, format);
+            Assert.Equal(location, saved.Appointment!.Location);
+            Assert.Contains("\r\nX-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + joins + "\r\n", ToCalendar(saved).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+            Assert.Equal(isUnclear ? new[] { "EMAIL_CALENDAR_JOIN_LINK_UNCLEAR None" } : Array.Empty<string>(), SaveFindings(draft, format));
+        }
+    }
+
+    private static string[] SaveFindings(EmailDocument draft, string format) => (format == "ics"
+        ? EmailPortableContentExport.ToCalendar(draft).Diagnostics.Select(item => item.Code + " " + item.LossKind)
+        : new EmailDocumentWriter().Write(draft, Stream.Null, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml).Diagnostics.Select(item => item.Code + " " + item.LossKind))
+        .Where(finding => finding.Contains("LINK")).ToArray();
+
+    [Theory]
     [InlineData("https://teams.microsoft.com/l/channel/19%3aabc/General")]
     [InlineData("https://zoom.us/rec/share/abc")]
     [InlineData("https://meet.google.com/about")]

@@ -176,6 +176,8 @@ internal static partial class EmailComposer {
                 OfficeDiagnosticSeverity.Warning, "appointment/uid"));
         }
         IcsCalendarCodec.CopyOccurrence(request, draft);
+        // The request can be a draft whose text was changed to another link to join.
+        draft.Appointment.Location = IcsCalendarCodec.GetMeetingLocation(request);
     }
 
     private static void SetMeetingSubject(EmailDocument draft, string prefix, EmailDocument request) {

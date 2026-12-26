@@ -48,6 +48,7 @@ internal static partial class IcsCalendarCodec {
 
     /// <summary>Gets the link to join that the calendar or Outlook's properties of an item declare.</summary>
     internal static string? GetOnlineMeetingLink(EmailDocument document) {
+        if (ReadEditedMeeting(document).Link is { } edited) return edited;
         if (document.OnlineMeetingLink is { } own) return FindReplacement(document, own) ?? own;
         string? link = GetStoredLink(document);
         // An item says itself which link counts, until its text is changed.
@@ -112,7 +113,9 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static string GetReadableText(EmailDocument document) =>
-        string.Concat(document.Body.Text, "\n", document.Body.Html == null ? null : WebUtility.HtmlDecode(document.Body.Html), "\n", document.Appointment?.Location);
+        string.Concat(GetBodyText(document.Body), "\n", document.Appointment?.Location);
+
+    private static string GetBodyText(EmailBody body) => string.Concat(body.Text, "\n", body.Html == null ? null : WebUtility.HtmlDecode(body.Html));
 
     private static IEnumerable<string> FindLinks(string? text, string? html) {
         IEnumerable<string> links = AnyLink.Matches(text ?? string.Empty).Cast<Match>().Select(match => TrimSentence(match.Value));
@@ -154,7 +157,7 @@ internal static partial class IcsCalendarCodec {
         bool isMailText = TryUseCalendarDescription(request, item, calendarBody);
         string[] described = (isMailText ? FindLinks(calendarBody.Text, calendarBody.Html) : FindLinks(text, body.Html)).ToArray();
         string? declared = GetOnlineMeetingLink(request);
-        string? join = declared ?? (joinLinks.Any(IsWebAddress) ? null : FindLinks(request.Appointment?.Location, null).Concat(described)
+        string? join = declared ?? (joinLinks.Any(IsWebAddress) ? null : FindLinks(GetMeetingLocation(request), null).Concat(described)
             .Concat(isMailText ? FindLinks(text, body.Html) : Array.Empty<string>()).FirstOrDefault(IsMeetingAddress));
         if (join != null) {
             links.Add(join);
@@ -164,15 +167,14 @@ internal static partial class IcsCalendarCodec {
         string? replacement = newText == null || joinLinks.Any(link => CalendarComparison.IsLinkIn(newText, link)) ? null
             : FindLinks(newText, null).FirstOrDefault(link => IsMeetingAddress(link) || joinLinks.Any(old => CanReplace(link, old)));
         if (replacement != null) {
-            // The place can have the old link next to the name of a room, which stays.
-            string[] places = FindLinks(draft.Appointment!.Location, null).Distinct()
-                .Where(link => (joinLinks.Contains(link) || IsMeetingAddress(link)) && !CalendarComparison.IsLinkIn(newText!, link)).ToArray();
-            if (places.Length > 0) draft.Appointment.Location = RemoveLinks(draft.Appointment.Location!, new HashSet<string>(places, StringComparer.Ordinal));
+            HashSet<string> places = FindReplacedLinks(draft.Appointment!.Location, newText!, joinLinks.Contains);
+            if (places.Count > 0) draft.Appointment.Location = RemoveLinks(draft.Appointment.Location!, places);
             links.AddRange(places);
             joinLinks.UnionWith(places);
         }
         AddLinks(draft, links.Where(link => replacement == null || !joinLinks.Contains(link)));
         draft.OnlineMeetingLink = replacement ?? declared;
+        if (draft.Appointment!.Location is { } place) draft.ComposedMeeting = new ComposedMeeting(draft.Body.Text, draft.Body.Html, place);
 
         var omitted = (request.MimeSemanticProjectionLosses ?? new List<string>()).Where(name => !kept.Contains(name.Split(';')[0]) &&
             (name != DescriptionOfOccurrence || !losesOccurrenceText && !KeepsOccurrenceDescriptions(item, draft))).ToList();
