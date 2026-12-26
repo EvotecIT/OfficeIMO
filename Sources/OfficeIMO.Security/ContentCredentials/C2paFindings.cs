@@ -45,11 +45,18 @@ internal sealed class C2paLimitException : Exception {
 
 /// <summary>Bounds the hashing and public-key work one file can cause.</summary>
 internal sealed class C2paWorkBudget {
-    private long _hashedBytes = 4L * 1024 * 1024 * 1024;
+    private long _hashedBytes;
     private int _signatureChecks = 2_000;
     private readonly CancellationToken _cancellationToken;
 
-    internal C2paWorkBudget(CancellationToken cancellationToken) => _cancellationToken = cancellationToken;
+    /// <param name="assetLength">Length of the checked file, which can be hashed whole and block by block.</param>
+    /// <param name="cancellationToken">Ends the check.</param>
+    internal C2paWorkBudget(long assetLength, CancellationToken cancellationToken) {
+        _hashedBytes = 4L * 1024 * 1024 * 1024 + 3 * assetLength;
+        _cancellationToken = cancellationToken;
+    }
+
+    internal CancellationToken CancellationToken => _cancellationToken;
 
     internal void Hash(long bytes) {
         _cancellationToken.ThrowIfCancellationRequested();

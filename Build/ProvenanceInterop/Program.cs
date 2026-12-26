@@ -27,7 +27,7 @@ try {
         string name = entry.GetProperty("file").GetString()!;
         if (Path.GetFileName(name) != name || name.Contains('/') || name.Contains('\\')) throw new InvalidDataException("Invalid corpus filename.");
         string path = Path.Combine(corpusRoot, name);
-        if (new FileInfo(path).Length > 8 * 1024 * 1024) throw new InvalidDataException("Oversized fixture.");
+        if (new FileInfo(path).Length > 16 * 1024 * 1024) throw new InvalidDataException("Oversized fixture.");
         byte[] input = File.ReadAllBytes(path);
         string inputHash = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant();
         if (inputHash != entry.GetProperty("sha256").GetString()) throw new InvalidDataException("Fixture hash mismatch: " + name);
@@ -96,13 +96,18 @@ void CompareSignedFormats() {
         {"claim_generator_info":[{"name":"OfficeIMO interop"}],"assertions":[{"label":"c2pa.actions.v2","data":{"actions":[
         {"action":"c2pa.created","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}]}}]}
         """);
-    foreach (string extension in new[] { "jpg", "png", "webp", "tif", "gif", "svg" }) {
+    // Makes the tool hash media data in blocks, with a tree over their hashes.
+    string blockSettings = Path.Combine(scratch, "blocks.toml");
+    File.WriteAllText(blockSettings, "[core]\nmerkle_tree_chunk_size_in_kb = 64\nmerkle_tree_max_proofs = 2\n");
+    foreach (string extension in new[] { "jpg", "png", "webp", "tif", "gif", "svg", "avif", "mp4", "blocks.mp4" }) {
         string source = Path.Combine(scratch, "source." + extension), signed = Path.Combine(scratch, "signed." + extension);
         try {
             byte[] content = CreateContent(extension);
             File.WriteAllBytes(source, content);
+            var arguments = new List<string> { source, "--manifest", manifest, "--output", signed };
+            if (extension == "blocks.mp4") arguments.AddRange(["--settings", blockSettings]);
             using (var signing = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(toolPath,
-                new[] { source, "--manifest", manifest, "--output", signed }) { RedirectStandardOutput = true })!) {
+                arguments) { RedirectStandardOutput = true })!) {
                 signing.StandardOutput.ReadToEnd();
                 signing.WaitForExit();
                 if (signing.ExitCode != 0) throw new InvalidOperationException("c2patool could not sign the file.");
@@ -141,6 +146,12 @@ static byte[] CreateContent(string extension) {
     }
     var image = new OfficeRasterImage(64, 64);
     var random = new Random(1);
+    if (extension.EndsWith("mp4", StringComparison.Ordinal)) {
+        // Not playable: neither verifier decodes the media.
+        var media = new byte[200_000];
+        random.NextBytes(media);
+        return [.. Box("ftyp", "isom\0\0\u0002\0isommp42"u8.ToArray()), .. Box("moov", Box("mvhd", new byte[100])), .. Box("mdat", media)];
+    }
     for (int y = 0; y < image.Height; y++) {
         for (int x = 0; x < image.Width; x++) {
             image.SetPixel(x, y, OfficeIMO.OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
@@ -151,6 +162,15 @@ static byte[] CreateContent(string extension) {
         "png" => OfficeIMO.OfficeImageExportFormat.Png,
         "webp" => OfficeIMO.OfficeImageExportFormat.Webp,
         "gif" => OfficeIMO.OfficeImageExportFormat.Gif,
+        "avif" => OfficeIMO.OfficeImageExportFormat.Avif,
         _ => OfficeIMO.OfficeImageExportFormat.Tiff
     });
+}
+
+static byte[] Box(string type, byte[] content) {
+    var box = new byte[content.Length + 8];
+    System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(box, box.Length);
+    System.Text.Encoding.ASCII.GetBytes(type).CopyTo(box, 4);
+    content.CopyTo(box, 8);
+    return box;
 }

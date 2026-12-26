@@ -54,6 +54,10 @@ Only formats with a named OfficeIMO owner appear in this contract. Memory-only a
 | Image provenance | `.tif` | Tiff | `OfficeIMO.Core` | Yes | Yes | Yes | No | No | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
 | Image provenance | `.tiff` | Tiff | `OfficeIMO.Core` | Yes | Yes | Yes | No | No | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
 | Image provenance | `.webp` | Webp | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
+| Audio and video provenance | `.m4a` | Mp4 | `OfficeIMO.Core` | Yes | Yes | No | No | No | Content Credentials are found and verified without decoding the audio or video. They are not removed. |
+| Audio and video provenance | `.m4v` | Mp4 | `OfficeIMO.Core` | Yes | Yes | No | No | No | Content Credentials are found and verified without decoding the audio or video. They are not removed. |
+| Audio and video provenance | `.mov` | Mp4 | `OfficeIMO.Core` | Yes | Yes | No | No | No | Content Credentials are found and verified without decoding the audio or video. They are not removed. |
+| Audio and video provenance | `.mp4` | Mp4 | `OfficeIMO.Core` | Yes | Yes | No | No | No | Content Credentials are found and verified without decoding the audio or video. They are not removed. |
 | Structured text | `.adoc` | StructuredText, UnstructuredText | `OfficeIMO.Core` | Yes | Yes | Yes | No | No | Only standards-defined structured or wrapped text carriers are changed. |
 | Structured text | `.asciidoc` | StructuredText, UnstructuredText | `OfficeIMO.Core` | Yes | Yes | Yes | No | No | Only standards-defined structured or wrapped text carriers are changed. |
 | Structured text | `.bat` | StructuredText, UnstructuredText | `OfficeIMO.Core` | Yes | Yes | Yes | No | No | Only standards-defined structured or wrapped text carriers are changed. |
