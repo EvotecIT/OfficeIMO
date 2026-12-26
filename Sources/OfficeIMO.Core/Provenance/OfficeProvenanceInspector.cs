@@ -20,11 +20,25 @@ public static class OfficeProvenanceInspector {
         OfficeProvenanceBinary.ValidateLimits(options);
         long originalPosition = stream.CanSeek ? stream.Position : 0L;
         try {
+            // Audio and video data is skipped, so a media file does not have to fit in memory.
+            if (stream.CanSeek && originalPosition == 0 && OfficeProvenanceIsoMedia.DetectFormat(stream) == OfficeProvenanceAssetFormat.Mp4) {
+                if (stream.Length > options.MaxAssetBytes) {
+                    throw OfficeProvenanceLimitException.Create("MaxAssetBytes", options.MaxAssetBytes, $"The asset exceeds the configured limit of {options.MaxAssetBytes} bytes.");
+                }
+                return InspectMedia(stream, options);
+            }
             byte[] data = OfficeProvenanceBinary.ReadBounded(stream, options.MaxAssetBytes, options.CancellationToken);
             return Inspect(data, fileName, options);
         } finally {
             if (stream.CanSeek) stream.Position = originalPosition;
         }
+    }
+
+    /// <summary>Inspects an MP4 or similar file of any size.</summary>
+    internal static OfficeProvenanceReport InspectMedia(Stream stream, OfficeProvenanceOptions options) {
+        var context = new OfficeProvenanceContext(OfficeProvenanceAssetFormat.Mp4, options);
+        OfficeProvenanceIsoMedia.Inspect(stream, options, context);
+        return context.ToReport();
     }
 
     /// <summary>Inspects bounded encoded asset bytes.</summary>
@@ -92,6 +106,9 @@ public static class OfficeProvenanceInspector {
             case OfficeProvenanceAssetFormat.Heic:
                 OfficeProvenanceHeif.Inspect(data, options, context);
                 break;
+            case OfficeProvenanceAssetFormat.Mp4:
+                using (var stream = new MemoryStream(data, writable: false)) OfficeProvenanceIsoMedia.Inspect(stream, options, context);
+                break;
             case OfficeProvenanceAssetFormat.Svg:
                 OfficeProvenanceSvg.Inspect(data, options, context);
                 break;
@@ -131,8 +148,8 @@ public static class OfficeProvenanceInspector {
             ushort version = OfficeProvenanceBinary.ReadUInt16(data, 2, data[0] == (byte)'I');
             if (version == 42 || version == 43) return OfficeProvenanceAssetFormat.Tiff;
         }
-        OfficeProvenanceAssetFormat heif = OfficeProvenanceHeif.DetectFormat(data);
-        if (heif != OfficeProvenanceAssetFormat.Unknown) return heif;
+        OfficeProvenanceAssetFormat media = OfficeProvenanceIsoMedia.DetectFormat(data);
+        if (media != OfficeProvenanceAssetFormat.Unknown) return media;
         if (OfficeProvenanceZip.HasSignature(data)) return OfficeProvenanceAssetFormat.ZipPackage;
         if (OfficeProvenanceBinary.MatchesAscii(data, 0, "%PDF-")) return OfficeProvenanceAssetFormat.Pdf;
         if (LooksLikeSvg(data, null, options.MaxContainerEntries)) return OfficeProvenanceAssetFormat.Svg;

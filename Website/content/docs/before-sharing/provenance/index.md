@@ -43,6 +43,8 @@ Console.WriteLine(result.Status);
 
 `OfficeC2paVerifier` is in the `OfficeIMO.Security` package. `Invalid` means the content or the record was changed after signing, or the certificate was not usable, for example because it had expired; `Findings` names the reason. `Untrusted` means everything matches, but the certificate authorities in your anchors file don't cover the signer, or the timestamp authority an expired certificate depends on; without such a file or an allowed list of certificates that is the best possible result.
 
+The verifier also checks HEIC and AVIF pictures and MP4, MOV and M4A files. Videos are read piece by piece, so a long recording does not have to fit in memory. Credentials in audio and video files can be verified, not removed.
+
 ## Remove only provenance
 
 ```csharp

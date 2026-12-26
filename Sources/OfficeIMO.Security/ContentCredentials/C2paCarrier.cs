@@ -10,8 +10,6 @@ namespace OfficeIMO.Security;
 /// it only matches the file the store was signed for.
 /// </remarks>
 internal sealed class C2paCarrier {
-    // The box that carries Content Credentials in HEIC, AVIF and MP4 files.
-    private static readonly byte[] IsoMediaUuid = { 0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81 };
     private const int MaximumCandidates = 4096;
     private const int MaximumPrefixLength = 256;
     private const int MaximumExpandedBytes = 256 * 1024 * 1024;
@@ -50,9 +48,7 @@ internal sealed class C2paCarrier {
                 }
                 break;
             case OfficeProvenanceAssetFormat.Unknown:
-                if (IndexOf(data, IsoMediaUuid, 0) >= 0 || !IsIsoMedia(data)) {
-                    findings.Unverified("manifest.unsupported", "This verifier does not check Content Credentials in this file format.");
-                }
+                findings.Unverified("manifest.unsupported", "This verifier does not check Content Credentials in this file format.");
                 return null;
         }
 
@@ -62,6 +58,11 @@ internal sealed class C2paCarrier {
             OfficeProvenanceAssetFormat.ZipPackage => item.Store != null,
             _ => true
         }).ToList();
+        bool isMedia = report.Format is OfficeProvenanceAssetFormat.Avif or OfficeProvenanceAssetFormat.Heic or OfficeProvenanceAssetFormat.Mp4;
+        if (isMedia && own.Count == 2 && own.All(item => item.IsStructurallyValid)) {
+            findings.Unverified("manifest.unsupported", "The credential was updated in a second place in the file, which this verifier does not read.");
+            return null;
+        }
         if (own.Count > 1) {
             findings.Failure("manifest.multiple", "The file contains more than one Content Credentials store.");
             return null;
@@ -76,7 +77,9 @@ internal sealed class C2paCarrier {
         }
         OfficeProvenanceEvidence evidence = own[0];
         if (evidence.Store == null) {
-            findings.Unverified("manifest.malformed", "The Content Credentials in this file cannot be read.");
+            findings.Unverified("manifest.malformed", isMedia
+                ? "The file has hashes for its content but no credential. It can be one part of a video that is split across files."
+                : "The Content Credentials in this file cannot be read.");
             return null;
         }
         CheckStructure(evidence, findings);
@@ -104,8 +107,6 @@ internal sealed class C2paCarrier {
             ? new C2paCarrier(store, found.Offset + found.Length - store.Length, store.Length)
             : new C2paCarrier(store, 0, 0);
     }
-
-    private static bool IsIsoMedia(byte[] data) => OfficeProvenanceBinary.MatchesAscii(data, 4, "ftyp");
 
     /// <summary>
     /// Finds manifest stores that are the whole content of an uncompressed PDF stream, which is how they are embedded.
