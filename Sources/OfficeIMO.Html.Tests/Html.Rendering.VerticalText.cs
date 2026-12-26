@@ -55,6 +55,21 @@ public sealed class HtmlVerticalTextTests {
     }
 
     [Theory]
+    [InlineData("vertical-rl")]
+    [InlineData("vertical-lr")]
+    public void HtmlRender_SidewaysTextKeepsItsRuns(string mode) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='writing-mode:" + mode + ";text-orientation:sideways'>office<br>second</div>"));
+        List<Painted> painted = Paint(rendered);
+
+        Assert.Equal(new[] { "office", "second" }, painted.Select(item => (item.Visual as HtmlRenderText)?.Text).Where(text => !string.IsNullOrEmpty(text)));
+        OfficeRectangle first = painted.Single(item => item.Visual is HtmlRenderText { Text: "office" }).Bounds;
+        OfficeRectangle second = painted.Single(item => item.Visual is HtmlRenderText { Text: "second" }).Bounds;
+        Assert.True(first.Height > first.Width);
+        Assert.True(mode == "vertical-lr" ? first.Right <= second.Left + 0.5D : second.Right <= first.Left + 0.5D);
+    }
+
+    [Theory]
     [InlineData("", 1)]
     [InlineData("transform:rotate(180deg)", -1)]
     public void HtmlRender_VerticalHeaderCellTurnsItsText(string transform, int direction) {
@@ -116,13 +131,15 @@ public sealed class HtmlVerticalTextTests {
         Assert.Equal("Note", string.Concat(Paint(rendered).Where(item => item.Word == "Note").Select(item => (item.Visual as HtmlRenderText)?.Text)));
     }
 
-    [Fact]
-    public void HtmlRender_NestedVerticalInlineBlocksAreNotMeasuredAgainPerLevel() {
+    [Theory]
+    [InlineData("<div style='display:inline-block;writing-mode:vertical-rl'>", "</div>")]
+    [InlineData("<table><tr><td style='writing-mode:vertical-rl'><div style='display:inline-block;writing-mode:vertical-rl'>", "</div></td></tr></table>")]
+    [InlineData("<table><caption style='writing-mode:vertical-rl'>", "</caption><tr><td>x</td></tr></table>")]
+    public void HtmlRender_NestedVerticalBoxesAreNotMeasuredAgainPerLevel(string open, string close) {
         const int Levels = 14;
-        string html = string.Concat(Enumerable.Repeat("<div style='display:inline-block;writing-mode:vertical-rl'>", Levels))
-            + "Text" + string.Concat(Enumerable.Repeat("</div>", Levels));
+        string html = string.Concat(Enumerable.Repeat(open, Levels)) + "Text" + string.Concat(Enumerable.Repeat(close, Levels));
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
-            new HtmlRenderOptions { MaxLayoutOperations = 20000 });
+            new HtmlRenderOptions { MaxLayoutOperations = 40000 });
 
         TextBounds(Paint(rendered), "Text");
     }

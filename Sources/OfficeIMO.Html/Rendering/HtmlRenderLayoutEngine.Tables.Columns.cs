@@ -203,7 +203,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ResolveTableCellIntrinsicWidths(TableFormattingCell cell, HtmlRenderBoxStyle style, double containingWidth,
         int depth, out double minimum, out double preferred, out double contentMinimum, out double contentPreferred) {
         IReadOnlyList<IntrinsicTextRun> runs = IsVerticalWritingMode(style.WritingMode)
-            ? new[] { IntrinsicTextRun.Replaced(LayoutTableCellContent(cell, containingWidth, style, depth).VerticalContentWidth ?? 0D, style) }
+            ? new[] { IntrinsicTextRun.Replaced(MeasureVerticalCellWidth(cell, containingWidth, style, depth), style) }
             : ResolveTableContentRuns(cell.Element, cell.Nodes, cell.GeneratedBefore, cell.GeneratedAfter, style, containingWidth, depth);
         double insets = style.HorizontalInsets;
         // Empty content contributes only its authored edges, not a synthetic pixel.

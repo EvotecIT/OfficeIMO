@@ -594,6 +594,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ResetLayoutPassState() {
         _verticalContentWidths.Clear();
         _verticalMeasurements.Clear();
+        _verticalCellWidths.Clear();
         _verticalFlowWidths.Clear();
         _verticalTextSources.Clear();
         _rowsWithLostFragmentation.Clear();

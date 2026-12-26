@@ -209,7 +209,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = 0; index < visuals.Count; index++) {
             HtmlRenderVisual visual = visuals[index];
             OfficeTransform lineTransform = ResolveVerticalLineTransform(visual, axisTransform, lineBottoms);
-            if (visual is HtmlRenderText text) {
+            // Sideways text turns as a whole, so it keeps the ligatures and glyphs of its shaped runs.
+            if (visual is HtmlRenderText text && textOrientation != "sideways") {
                 if (preserveFormulaContainers) {
                     // Keep per-run logical text around transformed glyphs so a line-wide
                     // replacement does not suppress the formula's own semantic container.

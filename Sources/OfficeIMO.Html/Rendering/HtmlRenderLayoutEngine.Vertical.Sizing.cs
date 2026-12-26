@@ -10,6 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, double> _verticalFlowWidths = new();
     // Each box is laid out to measure it and again to paint it; without this, nested boxes would double that work per level.
     private readonly Dictionary<(IElement Element, bool Atomic, bool Lines, double Available, double? Height, double Insets), double> _verticalMeasurements = new();
+    private readonly Dictionary<(IElement Element, INode? FirstNode, double Surface, double? Height, double Insets), double> _verticalCellWidths = new();
     private readonly HashSet<string> _verticalTextSources = new(StringComparer.Ordinal);
     // Above zero while the length of vertical lines is measured instead of the width of their box.
     private int _verticalLineMeasurements;
@@ -140,10 +141,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return positions;
     }
 
+    /// <summary>Measures the width that the lines of a vertical table cell need. It follows from the surface, not from the column.</summary>
+    private double MeasureVerticalCellWidth(TableFormattingCell cell, double containingWidth, HtmlRenderBoxStyle style, int depth) {
+        var key = (cell.Element, cell.Nodes?.FirstOrDefault(), ResolveVerticalCellSurface(containingWidth, style), style.ExplicitHeight, style.VerticalInsets);
+        if (_verticalCellWidths.TryGetValue(key, out double known)) return known;
+        return _verticalCellWidths[key] = LayoutTableCellContent(cell, containingWidth, style, depth).VerticalContentWidth ?? 0D;
+    }
+
+    private double ResolveVerticalCellSurface(double contentWidth, HtmlRenderBoxStyle style) =>
+        ResolveVerticalInlineExtent(new HtmlRenderBoxStyle(), new HtmlRenderBoxStyle(), contentWidth) - style.VerticalInsets;
+
     /// <summary>Lays out the content of a vertical table cell or caption.</summary>
     private HtmlInlineLayout LayoutVerticalTableBoxContent(IElement element, double contentWidth, HtmlRenderBoxStyle style, int depth,
         IReadOnlyList<INode>? sourceNodes, bool includeGeneratedBefore, bool includeGeneratedAfter) {
-        double surface = ResolveVerticalInlineExtent(new HtmlRenderBoxStyle(), new HtmlRenderBoxStyle(), contentWidth) - style.VerticalInsets;
+        double surface = ResolveVerticalCellSurface(contentWidth, style);
         IReadOnlyList<IntrinsicTextRun> runs;
         _verticalLineMeasurements++;
         try {
