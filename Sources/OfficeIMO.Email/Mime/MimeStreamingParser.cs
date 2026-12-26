@@ -178,7 +178,7 @@ internal sealed class MimeStreamingParser {
     private HeaderSection ReadHeaders(long start, long end, string location, IList<EmailDiagnostic>? diagnostics = null) {
         _input.Position = start;
         byte[] bytes = MimeHeaderParser.CaptureBlock((buffer, offset, count) =>
-            _input.Read(buffer, offset, (int)Math.Min(count, end - _input.Position)), _options.MaxHeaderBytes, _cancellationToken, out int length);
+            _input.Read(buffer, offset, (int)Math.Min(count, end - _input.Position)), _options.MaxHeaderBytes, _cancellationToken, out int length, hasBody: true);
         if (_sourceParts != null) _budget.CountDecodedPropertyBytes(length);
         var headers = new List<EmailHeader>();
         int bodyOffset = MimeHeaderParser.Parse(bytes, 0, length, _options, headers, diagnostics ?? _diagnostics, location);

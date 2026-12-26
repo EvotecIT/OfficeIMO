@@ -894,12 +894,22 @@ internal static partial class MimeParser {
         Unmodeled
     }
 
-    // White space inside the brackets, as after a fold, is not part of the identifier.
+    private static readonly char[] FoldingWhiteSpace = { ' ', '\t', '\r', '\n' };
+
+    // Folding white space inside the brackets is not part of the identifier, except between quotation marks. RFC 6532
+    // allows any character beyond ASCII, so other spaces stay.
     private static string? ReadMessageId(string? value) {
         string? identifier = TrimAngleBrackets(value);
-        return identifier != null && identifier.Length < value!.Trim().Length && identifier.Any(char.IsWhiteSpace)
-            ? string.Concat(identifier.Where(character => !char.IsWhiteSpace(character)))
-            : identifier;
+        if (identifier == null || identifier.Length == value!.Trim().Length || identifier.IndexOfAny(FoldingWhiteSpace) < 0) return identifier;
+        var result = new StringBuilder(identifier.Length);
+        bool quoted = false;
+        for (int index = 0; index < identifier.Length; index++) {
+            char character = identifier[index];
+            if (character == '"') quoted = !quoted;
+            if (quoted && character == '\\' && index + 1 < identifier.Length) result.Append(character).Append(identifier[++index]);
+            else if (quoted || Array.IndexOf(FoldingWhiteSpace, character) < 0) result.Append(character);
+        }
+        return result.ToString();
     }
 
     internal static string? TrimAngleBrackets(string? value) {

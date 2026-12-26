@@ -6,15 +6,16 @@ internal static partial class HtmlNormalizer {
     // Each level of stylesheets inside stylesheets makes the text longer, so real ones do not nest further.
     private const int MaxEmbeddedImportDepth = 4;
 
-    private static string NormalizeCssUrls(string css, Uri? baseUri, HtmlUrlPolicy policy, HtmlConversionLimits limits, CancellationToken cancellationToken,
+    private static string NormalizeCssUrls(string css, Uri? baseUri, HtmlNormalizationOptions options, CancellationToken cancellationToken,
         bool trimOuterWhitespace = false, bool keepFragments = false, int importDepth = 0) {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(css)) {
             return string.Empty;
         }
 
-        using var builder = new HtmlConversionSourceWriter.BoundedWriter(limits, cancellationToken, trimOuterWhitespace);
-        new CssUrlRewriter(css, baseUri, policy, limits, builder, cancellationToken, keepFragments, importDepth).Rewrite();
+        options.CssBudget!.ReserveOrThrow(css);
+        using var builder = new HtmlConversionSourceWriter.BoundedWriter(options.Limits, cancellationToken, trimOuterWhitespace);
+        new CssUrlRewriter(css, baseUri, options, builder, cancellationToken, keepFragments, importDepth).Rewrite();
         return builder.ToString();
     }
 
@@ -29,7 +30,7 @@ internal static partial class HtmlNormalizer {
         private readonly string _css;
         private readonly Uri? _baseUri;
         private readonly HtmlUrlPolicy _policy;
-        private readonly HtmlConversionLimits _limits;
+        private readonly HtmlNormalizationOptions _options;
         private readonly HtmlConversionSourceWriter.BoundedWriter _output;
         private readonly CancellationToken _cancellationToken;
         private readonly bool _keepFragments;
@@ -39,12 +40,12 @@ internal static partial class HtmlNormalizer {
         private bool _passesValueOn;
         private int _written;
 
-        internal CssUrlRewriter(string css, Uri? baseUri, HtmlUrlPolicy policy, HtmlConversionLimits limits,
+        internal CssUrlRewriter(string css, Uri? baseUri, HtmlNormalizationOptions options,
             HtmlConversionSourceWriter.BoundedWriter output, CancellationToken cancellationToken, bool keepFragments, int importDepth) {
             _css = css;
             _baseUri = baseUri;
-            _policy = policy;
-            _limits = limits;
+            _policy = GetResourceUrlPolicy(options);
+            _options = options;
             _output = output;
             _cancellationToken = cancellationToken;
             _keepFragments = keepFragments;
@@ -271,8 +272,9 @@ internal static partial class HtmlNormalizer {
             if (_importDepth >= MaxEmbeddedImportDepth
                 || !HtmlDataUri.TryParse(fragment < 0 ? resolved : resolved.Substring(0, fragment), out HtmlDataUri data)
                 || !string.Equals(data.MediaType, "text/css", StringComparison.OrdinalIgnoreCase)
-                || !data.TryDecodeText(out string css)) return string.Empty;
-            string safe = NormalizeCssUrls(css, null, _policy, _limits, _cancellationToken, importDepth: _importDepth + 1);
+                || !data.TryDecodeBytes(out byte[] bytes)
+                || !HtmlTextEncodingResolver.Default.TryDecodeCss(bytes, data.Metadata, out string css)) return string.Empty;
+            string safe = NormalizeCssUrls(css, null, _options, _cancellationToken, importDepth: _importDepth + 1);
             return safe.Length == 0 ? string.Empty
                 : "data:text/css;charset=utf-8;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(safe));
         }

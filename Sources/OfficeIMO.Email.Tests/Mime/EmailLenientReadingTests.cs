@@ -125,6 +125,8 @@ public sealed class EmailLenientReadingTests {
     [InlineData("From : a@example.test\r\nSubject : One\r\n\r\nT", "subject=One|text=T")]
     [InlineData("To: ann.lee\u00a0@example.test, bo@example.test\r\n\r\nT", "to=ann.lee\u00a0@example.test|to=bo@example.test|text=T")]
     [InlineData("Message-ID: <one@\r\n example.test>\r\n\r\nT", "id=one@example.test|text=T")]
+    [InlineData("Message-ID: <\"a \\\" b\" @example.test>\r\n\r\nT", "id=\"a \\\" b\"@example.test|text=T")]
+    [InlineData("Message-ID: <one\u00c2\u00a0two@ example.test>\r\n\r\nT", "id=one\u00a0two@example.test|text=T")]
     // Nothing separates the headers from the body.
     [InlineData("Subject: One\r\nSee you at 10:00.\r\nNote: moved", "subject=One|text=See you at 10:00.\r\nNote: moved")]
     [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\r\nSGVsbG8=\r\n--x--\r\n", "a.pdf=Hello")]
@@ -179,6 +181,39 @@ public sealed class EmailLenientReadingTests {
         Assert.InRange(watch.Elapsed.TotalSeconds, 0, 20);
     }
 
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void ManySpacesInAnAddressDoNotStallTheReader() {
+        string value = "a" + new string('\u00a0', 1_000_000) + "@example.test";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Single(MimeAddressParser.ParseMany(value));
+
+        // The work must grow with the length, not with its square.
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 10);
+    }
+
+    [Theory]
+    // The first line that is not a field starts the body, however long the text is.
+    [InlineData("Subject: One\r\n", "body\r\n", 60, "", true)]
+    [InlineData("Subject: One\r\n", "body\r\n", 60, "\r\nlast", true)]
+    [InlineData("Subject: One\r\n", "SGVsbG8", 60, "", true)]
+    // These lines are fields, also where the limit cuts one, so the headers are too long.
+    [InlineData("Subject: One\r\n", "Note: a\r\n", 60, "", false)]
+    [InlineData("Subject: One\r\n", "LongName", 60, ": a\r\n\r\nbody", false)]
+    public void ALongBodyWithoutABlankLineIsFoundInsideTheHeaderLimit(string headers, string text, int count, string end, bool isBody) {
+        byte[] source = Encoding.ASCII.GetBytes(headers + string.Concat(Enumerable.Repeat(text, count)) + end);
+        foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
+            var options = new EmailLoadOptions { ContentStorage = storage, MaxHeaderBytes = 100 };
+            if (isBody) {
+                using EmailDocument document = EmailDocument.Load(new MemoryStream(source), options);
+                Assert.Equal("One", document.Subject);
+                Assert.Equal(source.Length - headers.Length, document.Body.Text!.Length);
+            } else {
+                Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(new MemoryStream(source), options));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(EmailReadContentStorage.Memory)]
     [InlineData(EmailReadContentStorage.TemporaryFiles)]
@@ -212,12 +247,12 @@ public sealed class EmailLenientReadingTests {
     public void FewWordsInsideALongBase64PayloadAreIgnored(EmailReadContentStorage storage) {
         byte[] sent = Enumerable.Range(0, 3000).Select(value => (byte)(value * 7)).ToArray();
         string encoded = Convert.ToBase64String(sent, Base64FormattingOptions.InsertLineBreaks);
-        // Eight letters, so what follows them still decodes to what was sent.
-        string damaged = encoded.Insert(encoded.IndexOf('\n') + 1, "Seen: by me\r\n");
+        // 24 letters, so what follows them still decodes to what was sent.
+        string damaged = encoded.Insert(encoded.IndexOf('\n') + 1, "Seen: by averylongmailhosts\r\n");
         using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
             Attachment("a.bin", "base64", damaged) + "--x--\r\n", out EmailLoadReport report, storage);
 
-        Assert.Equal(sent.Skip(57), Read(document.Attachments[0]).Skip(57 + 6));
+        Assert.Equal(sent.Skip(57), Read(document.Attachments[0]).Skip(57 + 18));
         Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_CHARACTERS_IGNORED");
         Assert.True(document.Attachments[0].MimeDecodingWasAmbiguous);
     }

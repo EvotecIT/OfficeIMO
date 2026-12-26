@@ -81,21 +81,27 @@ internal static class MimeKitMailObserver {
             Text = message.TextBody,
             Html = message.HtmlBody
         };
-        if (message.Body != null) AddLeaves(message.Body, result.Leaves);
-        // MimeKit gives the body text but not the part it came from.
-        MarkBody(result.Leaves, "text/plain", message.TextBody);
-        MarkBody(result.Leaves, "text/html", message.HtmlBody);
+        var leaves = new List<(LeafObservation Leaf, MimeEntity Part)>();
+        if (message.Body != null) AddLeaves(message.Body, leaves);
+        result.Leaves.AddRange(leaves.Select(value => value.Leaf));
+        MarkBody(leaves, "text/plain", message.TextBody);
+        MarkBody(leaves, "text/html", message.HtmlBody);
         return result;
     }
 
-    private static void MarkBody(List<LeafObservation> leaves, string type, string? text) {
+    // MimeKit gives the body text but not the part it came from: a part with that text, and not one sent as an attachment.
+    // Text that it joined from several parts is counted for the first of them.
+    private static void MarkBody(List<(LeafObservation Leaf, MimeEntity Part)> leaves, string type, string? text) {
         if (text == null) return;
-        LeafObservation? leaf = leaves.FirstOrDefault(value => value.Type == type && value.Name.Length == 0)
-            ?? leaves.FirstOrDefault(value => value.Type == type);
+        LeafObservation? leaf = leaves.Where(value => value.Leaf.Type == type)
+            .OrderBy(value => value.Part.IsAttachment)
+            .ThenBy(value => (value.Part as TextPart)?.Text != text)
+            .ThenBy(value => value.Leaf.Name.Length > 0)
+            .Select(value => value.Leaf).FirstOrDefault();
         if (leaf != null) leaf.IsBody = true;
     }
 
-    private static void AddLeaves(MimeEntity entity, List<LeafObservation> leaves) {
+    private static void AddLeaves(MimeEntity entity, List<(LeafObservation Leaf, MimeEntity Part)> leaves) {
         if (entity is Multipart multipart) {
             foreach (MimeEntity child in multipart) AddLeaves(child, leaves);
             return;
@@ -112,7 +118,7 @@ internal static class MimeKitMailObserver {
             leaf.Size = content.Length;
             leaf.Sha256 = ObservationText.Hash(content.ToArray());
         }
-        leaves.Add(leaf);
+        leaves.Add((leaf, entity));
     }
 
     private static List<AddressObservation> Addresses(InternetAddressList list) => list.Mailboxes

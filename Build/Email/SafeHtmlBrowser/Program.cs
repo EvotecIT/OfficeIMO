@@ -11,7 +11,8 @@ string output = Path.GetFullPath(Option("--output") ?? throw new ArgumentExcepti
 string? domPurify = Option("--dompurify");
 string inspectScript = File.ReadAllText(Path.Combine(Path.GetDirectoryName(own)!, "inspect.js"));
 string only = Option("--only") ?? string.Empty;
-HtmlBrowserEngine[] engines = (Option("--engines") ?? "Chromium").Split(',').Select(Enum.Parse<HtmlBrowserEngine>).ToArray();
+HtmlBrowserEngine[] engines = (Option("--engines") ?? "Chromium").Split(',')
+    .Select(name => Enum.Parse<HtmlBrowserEngine>(name, ignoreCase: true)).ToArray();
 Directory.CreateDirectory(output);
 
 const string Marker = """
@@ -43,7 +44,9 @@ foreach (HtmlBrowserEngine engine in engines) {
         string[] payloads = await session.Page.EvaluateAsync<string[]>("async () => (await import('/samples.mjs')).default.map(sample => sample.payload)");
         samples.AddRange(payloads.Select((payload, index) => new Sample("DOMPurify " + (index + 1), payload)));
     }
-    foreach (Sample sample in samples.Where(sample => sample.Name.Contains(only, StringComparison.OrdinalIgnoreCase))) {
+    samples.RemoveAll(sample => !sample.Name.Contains(only, StringComparison.OrdinalIgnoreCase));
+    if (samples.Count == 0) throw new ArgumentException("No sample has a name with: " + only);
+    foreach (Sample sample in samples) {
         string safe = Clean(sample.Html);
         // A message left with nothing says so instead, which is not a change of its content.
         string again = safe.Length == 0 ? safe : Clean(safe);

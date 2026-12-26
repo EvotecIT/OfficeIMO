@@ -10,6 +10,8 @@
             if (element.shadowRoot) { found.push("shadow root in " + name); visit(element.shadowRoot); }
             for (const attribute of element.attributes) {
                 if (/^on/i.test(attribute.name)) found.push(name + " " + attribute.name);
+                // Sends a request when the link is followed, which this check does not do.
+                if (/^(a|area)$/i.test(name) && /^ping$/i.test(attribute.name) && attribute.value.trim()) found.push(name + " ping");
                 // The address parser of the browser drops control characters and spaces before the scheme.
                 const value = attribute.value.replace(/[\u0000-\u0020]/g, "").toLowerCase();
                 if (addresses.test(attribute.name) && /^(javascript|vbscript|livescript|mocha):/.test(value)) found.push(name + " " + attribute.name + "=" + value.slice(0, 40));

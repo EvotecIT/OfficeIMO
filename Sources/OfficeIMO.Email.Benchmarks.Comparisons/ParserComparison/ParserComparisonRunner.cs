@@ -48,16 +48,17 @@ internal static class ParserComparisonRunner {
                     MailObservation other = reader.Observe(item.Data);
                     messages.AddOrUpdate(item.Collection, 1, (_, count) => count + 1);
                     if (office.Error != null || mimeKit.Error != null || other.Error != null) {
-                        differences.Add(new MailDifference(item.Collection, item.Name, "read", Agreement.NoneAgree,
+                        differences.Add(new MailDifference(item.Collection, item.Name, "", "read", Agreement.NoneAgree,
                             office.Error ?? "", mimeKit.Error ?? "", other.Error ?? ""));
                         continue;
                     }
                     foreach (var group in MailComparer.Compare(office, mimeKit, other).GroupBy(value => value.Field)) {
+                        // The counts are messages, so one with several differences counts once. Every difference gets a cause.
                         var first = group.FirstOrDefault(value => value.Agreement != Agreement.All, group.First());
                         counts.AddOrUpdate((item.Collection, first.Field, first.Agreement), 1, (_, count) => count + 1);
-                        if (first.Agreement != Agreement.All) {
-                            differences.Add(new MailDifference(item.Collection, item.Name, first.Field, first.Agreement,
-                                first.OfficeIMO, first.MimeKit, first.Python));
+                        foreach (var value in group.Where(value => value.Agreement != Agreement.All)) {
+                            differences.Add(new MailDifference(item.Collection, item.Name, value.Embedded, value.Field, value.Agreement,
+                                value.OfficeIMO, value.MimeKit, value.Python));
                         }
                     }
                 }
@@ -74,7 +75,8 @@ internal static class ParserComparisonRunner {
 
         var jsonOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         File.WriteAllLines(Path.Combine(output, "differences.jsonl"), differences
-            .OrderBy(value => value.Collection).ThenBy(value => value.Item, StringComparer.Ordinal).ThenBy(value => value.Field)
+            .OrderBy(value => value.Collection).ThenBy(value => value.Item, StringComparer.Ordinal)
+            .ThenBy(value => value.Embedded, StringComparer.Ordinal).ThenBy(value => value.Field)
             .Select(value => JsonSerializer.Serialize(new { Cause = DifferenceCauses.Find(value)?.Id, Difference = Shorten(value) }, jsonOptions)));
         foreach (var collection in messages.OrderBy(value => value.Key)) {
             Console.WriteLine($"{collection.Key}: {collection.Value} messages");
@@ -90,7 +92,7 @@ internal static class ParserComparisonRunner {
         Console.WriteLine($"{clock.Elapsed.TotalSeconds:F1} s");
         MailDifference[] unexplained = byCause[null].ToArray();
         foreach (var group in unexplained.GroupBy(value => (value.Collection, value.Field, value.Agreement)))
-            Console.WriteLine($"UNEXPLAINED {group.Key.Collection} {group.Key.Field} {group.Key.Agreement}: {group.Count()}, first {group.Min(value => value.Item)}");
+            Console.WriteLine($"UNEXPLAINED {group.Key.Collection} {group.Key.Field} {group.Key.Agreement}: {group.Count()}, first {group.Min(value => value.Item + value.Embedded)}");
         if (unexplained.Length > 0) return 1;
         if (page != null) File.WriteAllText(page, ComparisonPage.Write(messages, differences, byCause, step, PythonMailObserver.ReadVersion(python, script)));
         return 0;

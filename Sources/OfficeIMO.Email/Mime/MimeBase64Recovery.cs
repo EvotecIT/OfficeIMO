@@ -50,7 +50,10 @@ internal sealed class MimeBase64Recovery {
             int symbol = GetSymbolValue(value);
             if (symbol >= 0) {
                 // Words with spaces between them are text. An encoder writes unbroken lines.
-                if (_spaceAfterSymbol) _spacedWords++;
+                if (_spaceAfterSymbol) {
+                    _spacedWords++;
+                    _spaceAfterSymbol = false;
+                }
                 _symbols++;
                 _closedByPadding = false;
                 _group = _group << 6 | symbol;
