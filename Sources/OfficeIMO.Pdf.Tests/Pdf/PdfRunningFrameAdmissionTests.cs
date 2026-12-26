@@ -111,6 +111,22 @@ public sealed class PdfRunningFrameAdmissionTests {
         Assert.Equal("TABLE", pdf.GetPage(2).Text);
     }
 
+    // Less than a line is left between the edge distance and the other edge of the page.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptyStoryFarFromItsEdgeTakesNoRoom(bool footer) {
+        var options = new PdfCreateOptions { MaximumRunningContentShare = 1D };
+        double distance = options.PageHeight.ToPoints() - 10D;
+        PdfDocument document = PdfDocument.Create(options);
+        if (footer) document.Footer(story => story.Content(_ => { }, OfficeLength.Points(distance)));
+        else document.Header(story => story.Content(_ => { }, OfficeLength.Points(distance)));
+        document.Paragraph(p => p.AddText("BODY"));
+
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Contains("BODY", pdf.GetPage(1).Text);
+    }
+
     [Fact]
     public void ContextualRunningFramesReachALaterFitWithoutEagerCallbacks() {
         var headerPages = new List<int>();
