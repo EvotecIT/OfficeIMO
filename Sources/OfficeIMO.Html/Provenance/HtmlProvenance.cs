@@ -913,7 +913,13 @@ public static partial class HtmlProvenance {
         if (remaining <= 0) throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", null, message: "The HTML document exceeds the configured container-entry limit.");
         ValidatePotentialElementCountCore(html, remaining, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        IHtmlDocument document = HtmlDocumentParser.ParseDocument(html, cancellationToken);
+        IHtmlDocument document;
+        try {
+            document = HtmlDocumentParser.ParseDocument(html, cancellationToken, HtmlDocumentParser.DefaultMaximumDepth);
+        } catch (HtmlLimitExceededException exception) when (exception.LimitName == nameof(Dom.HtmlParseOptions.MaxDepth)) {
+            throw new OfficeLimitExceededException("provenance", nameof(HtmlConversionLimits.MaxHtmlDepth), HtmlDocumentParser.DefaultMaximumDepth, exception.Actual,
+                "The HTML document is nested deeper than the supported limit.", exception);
+        }
         cancellationToken.ThrowIfCancellationRequested();
         int elementCount = document.All.Length;
         if (elementCount > remaining) throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", null, message: "The HTML document exceeds the configured container-entry limit.");

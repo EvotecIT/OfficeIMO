@@ -41,6 +41,8 @@ public sealed class ExcelArrayArgumentTests {
     [InlineData("EDATE(C2:C6+0,1)", "36;34;40;34;33")]
     [InlineData("EDATE(C2:C6,1)", "#VALUE!")]
     [InlineData("EDATE((C2:C6),1)", "#VALUE!")]
+    [InlineData("EDATE(( ( (C2:C6) ) ),1)", "#VALUE!")]
+    [InlineData("ROWS(((C2:C3) ))+ROWS((C2):(C6))", "7")]
     [InlineData("WORKDAY(DATE(2024,1,1),{1;5;10},{45293;45294})", "45295;45301;45308")]
     [InlineData("NETWORKDAYS.INTL(DATE(2024,1,{1;2}),DATE(2024,1,31),1)", "23;22")]
     [InlineData("WEEKNUM(DATE(2024,{1;6},1))", "1;22")]

@@ -46,6 +46,20 @@ public class HtmlWordToHtmlAltChunks {
     }
 
     [Fact]
+    public void HtmlChunkNestedPastTheDepthLimitIsLeftOutWithADiagnostic() {
+        static byte[] Nested(int levels) => System.Text.Encoding.UTF8.GetBytes(
+            string.Concat(Enumerable.Repeat("<div>", levels)) + "Innermost" + string.Concat(Enumerable.Repeat("</div>", levels)));
+
+        using WordDocument supported = CreateWithChunk(AlternativeFormatImportPartType.Html, Nested(900));
+        Assert.Contains("Innermost", supported.ToHtml(), StringComparison.Ordinal);
+
+        using WordDocument deeper = CreateWithChunk(AlternativeFormatImportPartType.Html, Nested(1100));
+        var result = deeper.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+        Assert.DoesNotContain("Innermost", result.RequireValue(), StringComparison.Ordinal);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-alt-chunk-unreadable");
+    }
+
+    [Fact]
     public void ChunksShareOneInputLimitBeforeParsing() {
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes("<p>Example</p>");
         using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, bytes, 2);

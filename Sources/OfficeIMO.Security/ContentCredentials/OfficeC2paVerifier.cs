@@ -37,15 +37,8 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
         timeout.CancelAfter(options.Timeout);
         try {
             C2paTrust trust = C2paTrust.Load(options);
-            var limits = new OfficeProvenanceOptions { CaptureC2paStores = true, CancellationToken = timeout.Token };
             using FileStream stream = File.OpenRead(fullPath);
-            if (stream.CanSeek && OfficeProvenanceIsoMedia.DetectFormat(stream) == OfficeProvenanceAssetFormat.Mp4) {
-                // Audio and video is hashed as it is read, so its size is only limited by the time allowed.
-                return Verify(Array.Empty<byte>(), stream, fullPath, limits, trust, timeout.Token);
-            }
-            byte[] data = OfficeProvenanceBinary.ReadBounded(stream, limits.MaxAssetBytes, timeout.Token);
-            using MemoryStream? media = OfficeProvenanceIsoMedia.DetectFormat(data) == OfficeProvenanceAssetFormat.Unknown ? null : new MemoryStream(data, writable: false);
-            return Verify(data, media, fullPath, limits, trust, timeout.Token);
+            return Conclude(Examine(stream, fullPath, trust, new C2paWorkBudget(stream.Length, timeout.Token)));
         } catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) {
             return Result(OfficeProvenanceVerificationStatus.Error, "The check did not finish within the time limit.");
         } catch (Exception exception) when (exception is C2paLimitException or OfficeLimitExceededException || OfficeProvenanceLimitException.Is(exception)) {
@@ -55,39 +48,52 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
         }
     }
 
-    private OfficeProvenanceVerificationResult Verify(
-        byte[] data, Stream? media, string fileName, OfficeProvenanceOptions limits, C2paTrust trust, CancellationToken cancellationToken) {
-        var findings = new C2paFindings();
-        OfficeProvenanceReport report;
+    /// <summary>Checks a file and also returns its credential, for signers that keep it.</summary>
+    internal static C2paExamination Examine(string path, C2paTrust trust, CancellationToken cancellationToken) {
+        using FileStream stream = File.OpenRead(path);
+        return Examine(stream, path, trust, new C2paWorkBudget(stream.Length, cancellationToken));
+    }
+
+    private static C2paExamination Examine(Stream stream, string fileName, C2paTrust trust, C2paWorkBudget budget) {
+        var limits = new OfficeProvenanceOptions { CaptureC2paStores = true, CancellationToken = budget.CancellationToken };
+        if (stream.CanSeek && OfficeProvenanceIsoMedia.DetectFormat(stream) == OfficeProvenanceAssetFormat.Mp4) {
+            // Audio and video is hashed as it is read, so its size is only limited by the time allowed.
+            return Examine(Array.Empty<byte>(), stream, fileName, limits, trust, budget);
+        }
+        byte[] data = OfficeProvenanceBinary.ReadBounded(stream, limits.MaxAssetBytes, budget.CancellationToken);
+        using MemoryStream? media = OfficeProvenanceIsoMedia.DetectFormat(data) == OfficeProvenanceAssetFormat.Unknown ? null : new MemoryStream(data, writable: false);
+        return Examine(data, media, fileName, limits, trust, budget);
+    }
+
+    private static C2paExamination Examine(
+        byte[] data, Stream? media, string fileName, OfficeProvenanceOptions limits, C2paTrust trust, C2paWorkBudget budget) {
+        var result = new C2paExamination();
+        C2paFindings findings = result.Findings;
         C2paCarrier? carrier;
         try {
-            report = data.Length == 0 && media != null
+            OfficeProvenanceReport report = data.Length == 0 && media != null
                 ? OfficeProvenanceInspector.InspectMedia(media, limits)
                 : OfficeProvenanceInspector.Inspect(data, fileName, limits);
+            result.Format = report.Format;
             carrier = C2paCarrier.Find(data, report, findings);
         } catch (Exception exception) when (!OfficeProvenanceLimitException.Is(exception) &&
             exception is InvalidDataException or System.Xml.XmlException or DecoderFallbackException) {
-            return Result(OfficeProvenanceVerificationStatus.Indeterminate, "The file is damaged, so its Content Credentials cannot be checked: " + exception.Message);
+            result.Problem = "The file is damaged, so its Content Credentials cannot be checked: " + exception.Message;
+            return result;
         }
-        if (carrier == null) {
-            return findings.Items.Count == 0
-                ? new OfficeProvenanceVerificationResult(OfficeProvenanceVerificationStatus.NotPresent, Name, Array.Empty<string>())
-                : Conclude(findings);
-        }
-
+        if (carrier == null) return result;
         try {
-            Validate(data, media, report.Format, carrier, trust, findings, new C2paWorkBudget(media?.Length ?? data.Length, cancellationToken));
+            Validate(data, media, carrier, trust, result, budget);
         } catch (C2paLimitException exception) {
             // What was found up to here, such as a revoked signer, stays in the report.
-            return new OfficeProvenanceVerificationResult(OfficeProvenanceVerificationStatus.Indeterminate, Name,
-                new[] { exception.Message }.Concat(Explain(findings)).ToList());
+            result.Problem = exception.Message;
         }
-        return Conclude(findings);
+        return result;
     }
 
-    private static void Validate(
-        byte[] data, Stream? media, OfficeProvenanceAssetFormat format, C2paCarrier carrier, C2paTrust trust, C2paFindings findings, C2paWorkBudget budget) {
-        C2paStore? store = C2paStore.TryRead(carrier.Store, budget);
+    private static void Validate(byte[] data, Stream? media, C2paCarrier carrier, C2paTrust trust, C2paExamination result, C2paWorkBudget budget) {
+        C2paFindings findings = result.Findings;
+        C2paStore? store = result.Store = C2paStore.TryRead(carrier.Store, budget);
         if (store == null) {
             findings.Unverified("manifest.malformed", "The Content Credentials in this file cannot be read.");
             return;
@@ -97,17 +103,22 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
             findings.Failure("manifest.malformed", "Other data is hidden behind the Content Credentials.");
             break;
         }
-        var binding = new C2paContentBinding(data, format, carrier.Offset, carrier.Length, budget, media);
+        var binding = new C2paContentBinding(data, result.Format, carrier.Offset, carrier.Length, budget, media);
         new C2paManifestValidator(store, trust, binding, budget, DateTime.UtcNow).Validate(findings);
     }
 
     /// <summary>The worst finding decides. A valid verdict also needs a verified signature, trusted signer and matching content.</summary>
-    private OfficeProvenanceVerificationResult Conclude(C2paFindings findings) {
-        bool complete = findings.Has("claimSignature.validated") && findings.Items.Any(item =>
-            item.Kind == C2paFindingKind.Success && item.Code is "assertion.dataHash.match" or "assertion.bmffHash.match" or "assertion.boxesHash.match" or "assertion.collectionHash.match");
+    private OfficeProvenanceVerificationResult Conclude(C2paExamination result) {
+        C2paFindings findings = result.Findings;
+        if (result.Problem != null) {
+            return new OfficeProvenanceVerificationResult(OfficeProvenanceVerificationStatus.Indeterminate, Name, new[] { result.Problem }.Concat(Explain(findings)).ToList());
+        }
+        if (result.Store == null && findings.Items.Count == 0) {
+            return new OfficeProvenanceVerificationResult(OfficeProvenanceVerificationStatus.NotPresent, Name, Array.Empty<string>());
+        }
         OfficeProvenanceVerificationStatus status =
             findings.Has(C2paFindingKind.Failure) ? OfficeProvenanceVerificationStatus.Invalid :
-            findings.Has(C2paFindingKind.Unverified) || !complete ? OfficeProvenanceVerificationStatus.Indeterminate :
+            findings.Has(C2paFindingKind.Unverified) || !result.IsComplete ? OfficeProvenanceVerificationStatus.Indeterminate :
             findings.Has(C2paFindingKind.Trust) || !findings.Has("signingCredential.trusted") ? OfficeProvenanceVerificationStatus.Untrusted :
             OfficeProvenanceVerificationStatus.Valid;
         return new OfficeProvenanceVerificationResult(status, Name, Explain(findings).ToList());
@@ -119,4 +130,17 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
 
     private OfficeProvenanceVerificationResult Result(OfficeProvenanceVerificationStatus status, string finding) =>
         new(status, Name, new[] { finding });
+}
+
+/// <summary>What the check of one file found.</summary>
+internal sealed class C2paExamination {
+    internal C2paFindings Findings { get; } = new();
+    internal OfficeProvenanceAssetFormat Format { get; set; }
+    /// <summary>The credential of the file, when it could be read.</summary>
+    internal C2paStore? Store { get; set; }
+    /// <summary>Why the check stopped early. The verdict is then indeterminate.</summary>
+    internal string? Problem { get; set; }
+    /// <summary>Whether the signature was verified and the content compared.</summary>
+    internal bool IsComplete => Problem == null && Findings.Has("claimSignature.validated") && Findings.Items.Any(item =>
+        item.Kind == C2paFindingKind.Success && item.Code is "assertion.dataHash.match" or "assertion.bmffHash.match" or "assertion.boxesHash.match" or "assertion.collectionHash.match");
 }

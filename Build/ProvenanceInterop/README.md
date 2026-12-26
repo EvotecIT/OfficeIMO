@@ -1,6 +1,6 @@
 # C2PA interoperability check
 
-This opt-in test project compares OfficeIMO inspection, removal and the built-in verifier with an independently installed c2patool. It is outside the shipped package graph and the regular test solution. No executable or corpus file is bundled with OfficeIMO.
+This opt-in test project compares OfficeIMO inspection, removal, signing and the built-in verifier with an independently installed c2patool. It is outside the shipped package graph and the regular test solution. No executable or corpus file is bundled with OfficeIMO.
 
 ```sh
 python3 Build/ProvenanceInterop/fetch-corpus.py /path/to/task-corpus
@@ -11,7 +11,7 @@ Use c2patool 0.27.22 for the recorded baseline. Unix hosts also need `setsid` fr
 
 `corpus.json` pins files from the [C2PA public test corpus](https://github.com/c2pa-org/public-testfiles/tree/22beccc075707475b038d8789d0136c009e43143/legacy/1.4): JPEG files without a credential, signed, with a changed signature, claim, assertion or content, with a history of earlier credentials and from two cameras, one PDF, and one MP4 video. A case where the two verifiers give different verdicts lists both and the reason in `difference`.
 
-The runner also generates a JPEG, PNG, WebP, TIFF, GIF, SVG, AVIF and MP4 file, the MP4 once with one hash and once with a hash per block, signs each with c2patool's public test credentials, and compares both verdicts for the signed file and for a copy with changed content.
+The runner also generates a JPEG, PNG, WebP, TIFF, GIF, SVG, AVIF and MP4 file, the MP4 once with one hash and once with a hash per block, signs each with c2patool's public test credentials, and compares both verdicts for the signed file and for a copy with changed content. It also signs each file with `OfficeC2paSigner` and a certificate made for the run, once as a new file and once with the first result as its parent, and checks that both verifiers find the result intact and reject a changed copy. Office files and other ZIP packages are left out, because c2patool 0.27.22 can neither sign them nor read a binding written as the specification describes.
 
  Source SHA-256 checks prevent silently testing replacement fixtures. The images are CC-BY-SA-4.0, with upstream attribution/license copied by the downloader; they are not relicensed as OfficeIMO MIT source. Do not redistribute modified fixtures without meeting their license terms.
 

@@ -137,9 +137,11 @@ internal sealed class C2paManifestValidator {
             findings.Failure("claimSignature.missing", "The claim is not signed.");
             return;
         }
+        findings.Location = C2paStore.CreateUri(path!);
         IReadOnlyList<byte[]> timestamps = _timestamps.TryGetValue(manifest.Label, out List<byte[]>? list) ? list : Array.Empty<byte[]>();
         new C2paClaimSignature(_store.CopyContent(manifest.ClaimBox), _trust, findings, _budget, _now)
             .Validate(_store.DecodeCbor(box), timestamps, _ocspResponses);
+        findings.Location = null;
     }
 
     /// <summary>Resolves the claim's assertions and compares each one with the hash the signed claim holds for it.</summary>
@@ -147,11 +149,13 @@ internal sealed class C2paManifestValidator {
         var assertions = new List<C2paAssertion>();
         var declared = new HashSet<string>(StringComparer.Ordinal);
         foreach ((object? reference, string[]? path) in manifest.References) {
+            findings.Location = null;
             if (path is not { Length: 3 } || path[0] != manifest.Label || path[1] != "c2pa.assertions") {
                 findings.Failure("assertion.outsideManifest", "The claim refers to an assertion outside its own manifest.");
                 continue;
             }
             string label = path[2];
+            findings.Location = C2paStore.CreateUri(path);
             bool repeated = !declared.Add(label); // Every reference has to match, but the assertion counts once.
             C2paBox? box = _store.Resolve(path);
             if (_redacted.Contains(string.Join("/", path))) {
@@ -191,6 +195,7 @@ internal sealed class C2paManifestValidator {
             }
             assertions.Add(new C2paAssertion(label, box, value, false));
         }
+        findings.Location = null;
 
         foreach (C2paBox assertionStore in manifest.Box.Children.Where(child => child.Uuid == "c2as")) {
             foreach (C2paBox box in assertionStore.Children) {
@@ -266,13 +271,18 @@ internal sealed class C2paManifestValidator {
             string explanation = "Earlier credential of " + title + ": " + finding.Explanation;
             // The signer of this manifest vouches for an unchanged ingredient together with the problems it recorded.
             // Trust and dates of earlier signers are reported, but do not decide about this one.
-            if (finding.Kind is C2paFindingKind.Success or C2paFindingKind.Information) continue;
+            // What nobody recorded so far is passed on, so that the next signer can record it.
+            C2paFindingKind? unrecorded = recorded.Contains(finding.Code) ? null
+                : finding.Unrecorded ?? (finding.Kind == C2paFindingKind.Failure ? C2paFindingKind.Failure : null);
+            if (finding.Kind == C2paFindingKind.Success || finding.Kind == C2paFindingKind.Information && unrecorded == null) continue;
             bool aboutSigner = finding.Kind == C2paFindingKind.Trust || finding.Code is "claimSignature.outsideValidity" or "signingCredential.ocsp.revoked";
-            bool accepted = aboutSigner || unchanged && finding.Code == "signingCredential.invalid" ||
+            bool accepted = finding.Kind == C2paFindingKind.Information || aboutSigner || unchanged && finding.Code == "signingCredential.invalid" ||
                 (unchanged || sameClaim) && recorded.Contains(finding.Code);
             // If only the claim is protected, someone else could have signed it again, so the signer has to be trusted.
             C2paFindingKind kind = !accepted ? finding.Kind : aboutSigner && sameClaim ? C2paFindingKind.Trust : C2paFindingKind.Information;
-            findings.Add(new C2paFinding(kind, finding.Code, explanation));
+            findings.Add(new C2paFinding(kind, finding.Code, explanation, finding.Location,
+                finding.Ingredient ?? C2paStore.CreateUri(manifest.Label, "c2pa.assertions", assertion.Label),
+                kind == C2paFindingKind.Information ? unrecorded : null));
         }
     }
 

@@ -100,7 +100,8 @@ public sealed partial class OfficeIccColorProfile {
             _pcsIsLab = pcsIsLab;
         }
 
-        public long RetainedByteCount => checked(96L + _payload.LongLength);
+        // The table reads from the same payload.
+        public long RetainedByteCount => checked(96L + _clut.RetainedByteCount);
 
         public bool TryTransform(IReadOnlyList<double> components, XyzValue whitePoint, out XyzValue pcsXyz) {
             pcsXyz = default;

@@ -181,9 +181,7 @@ internal sealed partial class PdfAConverter {
             return new[] { "(unreadable packet)" };
         }
         try {
-            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = PdfReadDocument.MaxXmpMetadataBytes };
-            using var reader = XmlReader.Create(new MemoryStream(data), settings);
-            XDocument document = XDocument.Load(reader);
+            XDocument document = PdfXmpPacketXml.Load(data);
             XNamespace rdf = RdfNamespace;
             var dropped = new SortedSet<string>(StringComparer.Ordinal);
             foreach (XElement description in document.Descendants(rdf + "Description")) {

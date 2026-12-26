@@ -1,3 +1,4 @@
+using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
 
@@ -25,6 +26,32 @@ namespace OfficeIMO.Tests {
             Assert.Equal("MaxHtmlDepth", exception.LimitName);
             Assert.Equal(2, exception.Limit);
             Assert.True(exception.Actual > exception.Limit);
+        }
+
+        [Theory]
+        [InlineData("<div>", "</div>", 250)]
+        [InlineData("<b>", "</b>", 250)]
+        [InlineData("<ul><li>", "</li></ul>", 100)]
+        [InlineData("<table><tr><td>", "</td></tr></table>", 60)]
+        public void HtmlToWord_ConvertsNestingUpToTheDefaultDepthOnASmallStack(string open, string close, int levels) {
+            string html = string.Concat(Enumerable.Repeat(open, levels)) + "innermost" + string.Concat(Enumerable.Repeat(close, levels));
+            var options = new HtmlWordExportOptions { Limits = { MaxHtmlDepth = 256 } };
+            WordDocument? document = null;
+            Exception? failure = null;
+            var thread = new Thread(() => {
+                try {
+                    document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
+                } catch (Exception exception) {
+                    failure = exception;
+                }
+            }, 512 * 1024);
+            thread.Start();
+            thread.Join();
+
+            Assert.Null(failure);
+            using (document) {
+                Assert.Contains("innermost", document!.BodyNode().InnerText, StringComparison.Ordinal);
+            }
         }
 
         [Fact]

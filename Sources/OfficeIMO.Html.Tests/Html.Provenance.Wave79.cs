@@ -20,6 +20,16 @@ public sealed class HtmlProvenanceWave79Tests {
         HtmlProvenance.Inspect(html, options);
     }
 
+    [Fact]
+    public void InspectionAndRemovalRefuseHtmlNestedPastTheDepthLimit() {
+        static string Nested(int levels) => string.Concat(Enumerable.Repeat("<div>", levels)) + "text";
+
+        Assert.Empty(HtmlProvenance.Inspect(Nested(900)).Evidence);
+        Assert.Equal("MaxHtmlDepth", Assert.Throws<OfficeLimitExceededException>(() => HtmlProvenance.Inspect(Nested(1100))).LimitName);
+        string frame = "<iframe srcdoc=\"" + Nested(1100) + "\"></iframe>";
+        Assert.Equal("MaxHtmlDepth", Assert.Throws<OfficeLimitExceededException>(() => HtmlProvenance.Remove(frame)).LimitName);
+    }
+
     [Theory]
     [InlineData("<table><tr><td><select><option>A</option></tbody>")]
     [InlineData("<table><td><select><option>A</option></tbody>")]

@@ -183,7 +183,11 @@ public sealed partial class PdfFormDataSet {
 
     private static PdfFormDataSet ParseXfdfReader(System.Xml.XmlReader reader, DataLimits limits) {
         var document = new System.Xml.XmlDocument { XmlResolver = null };
-        document.Load(reader);
+        try {
+            document.Load(OfficeXmlLimitingReader.Create(reader, "XFDF"));
+        } catch (OfficeLimitExceededException exception) {
+            throw exception.WithOwner(OfficeLimitOwners.Pdf);
+        }
         var fields = new List<PdfFormDataField>();
         long characters = 0, nameCharacters = 0;
         int read = 0;

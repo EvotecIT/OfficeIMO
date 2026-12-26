@@ -2,6 +2,7 @@ namespace OfficeIMO.Html;
 
 /// <summary>Tracks operation-wide CSS parsing and selector-matching complexity.</summary>
 internal sealed class HtmlCssProcessingBudget {
+    private const int DefaultNestingDepth = 256;
     private readonly HtmlConversionLimits _limits;
     private readonly bool _hasConfiguredLimits;
     private readonly System.Func<string, bool>? _selectorPresence;
@@ -44,7 +45,8 @@ internal sealed class HtmlCssProcessingBudget {
         new OfficeIMO.Html.Css.HtmlCssSyntaxOptions {
             MaxInputCharacters = null,
             MaxTokens = _hasConfiguredLimits ? _limits.MaxCssTokens : null,
-            MaxNestingDepth = _hasConfiguredLimits ? _limits.MaxCssNestingDepth : null,
+            // The parser descends nested blocks and functions recursively, so it always gets a depth.
+            MaxNestingDepth = _limits.MaxCssNestingDepth ?? DefaultNestingDepth,
             MaxSyntaxNodes = _hasConfiguredLimits ? _limits.MaxCssSyntaxNodes : null
         };
 

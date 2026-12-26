@@ -161,25 +161,31 @@ internal static class C2paAssetBoxes {
 }
 
 /// <summary>One file in a ZIP package: its local header and everything up to the next header or the directory.</summary>
-internal readonly record struct C2paZipEntry(string Name, int Offset, int Length, bool IsStore, bool IsEmpty);
+internal readonly record struct C2paZipEntry(string Name, int Offset, int Length, bool IsStore, bool IsEmpty) {
+    /// <summary>Folder entries carry no content; the hash of the central directory still covers them.</summary>
+    internal bool IsFolder => IsEmpty && Name.Length > 0 && Name[Name.Length - 1] == '/';
+}
 
 /// <summary>A strictly laid out ZIP package: entries back to back, then the central directory, then the end record. No ZIP64.</summary>
 internal sealed class C2paZipPackage {
     internal const string StoreName = "META-INF/content_credential.c2pa";
     private const int MaximumEntries = 65_535;
 
-    private C2paZipPackage(List<C2paZipEntry> entries, int directoryOffset, int storeCrcOffset) {
+    private C2paZipPackage(List<C2paZipEntry> entries, int directoryOffset, int storeCrcOffset, int commentLength) {
         Entries = entries;
         DirectoryOffset = directoryOffset;
         StoreCrcOffset = storeCrcOffset;
+        CommentLength = commentLength;
     }
 
     internal List<C2paZipEntry> Entries { get; }
     internal int DirectoryOffset { get; }
     /// <summary>Position of the credential's checksum, which the directory hash leaves out.</summary>
     internal int StoreCrcOffset { get; }
+    internal int CommentLength { get; }
 
-    internal static C2paZipPackage? TryRead(byte[] data) {
+    /// <summary>Reads a package. Null when its layout is not supported, or when it has no credential although one is needed.</summary>
+    internal static C2paZipPackage? TryRead(byte[] data, bool requireStore = true) {
         // Readers search from the end, so the last end record has to be the real one. An earlier one that also fits the file
         // could be read in its place; one that does not, for example in an embedded ZIP file, is content.
         int end = -1;
@@ -240,6 +246,6 @@ internal sealed class C2paZipPackage {
             entries.Add(new C2paZipEntry(name, local, next - local, isStore, compressed == 0));
             expected = next;
         }
-        return crcOffset < 0 || expected != start ? null : new C2paZipPackage(entries, (int)start, crcOffset);
+        return crcOffset < 0 && requireStore || expected != start ? null : new C2paZipPackage(entries, (int)start, crcOffset, data.Length - end - 22);
     }
 }

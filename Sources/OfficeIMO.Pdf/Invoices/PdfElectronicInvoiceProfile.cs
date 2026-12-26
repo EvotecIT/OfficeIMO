@@ -11,10 +11,7 @@ internal static class PdfElectronicInvoiceProfile {
         if (string.IsNullOrEmpty(rawXml)) return "The original invoice XMP packet is unavailable.";
         try {
             using var input = new StringReader(rawXml!);
-            using var reader = XmlReader.Create(input, new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 16 * 1024 * 1024
-            });
-            XDocument document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+            XDocument document = PdfXmpPacketXml.Load(input, LoadOptions.PreserveWhitespace);
             XNamespace rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
             XNamespace fx = PdfElectronicInvoiceMetadata.FacturXNamespaceUri;
             XElement[] descriptions = document.Descendants(rdf + "Description")

@@ -46,3 +46,7 @@ OfficeIMO.Security.OfficeC2paVerifier
 OfficeIMO.Security.OfficeC2paVerifier.Name.get -> string!
 OfficeIMO.Security.OfficeC2paVerifier.OfficeC2paVerifier() -> void
 OfficeIMO.Security.OfficeC2paVerifier.Verify(string! path, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
+OfficeIMO.Security.OfficeC2paSigner
+OfficeIMO.Security.OfficeC2paSigner.Name.get -> string!
+OfficeIMO.Security.OfficeC2paSigner.OfficeC2paSigner(System.Security.Cryptography.X509Certificates.X509Certificate2! certificate, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? additionalCertificates = null, OfficeIMO.Security.Rfc3161TimestampClient? timestampClient = null, System.Security.Cryptography.AsymmetricAlgorithm? privateKey = null) -> void
+OfficeIMO.Security.OfficeC2paSigner.Sign(OfficeIMO.Provenance.OfficeProvenanceSigningRequest! request, OfficeIMO.Provenance.OfficeProvenanceSigningOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceSigningResult!

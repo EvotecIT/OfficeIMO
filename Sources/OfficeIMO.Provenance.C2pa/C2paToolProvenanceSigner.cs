@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Provenance;
@@ -64,32 +63,15 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         options ??= new OfficeProvenanceSigningOptions();
-        Validate(options);
+        OfficeProvenanceSigningRules.Validate(options);
         cancellationToken.ThrowIfCancellationRequested();
 
-        string inputPath = Path.GetFullPath(request.InputPath);
-        string outputPath = Path.GetFullPath(request.OutputPath);
-        string? parentPath = string.IsNullOrWhiteSpace(request.ParentPath)
-            ? null
-            : Path.GetFullPath(request.ParentPath!);
-        if (!File.Exists(inputPath)) throw new FileNotFoundException("The asset to sign was not found.", inputPath);
-        if (parentPath != null && !File.Exists(parentPath)) {
-            throw new FileNotFoundException("The parent asset was not found.", parentPath);
-        }
-        if (PathsEqual(inputPath, outputPath)) {
-            throw new ArgumentException("Signing requires a separate output path so the input cannot be partially replaced.", nameof(request));
-        }
-        if (parentPath != null && PathsEqual(parentPath, outputPath)) {
-            throw new ArgumentException("The signed output cannot replace its parent asset.", nameof(request));
-        }
-        if (!string.Equals(Path.GetExtension(inputPath), Path.GetExtension(outputPath), StringComparison.OrdinalIgnoreCase)) {
-            throw new ArgumentException("The input and output extensions must match. Format conversion is not part of signing.", nameof(request));
-        }
+        (string inputPath, string outputPath, string? parentPath) = OfficeProvenanceSigningRules.ReadPaths(request);
         if (options.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(outputPath)) {
             return Result(OfficeProvenanceSigningStatus.Rejected, "The destination already exists.", options);
         }
 
-        string? creationType = ValidateIntent(request.Claim, parentPath);
+        string? sourceType = OfficeProvenanceSigningRules.ValidateIntent(request.Claim, parentPath != null);
         OfficeProvenanceSigningResult? versionFailure = ProbeVersion(options, Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(), cancellationToken);
         if (versionFailure != null) return versionFailure;
 
@@ -109,7 +91,7 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
                 arguments.Add(parentPath);
             } else {
                 arguments.Add("--create");
-                arguments.Add(creationType!);
+                arguments.Add(sourceType!.Substring(sourceType.LastIndexOf('/') + 1));
             }
             if (SignerPath != null) {
                 arguments.Add("--signer-path");
@@ -209,7 +191,7 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
                 for (int index = 1; index < claim.Actions.Count; index++) {
                     OfficeProvenanceAction action = claim.Actions[index];
                     writer.WriteStartObject();
-                    writer.WriteString("action", GetActionName(action.Kind));
+                    writer.WriteString("action", OfficeProvenanceSigningRules.GetActionName(action.Kind));
                     if (OfficeProvenanceDigitalSourceTypes.TryGetUri(action.DigitalSourceKind, out string? digitalSourceType)) {
                         writer.WriteString("digitalSourceType", digitalSourceType);
                     }
@@ -224,21 +206,6 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
         }
         return stream.ToArray();
     }
-
-    private static string GetActionName(OfficeProvenanceActionKind kind) => kind switch {
-        OfficeProvenanceActionKind.Created => "c2pa.created",
-        OfficeProvenanceActionKind.Opened => "c2pa.opened",
-        OfficeProvenanceActionKind.Edited => "c2pa.edited",
-        OfficeProvenanceActionKind.EditedMetadata => "c2pa.edited.metadata",
-        OfficeProvenanceActionKind.Converted => "c2pa.converted",
-        OfficeProvenanceActionKind.Repackaged => "c2pa.repackaged",
-        OfficeProvenanceActionKind.Transcoded => "c2pa.transcoded",
-        OfficeProvenanceActionKind.AddedText => "c2pa.addedText",
-        OfficeProvenanceActionKind.Cropped => "c2pa.cropped",
-        OfficeProvenanceActionKind.Resized => "c2pa.resized",
-        OfficeProvenanceActionKind.Published => "c2pa.published",
-        _ => "c2pa.unknown"
-    };
 
     private static bool HasStructurallyValidEmbeddedManifest(OfficeProvenanceReport report) {
         foreach (OfficeProvenanceEvidence evidence in report.Evidence) {
@@ -292,36 +259,6 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
         return null;
     }
 
-    private static string? ValidateIntent(OfficeProvenanceClaim claim, string? parentPath) {
-        OfficeProvenanceAction first = claim.Actions[0];
-        if (parentPath == null) {
-            if (first.Kind != OfficeProvenanceActionKind.Created ||
-                !OfficeProvenanceDigitalSourceTypes.TryGetUri(first.DigitalSourceKind, out string? sourceType)) {
-                throw new ArgumentException(
-                    "A new-asset claim must begin with Created and declare a concrete digital source type.",
-                    nameof(claim));
-            }
-            RejectRepeatedIntentActions(claim);
-            int separator = sourceType!.LastIndexOf('/');
-            return separator >= 0 ? sourceType.Substring(separator + 1) : sourceType;
-        }
-
-        if (first.Kind != OfficeProvenanceActionKind.Opened) {
-            throw new ArgumentException("A derived-asset claim must begin with Opened when a parent is supplied.", nameof(claim));
-        }
-        RejectRepeatedIntentActions(claim);
-        return null;
-    }
-
-    private static void RejectRepeatedIntentActions(OfficeProvenanceClaim claim) {
-        for (int index = 1; index < claim.Actions.Count; index++) {
-            OfficeProvenanceActionKind kind = claim.Actions[index].Kind;
-            if (kind == OfficeProvenanceActionKind.Created || kind == OfficeProvenanceActionKind.Opened) {
-                throw new ArgumentException("Created and Opened are reserved for the first claim action.", nameof(claim));
-            }
-        }
-    }
-
     private static OfficeProvenanceSigningResult Result(
         OfficeProvenanceSigningStatus status,
         string finding,
@@ -342,19 +279,4 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
     }
 
     private static string NormalizeCommand(string value) => File.Exists(value) ? Path.GetFullPath(value) : value;
-
-    private static bool PathsEqual(string first, string second) => string.Equals(
-        first,
-        second,
-        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-
-    private static void Validate(OfficeProvenanceSigningOptions options) {
-        if (options.Timeout <= TimeSpan.Zero || options.Timeout > TimeSpan.FromMinutes(10)) {
-            throw new ArgumentOutOfRangeException(nameof(options), "Timeout must be between zero and ten minutes.");
-        }
-        if (options.MaxReportBytes <= 0 || options.MaxReportBytes > int.MaxValue) {
-            throw new ArgumentOutOfRangeException(nameof(options), "MaxReportBytes must be between one and Int32.MaxValue.");
-        }
-        options.ValidateFileConflict();
-    }
 }
