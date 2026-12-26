@@ -42,7 +42,7 @@ internal static class FuzzTargets {
         new("pst", "EmailStore.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
         new("zimbra", "EmailStore.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
         new("mbox", "EmailMailbox.Load on mbox files", [".mbox"], bytes => _ = EmailMailbox.Load(bytes).Messages.Count, SeedGenerator.Mbox),
-        new("dbx-olm", "EmailStore.Open on DBX and OLM stores, reading every item", [".dbx", ".olm"], OpenEmailStore, MaxSeedBytes: 512 * 1024),
+        new("dbx-olm", "EmailStore.Open on DBX and OLM stores, reading every item", [".dbx", ".olm"], bytes => OpenEmailStore(bytes, "fuzz.olm"), MaxSeedBytes: 512 * 1024),
         new("msf", "ThunderbirdSummary.Load on Thunderbird folder summaries", [".msf"], bytes => _ = ThunderbirdSummary.Load(new MemoryStream(bytes)).Messages.Count),
         new("recurrence", "IcsDocument.Load, then the occurrences of one year", [".ics"], ExpandOccurrences, MaxSeedBytes: 64 * 1024),
         new("bookmarks", "BrowserBookmarks.Load on bookmark files, then saving them and reading the copy", [], LoadBookmarks, SeedGenerator.Bookmarks),
@@ -192,8 +192,10 @@ internal static class FuzzTargets {
         _ = document.Subject;
     }
 
-    private static void OpenEmailStore(byte[] bytes) {
-        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = "fuzz.bin" });
+    private static void OpenEmailStore(byte[] bytes) => OpenEmailStore(bytes, "fuzz.bin");
+
+    private static void OpenEmailStore(byte[] bytes, string sourceName) {
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = sourceName });
         int read = 0;
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
             try {
