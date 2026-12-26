@@ -1492,19 +1492,17 @@ internal static partial class PdfTextDiagnostics {
         return false;
     }
 
+    // Thai, Lao, Khmer and Burmese lines break at dictionary words. These scripts also write words without spaces.
     private static bool TryGetScriptLineBreakingName(int scalar, out string script) {
-        if (IsInRange(scalar, 0x1780, 0x17FF)) {
-            script = "Khmer";
-            return true;
-        }
-
-        if (IsInRange(scalar, 0x1000, 0x109F)) {
-            script = "Myanmar";
-            return true;
-        }
-
-        script = string.Empty;
-        return false;
+        script = scalar switch {
+            >= 0x1950 and <= 0x197F => "Tai Le",
+            >= 0x1980 and <= 0x19DF => "New Tai Lue",
+            >= 0x1A20 and <= 0x1AAF => "Tai Tham",
+            >= 0xAA80 and <= 0xAADF => "Tai Viet",
+            _ => string.Empty
+        };
+        // Digits and punctuation of these scripts break by the general rules.
+        return script.Length > 0 && OfficeUnicodeTextData.GetLineBreakClass(scalar) == OfficeLineBreakClass.SA;
     }
 
     private static HashSet<int> MapRunGlyphs(string text, PdfOpenTypeFontInfo info) {

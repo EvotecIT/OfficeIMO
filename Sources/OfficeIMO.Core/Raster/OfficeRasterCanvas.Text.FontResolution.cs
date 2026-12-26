@@ -7,7 +7,7 @@ internal sealed partial class OfficeRasterCanvas {
     private IOfficeFontProgram? ResolveTextFont(string? text, string? fontFamily, OfficeFontStyle style, double size, out OfficeFontStyle resolvedStyle) {
         resolvedStyle = OfficeFontStyle.Regular;
         if (_preparedShaping != null && string.Equals(text, _preparedShaping.Text, StringComparison.Ordinal)) {
-            resolvedStyle = style;
+            resolvedStyle = style & ~_preparedShaping.SynthesizedStyle;
             return ResolvePreparedFont();
         }
         if (_fonts != null) {
