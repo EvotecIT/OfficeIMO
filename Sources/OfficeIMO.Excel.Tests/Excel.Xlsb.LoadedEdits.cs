@@ -251,6 +251,76 @@ public sealed class ExcelXlsbLoadedEditsTests {
         Assert.Equal(600, BitConverter.ToUInt16(row, 8));
     }
 
+    [Fact]
+    public void Moving_cells_is_refused_only_while_kept_content_would_name_the_wrong_cells() {
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").Cell(2, 1).Value(1D);
+        created["Data"].Cell(3, 1).Formula("A2+1");
+        created.AddSheet("Other").Cell(1, 1).Value(2D);
+        created.SetNamedRange("Area", "Data!$A$2");
+        byte[] plain = Save(created);
+
+        // A published name (fPublished in BrtName) stays a native record. Only one that names cells is in the way.
+        byte[] Publish(byte[] workbook) => Rewrite(workbook, Workbook, static (record, write) => {
+            if (record.Type == 39) record.Data[1] |= 0x80;
+            write(record.Type, record.Data);
+        });
+        Assert.Contains("'Area'", Refusal(Publish(plain)));
+        // PtgRef3d becomes the number 1 and seven unary plus tokens of the same length.
+        byte[] constant = Rewrite(plain, Workbook, static (record, write) => {
+            int token = record.Type == 39 ? Array.LastIndexOf(record.Data, (byte)0x3A) : -1;
+            if (token >= 0) new byte[] { 0x1E, 1, 0, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12 }.CopyTo(record.Data, token);
+            write(record.Type, record.Data);
+        });
+        Assert.Null(Refusal(Publish(constant)));
+
+        // Records before BrtEndSheet: a published range names cells of its own sheet, a consolidation those of any, and an unknown block might.
+        static byte[] AddRecords(byte[] workbook, string part, params int[] types) => Rewrite(workbook, part, (record, write) => {
+            if (record.Type == 130) foreach (int type in types) write(type, Array.Empty<byte>());
+            write(record.Type, record.Data);
+        });
+        const string Other = "xl/worksheets/sheet2.bin";
+        Assert.Contains("published", Refusal(AddRecords(plain, Worksheet, 554, 555)));
+        Assert.Null(Refusal(AddRecords(plain, Other, 554, 555)));
+        Assert.Contains("consolidation", Refusal(AddRecords(plain, Other, 495, 496)));
+        Assert.Contains("newer Excel version", Refusal(AddRecords(plain, Other, 35, 4000, 36)));
+
+        // BrtBeginECParam starts with the source of the value: 1 is a constant and 2 a cell.
+        static byte[] AddPart(byte[] workbook, string owner, string kind, params byte[] content) => PackageEntries.RewriteXml(
+            PackageEntries.RewriteXml(PackageEntries.Add(workbook, $"xl/{kind}.bin", content), owner, root => root.Add(new XElement(root.Name.Namespace + "Relationship",
+                new XAttribute("Id", "rIdKept"), new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + kind), new XAttribute("Target", $"/xl/{kind}.bin")))),
+            "[Content_Types].xml", root => root.Add(new XElement(root.Name.Namespace + "Override", new XAttribute("PartName", $"/xl/{kind}.bin"),
+                new XAttribute("ContentType", "application/vnd.ms-excel." + kind))));
+        const string WorkbookLinks = "xl/_rels/workbook.bin.rels";
+        Assert.Contains("query", Refusal(AddPart(plain, WorkbookLinks, "connections", 0x8B, 0x02, 1, 2)));
+        Assert.Null(Refusal(AddPart(plain, WorkbookLinks, "connections", 0x8B, 0x02, 1, 1)));
+        Assert.Contains("history", Refusal(AddPart(plain, WorkbookLinks, "revisionHeaders")));
+        Assert.Contains("pivot cache", Refusal(Rewrite(plain, Workbook, static (record, write) => {
+            // BrtBeginPivotCacheID with the number 1 and a relationship that doesn't exist.
+            if (record.Type == 132) write(386, new byte[] { 1, 0, 0, 0, 1, 0, 0, 0, (byte)'x', 0 });
+            write(record.Type, record.Data);
+        })));
+
+        // Excel makes the list of cells with real-time data again.
+        using ExcelDocument live = Load(AddPart(plain, WorkbookLinks, "volatileDependencies"));
+        live["Data"].Cell(1, 1).Value("kept");
+        Assert.True(PackageEntries.Exists(Save(live), "xl/volatileDependencies.bin"));
+        live["Data"].InsertRows(1);
+        Assert.False(PackageEntries.Exists(Save(live), "xl/volatileDependencies.bin"));
+    }
+
+    private static string? Refusal(byte[] workbook) {
+        using ExcelDocument document = Load(workbook);
+        Save(document);
+        document["Data"].InsertRows(1);
+        try {
+            Save(document);
+            return null;
+        } catch (OfficeConversionException refusal) {
+            return refusal.Message;
+        }
+    }
+
     private static byte[] CreateSource() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");

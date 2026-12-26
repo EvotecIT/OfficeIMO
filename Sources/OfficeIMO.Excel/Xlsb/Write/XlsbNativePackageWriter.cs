@@ -107,7 +107,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         sheet,
                         sourceSheet,
                         stylesheetPlan.CellFormatCount, formulas, textRuns, sourceWorkbook.DynamicArrayBlocks.FirstOrDefault(), textFonts);
-                    XlsbWorksheetLayoutRewrite layout = XlsbWorksheetLayoutRewrite.Create(document, sheet, sourceSheet, textRuns, reboundPart, stylesheetPlan.CellFormatCount);
+                    XlsbMovedCellCheck.CheckWorksheet(document, sheet, sourceSheet, textRuns, originalPart, ReadPart);
+                    XlsbWorksheetLayoutRewrite layout = XlsbWorksheetLayoutRewrite.Create(sheet, sourceSheet, reboundPart, stylesheetPlan.CellFormatCount);
                     bool rewriteHyperlinks = !XlsbWorksheetHyperlinkProjector.Matches(sheet, sourceSheet);
                     string[] reservedRelationshipIds = sourceSheet.Relationships.Values
                         .Where(relationship => !relationship.Type.EndsWith(HyperlinkRelationshipSuffix, StringComparison.Ordinal))
@@ -165,6 +166,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
+                XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
+                    relationship => ReadPart(XlsbPackagePartReader.ResolveTarget(workbookPart, relationship.Target)));
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = RewriteWorkbookProtection(document, sourceWorkbook, RewriteDateSystem(document, sourceWorkbook,
@@ -172,6 +175,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);
                 if (formulaCellsChanged) relatedParts.RemovePositionList(workbookPart, "calcChain");
+                // This list names the cells of real-time data and cube formulas by row, column and sheet position.
+                int[] sheetOrder = structure.Bindings.Select(static item => item.Original?.NativeIndex ?? -1).ToArray();
+                if (formulaCellsChanged || !sheetOrder.Take(sourceWorkbook.Sheets.Count).SequenceEqual(Enumerable.Range(0, sourceWorkbook.Sheets.Count)))
+                    relatedParts.RemovePositionList(workbookPart, "volatileDependencies");
                 relatedParts.Complete();
             }
 

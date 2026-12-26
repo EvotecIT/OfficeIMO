@@ -15,13 +15,6 @@ internal sealed class XlsbWorksheetLayoutRewrite {
         BrtWsProp = 147, BrtBeginMergeCells = 177, BrtEndMergeCells = 178, BrtBeginColInfos = 390, BrtEndColInfos = 391, BrtPageSetup = 478,
         BrtWsFmtInfo = 485, BrtSheetProtection = 535, BrtSheetProtectionIso = 678;
 
-    // Records that name cells by position and that the document model doesn't show, so moving cells would leave them behind.
-    private static readonly Dictionary<int, string> PositionRecords = new() {
-        [XlsbDynamicArrayMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [495] = "a consolidation",
-        [500] = "scenarios", [536] = "protected ranges", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects", [643] = "form controls",
-        [680] = "protected ranges", [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors", [2070] = "add-in content"
-    };
-
     // Page setup values and their places in BrtPageSetup.
     private static readonly (string Name, int Offset)[] PageSetupValues = {
         ("paperSize", 0), ("scale", 4), ("horizontalDpi", 8), ("verticalDpi", 12), ("copies", 16), ("firstPageNumber", 20)
@@ -53,16 +46,12 @@ internal sealed class XlsbWorksheetLayoutRewrite {
     /// <summary>The zero-based rows of the source that the worksheet no longer has.</summary>
     internal ISet<int> RemovedRows { get; private set; } = new HashSet<int>();
 
-    /// <param name="document">The workbook being saved.</param>
     /// <param name="sheet">The edited worksheet.</param>
     /// <param name="source">The worksheet as it was loaded.</param>
-    /// <param name="textRuns">Reads the text of the edited cells.</param>
     /// <param name="part">The worksheet part as it was loaded.</param>
     /// <param name="cellFormatCount">The number of cell formats in the saved workbook.</param>
-    internal static XlsbWorksheetLayoutRewrite Create(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbCellTextRuns textRuns,
-        byte[] part, int cellFormatCount) {
+    internal static XlsbWorksheetLayoutRewrite Create(ExcelSheet sheet, XlsbSheet source, byte[] part, int cellFormatCount) {
         var rewrite = new XlsbWorksheetLayoutRewrite(sheet, source, part, cellFormatCount);
-        rewrite.CheckMovedCells(document, textRuns);
         rewrite.AddLayout();
         rewrite.AddProperties();
         rewrite.AddProtection();
@@ -76,25 +65,6 @@ internal sealed class XlsbWorksheetLayoutRewrite {
     private void Edit(string code, Func<XlsbRecordBlockEdit[]> create) {
         XlsbRecordBlockEdit[] created = Array.Empty<XlsbRecordBlockEdit>();
         if (XlsbWriteLoss.TryWrite(code, _sheet, () => created = create())) _edits.AddRange(created);
-    }
-
-    private void CheckMovedCells(ExcelDocument document, XlsbCellTextRuns textRuns) {
-        if (!document.HasMovedXlsbCells(sheet: null)) return;
-        var kept = new List<string>();
-        // The text of these formulas is unknown, so their references can't follow the cells of any worksheet.
-        bool unreadable = document.HasMovedXlsbCells(_sheet) ? document.HasMovedUnreadableXlsbFormulas(_sheet)
-            : XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(document, _sheet, _source, textRuns).Count != 0;
-        if (unreadable) kept.Add("formulas that could not be read");
-        if (document.HasMovedXlsbCells(_sheet)) {
-            kept.AddRange(_records.Value.Select(static record => PositionRecords.TryGetValue(record.Type, out string? name) ? name : null).OfType<string>().Distinct());
-            if (_source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
-            if (_source.HasUndecodedDataValidations || _source.HasExtendedDataValidations) kept.Add("data validations");
-            if (_source.HasUnprojectedSparklines) kept.Add("sparklines");
-            if (_source.HasUnreadableTables) kept.Add("tables that could not be read");
-        }
-        if (kept.Count == 0) return;
-        XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.Layout, _sheet,
-            $"Native XLSB rewriting cannot move cells while worksheet '{_sheet.Name}' holds {string.Join(", ", kept)} kept as native records, which would refer to the wrong cells.");
     }
 
     private void AddLayout() {
