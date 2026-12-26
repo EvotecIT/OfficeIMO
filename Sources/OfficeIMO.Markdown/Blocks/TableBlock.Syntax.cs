@@ -76,27 +76,31 @@ public sealed partial class TableBlock {
     /// <summary>Tells whether the text of a cell was changed since its content was parsed or built.</summary>
     internal ulong ComputeContentSignature() {
         ulong hash = MixSignature(17, (ulong)Headers.Count);
-        for (int i = 0; i < Headers.Count; i++) hash = MixSignature(hash, Headers[i]);
+        for (int i = 0; i < Headers.Count; i++) hash = MixSignature(hash, HashText(Headers[i]));
 
         hash = MixSignature(hash, (ulong)Rows.Count);
         for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
             var row = Rows[rowIndex];
             hash = MixSignature(hash, row == null ? ulong.MaxValue : (ulong)row.Count);
-            for (int cellIndex = 0; row != null && cellIndex < row.Count; cellIndex++) hash = MixSignature(hash, row[cellIndex]);
+            for (int cellIndex = 0; row != null && cellIndex < row.Count; cellIndex++) hash = MixSignature(hash, HashText(row[cellIndex]));
         }
 
         return hash;
     }
 
-    private static ulong MixSignature(ulong hash, string? text) {
+    // Each text starts anew instead of from the one before it, so the processor can work on several at once.
+    private static ulong HashText(string? text) {
+        if (string.IsNullOrEmpty(text)) return 0;
+
+        ulong hash = 17;
         ReadOnlySpan<char> rest = text.AsSpan();
-        hash = MixSignature(hash, (ulong)rest.Length);
         ReadOnlySpan<ulong> blocks = System.Runtime.InteropServices.MemoryMarshal.Cast<char, ulong>(rest);
         for (int i = 0; i < blocks.Length; i++) hash = MixSignature(hash, blocks[i]);
-        if ((rest.Length & 3) == 0) return hash;
 
-        ulong last = 0;
-        for (int i = blocks.Length * 4; i < rest.Length; i++) last = (last << 16) | rest[i];
+        // The last three characters at most, with the length above them, which also ends the cell.
+        ulong last = (ulong)rest.Length;
+        int tail = blocks.Length * 4;
+        for (int i = 0; i < 3; i++) last = (last << 16) | (tail + i < rest.Length ? rest[tail + i] : '\0');
         return MixSignature(hash, last);
     }
 
