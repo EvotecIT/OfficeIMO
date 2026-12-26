@@ -21,8 +21,9 @@ Export-OfficeBrowserHistory [-Path] <string> -BackupProfile <BrowserBackupProfil
 
 ## DESCRIPTION
 The file extension picks the format. An HTML file starts with the most visited sites and the visits per day. The file isn't
-encrypted and shows what its owner looked at, so get their consent and use -RemoveQueryStrings to keep search terms and sign-in
-links out of it.
+encrypted and shows what its owner looked at, so get their consent. -RemoveQueryStrings removes the query string,
+the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and
+links that sign their owner in.
 
 ## EXAMPLES
 
@@ -186,7 +187,7 @@ Accept wildcard characters: False
 ```
 
 ### -RemoveQueryStrings
-Remove the query string, the fragment, and a user name and password from every address.
+Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.
 
 ```yaml
 Type: SwitchParameter

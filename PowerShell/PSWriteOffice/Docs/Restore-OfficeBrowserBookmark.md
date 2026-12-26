@@ -107,7 +107,9 @@ Accept wildcard characters: False
 ```
 
 ### -Mode
-Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.
+Merge adds what the profile doesn't have. Replace also removes the other bookmarks of a Chromium profile, except those
+the browser keeps for a signed-in account. For Firefox, only an import file with the extension .jsonlz4 or .json replaces
+bookmarks. An .html import file only ever adds, in every browser, so delete the old bookmarks in the browser first.
 
 ```yaml
 Type: BrowserRestoreMode

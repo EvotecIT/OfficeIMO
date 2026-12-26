@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Browser;
 /// History can be read and exported from a backup, but not put back.</para>
 /// <example><summary>Back up all your Edge and Chrome profiles.</summary>
 /// <code>Get-OfficeBrowserProfile -Browser Edge, Chrome | Backup-OfficeBrowserProfile -Path ./old-pc.zip</code></example>
-/// <example><summary>Include the history without search terms and sign-in links.</summary>
+/// <example><summary>Include the history, with query strings removed from its addresses.</summary>
 /// <code>$backup = Get-OfficeBrowserProfile -Browser Edge | Backup-OfficeBrowserProfile -Path ./old-pc.zip -IncludeHistory -RemoveQueryStrings
 /// $backup.Diagnostics</code></example>
 [Cmdlet(VerbsData.Backup, "OfficeBrowserProfile", SupportsShouldProcess = true, DefaultParameterSetName = "Bookmarks")]
@@ -32,7 +32,7 @@ public sealed class BackupOfficeBrowserProfileCommand : OfficeBrowserCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "History")]
     public SwitchParameter IncludeHistory { get; set; }
 
-    /// <summary>Remove the query string, the fragment, and a user name and password from every address in the history.</summary>
+    /// <summary>Remove the query string, the fragment, and a user name and password from every address in the history. Paths and page titles stay, and can still hold search terms and tokens.</summary>
     [Parameter(ParameterSetName = "History")]
     public SwitchParameter RemoveQueryStrings { get; set; }
 

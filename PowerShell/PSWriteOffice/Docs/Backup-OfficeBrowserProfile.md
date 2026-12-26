@@ -141,7 +141,7 @@ Accept wildcard characters: False
 ```
 
 ### -RemoveQueryStrings
-Remove the query string, the fragment, and a user name and password from every address in the history.
+Remove the query string, the fragment, and a user name and password from every address in the history. Paths and page titles stay, and can still hold search terms and tokens.
 
 ```yaml
 Type: SwitchParameter

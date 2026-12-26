@@ -44,7 +44,7 @@ $saved | Restore-OfficeBrowserBookmark -Profile $target -WhatIf
 $saved | Restore-OfficeBrowserBookmark -Profile $target
 ```
 
-The restore adds what the profile doesn't have and asks before it writes. `-Mode Replace` removes everything else, and `-PlanOnly` returns the lists of added and removed items. The browser's previous file stays in the profile; `KeptFiles` in the result has its path. Browser sync can undo a restore or copy it to other devices, so pause sync before `-Mode Replace`.
+The restore adds what the profile doesn't have and asks before it writes. `-Mode Replace` also removes the other bookmarks of a Chromium profile, except those the browser keeps for a signed-in account. `-PlanOnly` returns the lists of added and removed items. The browser's previous file stays in the profile; `KeptFiles` in the result has its path. Browser sync can undo a restore or copy it to other devices, so pause sync before `-Mode Replace`.
 
 Firefox and Safari profiles are never changed. The command makes a file, and `NextStep` says how to import it:
 
@@ -53,6 +53,8 @@ $target = Get-OfficeBrowserProfile -Browser Firefox | Where-Object IsDefault
 $result = $saved | Restore-OfficeBrowserBookmark -Profile $target -ImportFilePath .\firefox-import.html
 $result.NextStep
 ```
+
+An HTML import only ever adds. To replace the bookmarks in Firefox, use `-Mode Replace` with an `-ImportFilePath` that ends in `.jsonlz4`. In Safari, delete the old bookmarks first.
 
 The [recipe](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Workflows/Recipe-MoveBrowserBookmarks.ps1) runs the whole move with two made-up profiles.
 
@@ -89,7 +91,7 @@ $edge | Export-OfficeBrowserHistory -Path .\history.html -RemoveQueryStrings
 $edge | Export-OfficeBrowserHistory -Path .\downloads.csv -Downloads
 ```
 
-`-View` shows `Visits`, `Downloads`, `Sites` or `Days`, and `-HostName` keeps one or more sites. Addresses can hold search terms and links that sign their owner in; `-RemoveQueryStrings` takes those parts out. Chromium browsers may keep running. Firefox on Windows must be closed. History can be kept in a backup with `Backup-OfficeBrowserProfile -IncludeHistory`, but it can't be put back into a browser.
+`-View` shows `Visits`, `Downloads`, `Sites` or `Days`, and `-HostName` keeps one or more sites. Addresses can hold search terms and links that sign their owner in; `-RemoveQueryStrings` removes the query string, the fragment, and a user name and password. Paths and page titles stay, so search terms and tokens in them remain. Chromium browsers may keep running. Firefox on Windows must be closed. History can be kept in a backup with `Backup-OfficeBrowserProfile -IncludeHistory`, but it can't be put back into a browser.
 
 ## Known limits
 

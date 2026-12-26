@@ -39,7 +39,9 @@ public sealed class RestoreOfficeBrowserBookmarkCommand : OfficeBrowserCmdlet {
     [Parameter(Mandatory = true, Position = 0), ValidateNotNull]
     public BrowserProfile Profile { get; set; } = null!;
 
-    /// <summary>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</summary>
+    /// <summary>Merge adds what the profile doesn't have. Replace also removes the other bookmarks of a Chromium profile, except those
+    /// the browser keeps for a signed-in account. For Firefox, only an import file with the extension .jsonlz4 or .json replaces
+    /// bookmarks. An .html import file only ever adds, in every browser, so delete the old bookmarks in the browser first.</summary>
     [Parameter]
     public BrowserRestoreMode Mode { get; set; } = BrowserRestoreMode.Merge;
 

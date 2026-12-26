@@ -8,8 +8,9 @@ namespace PSWriteOffice.Cmdlets.Browser;
 
 /// <summary>Writes the visited pages or the download list of a browser profile or a backup to a CSV, JSON or HTML file.</summary>
 /// <para>The file extension picks the format. An HTML file starts with the most visited sites and the visits per day. The file isn't
-/// encrypted and shows what its owner looked at, so get their consent and use -RemoveQueryStrings to keep search terms and sign-in
-/// links out of it.</para>
+/// encrypted and shows what its owner looked at, so get their consent. -RemoveQueryStrings removes the query string,
+/// the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and
+/// links that sign their owner in.</para>
 /// <example><summary>Write the history of the default Edge profile to HTML.</summary>
 /// <code>Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault | Export-OfficeBrowserHistory -Path ./history.html -RemoveQueryStrings</code></example>
 /// <example><summary>Write the downloads of one week from a backup to CSV.</summary>
@@ -49,7 +50,7 @@ public sealed class ExportOfficeBrowserHistoryCommand : OfficeSaveCmdlet, IDispo
     [Parameter, ValidateNotNullOrEmpty]
     public string[] HostName { get; set; } = Array.Empty<string>();
 
-    /// <summary>Remove the query string, the fragment, and a user name and password from every address.</summary>
+    /// <summary>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</summary>
     [Parameter]
     public SwitchParameter RemoveQueryStrings { get; set; }
 

@@ -72,7 +72,8 @@ Accept wildcard characters: False
 One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
 Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
 path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
-fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename, except in MSI
+packages, which always use Fail. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.
 
@@ -109,7 +110,7 @@ Accept wildcard characters: False
 Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
 SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
-device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them. MSI packages always use Fail.
 
 ```yaml
 Type: ArchiveExtractionOptions

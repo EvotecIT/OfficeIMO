@@ -93,7 +93,7 @@
           "code": "Get-OfficeBrowserProfile -Browser Edge, Chrome | Backup-OfficeBrowserProfile -Path ./old-pc.zip"
         },
         {
-          "title": "With history, without search terms",
+          "title": "With history, without query strings",
           "code": "Get-OfficeBrowserProfile -Browser Edge | Backup-OfficeBrowserProfile -Path ./old-pc.zip -IncludeHistory -RemoveQueryStrings"
         }
       ]

@@ -67062,7 +67062,7 @@ History can be read and exported from a backup, but not put back.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string, the fragment, and a user name and password from every address in the history.</maml:para>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address in the history. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -67171,7 +67171,7 @@ History can be read and exported from a backup, but not put back.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RemoveQueryStrings</maml:name>
         <maml:description>
-          <maml:para>Remove the query string, the fragment, and a user name and password from every address in the history.</maml:para>
+          <maml:para>Remove the query string, the fragment, and a user name and password from every address in the history. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -67209,7 +67209,7 @@ History can be read and exported from a backup, but not put back.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Include the history without search terms and sign-in links.</maml:title>
+        <maml:title>Include the history, with query strings removed from its addresses.</maml:title>
         <dev:code>$backup = Get-OfficeBrowserProfile -Browser Edge | Backup-OfficeBrowserProfile -Path ./old-pc.zip -IncludeHistory -RemoveQueryStrings
             $backup.Diagnostics</dev:code>
         <dev:remarks>
@@ -83712,7 +83712,8 @@ The result's Files collection lists the files that were published.</maml:para>
             <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
 Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
 path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
-fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename, except in MSI
+packages, which always use Fail. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.</maml:para>
           </maml:description>
@@ -83729,7 +83730,7 @@ list the regular files explicitly.</maml:para>
             <maml:para>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
 SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
-device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</maml:para>
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them. MSI packages always use Fail.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
           <dev:type>
@@ -83805,7 +83806,8 @@ device records: Fail (the default), Skip or Rename. The result's AdjustedMembers
             <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
 Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
 path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
-fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename, except in MSI
+packages, which always use Fail. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.</maml:para>
           </maml:description>
@@ -83834,7 +83836,7 @@ list the regular files explicitly.</maml:para>
             <maml:para>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
 SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
-device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</maml:para>
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them. MSI packages always use Fail.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
           <dev:type>
@@ -83898,7 +83900,8 @@ device records: Fail (the default), Skip or Rename. The result's AdjustedMembers
           <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
 Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
 path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
-fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename, except in MSI
+packages, which always use Fail. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.</maml:para>
         </maml:description>
@@ -83927,7 +83930,7 @@ list the regular files explicitly.</maml:para>
           <maml:para>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
 SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
-device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</maml:para>
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them. MSI packages always use Fail.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
         <dev:type>
@@ -84296,8 +84299,9 @@ content also stores its report, and a save that fails for another reason sets it
     </command:details>
     <maml:description>
       <maml:para>The file extension picks the format. An HTML file starts with the most visited sites and the visits per day. The file isn't
-encrypted and shows what its owner looked at, so get their consent and use -RemoveQueryStrings to keep search terms and sign-in
-links out of it.</maml:para>
+encrypted and shows what its owner looked at, so get their consent. -RemoveQueryStrings removes the query string,
+the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and
+links that sign their owner in.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Profile">
@@ -84401,7 +84405,7 @@ links out of it.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -84560,7 +84564,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -84731,7 +84735,7 @@ content also stores its report, and a save that fails for another reason sets it
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RemoveQueryStrings</maml:name>
         <maml:description>
-          <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+          <maml:para>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -105402,7 +105406,8 @@ be read is written as warnings.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>History is private. Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their
-owner in; -RemoveQueryStrings takes those parts out. The profile isn't changed and Chromium browsers may keep running. Firefox on
+owner in. -RemoveQueryStrings removes the query string, the fragment, and a user name and password. Paths and page titles stay,
+so terms and tokens in them remain. The profile isn't changed and Chromium browsers may keep running. Firefox on
 Windows must be closed. The command works on a temporary copy that only you can read, and deletes it. History can't be put back
 into a browser.</maml:para>
     </maml:description>
@@ -105448,7 +105453,7 @@ into a browser.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -105529,7 +105534,7 @@ into a browser.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -105622,7 +105627,7 @@ into a browser.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RemoveQueryStrings</maml:name>
         <maml:description>
-          <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+          <maml:para>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -200637,7 +200642,9 @@ History, passwords, cookies and other data are not.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Mode</maml:name>
           <maml:description>
-            <maml:para>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</maml:para>
+            <maml:para>Merge adds what the profile doesn't have. Replace also removes the other bookmarks of a Chromium profile, except those
+the browser keeps for a signed-in account. For Firefox, only an import file with the extension .jsonlz4 or .json replaces
+bookmarks. An .html import file only ever adds, in every browser, so delete the old bookmarks in the browser first.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">BrowserRestoreMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -200738,7 +200745,9 @@ History, passwords, cookies and other data are not.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Mode</maml:name>
           <maml:description>
-            <maml:para>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</maml:para>
+            <maml:para>Merge adds what the profile doesn't have. Replace also removes the other bookmarks of a Chromium profile, except those
+the browser keeps for a signed-in account. For Firefox, only an import file with the extension .jsonlz4 or .json replaces
+bookmarks. An .html import file only ever adds, in every browser, so delete the old bookmarks in the browser first.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">BrowserRestoreMode</command:parameterValue>
           <command:parameterValueGroup>
@@ -200851,7 +200860,9 @@ History, passwords, cookies and other data are not.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Mode</maml:name>
         <maml:description>
-          <maml:para>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</maml:para>
+          <maml:para>Merge adds what the profile doesn't have. Replace also removes the other bookmarks of a Chromium profile, except those
+the browser keeps for a signed-in account. For Firefox, only an import file with the extension .jsonlz4 or .json replaces
+bookmarks. An .html import file only ever adds, in every browser, so delete the old bookmarks in the browser first.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">BrowserRestoreMode</command:parameterValue>
         <command:parameterValueGroup>

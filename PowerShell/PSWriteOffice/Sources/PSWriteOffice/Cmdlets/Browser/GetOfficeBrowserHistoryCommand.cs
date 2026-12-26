@@ -5,7 +5,8 @@ namespace PSWriteOffice.Cmdlets.Browser;
 
 /// <summary>Reads visited pages, downloads, or visits per site or day from a browser profile or a backup.</summary>
 /// <para>History is private. Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their
-/// owner in; -RemoveQueryStrings takes those parts out. The profile isn't changed and Chromium browsers may keep running. Firefox on
+/// owner in. -RemoveQueryStrings removes the query string, the fragment, and a user name and password. Paths and page titles stay,
+/// so terms and tokens in them remain. The profile isn't changed and Chromium browsers may keep running. Firefox on
 /// Windows must be closed. The command works on a temporary copy that only you can read, and deletes it. History can't be put back
 /// into a browser.</para>
 /// <example><summary>List the downloads of a profile.</summary>
@@ -40,7 +41,7 @@ public sealed class GetOfficeBrowserHistoryCommand : OfficeBrowserCmdlet {
     [Parameter, ValidateNotNullOrEmpty]
     public string[] HostName { get; set; } = Array.Empty<string>();
 
-    /// <summary>Remove the query string, the fragment, and a user name and password from every address.</summary>
+    /// <summary>Remove the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and can still hold search terms and tokens.</summary>
     [Parameter]
     public SwitchParameter RemoveQueryStrings { get; set; }
 
