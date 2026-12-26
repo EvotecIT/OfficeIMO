@@ -72,6 +72,7 @@ namespace OfficeIMO.Excel {
         public int Calculate() {
             using var context = new FormulaCalculationContext();
             int count = Calculate(context);
+            if (context.HasStaleResults) _excelDocument.UpdateStaleResultRequest(hasStaleResults: true, wholeWorkbook: false);
             if (count > 0) WriteLock(_excelDocument.RefreshStoredChartValues);
             return count;
         }
@@ -153,9 +154,15 @@ namespace OfficeIMO.Excel {
                             SetFormulaCachedValue(cell, result);
                             if (TryGetCalculatedArray(cell, out FormulaArrayValue array)) WriteFixedArrayFormulaCache(cell, array);
                         }
-                        // Writing an equal value would only replace the attribute object.
-                        if (cell.CalculateCell != false) cell.SetCalculateCell(false);
-                        recalculatedCells.Add(cell.Reference ?? string.Empty);
+                        if (result.IsUnevaluatedFormulaCache && _excelDocument.HasFormulaMutationsSinceLoad) {
+                            // The value follows a stored result that may be out of date, so the cell stays marked as such.
+                            allFormulasEvaluated = false;
+                            context.HasStaleResults = true;
+                        } else {
+                            // Writing an equal value would only replace the attribute object.
+                            if (cell.CalculateCell != false) cell.SetCalculateCell(false);
+                            recalculatedCells.Add(cell.Reference ?? string.Empty);
+                        }
                         changed = true;
                         count++;
                     }
@@ -402,8 +409,10 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static string? GetFormulaCachedText(ExcelFormulaCell cell) {
+        private string? GetFormulaCachedText(ExcelFormulaCell cell) {
             string? text = cell.ValueText;
+            if (text != null && cell.ValueType == ExcelCellValueType.SharedString && cell.Record!.TryGetPosition(out int row, out int column))
+                return FormulaModel.ReadValue(row, column).CachedText;
             return text != null && cell.ValueType == ExcelCellValueType.String
                 ? Utilities.ExcelSanitizer.DecodeXString(text) : text;
         }
@@ -442,7 +451,10 @@ namespace OfficeIMO.Excel {
 
         private int _scalarFormulaEvaluationDepth;
 
-        private bool TryEvaluateFormulaValueCore(string formula, out FormulaArgumentValue result) {
+        /// <param name="formula">The expression to calculate.</param>
+        /// <param name="result">Its value.</param>
+        /// <param name="takesFirst">Set for the outer call of an ordinary formula, which shows the first element of an array.</param>
+        private bool TryEvaluateFormulaValueCore(string formula, out FormulaArgumentValue result, bool takesFirst = false) {
             result = default;
             if (string.IsNullOrWhiteSpace(formula) || formula.Length > MaxSupportedFormulaLength) {
                 return false;
@@ -473,7 +485,7 @@ namespace OfficeIMO.Excel {
                     if (t_formulaArrayMode == FormulaArrayMode.Ordinary) {
                         if (GetArgumentArrayMode(functionCall) is FormulaArrayMode argumentMode and not FormulaArrayMode.Ordinary) {
                             using var argumentScope = new FormulaArrayModeScope(argumentMode);
-                            return TryEvaluateFormulaValueCore(formula, out result);
+                            return TryEvaluateFormulaValueCore(formula, out result, takesFirst: true);
                         }
                     }
                     if (HasUnsettledArrayArgument(function, args)) return false;
@@ -504,15 +516,11 @@ namespace OfficeIMO.Excel {
                         bool evaluated = function == "FREQUENCY"
                             ? TryEvaluateFrequency(args, out FormulaArrayValue array)
                             : TryEvaluateModeMultiple(args, out array);
-                        if (!evaluated) return false;
-                        result = array.First;
-                        return true;
+                        return evaluated && TryTakeSingleElement(array, takesFirst, out result);
                     }
                     if (function == "ISREF") return TryEvaluateIsReference(args, out result);
                     if (function == "TRIMRANGE") {
-                        if (!TryEvaluateTrimRange(functionCall, 0, out FormulaArrayValue range)) return false;
-                        result = range.First;
-                        return true;
+                        return TryEvaluateTrimRange(functionCall, 0, out FormulaArrayValue range) && TryTakeSingleElement(range, takesFirst, out result);
                     }
                     if (function == "AGGREGATE") return TryEvaluateAggregateValue(args, out result);
                     if (function == "SUBTOTAL") return TryEvaluateSubtotalValue(args, out result);
@@ -599,16 +607,13 @@ namespace OfficeIMO.Excel {
                     if (IsTextFormattingFunction(function)) return TryEvaluateTextFormatting(function, args, out result);
                     if (IsOddSecurityFunction(function)) return TryEvaluateOddSecurity(function, args, out result);
                     if (IsMatrixArrayFunction(function)) {
-                        if (!TryEvaluateMatrixArrayFunction(function, args, 0, out FormulaArrayValue matrix)) return false;
-                        result = matrix.First;
-                        return true;
+                        return TryEvaluateMatrixArrayFunction(function, args, 0, out FormulaArrayValue matrix)
+                            && TryTakeSingleElement(matrix, takesFirst, out result);
                     }
                     // TRANSPOSE turns a range only in a cell authored as an array.
                     if ((function != "TRANSPOSE" || t_formulaArrayMode == FormulaArrayMode.Ordinary && !ReadsRange(args)) && ExcelFormulaCapabilities.IsArrayFunction(function)) {
-                        // A cell that does not spill shows the first element.
-                        if (!TryEvaluateArrayValue(formula, 0, out FormulaArrayValue array)) return false;
-                        result = array.First;
-                        return !result.IsUnresolvedFormula;
+                        return TryEvaluateArrayValue(formula, 0, out FormulaArrayValue array) && TryTakeSingleElement(array, takesFirst, out result)
+                            && !result.IsUnresolvedFormula;
                     }
                     functionCall.IsNumericCoreCall = true;
                 }
@@ -640,6 +645,15 @@ namespace OfficeIMO.Excel {
             if (error.IsError) { result = error; return true; }
 
             return false;
+        }
+
+        /// <summary>
+        /// Reads the one value of an array where a single value belongs. An ordinary formula takes the first of several.
+        /// Inside a calculation over arrays the others would be lost, so that calculation has to handle them itself.
+        /// </summary>
+        private static bool TryTakeSingleElement(FormulaArrayValue array, bool takesFirst, out FormulaArgumentValue value) {
+            value = array.First;
+            return array.Length == 1 || takesFirst || t_formulaArrayMode == FormulaArrayMode.Ordinary;
         }
 
         private bool TryEvaluateFormula(string formula, out double result) {

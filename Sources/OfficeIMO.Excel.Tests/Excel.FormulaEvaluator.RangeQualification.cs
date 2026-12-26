@@ -146,17 +146,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Unqualified_array_reference_errors_do_not_leak_into_dependent_scalar_calculation() {
+        public void Array_reference_errors_reach_dependent_calculations_as_errors() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Array owner");
             sheet.Cell(1, 6).Value(42d);
             sheet.SetArrayFormula("F1:F1", "SORT(OFFSET(A1,-1,0))");
             sheet.Cell(1, 8).Formula("COUNT(F1)");
             sheet.Cell(2, 8).Formula("IFERROR(SUM(F1),99)");
-            Assert.Equal(2, document.Calculate());
-            Assert.True(sheet.TryGetCachedFormulaValue(1, 6, out string? source)); Assert.Equal("42", source);
-            Assert.True(sheet.TryGetCachedFormulaValue(1, 8, out string? count)); Assert.Equal("1", count);
-            Assert.True(sheet.TryGetCachedFormulaValue(2, 8, out string? sum)); Assert.Equal("42", sum);
+            Assert.Equal(3, document.Calculate());
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 6, out string? source)); Assert.Equal("#REF!", source);
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 8, out string? count)); Assert.Equal("0", count);
+            Assert.True(sheet.TryGetCachedFormulaValue(2, 8, out string? sum)); Assert.Equal("99", sum);
         }
     }
 }

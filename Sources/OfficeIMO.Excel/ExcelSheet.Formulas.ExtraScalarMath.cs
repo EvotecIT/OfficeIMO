@@ -13,9 +13,6 @@ namespace OfficeIMO.Excel {
             }
             double first = 0;
             // These came from an add-in, which takes no range. An argument that cannot be calculated still leaves the call alone.
-            bool IsSeveralCells(string token) => MayBeRange(token)
-                && TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
-                && (top != bottom || left != right);
             if (tokens.Any(IsSeveralCells)) {
                 if (tokens.Any(token => !IsSeveralCells(token) && !TryFinancialScalar(token, out _, out _, allowBoolean: false))) return false;
                 result = FormulaArgumentValue.Error("#VALUE!");

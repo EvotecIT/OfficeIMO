@@ -76,6 +76,8 @@ namespace OfficeIMO.Excel {
             if (reason != null) _deferredPackageOpenings.Add(reason);
             if (_xlsbDeferredBaseline is not { } original) return;
             if (ReferenceEquals(original, bytes)) {
+                // The guard parses every worksheet, after which a part no longer proves it holds its loaded content.
+                foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) sheet.CaptureOriginalDynamicSpillFingerprintIfSafe();
                 _xlsbPreservationGuard = XlsbProjectionPreservationGuard.Capture(this);
                 _xlsbDocumentPropertiesSnapshot = XlsbDocumentPropertyParts.Snapshot.Take(this);
             } else {

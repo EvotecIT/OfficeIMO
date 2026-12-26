@@ -32,11 +32,21 @@ namespace OfficeIMO.Excel {
         private bool TryResolveOperatorAreas(string token, out List<FormulaArea> areas) {
             areas = new List<FormulaArea>();
             if (!HasReferenceOperator(token)) return false;
-            int budget = MaxResolvedFormulaRangeCells;
-            if (!TryResolveFormulaAreas(token, this, 0, areas, ref budget, out FormulaArgumentValue error)) return false;
-            if (error.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = error;
-            return !error.IsError;
+            // An operand that is no reference is tried as a value, which reads the same text as a reference again.
+            var resolving = (this, _formulaEvaluationCellReference, token);
+            if (!(t_resolvingOperatorAreas ??= new()).Add(resolving)) return false;
+            try {
+                int budget = MaxResolvedFormulaRangeCells;
+                if (!TryResolveFormulaAreas(token, this, 0, areas, ref budget, out FormulaArgumentValue error)) return false;
+                if (error.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = error;
+                return !error.IsError;
+            } finally {
+                t_resolvingOperatorAreas.Remove(resolving);
+            }
         }
+
+        [ThreadStatic]
+        private static HashSet<(ExcelSheet Sheet, string? Cell, string Token)>? t_resolvingOperatorAreas;
 
         /// <summary>Reads the cells of a union, as in SUM((A1:A3,C1:C3)), or of an intersection of several blocks, area by area.</summary>
         private bool TryResolveUnionValues(string token, out List<FormulaArgumentValue> values, ref int budget,

@@ -14,17 +14,17 @@ namespace OfficeIMO.Excel {
             int minimum = function is "REDUCE" or "SCAN" or "MAKEARRAY" ? 3 : 2;
             if (tokens.Count < minimum || (function != "MAP" && tokens.Count != minimum)) return false;
             string callable = tokens[tokens.Count - 1];
-            if (!TryGetLambdaValue(callable, out FormulaLambda lambda)) {
-                if (!TryResolveFormulaArgument(callable, out FormulaArgumentValue qualified) || qualified.IsUnresolvedFormula) return false;
-                array = ArrayError(qualified.IsError ? qualified.ErrorCode! : "#VALUE!");
-                return true;
-            }
             int requiredParameters = function switch {
                 "MAP" => tokens.Count - 1,
                 "BYROW" or "BYCOL" => 1,
                 _ => 2
             };
-            if (lambda.Parameters.Length != requiredParameters) {
+            if (!TryGetLambdaValue(callable, out FormulaLambda lambda) && !TryGetFunctionLambda(callable, requiredParameters, out lambda)) {
+                if (!TryResolveFormulaArgument(callable, out FormulaArgumentValue qualified) || qualified.IsUnresolvedFormula) return false;
+                array = ArrayError(qualified.IsError ? qualified.ErrorCode! : "#VALUE!");
+                return true;
+            }
+            if (requiredParameters < lambda.RequiredParameters || requiredParameters > lambda.Parameters.Length) {
                 array = ArrayError("#VALUE!");
                 return true;
             }
@@ -36,9 +36,24 @@ namespace OfficeIMO.Excel {
             };
         }
 
+        /// <summary>Reads the bare name of a function, as SUM in BYROW(A1:B9,SUM), as a lambda that hands its parameters to it.</summary>
+        private bool TryGetFunctionLambda(string token, int parameterCount, out FormulaLambda lambda) {
+            lambda = null!;
+            string name = token.Trim();
+            bool stored = name.StartsWith("_xleta.", StringComparison.OrdinalIgnoreCase);
+            if (stored) name = name.Substring(7);
+            name = GetArrayFunctionName(name);
+            if (!ExcelFormulaCapabilities.IsBuiltInFunction(name)
+                || !stored && (TryGetLexicalValue(name, out _) || TryGetDefinedNameReference(GetFormulaDefinedNameCatalog(), name, out _, out _, out _))) return false;
+            string[] parameters = Enumerable.Range(1, parameterCount)
+                .Select(index => "argument" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            lambda = new FormulaLambda(this, null, parameters, name + "(_xlpm." + string.Join(",_xlpm.", parameters) + ")");
+            return true;
+        }
+
         private bool TryEvaluateMap(IReadOnlyList<string> tokens, FormulaLambda lambda, int depth, out FormulaArrayValue output) {
             output = null!;
-            var inputs = new FormulaLookupSource[lambda.Parameters.Length];
+            var inputs = new FormulaLookupSource[tokens.Count - 1];
             int budget = MaxFormulaArrayCells;
             int rows = 0, columns = 0, commonRows = int.MaxValue, commonColumns = int.MaxValue;
             for (int index = 0; index < inputs.Length; index++) {

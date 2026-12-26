@@ -6,7 +6,8 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 - **`FORECAST.ETS` family**: Calculate the forecast, confidence interval, seasonality and statistics functions with results that match Excel. This needs workbooks calculated by Excel for seasonal and noisy series, because its parameter search is undocumented. Until then formulas keep their stored values.
 - **Array sorting and masks**: Extend [array calculation](../officeimo.excel-guide.md#formula-inspection-and-calculation-policy) with `SORT` keys whose order depends on the language, error keys and text masks. Results must match values saved by Excel.
-- **Add-in functions over ranges**: Calculate `EDATE`, `EOMONTH`, `YEARFRAC` and `NETWORKDAYS` in array formulas the way Excel treats these former add-in functions.
+- **Array arguments of more functions**: Calculate every element for the financial, distribution and engineering functions, `WORKDAY.INTL` and `NETWORKDAYS.INTL` over ranges, and `INDEX` with a list of rows and column 0.
+- **Bond and coupon functions**: Match the values Excel stores for `COUPDAYS` and related functions at month ends, in the 1904 date system and in the last coupon period.
 - **Rich errors**: Give more detail when an array formula returns or meets one of the newer rich-value errors.
 
 ## Pivot tables
@@ -29,7 +30,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **Chart sheets and newer drawings**: Write chart sheets, newer chart types such as waterfall and treemap (ChartEx), and SmartArt when saving as XLSB. The [XLSB matrix](../Compatibility/generated/excel-xlsb.md) lists what is refused today.
 - **Extended data validation**: Read and write the validation rules that Excel 2010 and later store in `BrtDVal14` records.
 - **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
-- **`LET`, `LAMBDA` and rich values**: Write these functions, names local to another worksheet, linked data types and pictures in cells.
+- **`LET`, `LAMBDA` and rich values**: Write `LET`, `LAMBDA`, the functions that call a lambda, `GROUPBY` and `PIVOTBY`, cells that show `#SPILL!` or `#CALC!`, names local to another worksheet, linked data types and pictures in cells.
 - **Edits to loaded XLSB workbooks**: Save the edits that are still refused: new named cell styles, workbook properties, protection with a modern password hash, new printer settings, table columns removed while a slicer or an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
 - **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 

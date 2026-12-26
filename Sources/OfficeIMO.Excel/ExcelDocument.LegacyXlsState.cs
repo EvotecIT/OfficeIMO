@@ -226,6 +226,7 @@ namespace OfficeIMO.Excel {
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 document.MarkLoadedFromLegacyXls(sourcePath, workbook, cancellationToken, ownedProjection, nativeRecordsAreComplete);
+                document.MarkFormulaCachesLoaded();
                 return document;
             } catch {
                 document.Dispose();

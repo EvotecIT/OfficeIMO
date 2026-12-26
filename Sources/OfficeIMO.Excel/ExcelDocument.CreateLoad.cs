@@ -410,6 +410,7 @@ namespace OfficeIMO.Excel {
             if (owned != null) {
                 try {
                     owned.MarkLoadedFromOwnedXlsb(filePath, workbook);
+                    owned.MarkFormulaCachesLoaded();
                     return owned;
                 } catch {
                     owned.Dispose();
@@ -428,6 +429,7 @@ namespace OfficeIMO.Excel {
                 document = ReopenProjectedWorkbookReadOnly(document);
             }
             document.MarkLoadedFromXlsb(filePath, workbook);
+            document.MarkFormulaCachesLoaded();
             return document;
         }
 
