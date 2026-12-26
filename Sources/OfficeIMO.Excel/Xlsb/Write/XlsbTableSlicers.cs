@@ -14,12 +14,16 @@ internal static class XlsbTableSlicers {
         using var archive = new ZipArchive(new MemoryStream(source.OriginalPackageBytes, writable: false), ZipArchiveMode.Read);
         if (!XlsbPackageDetector.TryFindWorkbookPart(archive, out string? workbookPart)) return false;
         var parts = new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = source.MaxPartBytes });
+        var budget = new XlsbRecordReadBudget(source.MaxRecordCount);
         foreach (XlsbPackageRelationship relationship in parts.ReadRelationships(workbookPart!).Values) {
             if (relationship.IsExternal || !relationship.Type.EndsWith("/slicerCache", StringComparison.Ordinal)) continue;
             using var part = new MemoryStream(parts.ReadPart(XlsbPackagePartReader.ResolveTarget(workbookPart!, relationship.Target)), writable: false);
             // A blank future-record header precedes the column id and the table id (MS-XLSB 2.4.282).
-            if (XlsbRecordReader.ReadAll(part).Any(record => record.Type == BrtBeginTableSlicerCache && XlsbFormulaTokenScanner.ReadUInt32(record.Data, 8) == table
-                && columns?.Contains(XlsbFormulaTokenScanner.ReadUInt32(record.Data, 4)) != false)) return true;
+            while (XlsbRecordReader.TryRead(part, XlsbRecordReader.DefaultMaxRecordBytes, out XlsbRecord record)) {
+                budget.Consume();
+                if (record.Type == BrtBeginTableSlicerCache && XlsbFormulaTokenScanner.ReadUInt32(record.Data, 8) == table
+                    && columns?.Contains(XlsbFormulaTokenScanner.ReadUInt32(record.Data, 4)) != false) return true;
+            }
         }
         return false;
     }

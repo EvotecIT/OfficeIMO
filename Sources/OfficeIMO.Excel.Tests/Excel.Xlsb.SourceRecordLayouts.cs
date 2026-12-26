@@ -25,12 +25,14 @@ public sealed class ExcelXlsbSourceRecordLayoutsTests {
         untouched["Data"].Cell(6, 1).Value("new");
         Assert.Equal(new[] { 427, 426 }, GroupTypes(untouched.ToBytes(ExcelFileFormat.Xlsb)));
 
-        // A cell that both ranges cover belongs to neither when it names another cell.
-        using ExcelDocument damaged = Load(Rewrite(workbook, static (record, write) => {
-            if (record.Type == 9 && XlsbFormulaGroup.Read(record.Data, 18) == 5 && XlsbFormulaGroup.Read(record.Data, 23) == 2) XlsbFormulaGroup.Put(record.Data, 23, 8);
+        // A cell that names no group has no formula, whether one range covers it, as in B4, or two.
+        uint row = 0;
+        using ExcelDocument damaged = Load(Rewrite(workbook, (record, write) => {
+            if (record.Type == 0) row = XlsbFormulaGroup.Read(record.Data, 0);
+            if (record.Type == 9 && row >= 2) XlsbFormulaGroup.Put(record.Data, 23, 8);
             write(record.Type, record.Data);
         }));
-        Assert.Null(damaged["Data"].GetFormulaText(3, 2));
+        Assert.Equal(new[] { "A1+5", "A2+5", null, null }, Enumerable.Range(1, 4).Select(line => damaged["Data"].GetFormulaText(line, 2)));
 
         static void AssertFormulas(ExcelDocument document, string second) {
             ExcelSheet sheet = document["Data"];

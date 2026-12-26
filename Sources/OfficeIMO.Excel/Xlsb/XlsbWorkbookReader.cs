@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.Xlsb {
             var workbook = new XlsbWorkbook(
                 (byte[])packageBytes.Clone(),
                 resolved.MaxPartBytes,
-                resolved.MaxPackageBytes);
+                resolved.MaxPackageBytes, resolved.MaxRecordCount);
             using var packageStream = new MemoryStream(packageBytes, writable: false);
             using var archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
             var parts = new XlsbPackagePartReader(archive, resolved);

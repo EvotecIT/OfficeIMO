@@ -53,7 +53,7 @@ internal sealed class XlsbSourceFormulas {
         bool found = false;
         try {
             ExcelFormulaSyntaxTree.Parse(formula).RewriteStructuredReferences((name, selector) => {
-                found |= _changedColumns.Any(item => string.Equals(item.Table, name, StringComparison.OrdinalIgnoreCase)
+                found |= _changedColumns.Any(item => (name == null || string.Equals(item.Table, name, StringComparison.OrdinalIgnoreCase))
                     && ExcelFormulaSyntaxTree.ContainsStructuredColumn(selector, item.Columns));
                 return null;
             });

@@ -88,19 +88,23 @@ internal sealed class XlsbFormulaGroup {
     internal static ExcelCellRangeIndex<XlsbFormulaGroup> CreateRangeIndex(IEnumerable<XlsbFormulaGroup> groups) => new(groups.Select(static group =>
         (group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn, group)));
 
-    /// <summary>The group a cell belongs to: the one that starts at the cell its PtgExp names, or else the only one whose range covers it.</summary>
+    /// <summary>
+    /// The group a cell belongs to: the one that starts at the cell its PtgExp names. Without the column of that cell, it is
+    /// the only group whose range covers the cell.
+    /// </summary>
     internal static XlsbFormulaGroup? FindOwner(ExcelCellRangeIndex<XlsbFormulaGroup> groups, int row, int column, byte[]? payload) {
         if (!IsGroupReference(payload)) return null;
         // PtgExp holds the row; its extra data holds the column.
-        uint ownerRow = Read(payload!, 7), ownerColumn = payload!.Length >= 19 ? Read(payload, 15) : uint.MaxValue;
+        bool complete = payload!.Length >= 19;
+        uint ownerRow = Read(payload, 7), ownerColumn = complete ? Read(payload, 15) : 0;
         XlsbFormulaGroup? covering = null;
         int count = 0;
         foreach (XlsbFormulaGroup group in groups.At(row, column)) {
-            if (group.AnchorRow - 1 == ownerRow && group.AnchorColumn - 1 == ownerColumn) return group;
+            if (complete && group.AnchorRow - 1 == ownerRow && group.AnchorColumn - 1 == ownerColumn) return group;
             covering = group;
             count++;
         }
-        return count == 1 ? covering : null;
+        return !complete && count == 1 ? covering : null;
     }
     internal static bool IsGroupReference(byte[]? payload) => payload != null && payload.Length >= 15 && Read(payload, 2) == 5 && payload[6] == 1;
     internal static uint Read(byte[] data, int offset) => XlsbFormulaTokenScanner.ReadUInt32(data, offset);

@@ -369,6 +369,24 @@ public sealed class ExcelXlsbLoadedEditsTests {
     }
 
     [Fact]
+    public void Renaming_a_column_leaves_the_formulas_of_other_columns_alone() {
+        using ExcelDocument created = CreateTableSource();
+        created["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "S", "Gross" });
+        created["Report"].Cell(1, 1).Formula("_xlfn.IFS(Prices[Gross],1)");
+        // MAP can be read but not written, so its formula has to stay as it is.
+        using ExcelDocument document = Load(Rewrite(Save(created), Workbook, static (record, write) => {
+            for (int index = 0; record.Type == 39 && index <= record.Data.Length - 6; index++) {
+                if (Encoding.Unicode.GetString(record.Data, index, 6) == "IFS") Encoding.Unicode.GetBytes("MAP").CopyTo(record.Data, index);
+            }
+            write(record.Type, record.Data);
+        }));
+        Assert.Equal("_xlfn.MAP(Prices[Gross],1)", document["Report"].GetFormulaText(1, 1));
+        document["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "Duty", "Gross" });
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Equal("_xlfn.MAP(Prices[Gross],1)", saved["Report"].GetFormulaText(1, 1));
+    }
+
+    [Fact]
     public void A_table_column_stays_while_a_formula_that_could_not_be_read_or_a_slicer_uses_it() {
         using ExcelDocument created = CreateTableSource();
         created.SetNamedRange("Rate", "'Data'!$B$2", save: false);

@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelXlsbNativeNameReferencesTests {
     [Fact]
     public void Global_name_token_respects_later_local_shadow_on_its_sheet() {
-        var workbook = new XlsbWorkbook(Array.Empty<byte>(), 1024, 1024);
+        var workbook = new XlsbWorkbook(Array.Empty<byte>(), 1024, 1024, 1024);
         workbook.AddDefinedName(new XlsbDefinedName(0, 0, uint.MaxValue, "Rate", Array.Empty<byte>(),
             Array.Empty<byte>(), null, 0, 0));
         byte[] token = { 0x43, 1, 0, 0, 0 };
