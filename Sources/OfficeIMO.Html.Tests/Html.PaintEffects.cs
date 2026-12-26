@@ -72,6 +72,9 @@ public sealed class HtmlPaintEffectTests {
         40, 20, "#0f0", 40, 60, "#00f")]
     [InlineData("<div style='background:red!important'><template shadowrootmode='open'><style>:is(:host){background:lime!important;height:80px}:host>i+i{color:red}body i+i{height:80px;background:red}i{display:block}</style><i></i><i></i></template></div>",
         20, 40, "#0f0", 60, 40, "#0f0")]
+    // Escapes and comments are not shadow selectors, and a slot name that cannot be read styles no slot.
+    [InlineData("<div class='on'><template shadowrootmode='open'><style>:host(/*)*/.on){background:lime}.\\:host{height:40px;background:blue}::slotted(b){display:block;height:40px}/**/slot[ name = 'x' ]::slotted(b){background:lime}slot[name='\\78']::slotted(b){background:red}</style><i class=':host' style='display:block'></i><slot name='x'></slot></template><b slot='x'></b></div>",
+        40, 20, "#00f", 40, 60, "#0f0")]
     [InlineData("<div class='on'><template shadowrootmode='open'><style>:host(.on){background:lime}:host{background:red;height:80px}</style></template></div>",
         20, 40, "#0f0", 60, 40, "#0f0")]
     [InlineData("<div><template shadowrootmode='open'><style>div{height:40px;background:lime}</style><div></div><slot></slot></template><div style='height:40px'></div></div>",

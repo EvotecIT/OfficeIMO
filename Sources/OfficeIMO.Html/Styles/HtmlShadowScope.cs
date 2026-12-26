@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 
 namespace OfficeIMO.Html;
@@ -23,13 +24,19 @@ internal static class HtmlShadowScope {
             target.SetAttribute(attribute, target.GetAttribute(attribute) is { Length: > 0 } existing ? existing + " " + token : token);
     }
 
-    /// <summary>Restricts slotted nodes to the slot that <c>slot[name=x]</c> or <c>slot:not([name])</c> names before the function.</summary>
+    private static readonly Regex NamedSlot = new Regex(
+        @"^[^\[(]*\[\s*name\s*=\s*(?:""(?<name>[^""\\]*)""|'(?<name>[^'""\\]*)'|(?<name>[^\s""'\\\]]+))\s*\]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex DefaultSlot = new Regex(@"^[^\[(]*:not\(\s*\[\s*name\s*\]\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Restricts slotted nodes to the slot that <c>slot[name=x]</c> or <c>slot:not([name])</c> names before the function.
+    /// Another attribute selector gives a restriction that no node meets, rather than styling the nodes of every slot.
+    /// </summary>
     private static string SlotRestriction(string slot, string scope) {
-        string? name = null;
-        int start = slot.IndexOf("[name=", StringComparison.OrdinalIgnoreCase), end = start < 0 ? -1 : slot.IndexOf(']', start);
-        if (end > 0) name = slot.Substring(start + 6, end - start - 6).Trim('"', '\'');
-        else if (slot.IndexOf(":not([name])", StringComparison.OrdinalIgnoreCase) >= 0) name = string.Empty;
-        return name == null || name.IndexOfAny(new[] { '"', '\\' }) >= 0 ? string.Empty : "[" + SlotAttribute + "~=\"" + scope + ":" + name + "\"]";
+        if (slot.IndexOf('[') < 0) return string.Empty;
+        Match named = NamedSlot.Match(slot);
+        string token = named.Success ? ":" + named.Groups["name"].Value : DefaultSlot.IsMatch(slot) ? ":" : "?";
+        return "[" + SlotAttribute + "~=\"" + scope + token + "\"]";
     }
 
     /// <summary>
@@ -84,20 +91,24 @@ internal static class HtmlShadowScope {
     private static string RewriteMarks(string css, string scope) {
         string host = "[" + HostAttribute + "~=\"" + scope + "\"]", slotted = "[" + SlottedAttribute + "~=\"" + scope + "\"]";
         var result = new StringBuilder(css.Length + 64);
+        // The compound being read starts here in the result. Its text is kept without comments.
+        int compound = 0, brackets = 0;
+        var slot = new StringBuilder();
         for (int index = 0; index < css.Length;) {
             char current = css[index];
-            int end = current is '"' or '\'' ? EndOfString(css, index)
+            int end = current == '\\' ? Math.Min(css.Length, index + 2)
+                : current is '"' or '\'' ? EndOfString(css, index)
                 : current == '/' && index + 1 < css.Length && css[index + 1] == '*' ? EndOfComment(css, index)
                 : index;
             if (end > index) {
                 result.Append(css, index, end - index);
+                if (current != '/') slot.Append(css, index, end - index);
                 index = end;
             } else if (current == ':' && TryReadFunction(css, index, "::slotted", out string argument, out end)) {
                 // Slots are replaced by their nodes, which remember the name of their slot.
-                int length = result.Length;
-                while (length > 0 && !char.IsWhiteSpace(result[length - 1]) && ",{}>+~;/".IndexOf(result[length - 1]) < 0) length--;
-                string restriction = SlotRestriction(result.ToString(length, result.Length - length), scope);
-                result.Length = length;
+                string restriction = SlotRestriction(slot.ToString(), scope);
+                result.Length = compound;
+                slot.Clear();
                 result.Append(":is(").Append(slotted).Append(restriction).Append(":is(").Append(argument).Append("))");
                 index = end;
             } else if (current == ':' && TryReadFunction(css, index, ":host-context", out argument, out end)) {
@@ -112,6 +123,12 @@ internal static class HtmlShadowScope {
             } else {
                 result.Append(current);
                 index++;
+                if (current == '[') brackets++;
+                else if (current == ']') brackets = Math.Max(0, brackets - 1);
+                if (brackets == 0 && (char.IsWhiteSpace(current) || ",{}>+~;/".IndexOf(current) >= 0)) {
+                    compound = result.Length;
+                    slot.Clear();
+                } else slot.Append(current);
             }
         }
         return result.ToString();
@@ -127,7 +144,9 @@ internal static class HtmlShadowScope {
         int limit = Math.Min(css.Length, open + 2048);
         for (int index = open; index < limit; index++) {
             char current = css[index];
-            if (current is '"' or '\'') index = EndOfString(css, index) - 1;
+            if (current == '\\') index++;
+            else if (current is '"' or '\'') index = EndOfString(css, index) - 1;
+            else if (current == '/' && index + 1 < css.Length && css[index + 1] == '*') index = EndOfComment(css, index) - 1;
             else if (current is '{' or '}') return false;
             else if (current == '(') depth++;
             else if (current == ')' && --depth == 0) {
