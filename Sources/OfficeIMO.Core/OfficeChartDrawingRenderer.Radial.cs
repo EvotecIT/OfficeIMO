@@ -83,7 +83,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool wantsOutsideLabels = outsideLabels;
         PlaceRadialSlices(snapshot, layout, width, height, contentTop, categoryBottomLegendHeight, legendWidth, ref outsideLabels,
             out double centerX, out double centerY, out double radius, out double visualWidth, out double contentHeight);
-        string? movedInside = wantsOutsideLabels && !outsideLabels ? snapshot.Name : null;
+        bool movedInside = wantsOutsideLabels && !outsideLabels;
         double labelLeftBound = leftLegend ? legendWidth : 0D;
         double labelRightBound = leftLegend ? width : width - legendWidth;
         int maximumExplosion = GetMaximumRenderableExplosion(values, categories.Count);
@@ -137,7 +137,8 @@ public static partial class OfficeChartDrawingRenderer {
                     if (outsideLabels || movedOutside.Contains(i)) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                         value, total, sliceCenterX, sliceCenterY, radius, middle, hasSlice: true,
                         percentageRatio: ratio, i);
-                    else AddPieDataLabel(drawing, layout, style, GetPointDataLabelColor(style, values, i), categories[i], values, value, total, sliceCenterX, sliceCenterY, radius * PieInsideLabelRadiusRatio, middle, zeroLabelIndex: null, percentageRatio: ratio, i, movedInside);
+                    else AddPieDataLabel(drawing, layout, style, GetPointDataLabelColor(style, values, i), categories[i], values, value, total, sliceCenterX, sliceCenterY, radius * PieInsideLabelRadiusRatio, middle, zeroLabelIndex: null, percentageRatio: ratio, i,
+                        movedInside ? (snapshot.Name, GetSliceLabelRoom(layout, radius * PieInsideLabelRadiusRatio, radius, 0D, start, sweep)) : null);
                 }
 
                 start = end;
@@ -145,7 +146,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (outsideLabels) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                     0D, total, centerX, centerY, radius, GetFirstSliceAngle(snapshot.RadialLayout), hasSlice: false,
                     percentageRatio: 0D, i);
-                else AddPieDataLabel(drawing, layout, style, zeroLabelColor, categories[i], values, 0D, total, centerX, centerY, radius * 0.9D, GetFirstSliceAngle(snapshot.RadialLayout), zeroLabelIndex, percentageRatio: 0D, i, movedInside);
+                else AddPieDataLabel(drawing, layout, style, zeroLabelColor, categories[i], values, 0D, total, centerX, centerY, radius * 0.9D, GetFirstSliceAngle(snapshot.RadialLayout), zeroLabelIndex, percentageRatio: 0D, i, movedInside ? (snapshot.Name, 0D) : null);
                 zeroLabelIndex++;
             }
         }
@@ -220,7 +221,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool wantsOutsideLabels = outsideLabels;
         PlaceRadialSlices(snapshot, layout, width, height, contentTop, categoryBottomLegendHeight, legendWidth, ref outsideLabels,
             out double centerX, out double centerY, out double radius, out double visualWidth, out double contentHeight);
-        string? movedInside = wantsOutsideLabels && !outsideLabels ? snapshot.Name : null;
+        bool movedInside = wantsOutsideLabels && !outsideLabels;
         double labelLeftBound = leftLegend ? legendWidth : 0D;
         double labelRightBound = leftLegend ? width : width - legendWidth;
 
@@ -260,7 +261,8 @@ public static partial class OfficeChartDrawingRenderer {
                         if (outsideLabels) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                             value, total, sliceCenterX, sliceCenterY, outerRadius, middle, hasSlice: true,
                             percentageRatio: ratio, i);
-                        else AddPieDataLabel(drawing, layout, style, GetPointDataLabelColor(style, values, i), categories[i], values, value, total, sliceCenterX, sliceCenterY, (innerRadius + outerRadius) / 2D, middle, zeroLabelIndex: null, percentageRatio: ratio, i, movedInside);
+                        else AddPieDataLabel(drawing, layout, style, GetPointDataLabelColor(style, values, i), categories[i], values, value, total, sliceCenterX, sliceCenterY, (innerRadius + outerRadius) / 2D, middle, zeroLabelIndex: null, percentageRatio: ratio, i,
+                            movedInside ? (snapshot.Name, GetSliceLabelRoom(layout, (innerRadius + outerRadius) / 2D, outerRadius, innerRadius, start, sweep)) : null);
                     }
 
                     start = end;
@@ -268,7 +270,7 @@ public static partial class OfficeChartDrawingRenderer {
                     if (outsideLabels) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                         0D, total, centerX, centerY, outerRadius, GetFirstSliceAngle(snapshot.RadialLayout), hasSlice: false,
                         percentageRatio: 0D, i);
-                    else AddPieDataLabel(drawing, layout, style, zeroLabelColor, categories[i], values, 0D, total, centerX, centerY, (innerRadius + outerRadius) / 2D, GetFirstSliceAngle(snapshot.RadialLayout), zeroLabelIndex, percentageRatio: 0D, i, movedInside);
+                    else AddPieDataLabel(drawing, layout, style, zeroLabelColor, categories[i], values, 0D, total, centerX, centerY, (innerRadius + outerRadius) / 2D, GetFirstSliceAngle(snapshot.RadialLayout), zeroLabelIndex, percentageRatio: 0D, i, movedInside ? (snapshot.Name, 0D) : null);
                     zeroLabelIndex++;
                 }
             }
@@ -362,19 +364,19 @@ public static partial class OfficeChartDrawingRenderer {
         double centerY,
         double radius,
         double angle,
-        int? zeroLabelIndex, double percentageRatio, int pointIndex, string? movedInside = null) {
+        int? zeroLabelIndex, double percentageRatio, int pointIndex, (string Source, double Room)? movedInside = null) {
         string label = FormatDataLabel(layout, category, series, value, total, percentageRatio, pointIndex);
         if (string.IsNullOrWhiteSpace(label)) {
             return;
         }
 
         double labelWidth = GetPieInsideLabelWidth(label, layout);
-        // A label meant for outside the slices is left out rather than shortened; movedInside names its chart.
-        if (movedInside != null) {
+        // A label meant for outside the slices is left out rather than shortened when it needs more room than its slice has.
+        if (movedInside is { } moved) {
             labelWidth = Math.Max(40D, 12D + MeasureChartTextWidth(label, string.IsNullOrWhiteSpace(layout.DataLabelFontFamily) ? style.FontFamily : layout.DataLabelFontFamily,
                 layout.DataLabelFontSize.ToPoints(), layout.DataLabelFontStyle ?? OfficeFontStyle.Regular));
-            if (labelWidth > MaximumReservedRadialLabelWidth) {
-                ReportRenderApproximation(movedInside, "Data labels that do not fit inside the slices are left out.");
+            if (labelWidth > Math.Max(MaximumReservedRadialLabelWidth, moved.Room)) {
+                ReportRenderApproximation(moved.Source, "Data labels that do not fit inside the slices are left out.");
                 return;
             }
         }
@@ -387,6 +389,24 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         AddDataLabel(drawing, layout, style, label, x, y, labelWidth, labelHeight, OfficeAlignment.Center, labelColor);
+    }
+
+    /// <summary>The widest label box that stays in a slice when it is centred at the given radius on the middle of the slice.</summary>
+    private static double GetSliceLabelRoom(OfficeChartLayout layout, double labelRadius, double outerRadius, double innerRadius, double start, double sweep) {
+        double middle = start + sweep / 2D;
+        double x = Math.Cos(middle) * labelRadius, y = Math.Sin(middle) * labelRadius;
+        double halfHeight = Math.Max(12D, layout.DataLabelFontSize.ToPoints() + 6D) / 2D;
+        double room = double.MaxValue;
+        foreach (double edge in new[] { y - halfHeight, y, y + halfHeight }) {
+            if (Math.Abs(edge) >= outerRadius) return 0D;
+            room = Math.Min(room, Math.Sqrt(outerRadius * outerRadius - edge * edge) - Math.Abs(x));
+            if (Math.Abs(edge) < innerRadius) room = Math.Min(room, Math.Abs(x) - Math.Sqrt(innerRadius * innerRadius - edge * edge));
+            if (sweep >= Math.PI * 2D) continue;
+            // The straight sides of the slice, where they reach the height of the label.
+            foreach (double side in new[] { start, start + sweep })
+                if (Math.Sin(side) * edge > 0D) room = Math.Min(room, Math.Abs(edge / Math.Tan(side) - x));
+        }
+        return Math.Max(0D, room * 2D);
     }
 
     private static double GetFirstSliceAngle(OfficeChartRadialLayout layout) =>

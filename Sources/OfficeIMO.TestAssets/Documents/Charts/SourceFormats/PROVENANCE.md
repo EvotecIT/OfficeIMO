@@ -37,6 +37,8 @@ system's region (`1 250,00`). It shows that:
 - Percentages in labels are `0%` unless the label has its own code. Beside a value, that code applies to the
   percentage and the value keeps the format of its cell.
 - Labels are divided by the display unit of their axis.
+- `General` labels of 100000000000 and more use scientific notation with up to five decimals.
+- A missing point that is drawn as zero is labelled `0`, whatever the format of the other points.
 - Only the formats in the chart count, not those of an embedded workbook.
 
 Not drawn that way yet:

@@ -86,6 +86,25 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("primary category axis"));
     }
 
+    // PowerPoint labels a missing point drawn as zero with General, and General numbers from 1E11 on in scientific notation.
+    [Theory]
+    [InlineData("0.00", "0.3", "0.6", "0.60", "0")]
+    [InlineData("General", "123456789012", "99999999999", "99999999999", "1.23457E+11")]
+    public void LinkedDataLabelsShowLargeAndMissingPointsLikeOffice(string format, string first, string last, string expected, string other) {
+        string source = "<c:val><c:numRef><c:f>Sheet1!$B$2:$B$4</c:f><c:numCache><c:formatCode>" + format + "</c:formatCode><c:ptCount val=\"3\"/><c:pt idx=\"0\"><c:v>" + first +
+            "</c:v></c:pt><c:pt idx=\"2\"><c:v>" + last + "</c:v></c:pt></c:numCache></c:numRef></c:val>";
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty).Replace(Values(), source)
+            .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"zero\"/>").Replace("<c:cat>",
+            "<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat>");
+        int axis = chart.IndexOf("<c:valAx>", StringComparison.Ordinal);
+        chart = chart.Substring(0, axis) + System.Text.RegularExpressions.Regex.Replace(chart.Substring(axis), "<c:numFmt [^>]*/>", "<c:numFmt formatCode=\"0.000\" sourceLinked=\"0\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+        Assert.Contains(">" + other + "<", svg, StringComparison.Ordinal);
+    }
+
     // PowerPoint takes the format of point 0 wherever it is stored, and General when the points have none, whatever the axis stores.
     [Theory]
     [InlineData("<c:formatCode>0.00</c:formatCode>", " formatCode=\"0%\"", "20%")]

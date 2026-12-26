@@ -10,8 +10,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
     internal static OfficeSeriesLineDetails? ReadLineDetails(OfficeXmlNode series, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         OfficeXmlNode group = series.Parent;
         OfficeXmlNode values = series.Child(NsC, "val");
-        OfficeChartSourceFormats? valueFormats = ReadFormats(values.IsNone ? series.Child(NsC, "yVal") : values);
-        OfficeChartSourceFormats? xFormats = ReadFormats(series.Child(NsC, "xVal"));
+        OfficeChartSourceFormats? valueFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.ReadValues(values.IsNone ? series.Child(NsC, "yVal") : values, cells));
+        OfficeChartSourceFormats? xFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "xVal"), cells));
         bool formatted = valueFormats != null || xFormats != null;
         if (!(group.IsChart("lineChart") || group.IsChart("stockChart") || group.IsChart("scatterChart") || group.IsChart("radarChart")))
             return !formatted ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats };
@@ -23,8 +23,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
             ? details : null;
 
         // General cells need no entry.
-        OfficeChartSourceFormats? ReadFormats(OfficeXmlNode source) =>
-            OfficeOpenXmlChartSourceFormats.Read(source, cells) is { } formats && formats.Distinct().Any() ? formats : null;
+        static OfficeChartSourceFormats? DropGeneral(OfficeChartSourceFormats? formats) => formats?.Distinct().Any() == true ? formats : null;
     }
 
     private static bool IsLineGroup(OfficeXmlNode group) => group.IsChart("lineChart") || group.IsChart("stockChart");

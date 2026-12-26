@@ -34,6 +34,25 @@ internal static class OfficeOpenXmlChartSourceFormats {
         return new OfficeChartSourceFormats(shared, points.Count == 0 ? null : points);
     }
 
+    /// <summary>
+    /// The formats of the values of a series. Office draws a missing point as zero in the General format, neither in
+    /// the common format of the cache nor in that of another point.
+    /// </summary>
+    internal static OfficeChartSourceFormats? ReadValues(OfficeXmlNode source, CellReader? cells) {
+        OfficeChartSourceFormats? formats = Read(source, cells);
+        if (cells != null || formats?.Shared == null ||
+            OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(source.Parent.Parent.Parent.Parent) != OfficeChartBlankDisplay.Zero) return formats;
+        OfficeXmlNode cache = GetCache(source);
+        List<OfficeXmlNode> stored = cache.Children(NsC, "pt").ToList();
+        // The chart readers refuse longer caches on their own.
+        if (cache.Child(NsC, "ptCount").UIntVal() is not uint count || count <= stored.Count || count > 1_000_000U) return formats;
+        var present = new HashSet<int>(stored.Select((point, position) => (int)Math.Min(point.UIntAttr("idx") ?? (uint)position, int.MaxValue)));
+        Dictionary<int, string?> points = formats.Points?.ToDictionary(item => item.Key, item => item.Value) ?? new Dictionary<int, string?>();
+        for (int index = 0; index < (int)count; index++)
+            if (!present.Contains(index)) points[index] = null;
+        return new OfficeChartSourceFormats(formats.Shared, points);
+    }
+
     private static OfficeXmlNode GetCache(OfficeXmlNode source) {
         OfficeXmlNode cache = source.Child(NsC, "numRef").Child(NsC, "numCache");
         return cache.IsNone ? source.Child(NsC, "numLit") : cache;

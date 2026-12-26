@@ -186,7 +186,7 @@ public sealed class DrawingChartRadialLayoutTests {
     }
 
     [Fact]
-    public void OutsideLabelsMovedInsideAreLeftOutInsteadOfShortened() {
+    public void OutsideLabelsMovedInsideAreLeftOutOnlyWhenTheirSliceIsTooSmall() {
         string[] names = { "East", "The region with a very long name" };
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
@@ -198,6 +198,19 @@ public sealed class DrawingChartRadialLayoutTests {
             }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
         Assert.Equal("East", Assert.Single(Labels(drawing, names)).Text);
         Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
+
+        // A large pie that reaches the edges of the chart has no room beside it, but plenty inside.
+        diagnostics.Clear();
+        drawing = OfficeChartDrawingRenderer.Render(
+            new OfficeChartSnapshot(OfficeChartType.Pie, new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 1D, 1D }) })) {
+                Width = global::OfficeIMO.OfficeLength.Points(900),
+                Height = global::OfficeIMO.OfficeLength.Points(900),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd,
+                    PlotAreaLayout = new OfficeChartManualLayout(0.05D, 0.05D, 0.9D, 0.9D) }
+            }, new OfficeChartRenderOptions(), diagnostics);
+        Assert.Equal(2, Labels(drawing, names).Count());
+        Assert.DoesNotContain(diagnostics, item => item.Message.Contains("left out"));
     }
 
     [Fact]

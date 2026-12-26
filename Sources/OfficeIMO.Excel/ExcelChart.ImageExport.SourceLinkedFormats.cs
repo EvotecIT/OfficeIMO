@@ -20,11 +20,11 @@ public sealed partial class ExcelChart {
 
         internal SourceFormatReader(ExcelChart chart) {
             _chart = chart;
-            Cells = new OfficeOpenXmlChartSourceFormats.CellReader(Read, source => source.Exists && VisibleOffsets?.Invoke(source, null) is { Length: 0 });
+            Cells = new OfficeOpenXmlChartSourceFormats.CellReader(Read, source => FindVisible(source) is { Length: 0 });
         }
 
         /// <summary>Finds the visible cells of a chart that leaves out hidden ones.</summary>
-        internal Func<OfficeXmlNode, int?, int[]?>? VisibleOffsets { get; set; }
+        internal Func<OfficeXmlNode, int, int[]?>? VisibleOffsets { get; set; }
 
         /// <summary>The cells as the shared chart readers use them.</summary>
         internal OfficeOpenXmlChartSourceFormats.CellReader Cells { get; }
@@ -33,12 +33,20 @@ public sealed partial class ExcelChart {
         internal bool UsedStoredFormats { get; private set; }
 
         private OfficeChartSourceFormats? Read(OfficeXmlNode source) {
-            OfficeChartSourceFormats? formats = ReadCells(source);
-            if (formats == null) {
-                formats = OfficeOpenXmlChartSourceFormats.Read(source);
-                UsedStoredFormats |= source.Child(C, "numRef").Exists;
-            }
-            return formats?.Points != null && VisibleOffsets?.Invoke(source, null) is { } visible ? formats.Select(visible) : formats;
+            if (ReadCells(source) is { } formats)
+                return formats.Points != null && FindVisible(source) is { } shown ? formats.Select(shown) : formats;
+            UsedStoredFormats |= source.Child(C, "numRef").Exists;
+            // The caller reads the formats stored with the chart, unless hidden points are left out of them.
+            return FindVisible(source) is { } visible ? OfficeOpenXmlChartSourceFormats.Read(source)?.Select(visible) : null;
+        }
+
+        // The visible cells of a source; null when none is hidden or the chart does not store a point for each cell of a long range.
+        private int[]? FindVisible(OfficeXmlNode source) {
+            if (VisibleOffsets == null || source.IsNone) return null;
+            int? count = GetAddress(source, out _) is { } address
+                ? (address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1)
+                : source.Child(C, "numRef").Child(C, "numCache").Child(C, "ptCount").UInt32Val() is uint points && points <= 1_000_000U ? (int)points : null;
+            return count.HasValue ? VisibleOffsets(source, count.Value) : null;
         }
 
         internal bool Resolves(OfficeXmlNode source) => ReadCells(source) != null;
