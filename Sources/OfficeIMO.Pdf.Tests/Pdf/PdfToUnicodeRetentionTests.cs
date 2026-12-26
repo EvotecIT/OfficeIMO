@@ -42,6 +42,21 @@ public sealed class PdfToUnicodeRetentionTests {
         Assert.Equal(finalOnly.EstimatedRetainedBytes, overwritten.EstimatedRetainedBytes);
     }
 
+    [Fact]
+    public void WideRangeCombinesWithSingleEntries() {
+        const string source = "1 beginbfchar\n<0041> <00660069>\nendbfchar\n" +
+            "3 beginbfrange\n<0000> <0FFF> <0000>\n<0042> <0042> <0058>\n<0043> <0043> <00660066>\nendbfrange";
+        Assert.True(ToUnicodeCMap.TryParse(Encoding.ASCII.GetBytes(source), out ToUnicodeCMap? cmap));
+
+        // The last entry for a code gives its text; ranges are read after single characters.
+        Assert.Equal("AXffD\u0F40", cmap!.MapBytes(new byte[] { 0, 0x41, 0, 0x42, 0, 0x43, 0, 0x44, 0x0F, 0x40 }));
+        Assert.Equal(0x1000, cmap.MappingCount);
+        Assert.Equal(new[] { "A", "X", "ff", "D" }, cmap.Mappings.Skip(0x41).Take(4).Select(mapping => mapping.Value));
+        // The first code for a text encodes it, and longer texts win.
+        Assert.True(cmap.TryEncodeText("XfiffD", out string codes));
+        Assert.Equal("0058004100430044", codes);
+    }
+
     private static ToUnicodeCMap ParseDestinations(params string[] destinations) {
         var source = new StringBuilder("beginbfchar\n");
         foreach (string destination in destinations) {

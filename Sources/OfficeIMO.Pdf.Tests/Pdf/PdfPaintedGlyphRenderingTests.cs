@@ -98,7 +98,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
     [Fact]
     public void PaintedGlyphMapOnlyNeedsRebuildWhenItsAliasesChangeForThatDrawing() {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
-        var program = new PdfDrawingFontProgram(source, new SortedDictionary<int, int>(), _ => 2, _ => false);
+        var program = new PdfDrawingFontProgram(source, new SortedList<int, int>(), _ => 2, _ => false);
         var aliases = new PdfReadPage.PaintedGlyphMap(program);
         var root = new OfficeDrawing(100, 100);
         var nested = new OfficeDrawing(100, 100);
@@ -122,7 +122,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
     [Fact]
     public void PaintedAliasUsesSupplementaryPrivateUseWhenBmpRangeIsClaimed() {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
-        var claimed = new SortedDictionary<int, int>();
+        var claimed = new SortedList<int, int>();
         for (int scalar = 0xE000; scalar <= 0xF8FF; scalar++) claimed.Add(scalar, 1);
         var program = new PdfDrawingFontProgram(source, claimed, _ => 2, _ => false);
         var aliases = new PdfReadPage.PaintedGlyphMap(program);
@@ -198,7 +198,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
     [Fact]
     public void AlternateRunChargesExpansionBeforeCreatingGlyphSpans() {
         PdfTextSpan span = CreateGlyphRun("AB", new[] { 1, 1 });
-        var program = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedDictionary<int, int> {
+        var program = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedList<int, int> {
             ['A'] = 2, ['B'] = 3
         }, _ => 4, _ => false);
 
@@ -214,8 +214,8 @@ public sealed class PdfPaintedGlyphRenderingTests {
     [Fact]
     public void InkedNotdefGlyphCanTriggerPerGlyphVisualProjection() {
         PdfTextSpan span = CreateGlyphRun("AB", new[] { 1, 1 });
-        var inked = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedDictionary<int, int>(), _ => 0, _ => false);
-        var empty = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedDictionary<int, int>(), _ => 0, _ => true);
+        var inked = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedList<int, int>(), _ => 0, _ => false);
+        var empty = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedList<int, int>(), _ => 0, _ => true);
 
         Assert.Equal(2, Assert.IsType<List<PdfTextSpan>>(
             PdfPaintedGlyphRuns.SplitAlternateGlyphRun(span, inked, _ => { })).Count);
@@ -226,7 +226,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
     [Fact]
     public void InkedNotdefAliasIsCoveredAndDrawnButAbsentScalarIsNot() {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithInkedNotdef();
-        var program = new PdfDrawingFontProgram(source, new SortedDictionary<int, int> { ['A'] = 1 },
+        var program = new PdfDrawingFontProgram(source, new SortedList<int, int> { ['A'] = 1 },
             _ => 0, glyph => glyph != 0);
         var aliases = new PdfReadPage.PaintedGlyphMap(program);
         int alias = aliases.Alias(0);
@@ -263,7 +263,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
     public void SupplementaryScalarWithDifferentPaintedGlyphSplitsAtScalarBoundary() {
         string value = char.ConvertFromUtf32(0x1F600) + "A";
         PdfTextSpan span = CreateGlyphRun(value, new[] { 2, 1 });
-        var program = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedDictionary<int, int> {
+        var program = new PdfDrawingFontProgram(Array.Empty<byte>(), new SortedList<int, int> {
             [0x1F600] = 2, ['A'] = 3
         }, _ => 4, _ => false);
 
@@ -313,7 +313,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         byte[] program = ManagedTextShapingTestAssets.CreateFont(' ', 'A');
         var resource = new PdfFontResource("F1", "FullFont", "WinAnsiEncoding", false,
             embeddedTrueTypeFont: program, fontSubtype: "TrueType", embeddedProgramSubtype: "TrueType");
-        var drawingProgram = new PdfDrawingFontProgram(program, new SortedDictionary<int, int>(),
+        var drawingProgram = new PdfDrawingFontProgram(program, new SortedList<int, int>(),
             _ => 0, _ => false);
 
         Assert.StartsWith("FullFont-", resource.DrawingFontFamily, StringComparison.Ordinal);
@@ -336,7 +336,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         byte[] bytes = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
         var source = new PdfFontResource("F1", "SharedBase", "WinAnsiEncoding", false,
             embeddedTrueTypeFont: bytes, fontSubtype: "TrueType", embeddedProgramSubtype: "TrueType");
-        var unicode = new SortedDictionary<int, int> { ['A'] = 1, ['B'] = 2 };
+        var unicode = new SortedList<int, int> { ['A'] = 1, ['B'] = 2 };
         var first = new PdfDrawingFontProgram(bytes, unicode, code => code == 65 ? 1 : 0, _ => false);
         var second = new PdfDrawingFontProgram(bytes, unicode, code => code == 65 ? 2 : 0, _ => false);
 
@@ -351,7 +351,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         byte[] bytes = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
         var source = new PdfFontResource("F1", "SharedCid", "Identity-H", true,
             embeddedTrueTypeFont: bytes, fontSubtype: "CIDFontType2", embeddedProgramSubtype: "TrueType");
-        var unicode = new SortedDictionary<int, int> { ['A'] = 1 };
+        var unicode = new SortedList<int, int> { ['A'] = 1 };
         byte[] firstMap = new byte[514];
         byte[] secondMap = new byte[514];
         firstMap[513] = 1;

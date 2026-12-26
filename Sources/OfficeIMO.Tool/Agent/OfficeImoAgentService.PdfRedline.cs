@@ -94,15 +94,24 @@ internal sealed partial class OfficeImoAgentService {
         return buffer.ToArray();
     }
 
-    private static void WriteRedlineOutput(string destination, byte[] content, bool overwrite) {
+    // The comparison can take a while, so the output folder is checked again before each step that writes.
+    internal void WriteRedlineOutput(string destination, byte[] content, bool overwrite) {
+        EnsureRedlineOutputUnchanged(destination);
         string directory = Path.GetDirectoryName(destination)!;
         Directory.CreateDirectory(directory);
         string temporary = Path.Combine(directory, "." + Path.GetFileName(destination) + "." + Guid.NewGuid().ToString("N") + ".tmp");
         try {
+            EnsureRedlineOutputUnchanged(temporary);
             File.WriteAllBytes(temporary, content);
+            EnsureRedlineOutputUnchanged(destination);
             File.Move(temporary, destination, overwrite);
         } finally {
             if (File.Exists(temporary)) File.Delete(temporary);
         }
+    }
+
+    private void EnsureRedlineOutputUnchanged(string path) {
+        if (!string.Equals(path, _pathPolicy.ResolveOutput(path), StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("The redline output path changed while the documents were compared.");
     }
 }

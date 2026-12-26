@@ -2365,6 +2365,11 @@ internal static partial class ResourceResolver {
         for (int pixel = 0; pixel < width; pixel++) {
             int sourcePixel = sourceOffset + pixel * 4;
             int targetPixel = targetOffset + pixel * 3;
+            // Neighbouring pixels often repeat.
+            if (pixel > 0 && source.AsSpan(sourcePixel, 4).SequenceEqual(source.AsSpan(sourcePixel - 4, 4))) {
+                target.AsSpan(targetPixel - 3, 3).CopyTo(target.AsSpan(targetPixel));
+                continue;
+            }
             byte c = TransformColorComponent(source[sourcePixel], 0, decodeTransform);
             byte m = TransformColorComponent(source[sourcePixel + 1], 1, decodeTransform);
             byte y = TransformColorComponent(source[sourcePixel + 2], 2, decodeTransform);
@@ -2533,7 +2538,15 @@ internal static partial class ResourceResolver {
     private static void InterleaveAlphaRow(byte[] samples, int sampleOffset, byte[] alpha, int alphaOffset,
         byte[] target, int targetOffset, int width, int colors) {
         if (colors == 3) {
-            for (int pixel = 0; pixel < width; pixel++) {
+            // Four source bytes hold a pixel and the first sample of the next one, which the alpha value replaces.
+            int first = 0;
+            for (; first < width - 1; first++) {
+                uint color = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(samples.AsSpan(sampleOffset, 4)) & 0x00FFFFFFU;
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(target.AsSpan(targetOffset, 4), color | (uint)alpha[alphaOffset + first] << 24);
+                sampleOffset += 3;
+                targetOffset += 4;
+            }
+            for (int pixel = first; pixel < width; pixel++) {
                 target[targetOffset] = samples[sampleOffset];
                 target[targetOffset + 1] = samples[sampleOffset + 1];
                 target[targetOffset + 2] = samples[sampleOffset + 2];

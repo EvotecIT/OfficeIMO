@@ -155,7 +155,7 @@ public sealed class PdfSymbolFontTests {
     private static byte[] CreateSymbolFont() {
         byte[] data = ReadCarlito();
         OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
-        var glyphs = new SortedDictionary<int, int>();
+        var glyphs = new SortedList<int, int>();
         for (char code = ' '; code <= '~'; code++) {
             Assert.True(font.TryGetGlyphMetrics(code, out int glyph, out _));
             glyphs[0xF000 + code] = glyph;

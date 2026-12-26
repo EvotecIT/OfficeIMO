@@ -31,8 +31,16 @@ internal sealed partial class OfficeRasterCanvas {
         int right = Clamp((int)Math.Ceiling(maxX), 0, Width - 1);
         int bottom = Clamp((int)Math.Ceiling(maxY), 0, Height - 1);
         _transformedTextBudget.ChargePaintPixels((long)(right - left + 1) * (bottom - top + 1));
+        bool copiesPixels = IsWholePixelMove(inverse);
         for (int y = top; y <= bottom; y++) {
             _cancellationToken.ThrowIfCancellationRequested();
+            if (copiesPixels) {
+                double sourceRow = y + inverse.OffsetY;
+                if (sourceRow >= 0D && sourceRow < image.Height) {
+                    CopyPixelRow(image, (int)sourceRow, inverse.OffsetX, left, right, y, opacity, blendMode);
+                }
+                continue;
+            }
             for (int x = left; x <= right; x++) {
                 double clip = GetClipCoverage(x, y);
                 if (clip <= 0D) continue;
@@ -59,12 +67,23 @@ internal sealed partial class OfficeRasterCanvas {
         double outputAlpha = sourceAlpha + (backdropAlpha * (1D - sourceAlpha));
         if (outputAlpha <= 0D) return;
 
-        double[] cs = { source.R / 255D, source.G / 255D, source.B / 255D };
-        double[] cb = { backdrop.R / 255D, backdrop.G / 255D, backdrop.B / 255D };
-        double[] blended = Blend(cb, cs, blendMode);
-        byte red = CompositeChannel(cs[0], cb[0], blended[0], sourceAlpha, backdropAlpha, outputAlpha);
-        byte green = CompositeChannel(cs[1], cb[1], blended[1], sourceAlpha, backdropAlpha, outputAlpha);
-        byte blue = CompositeChannel(cs[2], cb[2], blended[2], sourceAlpha, backdropAlpha, outputAlpha);
+        double sourceRed = source.R / 255D, sourceGreen = source.G / 255D, sourceBlue = source.B / 255D;
+        double backdropRed = backdrop.R / 255D, backdropGreen = backdrop.G / 255D, backdropBlue = backdrop.B / 255D;
+        double blendedRed, blendedGreen, blendedBlue;
+        if (blendMode is OfficeBlendMode.Hue or OfficeBlendMode.Saturation or OfficeBlendMode.Color or OfficeBlendMode.Luminosity) {
+            double[] blended = BlendHueSaturationLuminosity(new[] { backdropRed, backdropGreen, backdropBlue },
+                new[] { sourceRed, sourceGreen, sourceBlue }, blendMode);
+            blendedRed = blended[0];
+            blendedGreen = blended[1];
+            blendedBlue = blended[2];
+        } else {
+            blendedRed = BlendComponent(backdropRed, sourceRed, blendMode);
+            blendedGreen = BlendComponent(backdropGreen, sourceGreen, blendMode);
+            blendedBlue = BlendComponent(backdropBlue, sourceBlue, blendMode);
+        }
+        byte red = CompositeChannel(sourceRed, backdropRed, blendedRed, sourceAlpha, backdropAlpha, outputAlpha);
+        byte green = CompositeChannel(sourceGreen, backdropGreen, blendedGreen, sourceAlpha, backdropAlpha, outputAlpha);
+        byte blue = CompositeChannel(sourceBlue, backdropBlue, blendedBlue, sourceAlpha, backdropAlpha, outputAlpha);
         OfficeColor output = OfficeColor.FromRgba(red, green, blue, (byte)Math.Round(outputAlpha * 255D));
         if (_image != null) _image.SetPixel(x, y, output); else _target!.SetPixel(x, y, output);
     }
@@ -75,7 +94,7 @@ internal sealed partial class OfficeRasterCanvas {
         return ToChannel(premultiplied / outputAlpha);
     }
 
-    private static double[] Blend(double[] backdrop, double[] source, OfficeBlendMode mode) {
+    private static double[] BlendHueSaturationLuminosity(double[] backdrop, double[] source, OfficeBlendMode mode) {
         switch (mode) {
             case OfficeBlendMode.Hue:
                 return SetLuminosity(SetSaturation(source, Saturation(backdrop)), Luminosity(backdrop));
@@ -83,14 +102,8 @@ internal sealed partial class OfficeRasterCanvas {
                 return SetLuminosity(SetSaturation(backdrop, Saturation(source)), Luminosity(backdrop));
             case OfficeBlendMode.Color:
                 return SetLuminosity(source, Luminosity(backdrop));
-            case OfficeBlendMode.Luminosity:
-                return SetLuminosity(backdrop, Luminosity(source));
             default:
-                return new[] {
-                    BlendComponent(backdrop[0], source[0], mode),
-                    BlendComponent(backdrop[1], source[1], mode),
-                    BlendComponent(backdrop[2], source[2], mode)
-                };
+                return SetLuminosity(backdrop, Luminosity(source));
         }
     }
 

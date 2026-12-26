@@ -67,13 +67,11 @@ public sealed partial class OfficeIccColorProfile {
         private const double PcsXyzScale = 65535D / 32768D;
         private readonly byte[] _payload;
         private readonly int _inputChannels;
-        private readonly int _outputChannels;
-        private readonly int _gridPoints;
         private readonly int _inputEntries;
         private readonly int _outputEntries;
         private readonly int _precision;
         private readonly int _inputOffset;
-        private readonly int _clutOffset;
+        private readonly Clut _clut;
         private readonly int _outputOffset;
         private readonly bool _pcsIsLab;
 
@@ -91,13 +89,13 @@ public sealed partial class OfficeIccColorProfile {
             bool pcsIsLab) {
             _payload = payload;
             _inputChannels = inputChannels;
-            _outputChannels = outputChannels;
-            _gridPoints = gridPoints;
             _inputEntries = inputEntries;
             _outputEntries = outputEntries;
             _precision = precision;
             _inputOffset = inputOffset;
-            _clutOffset = clutOffset;
+            var grid = new int[inputChannels];
+            for (int channel = 0; channel < grid.Length; channel++) grid[channel] = gridPoints;
+            _clut = new Clut(payload, grid, outputChannels, precision, clutOffset);
             _outputOffset = outputOffset;
             _pcsIsLab = pcsIsLab;
         }
@@ -125,7 +123,7 @@ public sealed partial class OfficeIccColorProfile {
                 _inputChannels > 5 ? LookupInput(components[5], 5) : 0D,
                 _inputChannels > 6 ? LookupInput(components[6], 6) : 0D,
                 _inputChannels > 7 ? LookupInput(components[7], 7) : 0D);
-            InterpolateClut(input, out double output0, out double output1, out double output2);
+            _clut.Interpolate(input, out double output0, out double output1, out double output2, out _);
             output0 = LookupTable(_outputOffset, _outputEntries, output0);
             output1 = LookupTable(_outputOffset + _outputEntries * _precision, _outputEntries, output1);
             output2 = LookupTable(_outputOffset + 2 * _outputEntries * _precision, _outputEntries, output2);
@@ -167,39 +165,6 @@ public sealed partial class OfficeIccColorProfile {
             double left = ReadNormalized(offset + lower * _precision);
             double right = ReadNormalized(offset + (lower + 1) * _precision);
             return left + (right - left) * fraction;
-        }
-
-        private void InterpolateClut(DeviceComponentValues input,
-            out double output0, out double output1, out double output2) {
-            var positions = new DeviceComponentValues(_inputChannels,
-                Clamp01(input[0]) * (_gridPoints - 1),
-                Clamp01(input[1]) * (_gridPoints - 1),
-                Clamp01(input[2]) * (_gridPoints - 1),
-                _inputChannels > 3 ? Clamp01(input[3]) * (_gridPoints - 1) : 0D,
-                _inputChannels > 4 ? Clamp01(input[4]) * (_gridPoints - 1) : 0D,
-                _inputChannels > 5 ? Clamp01(input[5]) * (_gridPoints - 1) : 0D,
-                _inputChannels > 6 ? Clamp01(input[6]) * (_gridPoints - 1) : 0D,
-                _inputChannels > 7 ? Clamp01(input[7]) * (_gridPoints - 1) : 0D);
-            output0 = 0D;
-            output1 = 0D;
-            output2 = 0D;
-            int cornerCount = 1 << _inputChannels;
-            for (int corner = 0; corner < cornerCount; corner++) {
-                double weight = 1D;
-                int gridIndex = 0;
-                for (int channel = 0; channel < _inputChannels; channel++) {
-                    bool upper = (corner & (1 << channel)) != 0;
-                    int lower = Math.Min((int)positions[channel], _gridPoints - 2);
-                    double fraction = positions[channel] - lower;
-                    weight *= upper ? fraction : 1D - fraction;
-                    gridIndex = gridIndex * _gridPoints + lower + (upper ? 1 : 0);
-                }
-                if (weight == 0D) continue;
-                int valueOffset = _clutOffset + gridIndex * _outputChannels * _precision;
-                output0 += ReadNormalized(valueOffset) * weight;
-                output1 += ReadNormalized(valueOffset + _precision) * weight;
-                output2 += ReadNormalized(valueOffset + 2 * _precision) * weight;
-            }
         }
 
         private double ReadNormalized(int offset) => _precision == 1

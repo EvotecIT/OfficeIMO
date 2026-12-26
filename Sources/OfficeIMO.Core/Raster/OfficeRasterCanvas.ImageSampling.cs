@@ -30,14 +30,25 @@ internal sealed partial class OfficeRasterCanvas {
             int y0 = (int)Math.Max(0D, top), y1 = (int)Math.Min(Height, bottom);
             _transformedTextBudget.ChargePaintPixels((long)Math.Max(0, x1 - x0) * Math.Max(0, y1 - y0));
             bool flipX = imageTransform.M11 < 0D, flipY = imageTransform.M22 < 0D;
+            if (x1 <= x0 || y1 <= y0) return;
+            // Every row reads the same source columns.
+            var columns = new (int First, int Second, double Weight)[x1 - x0];
+            for (int px = x0; px < x1; px++) {
+                double fx = (px + 0.5D - left) / (right - left);
+                double u = flipX ? 1D - fx : fx;
+                columns[px - x0] = LocateTexels((sourceLeft + u * sourceWidth) * image.Width, image.Width, bilinear);
+            }
             for (int py = y0; py < y1; py++) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 double fy = (py + 0.5D - top) / (bottom - top);
                 double v = flipY ? 1D - fy : fy;
-                for (int px = x0; px < x1; px++) {
-                    double fx = (px + 0.5D - left) / (right - left);
-                    double u = flipX ? 1D - fx : fx;
-                    BlendPixel(px, py, SamplePdfImage(image, sourceLeft + u * sourceWidth, sourceTop + v * sourceHeight, bilinear));
+                (int First, int Second, double Weight) row = LocateTexels((sourceTop + v * sourceHeight) * image.Height, image.Height, bilinear);
+                for (int index = 0; index < columns.Length; index++) {
+                    (int First, int Second, double Weight) column = columns[index];
+                    BlendPixel(x0 + index, py, bilinear
+                        ? InterpolateTexels(image.PixelBuffer, row.First * image.Width, row.Second * image.Width,
+                            column.First, column.Second, column.Weight, row.Weight)
+                        : image.GetPixel(column.First, row.First));
                 }
             }
             return;
@@ -58,6 +69,13 @@ internal sealed partial class OfficeRasterCanvas {
                 BlendPixel(px, py, ApplyCoverage(color, coverage));
             }
         }
+    }
+
+    /// <summary>Finds the texel at a source coordinate, or the two that interpolation reads and the weight of the second.</summary>
+    private static (int First, int Second, double Weight) LocateTexels(double source, int size, bool bilinear) {
+        if (bilinear) source -= 0.5D;
+        int first = Clamp((int)Math.Floor(source), 0, size - 1);
+        return (first, Clamp(first + 1, 0, size - 1), Clamp(source - first, 0D, 1D));
     }
 
     private static OfficeColor SamplePdfImage(OfficeRasterImage image, double u, double v, bool bilinear) {
