@@ -1,6 +1,6 @@
 # JavaScript
 
-The `@evotecit/officeimo` package writes Excel, CSV and PDF files in browsers and Node.js. The [package README](../../Sources/OfficeIMO.JavaScript/README.md) lists what it supports, and the [architecture page](../officeimo.javascript-architecture.md) describes its layers. OfficeIMO-owned shaping is under [text shaping](text-shaping.md).
+The `@evotecit/officeimo` package writes Excel, CSV and PDF files in browsers and Node.js. The [JavaScript package README](../../Sources/OfficeIMO.JavaScript/README.md) lists what it supports, and the [architecture page](../officeimo.javascript-architecture.md) describes its layers. OfficeIMO-owned shaping is under [text shaping](text-shaping.md).
 
 ## Portable browser exports
 

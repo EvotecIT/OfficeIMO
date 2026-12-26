@@ -1,6 +1,6 @@
 # HTML
 
-OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats without a browser. The [HTML guide](../officeimo.html-guide.md) and [support matrix](../officeimo.html-support-matrix.md) describe current behavior, and the [engine design](../officeimo.html-engine-design.md) explains the architecture.
+OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats without a browser. The [HTML guide](../officeimo.html-guide.md) and [HTML support matrix](../officeimo.html-support-matrix.md) describe current behavior, and the [engine design](../officeimo.html-engine-design.md) explains the architecture.
 
 ## Static conversion
 

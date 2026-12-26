@@ -1,6 +1,6 @@
 # Entity recognition
 
-Finding, checking and masking identifiers such as tax numbers, bank accounts and email addresses. The [entity recognition guide](../officeimo.entities.md) covers current use, and the [design](../officeimo.entities-design.md) describes the model and its integrations.
+Finding, checking and masking identifiers such as tax numbers, bank accounts and email addresses. The [entity recognition guide](../officeimo.entities.md) covers current use, and the [entity recognition design](../officeimo.entities-design.md) describes the model and its integrations.
 
 ## Documents and data
 

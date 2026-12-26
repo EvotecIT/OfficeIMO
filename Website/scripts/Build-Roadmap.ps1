@@ -8,7 +8,7 @@ Docs/ROADMAP.md is the index: its "## Areas" section groups the area files and g
 Docs/Roadmap holds one area: a title, an introduction, "##" groups and one line per open item, written as
 "- **Name**: text". Writes data/roadmap.json, which is generated at build time and is not committed.
 Fails when an area file is missing from the index, does not follow the format, or links to a file, area or
-group that does not exist.
+group that does not exist, or uses one link text for two pages.
 
 .PARAMETER ListAnchors
 Returns the anchors of the roadmap page instead of writing the data: one for each area, and one for each group.
@@ -92,6 +92,17 @@ function ConvertTo-Html([string] $Markdown, [object] $Area) {
             "]($repositoryUrl/$relative$fragment)"
         })
     ((ConvertFrom-Markdown -InputObject $Markdown).Html.Trim()) -replace '^<p>(.*)</p>$', '$1'
+}
+
+# The page shows every area, so a link text such as "support matrix" must always lead to the same page.
+$linkTargets = @{}
+foreach ($file in $areas.Keys) {
+    foreach ($link in [regex]::Matches((Get-Content -LiteralPath (Join-Path $areaDirectory $file) -Raw), '\[([^\]]+)\]\(([^)#\s]+)')) {
+        $text = $link.Groups[1].Value
+        $target = $link.Groups[2].Value
+        if (-not $linkTargets.ContainsKey($text)) { $linkTargets[$text] = $target }
+        elseif ($linkTargets[$text] -ne $target) { $problems.Add("$file links '$text' to '$target', but another link with that text goes to '$($linkTargets[$text])'.") }
+    }
 }
 
 $result = [ordered]@{

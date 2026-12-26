@@ -1,6 +1,6 @@
 # Microsoft Access
 
-Open work for reading, editing, creating and converting Access databases. The [support matrix](../../Sources/OfficeIMO.Access/SUPPORT.md) lists supported file versions and limits, and the [Access design](../officeimo.access-design.md) sets the scope.
+Open work for reading, editing, creating and converting Access databases. The [Access support matrix](../../Sources/OfficeIMO.Access/SUPPORT.md) lists supported file versions and limits, and the [Access design](../officeimo.access-design.md) sets the scope.
 
 ## Tables and conversion
 

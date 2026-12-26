@@ -1,6 +1,6 @@
 # Archives
 
-`OfficeIMO.Archives` reads, verifies, extracts, writes and repairs archives in managed code. The [support matrix](../../Sources/OfficeIMO.Archives/SUPPORT.md) lists formats and limits, and the [codecs and containers design](../officeimo.archives-codecs-design.md) sets the sources, safety rules and checks for new formats.
+`OfficeIMO.Archives` reads, verifies, extracts, writes and repairs archives in managed code. The [archive support matrix](../../Sources/OfficeIMO.Archives/SUPPORT.md) lists formats and limits, and the [codecs and containers design](../officeimo.archives-codecs-design.md) sets the sources, safety rules and checks for new formats.
 
 ## Reading more archives
 
@@ -8,7 +8,7 @@
 - **Older RAR codec versions**: Read RAR members compressed with codec versions other than the one RAR 4 writes, when a written description and independent test files support each version.
 - **More encrypted RAR5 archives**: Open encrypted RAR5 archives with more kinds of service records and layouts, and check them with the format's own integrity data.
 - **RAR5 algorithm version 1**: Read RAR5 members compressed with the newer algorithm version within the caller's memory limits.
-- **CAB Quantum**: Read CAB files compressed with Quantum. Microsoft published no specification, so an independently verified description has to be chosen first, as the [design](../officeimo.archives-codecs-design.md) explains.
+- **CAB Quantum**: Read CAB files compressed with Quantum. Microsoft published no specification, so an independently verified description has to be chosen first, as the [codecs and containers design](../officeimo.archives-codecs-design.md) explains.
 
 ## Compatibility checks
 

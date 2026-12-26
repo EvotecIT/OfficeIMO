@@ -1,6 +1,6 @@
 # Paginated reports and Crystal Reports
 
-This area covers running RDL, RDLC and Crystal reports without a report server or the Crystal runtime. The [support matrix](../../Sources/OfficeIMO.Reporting/SUPPORT.md) lists current operations and comparisons, and the [design](../officeimo.reporting-design.md) defines the engine and its boundaries.
+This area covers running RDL, RDLC and Crystal reports without a report server or the Crystal runtime. The [reporting support matrix](../../Sources/OfficeIMO.Reporting/SUPPORT.md) lists current operations and comparisons, and the [reporting design](../officeimo.reporting-design.md) defines the engine and its boundaries.
 
 ## RDL and RDLC
 

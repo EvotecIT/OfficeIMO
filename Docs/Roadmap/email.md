@@ -1,6 +1,6 @@
 # Email
 
-`OfficeIMO.Email` reads, writes and converts messages, calendars, contacts and mailbox stores without Outlook or a mail server. The [email support matrix](../officeimo.email-support-matrix.md) lists formats and limits, and the [package README](../../Sources/OfficeIMO.Email/README.md) shows the API.
+`OfficeIMO.Email` reads, writes and converts messages, calendars, contacts and mailbox stores without Outlook or a mail server. The [email support matrix](../officeimo.email-support-matrix.md) lists formats and limits, and the [OfficeIMO.Email README](../../Sources/OfficeIMO.Email/README.md) shows the API.
 
 ## Calendars and contacts
 
@@ -29,7 +29,7 @@
 ## Certificates and app permissions
 
 - **Mac Keychain identities**: Sign and decrypt with an identity the user chooses from the Mac Keychain, and check messages exchanged with Apple Mail in both directions. The application decides which identity to use.
-- **Files in the sandboxed Studio app**: Handle withdrawn file permission, interrupted reading and writing, folder packages and more storage providers in [Studio](../officeimo.studio-guide.md#run-and-verify) without losing data.
+- **Files in the sandboxed Studio app**: Handle withdrawn file permission, interrupted reading and writing, folder packages and more storage providers without losing data. The [Studio guide](../officeimo.studio-guide.md#run-and-verify) describes the current app.
 
 ## Performance
 
