@@ -131,7 +131,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Theory]
     [InlineData("shape-outside:circle(50%)", "shape-outside")]
-    [InlineData("text-emphasis:filled dot", "text-emphasis")]
+    [InlineData("backdrop-filter:blur(2px)", "backdrop-filter")]
     public void HtmlRendering_UnimplementedPaintPropertyIsReportedNotSilentlyDropped(string declaration, string property) {
         string html = "<style>.x{" + declaration + "}</style><p class='x'>Text</p>";
 

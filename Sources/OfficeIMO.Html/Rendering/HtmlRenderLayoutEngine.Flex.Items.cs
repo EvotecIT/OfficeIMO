@@ -259,6 +259,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HyphenateLimitLast = parentStyle.HyphenateLimitLast,
         HyphenateLimitZone = parentStyle.HyphenateLimitZone,
         TextShadows = parentStyle.TextShadows,
+        TextPaint = parentStyle.TextPaint,
         TextShadowLayerCount = parentStyle.TextShadowLayerCount,
         UnsupportedTextShadow = parentStyle.UnsupportedTextShadow,
         BorderCollapse = parentStyle.BorderCollapse,

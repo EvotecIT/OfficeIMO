@@ -477,6 +477,26 @@ public sealed partial class PdfPageCanvas {
         Effect(OfficeTransform.Identity, 1D, blendMode, build);
 
     /// <summary>
+    /// Adds nested content as one isolated group whose coverage is the luminosity of <paramref name="buildMask"/>.
+    /// The mask shows nothing outside its own paint and leaves no text, structure or links in the document.
+    /// </summary>
+    internal PdfPageCanvas CompositedGroup(OfficeTransform transform, double opacity, OfficeBlendMode blendMode, Action<PdfPageCanvas> build, Action<PdfPageCanvas>? buildMask) {
+        Guard.NotNull(build, nameof(build));
+        var nestedCanvas = new PdfPageCanvas(allowOutOfPageCoordinates: true);
+        build(nestedCanvas);
+        PdfPageCanvas? maskCanvas = null;
+        if (buildMask != null) {
+            maskCanvas = new PdfPageCanvas(allowOutOfPageCoordinates: true);
+            buildMask(maskCanvas);
+        }
+        if (ContainsInteractiveFormContent(nestedCanvas.Items) || maskCanvas != null && ContainsInteractiveFormContent(maskCanvas.Items)) {
+            throw new ArgumentException("Interactive form fields cannot be placed inside an isolated transparency group.", nameof(build));
+        }
+        _items.Add(new PdfCanvasEffectItem(nestedCanvas.Items, transform, opacity, blendMode) { Isolated = true, Mask = maskCanvas?.Items });
+        return this;
+    }
+
+    /// <summary>
     /// Adds nested content as one isolated transparency group, so blend modes inside it
     /// composite with the group's own paint rather than with the page underneath.
     /// </summary>
@@ -927,4 +947,7 @@ internal sealed class PdfCanvasEffectItem : PdfCanvasItem {
 
     /// <summary>Whether the content is written as its own isolated group even when opaque and unblended.</summary>
     internal bool Isolated { get; init; }
+
+    /// <summary>Paint in the coordinates of the content whose luminosity is the content's coverage; null without a mask.</summary>
+    internal IReadOnlyList<PdfCanvasItem>? Mask { get; init; }
 }

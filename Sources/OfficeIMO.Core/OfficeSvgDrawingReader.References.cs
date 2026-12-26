@@ -184,6 +184,17 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
+        private readonly Dictionary<XElement, XElement> _objectUnitContents = new Dictionary<XElement, XElement>();
+
+        /// <summary>Gets one copy of a mask with content in object units, because the definition can also be drawn in other units.</summary>
+        internal XElement GetObjectUnitContent(XElement mask) {
+            if (_objectUnitContents.TryGetValue(mask, out XElement? content)) return content;
+            content = new XElement(mask);
+            NormalizeObjectPercentages(content, 0);
+            _objectUnitContents.Add(mask, content);
+            return content;
+        }
+
         internal bool TryGetEmbeddedRaster(XAttribute source, out byte[] bytes, out string contentType, out OfficeImageInfo info) {
             if (_embeddedRasters.TryGetValue(source, out var cached)) {
                 bytes = cached.Bytes;

@@ -17,11 +17,64 @@ internal static partial class PdfWriter {
                     return;
                 }
 
+                if (item.Mask != null) {
+                    RenderMaskedEffect(item);
+                    return;
+                }
                 RenderEffectGroup(item.Transform, item.Opacity, item.BlendMode, () => RenderCanvasItems(item.Items),
                     forceForm: item.Isolated);
             } finally {
                 _diagnosticPaintHidden = previousHidden;
             }
+        }
+
+        private void RenderMaskedEffect(PdfCanvasEffectItem item) {
+            OfficeTransform transform = ConvertTopLeftCanvasTransform(item.Transform, currentOpts.PageHeight.ToPoints());
+            PageEffectGroup mask = RenderMaskGroup(transform, dataColors: true, () => RenderCanvasItems(item.Mask!));
+            RenderMaskedGroup(mask, OfficeSoftMaskMode.Luminosity, item.Transform, item.Opacity, item.BlendMode, () => RenderCanvasItems(item.Items));
+        }
+
+        /// <summary>Renders a mask form that belongs to a graphics state instead of the page content.</summary>
+        private PageEffectGroup RenderMaskGroup(OfficeTransform contentToPage, bool dataColors, Action renderMask) {
+            int start = sb.Length;
+            bool previousLinks = _suppressDrawingLinks;
+            bool previousWrappers = _suppressCanvasAccessibilityWrappers;
+            bool previousText = _suppressCanvasActualTextChildren;
+            bool previousOpacityData = _drawingIsOpacityData;
+            OfficeTransform previousEffectToPage = _canvasEffectToPage;
+            _suppressDrawingLinks = true;
+            _suppressCanvasAccessibilityWrappers = true;
+            _suppressCanvasActualTextChildren = true;
+            // Luminosity colors encode opacity, so all nested mask resources
+            // retain their numeric values instead of following print conversion.
+            _drawingIsOpacityData |= dataColors;
+            _canvasEffectToPage = contentToPage.Then(previousEffectToPage);
+            try {
+                RenderEffectGroup(OfficeTransform.Identity, 1D, OfficeBlendMode.Normal, renderMask, forceForm: true);
+                return currentPage!.EffectGroups[currentPage.EffectGroups.Count - 1];
+            } finally {
+                sb.Length = start;
+                _suppressDrawingLinks = previousLinks;
+                _suppressCanvasAccessibilityWrappers = previousWrappers;
+                _suppressCanvasActualTextChildren = previousText;
+                _drawingIsOpacityData = previousOpacityData;
+                _canvasEffectToPage = previousEffectToPage;
+            }
+        }
+
+        private void RenderMaskedGroup(PageEffectGroup mask, OfficeSoftMaskMode mode, OfficeTransform transform, double opacity, OfficeBlendMode blendMode, Action renderContent) {
+            int contentStart = sb.Length;
+            RenderEffectGroup(transform, 1D, OfficeBlendMode.Normal, renderContent, forceForm: true);
+            PageEffectGroup contentGroup = currentPage!.EffectGroups[currentPage.EffectGroups.Count - 1];
+            contentGroup.SoftMask = mask;
+            contentGroup.SoftMaskMode = mode;
+            // Composite the completed masked result before applying group opacity.
+            // Sharing its alpha state with the mask invocation attenuates the mask
+            // as well as the result in PDF consumers.
+            if (opacity >= 1D && blendMode == OfficeBlendMode.Normal) return;
+            string maskedContent = sb.ToString(contentStart, sb.Length - contentStart);
+            sb.Length = contentStart;
+            RenderEffectGroup(OfficeTransform.Identity, opacity, blendMode, () => sb.Append(maskedContent), forceForm: true);
         }
 
         private void RenderEffectGroup(OfficeTransform topLeftPageTransform, double opacity, Action renderContent) =>

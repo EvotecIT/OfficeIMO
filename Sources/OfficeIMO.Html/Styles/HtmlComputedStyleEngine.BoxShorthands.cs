@@ -22,6 +22,7 @@ public static partial class HtmlComputedStyleEngine {
         if (normalizedName == "background") return TryExpandBackgroundShorthand(value, out longhands);
         if (normalizedName == "font") return TryExpandFontShorthand(value, out longhands);
         if (normalizedName == "text-decoration") return TryExpandTextDecorationShorthand(value, out longhands);
+        if (GetPaintShorthandLonghands(normalizedName) != null) return TryExpandPaintShorthand(normalizedName, value, out longhands);
         if (normalizedName is "gap" or "grid-gap") return TryExpandGapShorthand(value, out longhands);
         if (normalizedName is "grid-row-gap" or "grid-column-gap") {
             // Older names of the same properties.

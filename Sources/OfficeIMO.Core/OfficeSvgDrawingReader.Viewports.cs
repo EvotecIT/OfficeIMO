@@ -161,7 +161,9 @@ public static partial class OfficeSvgDrawingReader {
             ref unsupported,
             out OfficeBlendMode blendMode,
             out OfficeDrawingSoftMask? softMask,
+            out bool objectMask,
             out SvgFilterEffect? filterEffect);
+        if (objectMask) unsupported++;
         if (softMask != null && !references.TryChargeIntermediateSurface(width, height, 3)) {
             references.RestoreSurfaceBudget(viewportBudget);
             return false;

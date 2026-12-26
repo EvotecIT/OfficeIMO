@@ -55,7 +55,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HasFloatedFirstLetter(IElement element, HtmlRenderBoxStyle style) =>
         HtmlRenderStyleResolver.IsBlockElement(element, style)
         && _computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle computed)
-        && IsFloatValue(computed.GetValue("float"));
+        && FloatsFirstLetter(computed);
 
     /// <summary>Tells whether an element contributes floats to the flow around it, from its content or its own first letter.</summary>
     private bool ContainsFloats(IElement element, double width, HtmlRenderBoxStyle style, int depth) =>
@@ -71,6 +71,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle parentStyle,
         double width,
         int fragmentOrder) {
+        letterStyle = TrimInitialLetter(letterStyle, firstLetter);
         string source = DescribePseudoSource(formattingContainer, HtmlPseudoElementKind.FirstLetter);
         // The outer box owns background, borders and spacing, so its text leaves its inline ancestors.
         HtmlInlineRun letter = run.CloneText(firstLetter, firstLetter, letterStyle, detachInlineAncestors: true);
@@ -86,6 +87,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Resolves the space a floated first letter takes beside the text when its block is sized from its content.</summary>
     private double ResolveFirstLetterFloatWidth(string firstLetter, HtmlRenderBoxStyle letterStyle, double containingWidth) {
+        letterStyle = TrimInitialLetter(letterStyle, firstLetter);
         List<HtmlInlineRun> runs = ApplyScopedFontFallbacks(new List<HtmlInlineRun> {
             new HtmlInlineRun(firstLetter, letterStyle, null, "intrinsic-text")
         });
@@ -151,6 +153,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!_styleResolver.TryResolvePseudo(formattingContainer, HtmlPseudoElementKind.FirstLetter,
                 width, inheritedStyle, out letterStyle)) return false;
         letterStyle.Language = inheritedStyle.Language;
+        ApplyInitialLetter(formattingContainer, letterStyle, inheritedStyle);
         return true;
     }
 
