@@ -9,5 +9,6 @@
     "OfficeIMO.OpenDocument",
     "OfficeIMO.Pdf"
   ],
-  "description": "Hidden-data cleanup now finds and removes private EXIF fields that JPEG, PNG and WebP pictures keep in linked directories, such as the one for the thumbnail, and the metadata of every page of a TIFF. Pictures with only such fields used to be reported as clean. Metadata that is too damaged to read is now reported as kept instead of being left out of the report."
+  "description": "Hidden-data cleanup now finds and removes private EXIF fields that JPEG, PNG and WebP pictures keep in linked directories, such as the one for the thumbnail, and the metadata of every page of a TIFF. Pictures with only such fields used to be reported as clean. Metadata that is too damaged to read is now reported as kept instead of being left out of the report.",
+  "pr": 4933
 }
