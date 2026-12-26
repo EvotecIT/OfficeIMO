@@ -234,6 +234,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         const string broken = "src=\"data:image/png;base64,not-valid-base64\"";
         Assert.Single(Losses($"<p>Text <img {broken} alt=\"Logo\"></p>"));
         Assert.Single(Losses($"<figure><img {broken}></figure>"));
+        Assert.Single(Losses($"<figure><picture><img {broken}></picture></figure>"));
         Assert.Single(Losses("<picture><source srcset=\"data:image/png;base64,not-valid-base64 1x\"></picture>"));
         Assert.Empty(Losses($"<figure><img {broken} srcset=\"https://cdn.example.test/photo.png 1x\"></figure>"));
 

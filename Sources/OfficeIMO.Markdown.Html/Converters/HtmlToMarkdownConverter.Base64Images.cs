@@ -45,6 +45,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         if (context.Options.ImageExportMode != OfficeImageExportMode.Files
             || !HasBrokenImageData(element, context)
             || !context.ReportedBrokenImages.Add(element)) return;
+        // A figure tries the image of a failed picture again; both are one omission.
+        if (HasEffectiveTagName(element, context, "PICTURE") && FindFirstDescendantByEffectiveTagName(element, context, "IMG") is { } image)
+            context.ReportedBrokenImages.Add(image);
         context.Diagnostics.Add(new HtmlDiagnostic(
             "OfficeIMO.Markdown.Html",
             HtmlConversionDiagnosticCodes.ResourceDecodeFailed,
