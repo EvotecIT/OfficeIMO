@@ -34,7 +34,7 @@ The C# rules and PowerShell rules in the [API design](officeimo.api-design.md) a
   - Mutators that configure a node return that node, so calls chain naturally: `mapping.Add("image", "nginx").TrailingComment("pinned by CI")`.
 
   Any fluent builder is a thin wrapper over these same names, never a second model.
-- **Conversion grammar:** the engine exposes no conversion routes. The structured-data routes in the [roadmap](Roadmap/structured-data.md) use the shared `To{Target}`/`SaveAs{Target}` forms. Markdown front matter reads and writes through `YamlDocument`, and `OfficeIMO.Markup` reads its front matter through Markdown's `FrontMatterBlock`. YAML has no format-engine dependencies of its own.
+- **Conversion grammar:** the engine exposes no conversion routes. The [structured-data routes](officeimo.data-conversions-design.md) use the shared `To{Target}`/`SaveAs{Target}` forms. Markdown front matter reads and writes through `YamlDocument`, and `OfficeIMO.Markup` reads its front matter through Markdown's `FrontMatterBlock`. YAML has no format-engine dependencies of its own.
 - **Diagnostics:** recoverable findings are `OfficeDiagnostic` values whose codes come from the Core diagnostic catalog. Exceptions keep their stable `YamlErrorCodes` for syntax and limit failures.
 - **Positions:** C# indexes are 0-based like every .NET collection; PowerShell positions are 1-based like every PSWriteOffice command.
 - **Visibility:** public only what the README and examples use. The public API analyzer baseline (`PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` through `Build/ApiMap/PublicApi.targets`) makes every surface change deliberate.
