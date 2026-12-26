@@ -1565,11 +1565,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return false;
             }
 
-            if (runs[0].StartCharacter != 0) {
-                runs.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
-            }
-
-            var projectedRuns = new List<ExcelRichTextRun>(runs.Count);
+            // Text before the first formatting run is in the font of the cell.
+            var projectedRuns = new List<ExcelRichTextRun>(runs.Count + 1);
+            if (runs[0].StartCharacter != 0) projectedRuns.Add(new ExcelRichTextRun(text.Substring(0, runs[0].StartCharacter)));
             for (int i = 0; i < runs.Count; i++) {
                 int start = runs[i].StartCharacter;
                 int end = i + 1 < runs.Count ? runs[i + 1].StartCharacter : text.Length;
@@ -1582,6 +1580,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (font != null) {
                     projectedRun.Bold = font.Bold;
                     projectedRun.Italic = font.Italic;
+                    projectedRun.Strikethrough = font.Strikeout;
                     projectedRun.UnderlineStyle = ExcelStylesheet.GetLegacyUnderlineStyle(font.UnderlineStyle)
                         ?? (font.Underline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
                     projectedRun.FontFamily = font.Name;

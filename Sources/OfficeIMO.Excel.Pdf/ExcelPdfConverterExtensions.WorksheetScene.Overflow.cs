@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel.Pdf {
         private sealed class WorksheetSceneTextPlan {
             public Dictionary<(int Row, int Column), string> TextOverrides { get; } = new();
             public List<WorksheetTextOverflow> Overflows { get; } = new();
+            public List<(int Row, int Column)> RotatedTexts { get; } = new();
             public double OverflowRight { get; set; }
             /// <summary>Cell texts already formatted while planning, so that the table does not format them again.</summary>
             public string?[,]? FormattedTexts { get; set; }
@@ -61,9 +62,17 @@ namespace OfficeIMO.Excel.Pdf {
                 for (int column = 0; column < columns; column++) {
                     object? value = values[row, column];
                     if (value == null || columnWidths[column] <= 0D) continue;
-                    if (data.MergedCells?.GetRegion(row, column) != null) continue;
-                    var insets = GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column]);
+                    MergeRegion? region = data.MergedCells?.GetRegion(row, column);
                     ExcelCellStyleInfo? style = GetCellStyle(data.Styles, row, column);
+                    if (GetTextRotation(style) != null) {
+                        // A page fragment of a merge keeps the text inside its own viewport.
+                        if (region != null && (region.Row != row || region.Column != column || region.Span.Viewport != null)) continue;
+                        result.TextOverrides[(row, column)] = string.Empty;
+                        result.RotatedTexts.Add((row, column));
+                        continue;
+                    }
+                    if (region != null) continue;
+                    var insets = GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column]);
                     if (style?.WrapText == true || style?.ShrinkToFit == true || style?.TextRotation is int rotation && rotation != 0) continue;
                     if (data.ConditionalFills?.Icons.ContainsKey((row, column)) == true) continue;
                     double available = columnWidths[column] - 2D * WorksheetCellPaddingX;
@@ -72,7 +81,7 @@ namespace OfficeIMO.Excel.Pdf {
                         if (insets.HasValue) continue;
                         if (text.Length == 0 || text.IndexOf('\n') >= 0) continue;
                         string displayed = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
-                        double textWidth = measurer.Measure(displayed, style) + GetIndentWidth(style, measurer);
+                        double textWidth = measurer.Measure(GetAllCellTextParts(data, row, column, displayed, style)) + GetIndentWidth(style, measurer);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
                             virtualRightRoom, style);
@@ -298,51 +307,58 @@ namespace OfficeIMO.Excel.Pdf {
                 ExcelHyperlinkInfo? hyperlink = GetHyperlink(data.Hyperlinks, overflow.Row, overflow.Column);
                 string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem, options.Culture);
                 PdfCore.PdfTableCell cell = CreatePdfCell(text, cellStyle, tableVisual, hyperlink, span: null, sheetDestinations, cellDestinations,
-                    plan.SheetName, cellDestinationName: null, cellImages: null, defaultFontFamily, scale, preserveWorksheetNoWrap: true, formatColor: null);
+                    plan.SheetName, cellDestinationName: null, cellImages: null, defaultFontFamily, scale, preserveWorksheetNoWrap: true, formatColor: null,
+                    parts: GetCellTextParts(data.RichText, data.CellReferences?[overflow.Row, overflow.Column], text, cellStyle));
                 global::OfficeIMO.OfficeTextVerticalAlignment verticalAlignment =
                     sceneStyle.CellVerticalAlignments != null && sceneStyle.CellVerticalAlignments.TryGetValue((overflow.Row, overflow.Column), out global::OfficeIMO.OfficeTextVerticalAlignment authored)
                         ? authored
                         : global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
                 double width = overflow.Width * scale;
                 double height = rowHeights[overflow.Row] * scale;
-                var style = new PdfCore.PdfTableStyle {
-                    BorderColor = null,
-                    HeaderFill = null,
-                    FooterFill = null,
-                    BandedRowFill = null,
-                    HeaderRowCount = 0,
-                    HeaderBold = false,
-                    RightAlignNumeric = false,
-                    TextColor = sceneStyle.TextColor,
-                    FontSize = sceneStyle.FontSize,
-                    HeaderFontSize = sceneStyle.FontSize,
-                    FooterFontSize = sceneStyle.FontSize,
-                    LineHeight = 1D,
-                    CentersCompleteLineBoxes = true,
-                    CellPaddingLeft = OfficeLength.Points(WorksheetCellPaddingX * scale),
-                    CellPaddingRight = OfficeLength.Points(WorksheetCellPaddingX * scale),
-                    CellPaddingTop = OfficeLength.Points(0D),
-                    CellPaddingBottom = OfficeLength.Points(0D),
-                    ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(width) },
-                    FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(height) },
-                    Alignments = new List<global::OfficeIMO.OfficeAlignment> { overflow.Alignment },
-                    VerticalAlignments = new List<global::OfficeIMO.OfficeTextVerticalAlignment> { verticalAlignment },
-                    MinRowHeight = OfficeLength.Points(0D),
-                    PreserveWidth = true,
-                    SpacingBefore = OfficeLength.Points(0D),
-                    SpacingAfter = OfficeLength.Points(0D),
-                    AltText = "Worksheet " + plan.SheetName + " cell text"
-                };
-                // The spilled text box is a one-cell table; its findings belong to the source cell.
-                Func<int, int, PdfCore.PdfTableCellDiagnosticAddress?>? sourceCell = CreateWorksheetCellAddress(plan.SheetName, data.CellReferences, data.MergedCells);
-                int sourceRow = overflow.Row, sourceColumn = overflow.Column;
-                if (sourceCell != null) style.DiagnosticCellAddress = (_, _) => sourceCell(sourceRow, sourceColumn);
+                PdfCore.PdfTableStyle style = CreateCellTextStyle(plan, data, sceneStyle, overflow.Row, overflow.Column, width, height, overflow.Alignment, verticalAlignment, scale);
                 if (sceneStyle.CellPaddings != null && sceneStyle.CellPaddings.TryGetValue((overflow.Row, overflow.Column), out PdfCore.PdfCellPadding? padding)) {
                     style.CellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> { [(0, 0)] = padding };
                 }
 
                 canvas.Table(new[] { new[] { cell } }, OfficeLength.Points(tableX + overflow.X * scale), OfficeLength.Points(tableY + rowTop[overflow.Row] * scale), OfficeLength.Points(width), OfficeLength.Points(height), style);
             }
+        }
+
+        /// <summary>The style of the one-cell table that paints the text of a cell over the grid.</summary>
+        private static PdfCore.PdfTableStyle CreateCellTextStyle(WorksheetPdfExportPlan plan, SheetExportData data, PdfCore.PdfTableStyle sceneStyle,
+            int row, int column, double width, double height, OfficeAlignment alignment, OfficeTextVerticalAlignment verticalAlignment, double scale) {
+            var style = new PdfCore.PdfTableStyle {
+                BorderColor = null,
+                HeaderFill = null,
+                FooterFill = null,
+                BandedRowFill = null,
+                HeaderRowCount = 0,
+                HeaderBold = false,
+                RightAlignNumeric = false,
+                TextColor = sceneStyle.TextColor,
+                FontSize = sceneStyle.FontSize,
+                HeaderFontSize = sceneStyle.FontSize,
+                FooterFontSize = sceneStyle.FontSize,
+                LineHeight = 1D,
+                CentersCompleteLineBoxes = true,
+                CellPaddingLeft = OfficeLength.Points(WorksheetCellPaddingX * scale),
+                CellPaddingRight = OfficeLength.Points(WorksheetCellPaddingX * scale),
+                CellPaddingTop = OfficeLength.Points(0D),
+                CellPaddingBottom = OfficeLength.Points(0D),
+                ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(width) },
+                FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(height) },
+                Alignments = new List<OfficeAlignment> { alignment },
+                VerticalAlignments = new List<OfficeTextVerticalAlignment> { verticalAlignment },
+                MinRowHeight = OfficeLength.Points(0D),
+                PreserveWidth = true,
+                SpacingBefore = OfficeLength.Points(0D),
+                SpacingAfter = OfficeLength.Points(0D),
+                AltText = "Worksheet " + plan.SheetName + " cell text"
+            };
+            // The text box is a one-cell table; its findings belong to the source cell.
+            Func<int, int, PdfCore.PdfTableCellDiagnosticAddress?>? sourceCell = CreateWorksheetCellAddress(plan.SheetName, data.CellReferences, data.MergedCells);
+            if (sourceCell != null) style.DiagnosticCellAddress = (_, _) => sourceCell(row, column);
+            return style;
         }
     }
 }

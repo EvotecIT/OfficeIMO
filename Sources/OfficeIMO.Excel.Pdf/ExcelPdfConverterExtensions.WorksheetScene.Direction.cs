@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel.Pdf {
             ConditionalFillData? conditional = source.ConditionalFills == null ? null : new ConditionalFillData(fills!, bars!, icons!);
             return new SheetExportData(values, styles, hyperlinks, references, merged, widths, source.RowHeights,
                 source.HeaderRowCount, source.FirstBodyRowNumber,
-                source.StructuredTables.Select(table => table.WithRightToLeftLayout()).ToArray(), conditional);
+                source.StructuredTables.Select(table => table.WithRightToLeftLayout()).ToArray(), conditional) { RichText = source.RichText };
         }
 
         private static T[,]? ReverseColumns<T>(T[,]? source) {

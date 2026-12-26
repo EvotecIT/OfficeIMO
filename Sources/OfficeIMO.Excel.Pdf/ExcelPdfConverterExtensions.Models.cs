@@ -75,6 +75,8 @@ namespace OfficeIMO.Excel.Pdf {
             public IReadOnlyList<int> PrintTitleColumnIndexes { get; }
             public IReadOnlyList<int> RepeatingRowIndexes { get; }
             public HashSet<int> RepeatingRowSet { get; }
+            /// <summary>The runs of the cells with mixed formatting, by cell reference.</summary>
+            public IReadOnlyDictionary<string, IReadOnlyList<ExcelRichTextRun>>? RichText { get; set; }
         }
 
         private sealed class ConditionalFillData {

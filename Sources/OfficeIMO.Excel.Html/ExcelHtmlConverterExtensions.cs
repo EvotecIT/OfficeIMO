@@ -267,7 +267,7 @@ public static partial class ExcelHtmlConverterExtensions {
                     ReportCssBorderFidelity(cellStyle.Border, cellRow, cellColumn, fidelityDiagnostics);
                     ReportCssFillFidelity(cellStyle, cellRow, cellColumn, fidelityDiagnostics);
                 }
-                IReadOnlyList<ExcelRichTextRun> richTextRuns = sheet.Cell(cellRow, cellColumn).GetRichText();
+                IReadOnlyList<ExcelRichTextRun> richTextRuns = sheet.GetDisplayRichText(cellRow, cellColumn, cellStyle);
                 body.Append('<').Append(tag)
                     .Append(" data-officeimo-cell=\"")
                     .Append(OfficeHtmlText.EscapeAttribute(ExcelA1.CellReference(cellRow, cellColumn)))
@@ -305,7 +305,7 @@ public static partial class ExcelHtmlConverterExtensions {
                     if (replaced) body.Append(OfficeHtmlText.Escape(cellText));
                     else foreach (ExcelRichTextRun run in richTextRuns) {
                         body.Append("<span");
-                        bool splitRunDecorations = AppendExcelTextStyleAttributes(body, run, cellStyle, sheet.Document);
+                        bool splitRunDecorations = AppendExcelTextStyleAttributes(body, run, cellStyle);
                         body.Append('>');
                         if (splitRunDecorations) AppendIndependentExcelStrike(body, run.Text);
                         else body.Append(OfficeHtmlText.Escape(run.Text));

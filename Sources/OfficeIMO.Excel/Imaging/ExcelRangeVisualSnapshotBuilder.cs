@@ -204,6 +204,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     ExcelCellStyleInfo style = readStyle(row.Index, column.Index);
+                    ExcelCellStyleInfo cellFont = style;
                     if (tableHeaderStyles.TryGetValue(ExcelA1.CellReference(row.Index, column.Index), out ExcelTableHeaderVisualStyle tableHeaderStyle)) {
                         style = ExcelTableHeaderVisualStyleResolver.Apply(style, tableHeaderStyle);
                     }
@@ -221,7 +222,7 @@ namespace OfficeIMO.Excel {
                         : FormatCellDisplayText(rawText, valueKind, style, sheet.Document.DateSystem);
                     IReadOnlyList<ExcelVisualTextRun> richTextRuns = covered
                         ? Array.Empty<ExcelVisualTextRun>()
-                        : ApplyTextFormat(BuildRichTextRuns(sheet.GetRichText(row.Index, column.Index), ExcelPartRef.Workbook(sheet.Document)), style);
+                        : ApplyTextFormat(BuildRichTextRuns(sheet.GetDisplayRichText(row.Index, column.Index, cellFont), ExcelPartRef.Workbook(sheet.Document)), style);
                     cells.Add(new ExcelVisualCell(
                         row.Index,
                         column.Index,
@@ -457,7 +458,7 @@ namespace OfficeIMO.Excel {
                     style,
                     coveredByMerge: false,
                     hyperlink,
-                    ApplyTextFormat(BuildRichTextRuns(sheet.GetRichText(merge.StartRow, merge.StartColumn), ExcelPartRef.Workbook(sheet.Document)), style),
+                    ApplyTextFormat(BuildRichTextRuns(sheet.GetDisplayRichText(merge.StartRow, merge.StartColumn, style), ExcelPartRef.Workbook(sheet.Document)), style),
                     valueKind,
                     valueKind == ExcelVisualCellValueKind.Text ? rawText : text));
             }

@@ -198,7 +198,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Reads rich text runs from an inline-string or shared-string cell.
         /// </summary>
-        internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column) {
+        internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column, bool includeSharedStrings = true) {
             using Locking.ReadScope read = EnterCellReadLock();
             // A compact cell is read where it is, so a read leaves the row as compact and fast to search as it was.
             ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
@@ -208,28 +208,41 @@ namespace OfficeIMO.Excel {
                 sharedStringText = stored.Value;
             } else {
                 if (cell == null) return Array.Empty<ExcelRichTextRun>();
-                if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, decode: true);
+                if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, ExcelPartRef.Workbook(_excelDocument), decode: true);
                 if (cell.ValueType != ExcelCellValueType.SharedString) return Array.Empty<ExcelRichTextRun>();
                 sharedStringText = cell.ValueText;
             }
 
-            if (!int.TryParse(sharedStringText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)) {
+            if (!includeSharedStrings || !int.TryParse(sharedStringText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)) {
                 return Array.Empty<ExcelRichTextRun>();
             }
 
             OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
             OfficeXmlNode item = _excelDocument.SharedStringItemAt(table, sharedStringIndex);
-            if (item.Exists) return ReadInlineRichText(item, decode: true);
+            if (item.Exists) return ReadInlineRichText(item, ExcelPartRef.Workbook(_excelDocument), decode: true);
             return Array.Empty<ExcelRichTextRun>();
         }
 
-        internal static IReadOnlyList<ExcelRichTextRun> ReadInlineRichText(OfficeXmlNode inline, bool decode) {
+        /// <summary>
+        /// Reads the runs of a cell as an export shows them inside a cell with <paramref name="cellStyle"/>: colors are
+        /// resolved to literals, and what a run doesn't specify is taken from the cell.
+        /// </summary>
+        internal IReadOnlyList<ExcelRichTextRun> GetDisplayRichText(int row, int column, ExcelCellStyleInfo cellStyle, bool includeSharedStrings = true) {
+            IReadOnlyList<ExcelRichTextRun> runs = GetRichText(row, column, includeSharedStrings);
+            foreach (ExcelRichTextRun run in runs) {
+                run.ApplyOverCellFont(cellStyle);
+                if (run.Color is { IsThemeRole: true } color) run.Color = _excelDocument.ResolveThemeRole(color);
+            }
+            return runs;
+        }
+
+        internal static IReadOnlyList<ExcelRichTextRun> ReadInlineRichText(OfficeXmlNode inline, ExcelPartRef? workbook, bool decode) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             var runs = new List<ExcelRichTextRun>();
             foreach (OfficeXmlNode run in inline.Children(spreadsheet, "r")) {
                 string text = run.Child(spreadsheet, "t").InnerText;
                 if (decode) text = Utilities.ExcelSanitizer.DecodeXString(text);
-                runs.Add(ExcelRichTextRun.FromMarkup(text, run.Child(spreadsheet, "rPr")));
+                runs.Add(ExcelRichTextRun.FromMarkup(text, run.Child(spreadsheet, "rPr"), workbook));
             }
             return runs;
         }
