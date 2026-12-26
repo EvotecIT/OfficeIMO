@@ -536,11 +536,16 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             _cancellationToken = cancellationToken;
             // The local header of a streamed XZ member waits for the first byte, because an empty one is stored.
             if (record.Method != ZipEncryption.Xz || (record.Flags & 8) == 0) StartEncryption();
-            _framed = record.Method switch {
-                ZipEncryption.BZip2 => new BZip2WriteStream(_encrypted ?? target, leaveOpen: true, owner._compressionLevel, cancellationToken, owner.Encoders),
-                ZipEncryption.Zstandard => new ZstandardWriteStream(_encrypted ?? target, leaveOpen: true, owner._compressionLevel, owner._options.Parts, cancellationToken, encoders: owner.Encoders),
-                _ => null
-            };
+            try {
+                _framed = record.Method switch {
+                    ZipEncryption.BZip2 => new BZip2WriteStream(_encrypted ?? target, leaveOpen: true, owner._compressionLevel, cancellationToken, owner.Encoders),
+                    ZipEncryption.Zstandard => new ZstandardWriteStream(_encrypted ?? target, leaveOpen: true, owner._compressionLevel, owner._options.Parts, cancellationToken, encoders: owner.Encoders),
+                    _ => null
+                };
+            } catch {
+                _encrypted?.Dispose();
+                throw;
+            }
         }
 
         /// <summary>Writes the local header a streamed XZ member waited for, and the encryption header that follows it.</summary>

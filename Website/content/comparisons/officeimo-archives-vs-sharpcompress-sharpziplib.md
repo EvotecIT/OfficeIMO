@@ -174,7 +174,7 @@ writer.Add(ArchiveWriteEntry.FromFile("report.pdf"));
 writer.Complete();
 ```
 
-Call `Complete` when every file is in. A writer that is disposed without it leaves no archive behind.
+Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. If a file could not be read or the archive could not be written, disposal leaves no archive and keeps an existing one.
 
 ### Change files in a ZIP
 

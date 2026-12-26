@@ -76,8 +76,9 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     }
 
     /// <summary>Starts writing an archive to a new file. The archive is written to a private temporary file beside it and
-    /// moved into place when it is finished, so the path never holds a partial archive. A writer disposed without
-    /// finishing, or after a failed entry, leaves no file and keeps an existing one. An existing file is replaced unless
+    /// moved into place when it is finished, so the path never holds a partial archive. Disposing the
+    /// writer finishes an archive that was not completed. If an entry could not be read or the archive could not be
+    /// written, it leaves no file and keeps an existing one instead. An existing file is replaced unless
     /// <see cref="OfficeOutputOptions.FileConflict"/> is <see cref="OfficeFileConflictPolicy.Fail"/>. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
     /// finished archive is published as volumes instead, which never replace existing files.</summary>
     /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>

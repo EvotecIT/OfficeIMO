@@ -76,16 +76,25 @@ public sealed class RarLegacyPpmdTests {
         Assert.ThrowsAny<OperationCanceledException>(() => archive.CopyTo(0, Stream.Null, cancelled.Token));
     }
 
-    // Data decrypted with the wrong key can look like a PPMd block: one that continues a model, one with a 15 MiB model and
-    // one whose 142 MiB model passes the default limit.
+    // Data decrypted with the wrong key can look like a PPMd block: one that continues a model and one with a 15 MiB model.
     [Theory]
     [InlineData("wrong17")]
     [InlineData("wrong25")]
-    [InlineData("wrong18")]
     public void AWrongPasswordIsReportedAsOne(string password) {
         using var archive = ArchiveReader.Open(Fixture("ppmd/password.rar"), new ArchiveReaderOptions { Password = password });
         var failure = Assert.Throws<OfficePasswordException>(() => archive.CopyTo(0, Stream.Null));
         Assert.Equal(OfficePasswordFailureReason.Incorrect, failure.Reason);
+    }
+
+    [Theory]
+    [InlineData("secret", 1024 * 1024 - 1)]
+    [InlineData("wrong18", 64 * 1024 * 1024)] // Looks like a block with a 142 MiB model.
+    public void AnEncryptedMemberKeepsTheModelLimitAsItsFailure(string password, long window) {
+        using var archive = ArchiveReader.Open(Fixture("ppmd/password.rar"), new ArchiveReaderOptions { Password = password, MaxWindowBytes = window });
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => archive.CopyTo(0, Stream.Null));
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), failure.LimitName);
+        Assert.Equal(window, failure.Limit);
+        Assert.Contains("wrong password", failure.Message, StringComparison.Ordinal);
     }
 
     private static string Digest(ArchiveReader archive, int ordinal) {

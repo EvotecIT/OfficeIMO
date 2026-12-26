@@ -19,8 +19,8 @@ A block starts on a byte boundary. Bits are read from the high end of each byte.
 | Field | Size | Meaning |
 | --- | --- | --- |
 | Block type | 1 bit | 1 for PPMd **[RAR]** |
-| New model | 1 bit | Start a new model; otherwise go on with the last one **[RAR]** |
 | Escape given | 1 bit | An escape byte follows **[RAR]** |
+| New model | 1 bit | Start a new model; otherwise go on with the last one **[RAR]** |
 | Order code | 5 bits | Used only with a new model |
 | Memory | 1 byte, with a new model | Model memory in MiB, minus one **[RAR]** |
 | Escape byte | 1 byte, if given | Replaces the escape byte **[RAR]** |
