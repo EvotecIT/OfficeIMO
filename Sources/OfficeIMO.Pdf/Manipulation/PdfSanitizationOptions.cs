@@ -1,3 +1,5 @@
+using OfficeIMO.Html;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>Explicit policy for removing active content and embedded payloads from a PDF.</summary>
@@ -136,6 +138,9 @@ internal sealed class PdfSanitizationOptions : IPdfOperationCancellation {
     };
 
     internal bool IsUriAllowed(string value) {
+        // Viewers hand the address to a browser, which finds a scheme that .NET takes for part of a relative address.
+        string? scheme = HtmlWebAddress.GetScheme(HtmlWebAddress.Read(value, null));
+        if (scheme != null) return AllowedUriSchemes.Contains(scheme);
         if (!Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out Uri? uri) || !uri.IsAbsoluteUri) {
             return true;
         }

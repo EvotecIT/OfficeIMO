@@ -776,6 +776,16 @@ public partial class PdfSanitizerTests {
     }
 
     [Fact]
+    public void Sanitize_RemovesAnUnsafeUriWithALineBreakInItsScheme() {
+        byte[] source = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(BuildUnsafeWidgetUriPdf())
+            .Replace("javascript:unsafe", "java\\nscript:safe"));
+
+        PdfSanitizationResult result = PdfSanitizer.Sanitize(source);
+
+        Assert.Contains(result.RemovedFindings, finding => finding.Kind == PdfSanitizationFindingKind.UnsafeUri);
+    }
+
+    [Fact]
     public void Reader_ExposesSafeWidgetUriTarget() {
         byte[] source = Encoding.ASCII.GetBytes(
             Encoding.ASCII.GetString(BuildUnsafeWidgetUriPdf())
