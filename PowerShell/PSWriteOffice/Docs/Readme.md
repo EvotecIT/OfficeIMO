@@ -713,7 +713,7 @@ Lists installed reading, conversion and protection capabilities from their canon
 Inspects format, native counts and encryption without changing a source or reopening a live document.
 
 ### [Get-OfficeDocumentProvenance](Get-OfficeDocumentProvenance.md)
-Collects structural, text-integrity, and optional provider verification evidence for a file.
+Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.
 
 ### [Get-OfficeEmailMigrationPlan](Get-OfficeEmailMigrationPlan.md)
 Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.

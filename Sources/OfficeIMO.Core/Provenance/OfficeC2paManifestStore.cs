@@ -9,6 +9,11 @@ internal static partial class OfficeC2paManifestStore {
         0x63, 0x32, 0x6D, 0x61, 0x00, 0x11, 0x00, 0x10,
         0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71
     };
+    /// <summary>An older type for standard manifests: readers accept it, writers no longer use it.</summary>
+    private static readonly byte[] LegacyManifestUuid = {
+        0x63, 0x32, 0x6D, 0x64, 0x00, 0x11, 0x00, 0x10,
+        0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71
+    };
     private static readonly byte[] UpdateManifestUuid = {
         0x63, 0x32, 0x75, 0x6D, 0x00, 0x11, 0x00, 0x10,
         0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71
@@ -108,7 +113,8 @@ internal static partial class OfficeC2paManifestStore {
             out ulong descriptionLength, out string descriptionType) || descriptionType != "jumd" ||
             descriptionLength < (ulong)(descriptionHeaderLength + 18)) return false;
         int payloadOffset = descriptionOffset + descriptionHeaderLength;
-        if (!Matches(data, payloadOffset, StandardManifestUuid) && !Matches(data, payloadOffset, UpdateManifestUuid)) return false;
+        if (!Matches(data, payloadOffset, StandardManifestUuid) && !Matches(data, payloadOffset, LegacyManifestUuid) &&
+            !Matches(data, payloadOffset, UpdateManifestUuid)) return false;
         int togglesOffset = payloadOffset + StandardManifestUuid.Length;
         int descriptionEnd = descriptionOffset + (int)descriptionLength;
         if (!TryReadDescriptionFields(data, togglesOffset, descriptionEnd, out manifestLabel)) return false;
@@ -390,7 +396,7 @@ internal static partial class OfficeC2paManifestStore {
         return true;
     }
 
-    private static bool TryReadBox(
+    internal static bool TryReadBox(
         byte[] data,
         int offset,
         int availableLength,

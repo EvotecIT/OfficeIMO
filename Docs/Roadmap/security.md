@@ -17,13 +17,16 @@ This area covers encryption, signatures, Content Credentials and AI labels in th
 
 ## Content Credentials
 
-- **Verification without another program**: Check signatures, certificate trust, signing time and file hashes of Content Credentials in process and in the browser. Separate verified, invalid, untrusted signer and not verified, and compare results with `c2patool`.
+- **Credentials in more places**: Verify credentials in HTML and text files, in pictures inside documents, in PDFs with several stores, and in HEIC, AVIF and MP4 files.
+- **Verification in the browser**: Verify credentials in the browser tool against trust anchors the visitor supplies. The verifier adds about 0.5 MB, so load it only for files that have a credential.
+- **Compressed and part-by-part credentials**: Verify compressed manifests and files that are bound part by part.
+- **C2PA trust list**: Offer the official list of trusted signers and timestamp authorities, with a way to keep it current.
 - **Credential summary everywhere**: Show the [credential summary](../officeimo.workflows-guide.md#inspect-and-remove-provenance) in command-line text and PowerShell, with claims kept apart from verification. Summarize credentials in SVG and text files too.
 - **Complete credential history**: Show earlier credentials and source files as a timeline of who did what with which tool, including stored thumbnails. Limit depth, detect loops and keep untrusted names as plain text.
 - **Declared watermarks**: List soft bindings and watermark entries in a credential with their stated method, and tell users that removing a record doesn't remove a watermark. Detection needs a separate, licensed and measured provider.
 - **Credentials stored elsewhere**: Fetch a referenced external credential in .NET and the command line only when asked, with host, size, redirect and time limits. The browser tool stays offline and only shows the reference.
 - **Credentials that survive changes**: Keep the credential of a converted, edited or redacted file as a source and add a new one signed with the caller's certificate, starting with PDF and images. Check the result with the reference tools.
-- **More credential formats and signers**: Extend the [credential checks](../../Build/ProvenanceInterop/README.md) to formats beyond JPEG, current versions of producing programs and trusted signers.
+- **More credential producers**: Extend the [credential checks](../../Build/ProvenanceInterop/README.md) to current versions of producing programs and signers on the C2PA trust list.
 - **More file families**: Add provenance to another format only when OfficeIMO reads, changes, writes and reopens it within limits. AVIF and HEIC use the picture reader; don't add separate parsers for audio or video.
 
 ## AI labels and hidden text

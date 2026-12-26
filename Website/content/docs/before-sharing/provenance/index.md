@@ -30,7 +30,18 @@ Console.WriteLine($"Generative AI declared: {provenance.HasGenerativeAiDeclarati
 
 `OfficeDocument.Inspect` comes with the `OfficeIMO` package and covers Word, Excel, PowerPoint, Visio, OpenDocument, EPUB and PDF files.
 
-`Manifest` summarises what a Content Credentials record claims: the app that wrote it, its steps, the AI model named for a step, its ingredients and the certificate subject. These are the record's own statements. Inspection checks the structure; it does not verify the signature or the signer. Use `OfficeIMO.Provenance.C2pa` with a `c2patool` you trust for verification.
+`Manifest` summarises what a Content Credentials record claims: the app that wrote it, its steps, the AI model named for a step, its ingredients and the certificate subject. These are the record's own statements. Inspection checks the structure; it does not verify the signature or the signer. Verification is a separate step, offline and without another program:
+
+```csharp
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+OfficeProvenanceVerificationResult result = new OfficeC2paVerifier().Verify("photo.jpg",
+    new OfficeProvenanceVerificationOptions { TrustAnchorsPath = "anchors.pem" });
+Console.WriteLine(result.Status);
+```
+
+`OfficeC2paVerifier` is in the `OfficeIMO.Security` package. `Invalid` means the content or the record was changed after signing, or the certificate was not usable, for example because it had expired; `Findings` names the reason. `Untrusted` means everything matches, but the certificate authorities in your anchors file don't cover the signer, or the timestamp authority an expired certificate depends on; without such a file or an allowed list of certificates that is the best possible result.
 
 ## Remove only provenance
 

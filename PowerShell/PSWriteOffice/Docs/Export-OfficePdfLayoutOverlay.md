@@ -50,13 +50,13 @@ Renders reading-order diagnostics for a statement page at double scale as PNG to
 ## PARAMETERS
 
 ### -Format
-Format setting.
+Image format of the overlay: Png or Svg. Other formats are not supported.
 
 ```yaml
 Type: OfficeImageExportFormat
 Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
 Aliases: None
-Possible values: Png, Svg, Jpeg, Tiff, Webp, Bmp, Pbm, Tga, Icon, Gif
+Possible values: Png, Svg, Jpeg, Tiff, Webp, Bmp, Pbm, Tga, Icon, Gif, Avif
 
 Required: False
 Position: named

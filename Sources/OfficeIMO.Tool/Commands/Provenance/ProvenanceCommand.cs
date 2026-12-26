@@ -2,6 +2,7 @@ using System.Text.Json;
 using OfficeIMO.Provenance.C2pa;
 using OfficeIMO;
 using OfficeIMO.Provenance;
+using OfficeIMO.Security;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Provenance;
@@ -16,8 +17,8 @@ Usage:
   officeimo provenance inspect <input> [--no-embedded] [--max-input-bytes <bytes>] [--format json|text]
   officeimo provenance assess <input> [--no-embedded] [--no-text-integrity]
              [--max-input-bytes <bytes>] [--format json|text]
-             [--c2patool <trusted-executable>] [--trust-anchors <pem>] [--allowed-list <pem>]
-             [--verification-timeout-seconds <1-300>]
+             [--trust-anchors <pem>] [--allowed-list <pem>]
+             [--verification-timeout-seconds <1-300>] [--c2patool <trusted-executable>]
   officeimo provenance remove <input> [--output <path>] [--force]
              [--keep-c2pa] [--keep-external-c2pa] [--keep-ai-source]
              [--remove-invalidated-signatures] [--no-embedded]
@@ -29,7 +30,9 @@ Usage:
   officeimo provenance batch remove <input>... --output-directory <path>
              [--max-items <1-10000>] [options]
 
-Provider options apply to assess and batch assess. Verification stays offline; c2patool is host-supplied.
+assess and batch assess verify Content Credentials offline, without another program. Without --trust-anchors or
+--allowed-list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.
+--c2patool uses that program instead of the built-in verifier; supply your own copy.
 doctor executes --version only; availability does not establish signer trust.
 audit and check never modify files. Directory discovery skips symbolic links, .git, bin, obj and node_modules.
 check defaults to dangerous Unicode findings; exit 1 means the selected evidence policy found findings.
@@ -65,7 +68,8 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
                 return readiness.Available ? (int)OfficeImoToolExitCode.Success : (int)OfficeImoToolExitCode.OperationFailed;
             }
             IOfficeProvenanceWorkflowRunner activeRunner = runner ?? new OfficeWorkflowRunner(
-                provenanceVerifier: parsed.C2paToolPath == null ? null : new C2paToolProvenanceVerifier(parsed.C2paToolPath));
+                provenanceVerifier: parsed.C2paToolPath != null ? new C2paToolProvenanceVerifier(parsed.C2paToolPath)
+                    : parsed.Command is ProvenanceCommandKind.Audit or ProvenanceCommandKind.Check ? null : new OfficeC2paVerifier());
             if (parsed.Command is ProvenanceCommandKind.Audit or ProvenanceCommandKind.Check) {
                 var audit = new OfficeProvenanceAuditRequest { Inputs = parsed.Inputs, Recursive = parsed.Recursive,
                     Include = parsed.Include, Exclude = parsed.Exclude, MaxItems = parsed.MaxItems,

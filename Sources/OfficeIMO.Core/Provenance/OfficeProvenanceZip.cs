@@ -80,7 +80,8 @@ internal static class OfficeProvenanceZip {
                     OfficeProvenanceCarrierKind.C2paManifest,
                     $"ZIP/{ManifestPath}[{index++}]",
                     valid,
-                    manifest.Length).WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(manifest, 0, manifest.Length) : null));
+                    manifest.Length).WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(manifest, 0, manifest.Length) : null)
+                    .WithStore(OfficeC2paStoreLocation.Create(options, manifest, regionOffset: 0, regionLength: 0)));
                 continue;
             }
             if (!options.ProcessEmbeddedAssets ||

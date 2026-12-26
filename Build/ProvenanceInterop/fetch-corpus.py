@@ -19,7 +19,7 @@ for case in manifest["cases"]:
     if target.exists():
         data = target.read_bytes()
     else:
-        with urlopen(base + manifest["sourceDirectory"] + "/" + name, timeout=30) as response:
+        with urlopen(base + case.get("sourceDirectory", manifest["sourceDirectory"]) + "/" + name, timeout=30) as response:
             data = response.read(8 * 1024 * 1024 + 1)
     if len(data) > 8 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != case["sha256"]:
         raise SystemExit("Corpus hash or size check failed: " + name)

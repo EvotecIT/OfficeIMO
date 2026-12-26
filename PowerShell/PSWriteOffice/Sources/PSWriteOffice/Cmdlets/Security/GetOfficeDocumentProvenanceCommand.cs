@@ -3,19 +3,22 @@ using System.Management.Automation;
 using PSWriteOffice.Foundation;
 using OfficeIMO.Provenance;
 using OfficeIMO.Provenance.C2pa;
+using OfficeIMO.Security;
 
 namespace PSWriteOffice.Cmdlets.Security;
 
-/// <summary>Collects structural, text-integrity, and optional provider verification evidence for a file.</summary>
+/// <summary>Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.</summary>
+/// <para>The built-in verifier runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</para>
 /// <para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</para>
 /// <example>
-///   <summary>Inspect embedded provenance without invoking an external verifier.</summary>
-///   <code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png
+///   <summary>Verify Content Credentials against the certificate authorities you trust.</summary>
+///   <code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -Options @{ Verification = @{ TrustAnchorsPath = (Convert-Path .\anchors.pem) } }
+/// $evidence.Verification | Select-Object Status, Findings
 /// $evidence.Structural | Select-Object Format, HasC2paManifest
 /// $evidence.TextIntegrity</code>
 /// </example>
 /// <example>
-///   <summary>Ask an explicitly supplied c2patool installation to verify Content Credentials.</summary>
+///   <summary>Verify with an installed c2patool instead.</summary>
 ///   <code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -C2paToolPath C:\Tools\c2patool.exe
 /// $evidence.Verification | Select-Object Status, ProviderName, Findings</code>
 ///   <para>Network access remains disabled unless enabled in the supplied assessment options.</para>
@@ -40,7 +43,7 @@ public sealed class GetOfficeDocumentProvenanceCommand : PSCmdlet
     [Parameter, OfficeProvenanceOptionsTransformation]
     public object[]? Options { get; set; }
 
-    /// <summary>Explicit c2patool executable path or controlled command name used for cryptographic verification.</summary>
+    /// <summary>Path of a c2patool executable to verify with instead of the built-in verifier.</summary>
     [Parameter]
     public string? C2paToolPath { get; set; }
 
@@ -55,8 +58,8 @@ public sealed class GetOfficeDocumentProvenanceCommand : PSCmdlet
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        IOfficeProvenanceVerifier? verifier = string.IsNullOrWhiteSpace(C2paToolPath)
-            ? null : new C2paToolProvenanceVerifier(C2paToolPath!);
+        IOfficeProvenanceVerifier verifier = string.IsNullOrWhiteSpace(C2paToolPath)
+            ? new OfficeC2paVerifier() : new C2paToolProvenanceVerifier(C2paToolPath!);
         bool literal = ParameterSetName == "LiteralPath";
         // Detectors need not be thread-safe; keep this read-only batch sequential.
         foreach (string input in literal ? LiteralPath : Path) {
@@ -70,7 +73,7 @@ public sealed class GetOfficeDocumentProvenanceCommand : PSCmdlet
         }
     }
 
-    private void Inspect(string path, IOfficeProvenanceVerifier? verifier) {
+    private void Inspect(string path, IOfficeProvenanceVerifier verifier) {
         if (Stopping) return;
         try { WriteObject(OfficeProvenanceAssessment.InspectFile(path, _options, verifier, SignalDetector)); }
         catch (Exception error) when (error is not (ActionPreferenceStopException or PipelineStoppedException)) {

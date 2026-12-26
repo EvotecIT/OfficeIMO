@@ -28,6 +28,55 @@
       "sha256": "dae9d121060cec4b6f27ee8acda85ad461cf75f2261d90b463319b787342d7f9",
       "hasManifest": true,
       "verification": "Invalid"
+    },
+    {
+      "file": "adobe-20220124-CAICAI.jpg",
+      "sha256": "47c3921850e6a2a0cc63d3aa27daf1ca5ae8e46ac496df0fbec6b2d8e4da3b68",
+      "hasManifest": true,
+      "verification": "Untrusted"
+    },
+    {
+      "file": "adobe-20220124-CIE-sig-CA.jpg",
+      "sha256": "9179857be72dd627ab192ee88776885ce07a31353a627f3d09ccf296bfe068ba",
+      "hasManifest": true,
+      "verification": "Untrusted"
+    },
+    {
+      "file": "adobe-20220124-E-clm-CAICAI.jpg",
+      "sha256": "b3ff3f00c66602280977d3e4d962a836d33ab83953d0009f7c1e6490d0065feb",
+      "hasManifest": true,
+      "verification": "Invalid"
+    },
+    {
+      "file": "adobe-20220124-E-uri-CA.jpg",
+      "sha256": "56014faf6b97532252c9bb90dcf484923a8aa7bba197e84a8555044a35e4f3a6",
+      "hasManifest": true,
+      "verification": "Invalid"
+    },
+    {
+      "file": "adobe-20240110-single_manifest_store.pdf",
+      "sha256": "7990a118192447f7a26c07d77693f745260074fd2346fcf5fdfe8806742ad64b",
+      "hasManifest": true,
+      "verification": "Untrusted",
+      "sourceDirectory": "legacy/1.4/pdf",
+      "verifyOnly": true
+    },
+    {
+      "file": "nikon-20221019-building.jpeg",
+      "sha256": "721e75362ccc4ff943f5140ebc89897aa501d056cfb0dc7a6aeb68382e412cc5",
+      "hasManifest": true,
+      "verification": "Untrusted",
+      "verifyOnly": true,
+      "builtInVerification": "Invalid",
+      "difference": "The certificate has expired and there is no timestamp. The specification rejects that; the c2patool adapter reports an expired certificate as a trust problem."
+    },
+    {
+      "file": "truepic-20230212-camera.jpg",
+      "sha256": "379aabc7d04ee8c8fb04e18925428463353ab6fb6696ee3d7aa11710c6b2e147",
+      "hasManifest": true,
+      "verification": "Untrusted",
+      "builtInVerification": "Invalid",
+      "difference": "The binding also leaves the EXIF data in front of the credential unprotected, which the specification does not allow."
     }
   ]
 }

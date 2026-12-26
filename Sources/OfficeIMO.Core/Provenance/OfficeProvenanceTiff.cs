@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Provenance;
 
 internal static partial class OfficeProvenanceTiff {
-    private const ushort C2paTag = 0xCD41;
+    internal const ushort C2paTag = 0xCD41;
     private const ushort XmpTag = 700;
     private const ushort ByteType = 1;
     private const ushort ShortType = 3;
@@ -53,14 +53,19 @@ internal static partial class OfficeProvenanceTiff {
                 }
                 if (entry.Tag != C2paTag) continue;
                 int payloadOffset = 0, payloadLength = 0;
-                bool valid = allEntriesHaveValidStorage && ifdIndex == 0 && ifd.TagsAreSorted && reachableC2paCount == 1 &&
-                    HasCompletePrimaryImage(data, ifd, options) &&
+                bool intact = allEntriesHaveValidStorage && ifd.TagsAreSorted && reachableC2paCount == 1 &&
+                    HasCompletePrimaryImage(data, ifds[0], options) &&
                     entry.Type == UndefinedType && TryGetPayload(data, entry, options.MaxManifestBytes, out payloadOffset, out payloadLength) &&
                     OfficeC2paManifestStore.IsValid(
                         data, payloadOffset, payloadLength, options.MaxManifestBytes, options.MaxContainerEntries, out _);
+                bool valid = intact && ifdIndex == 0;
                 string location = $"TIFF/IFD[{ifdIndex}]/0xCD41@{entry.Offset}";
                 context.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest, location, valid, entry.Count > long.MaxValue ? long.MaxValue : (long)entry.Count)
-                    .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, payloadOffset, payloadLength) : null));
+                    .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, payloadOffset, payloadLength) : null)
+                    .WithStore(options.CaptureC2paStores && reachableC2paCount == 1 && entry.Type == UndefinedType &&
+                        TryGetPayload(data, entry, options.MaxManifestBytes, out int storeOffset, out int storeLength)
+                        ? OfficeC2paStoreLocation.Create(options, data, storeOffset, storeLength, storeOffset, storeLength)
+                            ?.InLastTiffDirectory(intact && ifd.Entries.Count == 1 && IsLastMainDirectory(data, ifds, ifd)) : null));
                 if (ifdIndex != 0) context.Diagnostics.Add($"The C2PA TIFF tag at IFD {ifdIndex} is not in the primary IFD.");
                 if (!ifd.TagsAreSorted) context.Diagnostics.Add($"The TIFF tags at IFD {ifdIndex} are not sorted in ascending order.");
             }
@@ -297,6 +302,21 @@ internal static partial class OfficeProvenanceTiff {
                 referencedOffset > (ulong)data.Length || referencedLength > (ulong)data.Length - referencedOffset) return true;
             ulong referencedEnd = referencedOffset + referencedLength;
             if (referencedOffset < (ulong)xmpEnd && (ulong)xmpOffset < referencedEnd) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Follows the links between the main directories, so a directory nested in another one does not count.</summary>
+    private static bool IsLastMainDirectory(byte[] data, List<TiffIfd> ifds, TiffIfd ifd) {
+        Dictionary<ulong, TiffIfd> byOffset = ifds.ToDictionary(static item => (ulong)item.Offset);
+        TiffIfd current = ifds[0];
+        for (int step = 0; step < ifds.Count; step++) {
+            ulong next = current.BigTiff
+                ? OfficeProvenanceBinary.ReadUInt64(data, current.NextFieldOffset, current.LittleEndian)
+                : OfficeProvenanceBinary.ReadUInt32(data, current.NextFieldOffset, current.LittleEndian);
+            if (next == 0) return ReferenceEquals(current, ifd);
+            if (!byOffset.TryGetValue(next, out TiffIfd? following)) return false;
+            current = following;
         }
         return false;
     }

@@ -5076,13 +5076,13 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>Importa da File</value>
   </data>
   <data name="Provenance.ProviderTitle" xml:space="preserve">
-    <value>Verifica C2PA facoltativa</value>
+    <value>Verifica delle Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Configura un eseguibile attendibile. Non viene scaricato alcuno strumento. La verifica è offline, con un limite di 30 secondi. Il controllo di disponibilità verifica lo strumento, non l'attendibilità del firmatario. Le impostazioni valgono per questa sessione.</value>
+    <value>Studio verifica direttamente le Content Credentials (C2PA), offline e con un limite di 30 secondi. Senza trust anchor o un elenco di certificati consentiti, una credenziale autentica risulta non attendibile, perché il firmatario non può essere confermato. Per usare invece c2patool, inserisci il percorso di una copia attendibile. Le impostazioni valgono per questa sessione.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
-    <value>Percorso eseguibile c2patool</value>
+    <value>Percorso eseguibile c2patool (facoltativo)</value>
   </data>
   <data name="Provenance.TrustAnchors" xml:space="preserve">
     <value>Percorso PEM delle ancore di fiducia (facoltativo)</value>
@@ -5091,7 +5091,7 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>Percorso PEM dei certificati consentiti (facoltativo)</value>
   </data>
   <data name="Provenance.CheckProvider" xml:space="preserve">
-    <value>Controlla verificatore</value>
+    <value>Controlla c2patool</value>
   </data>
   <data name="Provenance.Credentials" xml:space="preserve">
     <value>Content Credentials</value>
@@ -6744,13 +6744,13 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>{0} · {1} · {2} byte rimossi</value>
   </data>
   <data name="Provenance.Provider.NotConfigured" xml:space="preserve">
-    <value>Nessun verificatore configurato. La valutazione rimane disponibile senza di esso.</value>
+    <value>Viene usato il verificatore integrato.</value>
   </data>
   <data name="Provenance.Provider.Changed" xml:space="preserve">
-    <value>Configurazione modificata. Controlla l'eseguibile, poi valuta di nuovo il file.</value>
+    <value>Configurazione modificata. Valuta di nuovo il file.</value>
   </data>
   <data name="Provenance.Provider.EnterPath" xml:space="preserve">
-    <value>Inserisci il percorso di un eseguibile c2patool attendibile.</value>
+    <value>Viene usato il verificatore integrato. Inserisci un percorso c2patool solo per usare quel programma al suo posto.</value>
   </data>
   <data name="Provenance.Provider.Checking" xml:space="preserve">
     <value>Controllo eseguibile e contenimento del processo…</value>

@@ -5076,13 +5076,13 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>Aus „Dateien“ importieren</value>
   </data>
   <data name="Provenance.ProviderTitle" xml:space="preserve">
-    <value>Optionale C2PA-Überprüfung</value>
+    <value>Überprüfung von Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Konfigurieren Sie ein Programm, dem Sie vertrauen. Es wird kein Werkzeug heruntergeladen. Die Überprüfung erfolgt offline mit einem Zeitlimit von 30 Sekunden. Die Bereitschaftsprüfung prüft das Werkzeug, nicht das Vertrauen in den Unterzeichner. Einstellungen gelten für diese Sitzung.</value>
+    <value>Studio überprüft Content Credentials (C2PA) selbst, offline und mit einem Zeitlimit von 30 Sekunden. Ohne Vertrauensanker oder Liste zugelassener Zertifikate wird auch ein echter Nachweis als nicht vertrauenswürdig gemeldet, weil sich der Unterzeichner nicht bestätigen lässt. Um stattdessen c2patool zu verwenden, geben Sie den Pfad zu einem Programm ein, dem Sie vertrauen. Einstellungen gelten für diese Sitzung.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
-    <value>Pfad zur c2patool-Programmdatei</value>
+    <value>Pfad zur c2patool-Programmdatei (optional)</value>
   </data>
   <data name="Provenance.TrustAnchors" xml:space="preserve">
     <value>PEM-Pfad für Vertrauensanker (optional)</value>
@@ -5091,7 +5091,7 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>PEM-Pfad für erlaubte Zertifikate (optional)</value>
   </data>
   <data name="Provenance.CheckProvider" xml:space="preserve">
-    <value>Überprüfungswerkzeug prüfen</value>
+    <value>c2patool prüfen</value>
   </data>
   <data name="Provenance.Credentials" xml:space="preserve">
     <value>Content Credentials</value>
@@ -6744,13 +6744,13 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>{0} · {1} · {2} Bytes entfernt</value>
   </data>
   <data name="Provenance.Provider.NotConfigured" xml:space="preserve">
-    <value>Kein Prüfprogramm konfiguriert. Die Bewertung bleibt ohne es verfügbar.</value>
+    <value>Die integrierte Überprüfung wird verwendet.</value>
   </data>
   <data name="Provenance.Provider.Changed" xml:space="preserve">
-    <value>Konfiguration geändert. Prüfe das Programm und bewerte die Datei erneut.</value>
+    <value>Konfiguration geändert. Bewerten Sie die Datei erneut.</value>
   </data>
   <data name="Provenance.Provider.EnterPath" xml:space="preserve">
-    <value>Gib den Pfad zu einem vertrauenswürdigen c2patool-Programm ein.</value>
+    <value>Die integrierte Überprüfung wird verwendet. Geben Sie nur dann einen c2patool-Pfad ein, wenn Sie stattdessen dieses Programm verwenden möchten.</value>
   </data>
   <data name="Provenance.Provider.Checking" xml:space="preserve">
     <value>Programm und Prozessisolierung werden geprüft …</value>

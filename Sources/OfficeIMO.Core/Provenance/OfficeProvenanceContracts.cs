@@ -109,6 +109,14 @@ public sealed class OfficeProvenanceEvidence {
     /// </summary>
     public OfficeC2paManifestSummary? Manifest { get; private set; }
 
+    /// <summary>The carrier's bytes and place in the asset, recorded only when an internal caller asked for them.</summary>
+    internal OfficeC2paStoreLocation? Store { get; private set; }
+
+    internal OfficeProvenanceEvidence WithStore(OfficeC2paStoreLocation? store) {
+        Store = store;
+        return this;
+    }
+
     internal OfficeProvenanceEvidence WithManifest(OfficeC2paManifestSummary? manifest) {
         Manifest = manifest;
         return this;
@@ -195,6 +203,8 @@ public sealed class OfficeProvenanceOptions {
         snapshot.CancellationToken = cancellationToken;
         return snapshot;
     }
+    // Keeps a copy of each embedded store on its evidence, for verification.
+    internal bool CaptureC2paStores { get; set; }
     // Memory-only hosts qualify DOCX/XLSX/PPTX; package owners otherwise retain their broader subtype support.
     internal bool RequireStandardOpenXmlDocument { get; set; }
     internal OfficeProvenanceOptions ForStandardOpenXmlDocument() {

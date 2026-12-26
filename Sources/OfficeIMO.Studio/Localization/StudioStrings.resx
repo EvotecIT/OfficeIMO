@@ -2495,12 +2495,12 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
     <value>Choose a file to import a working copy. Results stay on this device. Open a result in Jobs to share it or save it to Files.</value>
   </data>
   <data name="Provenance.ImportFile" xml:space="preserve"><value>Import from Files</value></data>
-  <data name="Provenance.ProviderTitle" xml:space="preserve"><value>Optional C2PA verification</value></data>
-  <data name="Provenance.ProviderHint" xml:space="preserve"><value>Configure an executable you trust. No tool is downloaded. Verification is offline with a 30-second limit. Readiness checks the tool, not signer trust. Settings apply to this session.</value></data>
-  <data name="Provenance.ToolPath" xml:space="preserve"><value>c2patool executable path</value></data>
+  <data name="Provenance.ProviderTitle" xml:space="preserve"><value>Content Credentials verification</value></data>
+  <data name="Provenance.ProviderHint" xml:space="preserve"><value>Studio verifies Content Credentials (C2PA) itself, offline and with a 30-second limit. Without trust anchors or an allowed list, a genuine credential is reported as untrusted, because its signer cannot be confirmed. To use c2patool instead, enter the path of a copy you trust. Settings apply to this session.</value></data>
+  <data name="Provenance.ToolPath" xml:space="preserve"><value>c2patool executable path (optional)</value></data>
   <data name="Provenance.TrustAnchors" xml:space="preserve"><value>Trust anchors PEM path (optional)</value></data>
   <data name="Provenance.AllowedList" xml:space="preserve"><value>Allowed certificates PEM path (optional)</value></data>
-  <data name="Provenance.CheckProvider" xml:space="preserve"><value>Check verifier</value></data>
+  <data name="Provenance.CheckProvider" xml:space="preserve"><value>Check c2patool</value></data>
   <data name="Provenance.Credentials" xml:space="preserve"><value>Content Credentials</value></data>
   <data name="Provenance.CredentialHint" xml:space="preserve"><value>These are statements recorded in the file. Reading a record does not verify its signature, certificate trust or link to the content. Verification results are shown separately.</value></data>
   <data name="Provenance.Timeline" xml:space="preserve"><value>Recorded actions</value></data>
@@ -3104,13 +3104,13 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
     <value>{0} · {1} · {2} bytes removed</value>
   </data>
   <data name="Provenance.Provider.NotConfigured" xml:space="preserve">
-    <value>No verifier configured. Assessment remains available without it.</value>
+    <value>The built-in verifier is used.</value>
   </data>
   <data name="Provenance.Provider.Changed" xml:space="preserve">
-    <value>Configuration changed. Check the executable, then assess the file again.</value>
+    <value>Configuration changed. Assess the file again.</value>
   </data>
   <data name="Provenance.Provider.EnterPath" xml:space="preserve">
-    <value>Enter the path to a trusted c2patool executable.</value>
+    <value>The built-in verifier is used. Enter a c2patool path only to use that program instead.</value>
   </data>
   <data name="Provenance.Provider.Checking" xml:space="preserve">
     <value>Checking executable and process containment…</value>

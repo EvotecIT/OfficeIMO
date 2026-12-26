@@ -802,7 +802,7 @@ foreach (OfficeProvenanceEvidence evidence in report.Evidence) {
 }
 ```
 
-The summary repeats the record's statements; it does not check them. Structural inspection does not claim that a manifest is authentic or trusted. Install `OfficeIMO.Provenance.C2pa` and use `C2paToolProvenanceVerifier` when content binding, signature mathematics, and certificate trust must be checked.
+The summary repeats the record's statements; it does not check them. Structural inspection does not claim that a manifest is authentic or trusted. Install `OfficeIMO.Security` and use `OfficeC2paVerifier` when content binding, signature mathematics, and certificate trust must be checked.
 
 For an evidence-oriented result, combine structural carriers, optional cryptographic verification, exact Unicode findings, and vendor-specific detectors without collapsing them into an unreliable universal AI verdict:
 
@@ -1653,7 +1653,7 @@ TrueType font collection before selecting variation axes.
 
 - `OfficeDocumentAccessMode`, `OfficeDocumentPersistenceMode`, `OfficeCreateOptions`, and `OfficeLoadOptions` for one lifecycle vocabulary across document packages.
 - Dependency-free `IOfficeSecurityProvider`, CMS/X.509/XML-signature requests, options, findings, and results under the `OfficeIMO.Security` namespace. The same layer owns bounded OPC, VBA, and ODF/EPUB XML package-signature structure and atomic commit policy. The optional `OfficeIMO.Security` package supplies the concrete cryptographic provider.
-- Dependency-free provenance inspection and selective removal contracts under `OfficeIMO.Provenance`, including exact C2PA carriers and IPTC AI-source declarations. Optional cryptographic verification remains in `OfficeIMO.Security`.
+- Dependency-free provenance inspection and selective removal contracts under `OfficeIMO.Provenance`, including exact C2PA carriers and IPTC AI-source declarations. Optional cryptographic verification is in `OfficeIMO.Security`.
 - `OfficeColor` immutable RGBA values with named colors and hex parsing.
 - `OfficeColorSpaceConverter` for dependency-free CMYK, CIE Lab/XYZ, calibrated gray, and calibrated RGB conversion to sRGB.
 - `OfficeImageReader` and `OfficeImageInfo` for dependency-free image inspection where supported.

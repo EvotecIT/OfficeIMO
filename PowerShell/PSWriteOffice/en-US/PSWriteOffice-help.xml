@@ -55410,7 +55410,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Link a summary to bookmarked sections.</maml:title>
         <dev:code>$services = 'Email', 'VPN', 'File shares'
-            
+
              New-OfficeWord -Path .\Reports\Service-Review.docx {
                  WordHeading 'Service review'
                  WordList {
@@ -57208,7 +57208,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
                  [pscustomobject]@{ Tag = 'CertsRenewed'; Task = 'Certificates renewed'; Done = $true }
                  [pscustomobject]@{ Tag = 'MonitoringOn'; Task = 'Monitoring enabled'; Done = $false }
              )
-            
+
              New-OfficeWord -Path .\Projects\Go-Live-Checklist.docx {
                  WordHeading 'Go-live checklist'
                  foreach ($task in $tasks) {
@@ -60874,7 +60874,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Write numbered steps from data.</maml:title>
         <dev:code>$steps = Import-Csv -Path .\Data\Failover-Steps.csv
-            
+
              New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {
                  WordHeading 'SQL failover runbook'
                  WordList -Numbered {
@@ -64685,7 +64685,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
                  [pscustomobject]@{ Region = 'East'; Target = 110000; Actual = 82300 }
                  [pscustomobject]@{ Region = 'West'; Target = 105000; Actual = 106200 }
              )
-            
+
              New-OfficeWord -Path .\Reports\Q3-Sales.docx {
                  WordHeading 'Q3 sales by region'
                  WordTable -InputObject $sales {
@@ -64837,7 +64837,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Open a handbook with a cover page and contents.</maml:title>
         <dev:code>$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
-            
+
              New-OfficeWord -Path .\Guides\IT-Handbook.docx {
                  WordCoverPage -Template Element -Abstract 'Everything a new starter needs from IT.'
                  WordTableOfContents
@@ -65233,7 +65233,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
                  [pscustomobject]@{ Session = 'Platform roadmap'; Time = '09:30' }
                  [pscustomobject]@{ Session = 'Security review'; Time = '11:00' }
              )
-            
+
              New-OfficeWord -Path .\Events\Planning-Day.docx {
                  WordHeading 'Planning day agenda'
                  foreach ($item in $agenda) {
@@ -78559,6 +78559,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78682,6 +78683,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78805,6 +78807,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78952,6 +78955,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79075,6 +79079,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79198,6 +79203,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79321,6 +79327,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79468,6 +79475,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79603,6 +79611,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79714,6 +79723,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79825,6 +79835,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79960,6 +79971,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -80059,6 +80071,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -80206,6 +80219,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
           <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeImageExportFormat</maml:name>
@@ -87688,6 +87702,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -87881,6 +87896,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88074,6 +88090,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88291,6 +88308,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88484,6 +88502,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88665,6 +88684,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88846,6 +88866,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89051,6 +89072,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89232,6 +89254,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89425,6 +89448,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89618,6 +89642,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89835,6 +89860,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90028,6 +90054,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90209,6 +90236,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90390,6 +90418,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90595,6 +90624,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90788,6 +90818,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90969,6 +91000,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91150,6 +91182,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91355,6 +91388,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91536,6 +91570,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91717,6 +91752,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91898,6 +91934,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -92103,6 +92140,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -92272,6 +92310,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -92465,6 +92504,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -92682,6 +92722,7 @@ is written unless AutoRename numbers them.</maml:para>
           <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeImageExportFormat</maml:name>
@@ -97037,7 +97078,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97051,6 +97092,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -97218,7 +97260,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97232,6 +97274,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -97399,7 +97442,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97413,6 +97456,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -97580,7 +97624,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97594,6 +97638,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -97761,7 +97806,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Format</maml:name>
         <maml:description>
-          <maml:para>Format setting.</maml:para>
+          <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
         <command:parameterValueGroup>
@@ -97775,6 +97820,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Avif</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeImageExportFormat</maml:name>
@@ -107682,10 +107728,11 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeDocumentProvenance</command:noun>
       <maml:description>
-        <maml:para>Collects structural, text-integrity, and optional provider verification evidence for a file.</maml:para>
+        <maml:para>Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
+      <maml:para>The built-in verifier runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</maml:para>
       <maml:para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</maml:para>
     </maml:description>
     <command:syntax>
@@ -107694,7 +107741,7 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>C2paToolPath</maml:name>
           <maml:description>
-            <maml:para>Explicit c2patool executable path or controlled command name used for cryptographic verification.</maml:para>
+            <maml:para>Path of a c2patool executable to verify with instead of the built-in verifier.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -107745,7 +107792,7 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>C2paToolPath</maml:name>
           <maml:description>
-            <maml:para>Explicit c2patool executable path or controlled command name used for cryptographic verification.</maml:para>
+            <maml:para>Path of a c2patool executable to verify with instead of the built-in verifier.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -107796,7 +107843,7 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>C2paToolPath</maml:name>
         <maml:description>
-          <maml:para>Explicit c2patool executable path or controlled command name used for cryptographic verification.</maml:para>
+          <maml:para>Path of a c2patool executable to verify with instead of the built-in verifier.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -107875,8 +107922,9 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Inspect embedded provenance without invoking an external verifier.</maml:title>
-        <dev:code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png
+        <maml:title>Verify Content Credentials against the certificate authorities you trust.</maml:title>
+        <dev:code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -Options @{ Verification = @{ TrustAnchorsPath = (Convert-Path .\anchors.pem) } }
+            $evidence.Verification | Select-Object Status, Findings
             $evidence.Structural | Select-Object Format, HasC2paManifest
             $evidence.TextIntegrity</dev:code>
         <dev:remarks>
@@ -107884,7 +107932,7 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Ask an explicitly supplied c2patool installation to verify Content Credentials.</maml:title>
+        <maml:title>Verify with an installed c2patool instead.</maml:title>
         <dev:code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -C2paToolPath C:\Tools\c2patool.exe
             $evidence.Verification | Select-Object Status, ProviderName, Findings</dev:code>
         <dev:remarks>
@@ -145290,7 +145338,7 @@ and require an explicit save. The result reports the actual copied rows and colu
                      Revenue = ($_.Group | Measure-Object Amount -Sum).Sum
                  }
              }
-            
+
              $properties = @{ Title = 'Q3 sales'; Company = 'Northwind Traders' }
              New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Theme Boardroom -DocumentProperty $properties -Force -Show {
                  ExcelSheet 'Summary' {
@@ -226213,6 +226261,10 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             <command:parameterValue required="false" variableLength="false">PdfUa2</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">PdfX1A2003</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">PdfX4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PdfA1B</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PdfA1A</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PdfX3</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PdfX6</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>PdfComplianceProfile</maml:name>
@@ -226270,6 +226322,10 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
           <command:parameterValue required="false" variableLength="false">PdfUa2</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">PdfX1A2003</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">PdfX4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PdfA1B</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PdfA1A</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PdfX3</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PdfX6</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>PdfComplianceProfile</maml:name>

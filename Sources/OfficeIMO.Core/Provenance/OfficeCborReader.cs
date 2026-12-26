@@ -9,6 +9,11 @@ internal sealed class OfficeCborTag {
     internal object? Value { get; }
 }
 
+/// <summary>Well-formed CBOR that asks for more work than the reader allows, unlike data that is malformed.</summary>
+internal sealed class OfficeCborLimitException : FormatException {
+    internal OfficeCborLimitException(string message) : base(message) { }
+}
+
 /// <summary>Caps dictionary key comparisons across one or more CBOR payloads in a manifest.</summary>
 internal sealed class OfficeCborMapComparisonBudget {
     internal const int DefaultLimit = 400_000;
@@ -23,7 +28,7 @@ internal sealed class OfficeCborMapComparisonBudget {
     internal void Charge() {
         if (_remaining-- > 0) return;
         Exceeded = true;
-        throw new FormatException("CBOR map comparison budget exceeded.");
+        throw new OfficeCborLimitException("CBOR map comparison budget exceeded.");
     }
 }
 
@@ -57,7 +62,7 @@ internal sealed class OfficeCborReader {
     }
 
     internal static bool TryDecode(byte[] data, int offset, int length, out object? value,
-        OfficeCborMapComparisonBudget comparisonBudget, int maximumItems = 50_000) {
+        OfficeCborMapComparisonBudget comparisonBudget, int maximumItems = 50_000, bool throwOnLimit = false) {
         value = null;
         if (data == null || offset < 0 || length <= 0 || offset > data.Length - length) return false;
         var reader = new OfficeCborReader(data, offset, length, maximumItems, comparisonBudget);
@@ -65,7 +70,7 @@ internal sealed class OfficeCborReader {
             value = reader.ReadItem(0);
             if (reader._position != reader._end) throw new FormatException("Trailing CBOR data.");
             return true;
-        } catch (FormatException) {
+        } catch (FormatException exception) when (!throwOnLimit || exception is not OfficeCborLimitException) {
             value = null;
             return false;
         } finally {
@@ -91,8 +96,8 @@ internal sealed class OfficeCborReader {
     }
 
     private object? ReadItem(int depth) {
-        if (depth > MaxDepth) throw new FormatException("CBOR nesting is too deep.");
-        if (--_budget < 0) throw new FormatException("CBOR item budget exceeded.");
+        if (depth > MaxDepth) throw new OfficeCborLimitException("CBOR nesting is too deep.");
+        if (--_budget < 0) throw new OfficeCborLimitException("CBOR item budget exceeded.");
         byte initial = ReadByte();
         int major = initial >> 5;
         int info = initial & 0x1F;
@@ -180,7 +185,7 @@ internal sealed class OfficeCborReader {
     private byte[] ReadIndefiniteBytes(int major) {
         var chunks = new List<byte>();
         while (!TryReadBreak()) {
-            if (--_budget < 0) throw new FormatException("CBOR item budget exceeded.");
+            if (--_budget < 0) throw new OfficeCborLimitException("CBOR item budget exceeded.");
             byte initial = ReadByte();
             if (initial >> 5 != major || (initial & 0x1F) == 31) throw new FormatException("Invalid CBOR string chunk.");
             byte[] chunk = ReadBytes(Length(ReadArgument(initial & 0x1F)));
