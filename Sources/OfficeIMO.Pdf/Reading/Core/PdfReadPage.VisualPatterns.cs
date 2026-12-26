@@ -39,6 +39,22 @@ public sealed partial class PdfReadPage {
         drawing.AddClippedDrawing(patternDrawing, fitted.X, fitted.Y, clip);
     }
 
+    internal sealed partial class PageContentBudget {
+        /// <summary>Patterns inside other patterns that one page may paint, counted each time one is painted.</summary>
+        private const long MaximumNestedTilingPatterns = 65_536L;
+        private long _nestedTilingPatterns;
+
+        /// <summary>Counts the patterns inside the tiles a primitive paints with. Patterns without others inside are free.</summary>
+        internal void ChargeNestedTilingPatterns(PdfPageVisualPrimitive primitive) {
+            _nestedTilingPatterns += (primitive.FillTilingPattern?.Resource.NestedPatternCount ?? 0L) +
+                (primitive.StrokeTilingPattern?.Resource.NestedPatternCount ?? 0L);
+            if (_nestedTilingPatterns > MaximumNestedTilingPatterns) {
+                throw PdfReadLimit.Exceeded(nameof(MaximumNestedTilingPatterns), MaximumNestedTilingPatterns, _nestedTilingPatterns);
+            }
+            if (primitive.CompoundStroke is PdfPageCompoundStroke compound) ChargeNestedTilingPatterns(compound.Primitive);
+        }
+    }
+
     private static void AddTilingPatternStroke(
         OfficeDrawing drawing,
         PdfPageVisualPrimitive primitive,

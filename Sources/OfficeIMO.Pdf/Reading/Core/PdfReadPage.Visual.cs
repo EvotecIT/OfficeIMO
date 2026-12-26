@@ -697,6 +697,7 @@ public sealed partial class PdfReadPage {
         CancellationToken cancellationToken) {
         switch (element.Kind) {
             case PdfPageDrawingElementKind.Primitive:
+                pageContentBudget.ChargeNestedTilingPatterns(element.Primitive);
                 AddVisualPrimitive(drawing, element.Primitive, textClippingBudget, allowRedundantPageClipRemoval);
                 break;
             case PdfPageDrawingElementKind.Text:

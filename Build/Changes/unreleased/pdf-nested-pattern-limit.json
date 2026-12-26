@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "PDF pages with tiling patterns inside other tiling patterns are drawn faster and use less memory, because copies of a pattern share its tile. A page that paints more than 65,536 patterns inside other patterns stops with a limit error."
+}

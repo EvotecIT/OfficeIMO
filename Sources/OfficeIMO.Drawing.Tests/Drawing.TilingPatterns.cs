@@ -57,6 +57,26 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void OfficeDrawingTilingPattern_EditsOfACopyLeaveTheOriginalTileUnchanged() {
+        OfficeDrawing inner = new OfficeDrawing(2D, 2D).AddHyperlink("https://example.com/a", 0D, 0D, 2D, 2D);
+        var area = new OfficeImagePlacement(0D, 0D, 2D, 2D);
+        OfficeDrawing outer = new OfficeDrawing(2D, 2D).AddTilingPattern(inner, area, 2D, 2D);
+        OfficeDrawing original = new OfficeDrawing(2D, 2D).AddTilingPattern(outer, area, 2D, 2D);
+        OfficeDrawing copy = original.Clone();
+
+        copy.RewriteLinks(_ => "https://example.com/b", CancellationToken.None);
+
+        Assert.Equal("https://example.com/a", ReadLink(original));
+        Assert.Equal("https://example.com/b", ReadLink(copy));
+
+        static string ReadLink(OfficeDrawing drawing) {
+            OfficeDrawing tile = Assert.IsType<OfficeDrawingTilingPattern>(Assert.Single(drawing.Elements)).Tile;
+            OfficeDrawing nested = Assert.IsType<OfficeDrawingTilingPattern>(Assert.Single(tile.Elements)).Tile;
+            return Assert.IsType<OfficeDrawingLink>(Assert.Single(nested.Elements)).Uri;
+        }
+    }
+
+    [Fact]
     public void OfficeDrawingTilingPattern_RepeatsVectorContentWithGaps() {
         var tile = new OfficeDrawing(2D, 2D);
         OfficeShape square = OfficeShape.Rectangle(2D, 2D);
