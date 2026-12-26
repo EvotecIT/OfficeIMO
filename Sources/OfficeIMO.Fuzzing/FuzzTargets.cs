@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using OfficeIMO.Archives;
+using OfficeIMO.BrowserData;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Email;
@@ -41,11 +42,16 @@ internal static class FuzzTargets {
         new("pst", "EmailStore.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
         new("zimbra", "EmailStore.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
         new("mbox", "EmailMailbox.Load on mbox files", [".mbox"], bytes => _ = EmailMailbox.Load(bytes).Messages.Count, SeedGenerator.Mbox),
+        new("dbx-olm", "EmailStore.Open on DBX and OLM stores, reading every item", [".dbx", ".olm"], OpenEmailStore, MaxSeedBytes: 512 * 1024),
+        new("msf", "ThunderbirdSummary.Load on Thunderbird folder summaries", [".msf"], bytes => _ = ThunderbirdSummary.Load(new MemoryStream(bytes)).Messages.Count),
+        new("recurrence", "IcsDocument.Load, then the occurrences of one year", [".ics"], ExpandOccurrences, MaxSeedBytes: 64 * 1024),
+        new("bookmarks", "BrowserBookmarks.Load on bookmark files, then saving them and reading the copy", [], LoadBookmarks, SeedGenerator.Bookmarks),
         new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], InspectArchive),
         new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
         new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], InspectArchive),
         new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive),
         new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio, ar and XAR archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb", ".xar", ".pkg"], InspectArchive),
+        new("iso-wim", "ArchiveReader.Open on ISO 9660, UDF and WIM images, then every member", [".iso", ".wim"], InspectArchive),
         new("gzip", "ArchiveCodec.Decompress for gzip", [".gz"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.GZip))),
         new("zstd", "ArchiveCodec.Decompress for Zstandard", [".zst"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Zstandard))),
         new("xz", "ArchiveCodec.Decompress for xz and lzip", [".xz", ".lz"], DecompressXz),
@@ -200,10 +206,25 @@ internal static class FuzzTargets {
         }
     }
 
+    private static void ExpandOccurrences(byte[] bytes) {
+        IcsDocument calendar = IcsDocument.Load(new MemoryStream(bytes));
+        _ = calendar.ExpandOccurrences(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero)).Occurrences.Count;
+    }
+
+    // What was read has to come back the same from the format that holds everything.
+    private static void LoadBookmarks(byte[] bytes) {
+        BrowserBookmarks bookmarks = BrowserBookmarks.Load(new MemoryStream(bytes));
+        var options = new BrowserBookmarksSaveOptions { Format = BrowserBookmarkFormat.FirefoxJson };
+        BrowserBookmarks copy = BrowserBookmarks.Load(new MemoryStream(bookmarks.ToBytes(options)));
+        if (!bookmarks.GetBookmarks().Select(static item => item.Url).SequenceEqual(copy.GetBookmarks().Select(static item => item.Url))) {
+            throw new InvalidOperationException("The saved bookmarks differ from the ones that were read.");
+        }
+    }
+
     private static void InspectArchive(byte[] bytes) {
         using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(bytes));
         for (int ordinal = 0; ordinal < inspection.Entries.Count && ordinal < 64; ordinal++) {
-            if (inspection.Entries[ordinal].IsDirectory) continue;
+            if (inspection.Entries[ordinal] is { IsDirectory: true } or { Diagnostic: not null }) continue;
             using Stream member = inspection.OpenRead(ordinal);
             member.CopyTo(Stream.Null);
         }
