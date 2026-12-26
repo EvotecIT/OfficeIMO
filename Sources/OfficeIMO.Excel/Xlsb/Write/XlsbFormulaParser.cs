@@ -456,7 +456,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private bool TryAddLambdaName(string name) {
             if (!XlsbFutureFunctions.IsLambdaName(name)) return Fail($"'{name}' is not a name that LET and LAMBDA can use.");
-            uint? nameIndex = _names.TryGetNameIndex(name, -1, out uint known) ? known : _futureFunctions?.Invoke(name);
+            bool declared = _names.TryGetNameIndex(name, -1, out uint known);
+            if (_names.TryGetNameIndex(name, _sheetIndex, out uint visible) && (!declared || visible != known))
+                return Fail($"The worksheet has its own name '{name}', which hides the one that the formula declares.");
+            uint? nameIndex = declared ? known : _futureFunctions?.Invoke(name);
             if (!nameIndex.HasValue) return Fail($"Native XLSB writing cannot add the name '{name}' here.");
             _lambdaNames[_tokens.Count] = name;
             return TryAddName(nameIndex.Value, name);

@@ -109,8 +109,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode definedName = source.Node;
             string openXmlName = source.Name;
             uint localSheetIndex = source.Scope;
-            if (localSheetIndex == uint.MaxValue && XlsbFutureFunctions.IsLambdaName(openXmlName)
-                && string.Equals(definedName.InnerText.Trim(), XlsbFutureFunctions.NameFormulaText, StringComparison.Ordinal)) {
+            if (localSheetIndex == uint.MaxValue && IsLambdaPlaceholder(definedName)) {
                 return XlsbDefinedNameRecord.FutureFunction(openXmlName);
             }
             ThrowIfUnsupportedAttribute(XlsbDefinedNameProjector.UnsupportedAttribute(definedName));
@@ -154,6 +153,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 | (builtIn ? 0x00000020U : 0U);
             return new XlsbDefinedNameRecord(flags, localSheetIndex, recordName, formulaTokens!, formulaExtra, comment);
         }
+
+        /// <summary>
+        /// Whether a name only declares a parameter, the way Excel writes it: hidden="1" xlm="1" and the formula #NAME?.
+        /// Any other name with such a spelling is an ordinary one.
+        /// </summary>
+        private static bool IsLambdaPlaceholder(OfficeXmlNode name) =>
+            name.Attribute("name") is string text && XlsbFutureFunctions.IsLambdaName(text)
+            && XlsbWorkbookMarkup.UnsupportedAttribute(name, PlaceholderAttributes) == null
+            && XlsbWorkbookMarkup.ReadBoolean(name, "hidden") == true && XlsbWorkbookMarkup.ReadBoolean(name, "xlm") == true
+            && !name.FirstChild.Exists && string.Equals(name.InnerText.Trim(), XlsbFutureFunctions.NameFormulaText, StringComparison.Ordinal);
+
+        private static readonly string[] PlaceholderAttributes = { "name", "hidden", "xlm" };
 
         internal static bool IsFilterDatabaseName(string? name) =>
             string.Equals(name, "_FilterDatabase", StringComparison.OrdinalIgnoreCase)

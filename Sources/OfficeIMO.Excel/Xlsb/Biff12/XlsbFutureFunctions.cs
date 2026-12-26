@@ -91,7 +91,7 @@ internal static class XlsbFutureFunctions {
 
     /// <summary>True for a BrtName that only declares a name of LET or LAMBDA formulas.</summary>
     internal static bool IsLambdaNameRecord(Model.XlsbDefinedName name) =>
-        name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsLambdaName(name.Name);
+        (name.Flags & (LambdaNameFlags | 0x00000004U | FutureFunctionFlag)) == LambdaNameFlags && name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsLambdaName(name.Name);
 
     /// <summary>True for a BrtName that is a future-function name with its fixed #NAME? formula.</summary>
     internal static bool IsFutureFunctionName(uint flags, byte[] formulaTokens) =>

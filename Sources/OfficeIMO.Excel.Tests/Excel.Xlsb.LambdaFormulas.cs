@@ -31,16 +31,19 @@ public sealed class ExcelXlsbLambdaFormulaTests {
             foreach (ExcelFormulaCellInfo expected in sheet.InspectFormulas().Formulas) {
                 if (!saved.TryGetValue(expected.CellReference, out ExcelFormulaCellInfo? actual)) {
                     lost.Add(expected.CellReference + " " + expected.Formula);
-                    Assert.Contains(report!.Diagnostics, finding => finding.Message.Contains(expected.CellReference));
+                    Assert.Contains(report!.Diagnostics, finding => finding.Code == "xlsb-write-formula" && finding.Location == "sheet:" + sheet.Name
+                        && finding.Details!["cells"].Split(new[] { ", " }, StringSplitOptions.None).Contains(expected.CellReference));
                     continue;
                 }
-                Assert.Equal(Normalize(expected.Formula), Normalize(actual.Formula), ignoreCase: true);
+                Assert.Equal(Normalize(expected.Formula), Normalize(actual.Formula));
                 Assert.Equal(expected.CachedValue, actual.CachedValue);
             }
         }
         Assert.True(lost.Count == expectedLoss, lost.Count + ": " + string.Join(" | ", lost));
 
-        static string Normalize(string formula) => formula.Replace(" ", "").Replace("'", "");
+        // Spaces and the quotes around sheet names may differ, but not inside text.
+        static string Normalize(string formula) => string.Join("\"", formula.Split('"')
+            .Select((part, index) => index % 2 == 0 ? part.Replace(" ", "").Replace("'", "").ToUpperInvariant() : part));
     }
 
     [Theory]
@@ -118,6 +121,28 @@ public sealed class ExcelXlsbLambdaFormulaTests {
         Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-formula");
         using ExcelDocument reported = Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
         Assert.Empty(reported["Data"].InspectFormulas().Formulas);
+    }
+
+    [Fact]
+    public void Ordinary_names_spelled_like_a_parameter_are_kept_and_never_stand_in_for_one() {
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
+        sheet.Cell(1, 1).Formula("_xlfn.LET(_xlpm.x,2,_xlpm.x)");
+        byte[] xlsx = SdkPackageSnapshot.Edit(created, static package => {
+            Workbook workbook = package.WorkbookPart!.Workbook!;
+            workbook.InsertAfter(new DefinedNames(
+                new DefinedName("#NAME?") { Name = "_xlpm.custom", Comment = "Kept" },
+                new DefinedName("1") { Name = "_xlpm.x", LocalSheetId = 0U }), workbook.Sheets);
+        });
+
+        using ExcelDocument document = Load(xlsx);
+        // The name of the worksheet would hide the parameter.
+        var refusal = Assert.Throws<OfficeConversionException>(() => ToXlsb(document));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-formula" && finding.Message.Contains("_xlpm.x"));
+        using ExcelDocument reloaded = Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
+
+        DefinedName name = Assert.Single(reloaded.SdkSnapshot().WorkbookPart!.Workbook!.DefinedNames!.Elements<DefinedName>(), item => item.Name == "_xlpm.custom");
+        Assert.Equal(("#NAME?", "Kept", false), (name.Text, name.Comment?.Value, name.Hidden?.Value ?? false));
     }
 
     private static byte[] CreateSource(string formula) {
