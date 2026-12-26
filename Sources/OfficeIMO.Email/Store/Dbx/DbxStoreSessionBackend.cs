@@ -149,15 +149,15 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmai
         uint address = GetAddress(reference);
         using Stream? owned = _openSource?.Invoke();
         Stream input = owned ?? _source!;
-        using Stream message = OpenIndexedMessage(input, address, cancellationToken, out _, out _, out _, trustWriteTime: true);
+        using Stream message = OpenIndexedMessage(input, address, cancellationToken, out _, out _, out _);
         byte[] bytes = EmailByteReader.ReadAll(message, _options.MaxMessageBytes, cancellationToken);
-        _guard.Validate(input, cancellationToken, trustWriteTime: true);
+        _guard.Validate(input, cancellationToken);
         return bytes;
     }
 
     private Stream OpenIndexedMessage(Stream input, uint address, CancellationToken cancellationToken,
-        out DbxIndexedRecord record, out uint? flags, out DateTimeOffset? receivedDate, bool trustWriteTime = false) {
-        _guard.Validate(input, cancellationToken, trustWriteTime);
+        out DbxIndexedRecord record, out uint? flags, out DateTimeOffset? receivedDate) {
+        _guard.Validate(input, cancellationToken);
         var database = new DbxDatabase(input, _options);
         record = database.ReadIndexedRecord(address, cancellationToken);
         flags = record.ReadUInt32(0x01, cancellationToken);

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Opening single messages of a large mbox, OLM, EMLX or DBX file no longer reads the complete file for each message. A changed length or last write time still ends the session with an error, and `ReadAll` and exports still compare the complete content.",
+  "pr": 4927
+}

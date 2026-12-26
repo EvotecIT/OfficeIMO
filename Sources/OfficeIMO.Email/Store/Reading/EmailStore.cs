@@ -199,7 +199,9 @@ public sealed partial class EmailStore : IDisposable {
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>Whether the store holds the original message of this item.</returns>
     /// <exception cref="OfficeLimitExceededException">The message is larger than <see cref="EmailStoreReaderOptions.MaxMessageBytes"/>.</exception>
-    /// <exception cref="InvalidDataException">The source changed since it was opened.</exception>
+    /// <exception cref="InvalidDataException">
+    /// The source changed since it was opened. As for every item read, the length and the last write time of a file tell that.
+    /// </exception>
     public bool TryReadOriginalMessage(EmailStoreItemReference reference, out byte[]? message,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(reference);

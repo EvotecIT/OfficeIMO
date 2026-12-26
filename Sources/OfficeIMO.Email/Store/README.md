@@ -180,6 +180,9 @@ becomes invalid when its owning session is disposed.
 To move a message into another mailbox without changing it, take the bytes that the store holds:
 
 ```csharp
+using OfficeIMO.Email;
+using OfficeIMO.Email.Store;
+
 using EmailStore session = EmailStore.Open("archive.mbox");
 foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
     if (session.TryReadOriginalMessage(reference, out byte[]? message)) {
@@ -253,6 +256,15 @@ PST/OST and mailbox-directory sessions are lazy. Mbox opening streams the aggreg
 summaries, enforces the cross-item attachment budget, and does not retain decoded messages; selected entries are
 decoded again on demand. Single EMLX input contains one item. OLM reads its complete bounded ZIP/XML archive once when
 the session opens, one record at a time, and keeps the summaries; query, validation, and export then use the same session contracts.
+
+An open mbox, OLM, EMLX, DBX or directory session throws `InvalidDataException` when a file changed after it was
+indexed. Reading one item with `ReadItem` or `TryReadOriginalMessage` compares the length and last write
+time of the file. If only the time is different, the content decides. A change that keeps both is not noticed there.
+`ReadAll`, exports and conversions also compare the complete content when they start and end, and `GetDurableSourceFingerprint`
+lets you do that yourself. A stream that is not a `FileStream` has no write time, and a file written in the last few
+seconds can keep its time when it is written again, so there every item read compares the complete content. Use a file
+path or `OpenSnapshot` to read many single items of a large store. PST, OST and NSF files are read in place, and
+reading one item does not check them.
 
 ## Inspect, validate, and recover
 
@@ -336,7 +348,8 @@ replaced unless `FileConflict` is `Fail`. `Scope` picks the folder and items, `M
 decides whether a failed item stops the export, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
 creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
 in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
-one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement
+one EMLX artifact directly. An EMLX property list over 4 MB is not written, because the reader does not read one that
+large: `EMAIL_EMLX_METADATA_TOO_LARGE` reports the retained Apple Mail values that are left out. Store export, mbox, recovery, merge, and split reports implement
 `OfficeConversionReport`; inspect `Diagnostics` or call `ThrowIfLoss()` to distinguish approximations,
 omissions, and failures. A single mbox file is checked while it is
 still staged: under `Fail` it is not published when the selected sequence is truncated or any entry is not preserved.

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Saving an EMLX file no longer writes an Apple Mail property list over 4 MB, which could not be read back. The save is refused, or with `LossPolicy` set to `Report` it leaves out the retained values and reports `EMAIL_EMLX_METADATA_TOO_LARGE`.",
+  "pr": 4927
+}

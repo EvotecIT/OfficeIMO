@@ -137,10 +137,10 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend, IEma
         EmailMailboxLoadOptions options = CreateMailboxOptions(EmailStoreMessageReader.CreateOptions(_options), maximumMessages: 1);
         Stream source = _openSource?.Invoke() ?? _stream!;
         try {
-            _sourceGuard.Validate(source, cancellationToken, trustWriteTime: true);
+            _sourceGuard.Validate(source, cancellationToken);
             using var input = new EmailStoreSegmentStream(source, item.Offset, item.Length);
             byte[] message = MboxSelectedMessageReader.ReadBytes(input, options, cancellationToken);
-            _sourceGuard.Validate(source, cancellationToken, trustWriteTime: true);
+            _sourceGuard.Validate(source, cancellationToken);
             return message;
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
