@@ -593,8 +593,11 @@ internal static class RtfToMarkdownConverter {
         int currentIndex = imageIndex++;
         string path = ResolveImagePath(image, currentIndex, context);
         string alt = string.IsNullOrWhiteSpace(image.AltText) ? "RTF image" : image.AltText!;
-        context.Report("RTFMD003", RtfMarkdownDiagnosticSeverity.Info, "RTF image payload represented by Markdown image reference.", path, RtfConversionAction.Flattened);
-        return new ImageBlock(path, alt, null);
+        ReportImage(image, path, "RTFMD003", context);
+        // The size of a cropped picture is that of its visible part, which would distort the whole picture.
+        bool sized = image.DesiredWidth.HasValue || image.DesiredHeight.HasValue || image.ScaleXPercent.HasValue || image.ScaleYPercent.HasValue;
+        RtfImageLayout? layout = sized && !IsCropped(image) ? TryResolveLayout(image) : null;
+        return new ImageBlock(path, alt, null, layout?.VisibleWidth, layout?.VisibleHeight);
     }
 
     private static InlineSequence ConvertParagraphInlines(RtfParagraph paragraph, RtfToMarkdownConversionContext context, ref int imageIndex) {
@@ -754,8 +757,10 @@ internal static class RtfToMarkdownConverter {
         if (paragraph.Direction.HasValue || paragraph.StyleId.HasValue) features.Add("direction-or-style");
         if (paragraph.RightIndentTwips.HasValue || paragraph.FirstLineIndentTwips.HasValue ||
             (paragraph.ListKind == RtfListKind.None && paragraph.LeftIndentTwips.HasValue)) features.Add("indentation");
-        if (paragraph.SpaceBeforeTwips.HasValue || paragraph.SpaceAfterTwips.HasValue || paragraph.SpacingBeforeAuto.HasValue ||
-            paragraph.SpacingAfterAuto.HasValue || paragraph.LineSpacingTwips.HasValue || paragraph.LineSpacingMultiple.HasValue) features.Add("spacing");
+        // A paragraph read from RTF states no gaps and single spacing as its defaults.
+        bool singleSpaced = paragraph.LineSpacingTwips is null or 0 || paragraph.LineSpacingTwips == 240 && paragraph.LineSpacingMultiple == true;
+        if ((paragraph.SpaceBeforeTwips ?? 0) != 0 || (paragraph.SpaceAfterTwips ?? 0) != 0 || paragraph.SpacingBeforeAuto == true ||
+            paragraph.SpacingAfterAuto == true || !singleSpaced) features.Add("spacing");
         if (paragraph.BackgroundColorIndex.HasValue || paragraph.ShadingForegroundColorIndex.HasValue ||
             paragraph.ShadingPatternPercent.HasValue || paragraph.ShadingPattern != RtfShadingPattern.None) features.Add("shading");
         if (paragraph.TopBorder.HasAnyValue || paragraph.LeftBorder.HasAnyValue || paragraph.BottomBorder.HasAnyValue ||
@@ -870,7 +875,29 @@ internal static class RtfToMarkdownConverter {
         string path = ResolveImagePath(image, currentIndex, context);
         string alt = string.IsNullOrWhiteSpace(image.AltText) ? "RTF image" : image.AltText!;
         sequence.AddRaw(new ImageInline(alt, path));
-        context.Report("RTFMD009", RtfMarkdownDiagnosticSeverity.Info, "Inline RTF image represented by Markdown image reference.", path, RtfConversionAction.Flattened);
+        ReportImage(image, path, "RTFMD009", context);
+    }
+
+    /// <summary>Reports a picture that the Markdown leaves out or shows differently. A reference to the saved picture loses nothing.</summary>
+    private static void ReportImage(RtfImage image, string path, string code, RtfToMarkdownConversionContext context) {
+        if (image.Length == 0) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "The RTF picture has no image data.", path, RtfConversionAction.Omitted);
+        } else if (context.ImageExporter == null && !path.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "The Markdown refers to an RTF picture that was not saved. Set ImageExporter to save it.", path, RtfConversionAction.Omitted);
+        } else if (IsCropped(image)) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "Markdown shows the whole picture instead of its cropped part.", path, RtfConversionAction.Flattened);
+        }
+    }
+
+    private static bool IsCropped(RtfImage image) =>
+        new[] { image.CropLeft, image.CropTop, image.CropRight, image.CropBottom }.Any(crop => (crop ?? OfficeLength.Zero) != OfficeLength.Zero);
+
+    private static RtfImageLayout? TryResolveLayout(RtfImage image) {
+        try {
+            return image.ResolveLayout();
+        } catch (InvalidDataException) {
+            return null;
+        }
     }
 
     private static void ReportFlattened(RtfToMarkdownConversionContext context, string code, string message, string source) =>

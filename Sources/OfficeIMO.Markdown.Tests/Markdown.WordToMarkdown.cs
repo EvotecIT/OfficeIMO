@@ -1066,8 +1066,10 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph().AddLinkedImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
 
+            // The Markdown keeps the link the document has, so nothing is lost.
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
-                ImageExportMode = OfficeImageExportMode.Files
+                ImageExportMode = OfficeImageExportMode.Files,
+                LossPolicy = OfficeLossPolicy.Fail
             }, out OfficeConversionReport report).ToMarkdown();
             string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 

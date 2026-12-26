@@ -1797,11 +1797,19 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             source = image.ExternalUri?.ToString() ?? image.FilePath;
-            if (string.IsNullOrWhiteSpace(source)) {
+            bool hasAddress = !string.IsNullOrWhiteSpace(source);
+            if (!hasAddress) {
                 source = image.ExternalRelationshipId ?? string.Empty;
             }
 
-            options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
+            // The picture is a link in the Word document too, so only a missing address is a loss.
+            string message = $"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.";
+            if (hasAddress) {
+                options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning, message,
+                    OfficeConversionLossKind.None, OfficeDiagnosticSeverity.Information));
+            } else {
+                options.Warn(message);
+            }
             return true;
         }
 
