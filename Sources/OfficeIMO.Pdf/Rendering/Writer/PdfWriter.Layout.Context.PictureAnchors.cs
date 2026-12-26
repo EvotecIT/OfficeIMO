@@ -305,6 +305,11 @@ internal static partial class PdfWriter {
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : IndentFirstRow(ResolveFlowRowFrame(left, available, rowTop, required,
                         minimumWidth > 0D ? minimumWidth + indent : minimumWidth, exclusions, column), indent);
+                // Up to Word 2010's layout a hanging first line keeps its distance from the margin beside a float: the room's
+                // edge stands for the margin. Later layouts start it at the edge.
+                if (row == 0 && currentOpts.UsesWord2010PictureLayout && textFrame.FirstLineX < textFrame.X - .001D &&
+                    resolved is { Intervals: { Count: > 0 } rooms } && rooms[0].X > left + .001D)
+                    resolved = IndentFirstRow(resolved, textFrame.FirstLineX - column.X);
                 // A paragraph that finds no room beside a floating table starts below it, with its spacing before.
                 if (row == 0 && spacingBefore > 0D && resolved is { Gap: > 0D } moved &&
                     floatingTables.Any(table => ReferenceEquals(table.Page, currentPage) && Math.Abs(rowTop - moved.Gap - table.Bottom) <= .001D))
