@@ -23,6 +23,15 @@ public sealed class PdfPanelBorder {
         }
     }
 
+    /// <summary>Border stroke dash style.</summary>
+    public OfficeIMO.Drawing.OfficeStrokeDashStyle DashStyle { get; set; }
+
+    /// <summary>Border line style. Two lines are painted on both sides of the stroke center, each <see cref="Width"/> wide.</summary>
+    public PdfCellBorderLineStyle LineStyle { get; set; }
+
+    /// <summary>Distance from the stroke center to each of the two lines of a double border.</summary>
+    internal double PairOffset => LineStyle == PdfCellBorderLineStyle.TwoLine ? PdfCellBorderSide.DoubleTrackGap(Width.ToPoints()) / 2D : 0D;
+
     /// <summary>
     /// Distance in points from the panel boundary to this border's stroke center.
     /// Positive values move the stroke outward; negative values move it inward.
@@ -42,6 +51,8 @@ public sealed class PdfPanelBorder {
     public PdfPanelBorder Clone() => new PdfPanelBorder {
         Color = Color,
         Width = Width,
+        DashStyle = DashStyle,
+        LineStyle = LineStyle,
         Offset = Offset
     };
 }

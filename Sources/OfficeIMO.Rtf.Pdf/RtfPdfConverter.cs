@@ -109,9 +109,17 @@ internal static partial class RtfPdfConverter {
     private static void RenderBlocks(RtfDocument document, IEnumerable<IRtfBlock> blocks, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state,
         IRtfBlock? above = null, IRtfBlock? below = null) {
         IReadOnlyList<IRtfBlock> list = blocks as IReadOnlyList<IRtfBlock> ?? blocks.ToArray();
+        IRtfBlock? previous = above;
         for (int index = 0; index < list.Count; index++) {
-            RenderBlock(document, list[index], pdf, options, state,
-                index > 0 ? list[index - 1] : above, index + 1 < list.Count ? list[index + 1] : below);
+            int framed = RenderFrame(document, list, index, pdf, state.FontOptions, options, state, runningStory: false, out bool inFlow);
+            if (framed > 0) {
+                index += framed - 1;
+                if (inFlow) previous = null;
+                continue;
+            }
+            RenderBlock(document, list[index], pdf, options, state, previous, GetNextInFlow(document, list, index, state, runningStory: false, below));
+            // Text above a floating frame and below it are neighbours: the frame takes no room between them.
+            previous = list[index];
         }
     }
 

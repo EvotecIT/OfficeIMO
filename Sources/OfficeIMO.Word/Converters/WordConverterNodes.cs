@@ -1036,6 +1036,27 @@ internal static partial class WordConverterNodes {
         return document.StylesNode();
     }
 
+    /// <summary>The bytes of a picture that the numbering part refers to, or null when there is none or it is larger than <paramref name="maxBytes"/>.</summary>
+    internal static byte[]? ReadNumberingImage(this WordDocument document, string relationshipId, long maxBytes, out string? fileName) {
+        fileName = null;
+        WordPartView? part = OwnedModelOf(document) == null ? null : WordPackageView.For(document).Main?.FirstPart(WordPackageView.NumberingRelationshipType);
+        if (part?.PartRelationshipType(relationshipId) != WordPackageView.ImageRelationshipType ||
+            part.GetPartById(relationshipId) is not { } image) return null;
+        fileName = System.IO.Path.GetFileName(image.PartName);
+        using Stream stream = image.OpenRead();
+        try {
+            return OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(stream, maxBytes);
+        } catch (InvalidDataException) {
+            return null;
+        }
+    }
+
+    /// <summary>Stores a bullet picture for the numbering part, adding the part when missing.</summary>
+    internal static string AddNumberingPicture(this WordDocument document, Stream image, OfficeImageFormat format) {
+        document.GetNumberingNode(create: true);
+        return document.AddNumberingImage(image, format);
+    }
+
     /// <summary>A new, detached, empty <c>w:numbering</c> root.</summary>
     internal static OfficeXmlNode CreateDetachedNumbering() => OfficeXmlNode.None.CreateElement(WordXml.W, "numbering");
 

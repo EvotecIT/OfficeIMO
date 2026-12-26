@@ -40,6 +40,26 @@ internal static partial class RtfSemanticReader {
             return definitions;
         }
 
+        /// <summary>Gives each picture bullet its picture, which the list table stores once for all levels.</summary>
+        private void ReadListPictures(RtfGroup root, int ansiCodePage) {
+            RtfGroup? group = root.Children.OfType<RtfGroup>().FirstOrDefault(item => item.Destination == "listtable")?
+                .Children.OfType<RtfGroup>().FirstOrDefault(item => item.Destination == "listpicture");
+            if (group == null) return;
+            CharacterState state = CreateInitialState(ansiCodePage, hasExplicitAnsiCodePage: true, unicodeSkipCount: 1);
+            var pictures = new List<RtfImage?>();
+            Collect(group);
+            foreach (RtfListLevel level in _document.EnumerateListLevels()) {
+                if (level.PictureIndex is int index && index >= 0 && index < pictures.Count) level.Picture = pictures[index];
+            }
+
+            void Collect(RtfGroup parent) {
+                foreach (RtfGroup child in parent.Children.OfType<RtfGroup>()) {
+                    if (child.Destination == "pict") pictures.Add(ReadPicture(child, state));
+                    else if (child.Destination != "nonshppict") Collect(child);
+                }
+            }
+        }
+
         private static RtfListDefinition? ReadListDefinition(RtfGroup listGroup, int ansiCodePage, int unicodeSkipCount) {
             int? listId = null;
             int? templateId = null;
