@@ -71,7 +71,7 @@ public sealed class EmailStoreSignedExportTests {
     [InlineData(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures)]
     [InlineData(OfficeSignatureMutationPolicy.PreserveSignatureMarkup)]
     public void ATransportSignatureOverARemovedHeaderFollowsTheSignaturePolicy(OfficeSignatureMutationPolicy policy) => WithFolder(root => {
-        const string arcSet = "ARC-Seal: i=1; cv=none; d=arc.example; b=AAAA\r\nARC-Message-Signature: i=1; d=arc.example; h=from : bcc; bh=AAAA; b=AAAA\r\n" +
+        const string arcSet = "ARC-Seal: i=1; cv=none; d=arc.example; b=AAAA\r\nARC-Message-Signature: i=1; d=arc.example; h=from : dkim-signature; bh=AAAA; b=AAAA\r\n" +
             "ARC-Authentication-Results: i=1; arc.example; none\r\n";
         byte[] message = Encoding.ASCII.GetBytes("DKIM-Signature: v=1; d=intact.example; h=From:Subject;\r\n bh=AAAA; b=AAAA\r\n" +
             "DKIM-Signature: v=1; d=broken.example; h=From:Subject:\r\n Bcc; bh=AAAA; b=AAAA\r\n" + arcSet)
@@ -101,10 +101,44 @@ public sealed class EmailStoreSignedExportTests {
         Assert.Equal(keeps, text.Contains("broken.example"));
         Assert.Equal(keeps, text.Contains(arcSet));
         Assert.Equal(keeps, text.Contains("ARC-"));
-
-        static bool IsSignatureLoss(OfficeDiagnostic diagnostic) =>
-            diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED" && diagnostic.LossKind != OfficeConversionLossKind.None;
     });
+
+    [Theory]
+    [InlineData(OfficeSignatureMutationPolicy.BlockSave)]
+    [InlineData(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures)]
+    [InlineData(OfficeSignatureMutationPolicy.PreserveSignatureMarkup)]
+    public void AnMboxLengthThatATransportSignatureCoversFollowsTheSignaturePolicy(OfficeSignatureMutationPolicy policy) => WithFolder(root => {
+        byte[] message = Encoding.ASCII.GetBytes("DKIM-Signature: v=1; d=intact.example; h=From; bh=AAAA; b=AAAA\r\n" +
+            "DKIM-Signature: v=1; d=length.example; h=From:Content-Length; bh=AAAA; b=AAAA\r\n").Concat(EmailPgpTests.MessageBytes("signed_rsa_sha256")).ToArray();
+        using EmailStore store = CreateStore(root, "maildir", message);
+
+        EmailStoreExportReport Save(EmailStore source, string name, MboxVariant variant, OfficeSignatureMutationPolicy signatures) =>
+            source.SaveAsMbox(Path.Combine(root, name), new EmailStoreMboxExportOptions {
+                MboxVariant = variant,
+                MessageOptions = { SignatureMutationPolicy = signatures }
+            });
+
+        // Mboxrd declares no length, so the signature stays valid under every policy.
+        Assert.DoesNotContain(Save(store, "rd.mbox", MboxVariant.Mboxrd, policy).Diagnostics, IsSignatureLoss);
+        if (policy == OfficeSignatureMutationPolicy.BlockSave) {
+            OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => Save(store, "cl2.mbox", MboxVariant.Mboxcl2, policy));
+            Assert.Contains(refused.Report!.Diagnostics, IsSignatureLoss);
+            Assert.False(File.Exists(Path.Combine(root, "cl2.mbox")));
+            return;
+        }
+
+        Assert.Contains(Save(store, "cl2.mbox", MboxVariant.Mboxcl2, policy).Diagnostics, IsSignatureLoss);
+
+        string text = File.ReadAllText(Path.Combine(root, "cl2.mbox"));
+        Assert.Contains("d=intact.example", text, StringComparison.Ordinal);
+        Assert.Equal(policy == OfficeSignatureMutationPolicy.PreserveSignatureMarkup, text.Contains("d=length.example"));
+        // The declared length is the same the second time, so nothing changes.
+        using EmailStore again = EmailStore.Open(Path.Combine(root, "cl2.mbox"), new EmailStoreReaderOptions { MboxVariant = MboxVariant.Mboxcl2 });
+        Assert.DoesNotContain(Save(again, "again.mbox", MboxVariant.Mboxcl2, OfficeSignatureMutationPolicy.BlockSave).Diagnostics, IsSignatureLoss);
+    });
+
+    private static bool IsSignatureLoss(OfficeDiagnostic diagnostic) =>
+        diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED" && diagnostic.LossKind != OfficeConversionLossKind.None;
 
     [Theory]
     [InlineData("maildir")]

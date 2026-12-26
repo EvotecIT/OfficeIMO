@@ -33,6 +33,9 @@ public sealed class EmailStoreFidelityReportTests {
         AssertSameFindings(directory, directory.NativeDiagnostics);
         AssertSameFindings(mbox, mbox.NativeDiagnostics);
         AssertSameFindings(recovery, recovery.NativeDiagnostics);
+        var warning = new EmailDiagnostic("EMAIL_TEST_WARNING", "The message has an odd header.", OfficeDiagnosticSeverity.Warning, "headers");
+        var message = new EmailConversionReport(EmailFileFormat.Eml, EmailFileFormat.OutlookMsg, new[] { skipped, note, warning });
+        AssertSameFindings(message, message.NativeDiagnostics);
         Assert.All(reports, report => {
             Assert.True(report.HasLoss);
             Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);

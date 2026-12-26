@@ -14,16 +14,25 @@ internal static class EmailTransportIntegrity {
     /// <summary>Finds the signature headers that no longer match a message when the header fields with these names change.</summary>
     /// <remarks>
     /// A signature breaks when it covers one of the names, also when it only states that there is no such field. ARC headers
-    /// belong together, so one broken ARC signature makes all of them invalid.
+    /// belong together, so one broken ARC signature makes all of them invalid. When the policy removes the broken ones, that
+    /// is a change too, and it can break a signature that covers them.
     /// </remarks>
-    internal static List<EmailHeader> FindInvalidated(IReadOnlyList<EmailHeader> headers, ISet<string> changedNames) {
-        bool breaksArc = headers.Any(header => IsNamed(header, "ARC-Message-Signature") && Covers(header));
-        return headers.Where(header => (IsNamed(header, "DKIM-Signature") || IsNamed(header, "DomainKey-Signature")) && Covers(header) ||
-            breaksArc && header.Name.Trim().StartsWith("ARC-", StringComparison.OrdinalIgnoreCase) && IsSignatureChain(header.Name.Trim())).ToList();
+    internal static List<EmailHeader> FindInvalidated(IReadOnlyList<EmailHeader> headers, IEnumerable<string> changedNames,
+        OfficeSignatureMutationPolicy policy) {
+        var changed = new HashSet<string>(changedNames, StringComparer.OrdinalIgnoreCase);
+        while (true) {
+            bool breaksArc = headers.Any(header => IsNamed(header, "ARC-Message-Signature") && Covers(header));
+            List<EmailHeader> invalidated = headers.Where(header =>
+                (IsNamed(header, "DKIM-Signature") || IsNamed(header, "DomainKey-Signature")) && Covers(header) ||
+                breaksArc && header.Name.Trim().StartsWith("ARC-", StringComparison.OrdinalIgnoreCase) && IsSignatureChain(header.Name.Trim())).ToList();
+            int known = changed.Count;
+            if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) changed.UnionWith(invalidated.Select(static header => header.Name.Trim()));
+            if (changed.Count == known) return invalidated;
+        }
 
         // DomainKeys can leave the list out to cover every field. A list that cannot be read may cover any field.
         bool Covers(EmailHeader signature) => EmailDkimTagList.Parse(signature.Value)?["h"] is not { } fields ||
-            fields.Split(':').Any(name => changedNames.Contains(name.Trim()));
+            fields.Split(':').Any(name => changed.Contains(name.Trim()));
 
         static bool IsNamed(EmailHeader header, string name) => header.Name.Trim().Equals(name, StringComparison.OrdinalIgnoreCase);
     }

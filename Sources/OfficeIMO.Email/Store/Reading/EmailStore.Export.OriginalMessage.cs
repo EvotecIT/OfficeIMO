@@ -34,7 +34,7 @@ public sealed partial class EmailStore {
             return;
         }
         var removed = new HashSet<EmailHeader>(stored.Where(field => names.Contains(field.Name.Trim())));
-        List<EmailHeader> invalidated = EmailTransportIntegrity.FindInvalidated(stored, names);
+        List<EmailHeader> invalidated = EmailTransportIntegrity.FindInvalidated(stored, names, options.SignatureMutationPolicy);
         if (options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) removed.UnionWith(invalidated);
         document.StoredSource = MimeHeaderEdit.Apply(original, stored, removed, added);
         document.StoredSourceBreaksTransportSignatures = invalidated.Any(static field => EmailTransportIntegrity.IsBodySignature(field.Name.Trim()));

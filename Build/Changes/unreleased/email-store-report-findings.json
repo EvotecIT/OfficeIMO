@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "`NativeDiagnostics` of a mail store report has every finding, also those of single messages and the summary of what was left out, so it is never empty when `HasLoss` is true. `Diagnostics` gives each finding its own severity: information, warning or error. All were warnings before.",
+  "description": "`NativeDiagnostics` of a mail store report has every finding, also those of single messages and the summary of what was left out, so it is never empty when `HasLoss` is true. `Diagnostics` gives each finding its own severity: information, warning or error. All were warnings before. The conversion report of a single message does the same; it gave a warning without a loss as information.",
   "pr": 4949
 }

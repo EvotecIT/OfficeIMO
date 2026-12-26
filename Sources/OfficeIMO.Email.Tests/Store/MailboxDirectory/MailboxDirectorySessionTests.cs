@@ -582,6 +582,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     [Theory]
     [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.msg", "sub/b.OFT", "notes.txt")]
     [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.msg", "read.eml")]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "WinMail.dat", "read.eml")]
     [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "Archive.pst", "Inbox.mbox")]
     [InlineData("EMAIL_STORE_DIRECTORY_NO_MESSAGES", "notes.txt", "Inbox")]
     public void FilesLeftOutOfADirectoryAreALossInEveryOutput(string code, params string[] files) {
@@ -640,7 +641,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     [InlineData]
     [InlineData("Inbox/cur/", "Inbox/new/", "Inbox/dovecot-uidlist", "subscriptions")]
     [InlineData("officeimo-email-store-export.tsv")]
-    [InlineData("message.eml", "notes.txt")]
+    [InlineData("message.eml", "notes.txt", "index.dat")]
     public void ADirectoryWithoutLeftOutMailHasNoFinding(params string[] entries) {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-directory-complete-" + Guid.NewGuid().ToString("N"));
         try {

@@ -254,10 +254,12 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         internal void AddLink() => OtherFiles++;
 
         internal void Add(FileInfo file, string relativePath) {
-            if (OtherMailExtensions.Contains(file.Extension)) {
-                string extension = file.Extension.ToLowerInvariant();
-                MailFiles.TryGetValue(extension, out int count);
-                MailFiles[extension] = count + 1;
+            // Outlook sends TNEF under this name. Any other .dat file can be anything.
+            bool isWinmail = file.Name.Equals("winmail.dat", StringComparison.OrdinalIgnoreCase);
+            if (isWinmail || OtherMailExtensions.Contains(file.Extension)) {
+                string kind = (isWinmail ? file.Name : file.Extension).ToLowerInvariant();
+                MailFiles.TryGetValue(kind, out int count);
+                MailFiles[kind] = count + 1;
                 // The file system decides the order of the files, so the first name keeps the report the same everywhere.
                 if (FirstMailFile == null || string.CompareOrdinal(relativePath, FirstMailFile) < 0) FirstMailFile = relativePath;
             } else if (file.Name[0] != '.' && relativePath != ExportManifestName && relativePath != FolderManifestName) {

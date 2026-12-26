@@ -231,7 +231,13 @@ internal sealed class EmailMailboxWriter {
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
         byte[] escaped = Escape(NormalizeLineEndings(eml), _options.MboxVariant);
         bool declaresLength = MboxFraming.RequiresLength(_options.MboxVariant);
-        if (declaresLength) escaped = DeclareLength(escaped);
+        if (declaresLength) {
+            byte[] declared = DeclareLength(escaped);
+            // A rebuilt message went through the signature policy as a whole.
+            if (messageResult.UsedPreservedSource && !ApplySignaturePolicy(escaped, ref declared,
+                string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/headers"), diagnostics, ref hasAcceptedLoss)) return Array.Empty<byte>();
+            escaped = declared;
+        }
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
@@ -249,6 +255,30 @@ internal sealed class EmailMailboxWriter {
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }
+    }
+
+    // Applies the policy when the declared length changes a field that a transport signature covers. Returns whether to write the message.
+    private bool ApplySignaturePolicy(byte[] message, ref byte[] declared, string location, IList<EmailDiagnostic> diagnostics,
+        ref bool hasAcceptedLoss) {
+        const string ContentLength = "Content-Length";
+        List<EmailHeader> headers = MimeHeaderEdit.Read(declared);
+        if (Lengths(MimeHeaderEdit.Read(message)).SequenceEqual(Lengths(headers))) return true;
+        OfficeSignatureMutationPolicy policy = _options.MessageOptions.SignatureMutationPolicy;
+        List<EmailHeader> invalidated = EmailTransportIntegrity.FindInvalidated(headers, new[] { ContentLength }, policy);
+        if (invalidated.Count == 0) return true;
+        if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {
+            byte[]? edited = MimeHeaderEdit.Apply(declared, headers, new HashSet<EmailHeader>(invalidated), Array.Empty<EmailHeader>());
+            // Signatures that cannot be removed are not left in the output without a word.
+            if (edited == null) policy = OfficeSignatureMutationPolicy.BlockSave;
+            else declared = edited;
+        }
+        diagnostics.Add(EmailTransportIntegrity.CreateSignatureDiagnostic(policy, location, writesMime: true));
+        if (policy == OfficeSignatureMutationPolicy.BlockSave) return false;
+        hasAcceptedLoss = true;
+        return true;
+
+        static IEnumerable<string> Lengths(IEnumerable<EmailHeader> fields) => fields
+            .Where(static field => field.Name.Trim().Equals(ContentLength, StringComparison.OrdinalIgnoreCase)).Select(static field => field.Value.Trim());
     }
 
     // Replaces any Content-Length the message carried with the size of the body as it is stored.
