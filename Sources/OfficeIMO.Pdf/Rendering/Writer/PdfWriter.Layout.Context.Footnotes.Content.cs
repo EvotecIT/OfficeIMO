@@ -113,15 +113,16 @@ internal static partial class PdfWriter {
             AddFootnoteKeepChains(units, spans);
         }
 
+        private void PaintFloatingCellTable(FootnoteUnit unit, double top, double? originX, int? structureParent) {
+            PaintTableFragment(unit.FloatingTable!, 0D, unit.FloatingTable!.Geometry.Width, ref top, structureParent: structureParent,
+                noteContext: false, tableLeft: (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X);
+            pageDirty = true;
+        }
+
         private void PaintFootnoteUnit(FootnoteUnit unit, ref double top, double? originX = null, int? structureParent = null) {
             cancellationToken.ThrowIfCancellationRequested();
             top -= unit.Before;
             if (unit.Block is BookmarkBlock bookmark) AddNamedDestination(bookmark, top);
-            if (unit.FloatingTable != null) {
-                double tableTop = top + unit.Rise;
-                PaintTableFragment(unit.FloatingTable, 0D, unit.FloatingTable.Geometry.Width, ref tableTop, structureParent: structureParent,
-                    noteContext: false, tableLeft: (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X);
-            }
             if (unit.ObjectCell != null)
                 RenderTableCellObjects(currentPage!, unit.ObjectCell, unit.ObjectAlignment, originX ?? currentOpts.MarginLeft.ToPoints(), unit.Width, top);
             if (unit.Block is ImageBlock image) {

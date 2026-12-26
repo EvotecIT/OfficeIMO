@@ -28,7 +28,10 @@ internal static partial class PdfWriter {
                     paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing,
                     fitText: paragraph.FitText) { AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
                     // A paragraph that has begun has painted its drawings already.
-                    AnchoredCanvas = continued ? null : paragraph.AnchoredCanvas, BottomRule = paragraph.BottomRule });
+                    AnchoredCanvas = continued ? null : paragraph.AnchoredCanvas,
+                    // Its bottom border still starts where the first line did.
+                    BottomRule = continued && paragraph.FirstLineIndent.ToPoints() < 0D && paragraph.BottomRule is { } rule
+                        ? rule with { Hanging = -paragraph.FirstLineIndent.ToPoints() } : paragraph.BottomRule });
             }
             remainder = CreateTableCellTextLayout(CreateContinuationCell(cell,
                 paragraphs.SelectMany(paragraph => paragraph.Runs).ToArray(), paragraphs),

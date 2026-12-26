@@ -17,11 +17,13 @@ internal static partial class PdfWriter {
             public double RightPadding { get; }
             /// <summary>The number of blocks placed so far, which tells the floats of one pass from those of the next.</summary>
             public int Index { get; set; }
-            public List<(int Unit, double Bottom)> Tables { get; } = new();
+            public List<(int Unit, double Top, double Bottom)> Tables { get; } = new();
             public double MeasureDepth(List<FootnoteUnit> units) {
                 for (; measured < units.Count; measured++) depth += units[measured].Height;
                 return depth;
             }
+            /// <summary>Counts room of a panel around blocks whose units do not hold it yet.</summary>
+            public void AddPanelRoom(List<FootnoteUnit> units, double height) => depth = MeasureDepth(units) + height;
         }
 
         /// <summary>Lays out an ordered cell, again while the drawings and tables that float in it still move its text.</summary>
@@ -42,16 +44,19 @@ internal static partial class PdfWriter {
                     // The row holds what floats in it.
                     double depth = floats.MeasureDepth(units);
                     if (exclusions!.Depth > depth + .001D) units.Add(new FootnoteUnit { Advance = exclusions.Depth - depth });
-                    foreach ((int start, double bottom) in floats.Tables) KeepFloatingTableWithText(units, start, bottom);
+                    foreach ((int unit, double top, double bottom) in floats.Tables) KeepFloatingTableWithText(units, unit, top, bottom);
                 }
             } finally { orderedCellFloats = outer; }
             return units;
         }
 
         // A floating table stays in one piece, so the text beside it stays on its page while a page can hold both.
-        private static void KeepFloatingTableWithText(List<FootnoteUnit> units, int start, double bottom) {
+        // The text beside it starts before its anchor when its place is measured from the top of the cell.
+        private static void KeepFloatingTableWithText(List<FootnoteUnit> units, int unit, double top, double bottom) {
             double depth = 0D;
-            for (int index = 0; index < start; index++) depth += units[index].Height;
+            int start = 0;
+            while (start < unit && depth + units[start].Height <= top + .001D) depth += units[start++].Height;
+            units[unit].FloatStart = start;
             int end = start;
             while (end < units.Count && (end == start || depth < bottom - .001D)) depth += units[end++].Height;
             AddFootnoteKeepRange(units, start, end, relaxIfOversized: true);
@@ -82,7 +87,7 @@ internal static partial class PdfWriter {
             floats.Exclusions.Add(new TextExclusionBounds(left - outside.Left - distanceLeft,
                 left + geometry.Width + outside.Right + distanceRight, position.DistanceTop.ToPoints() - top,
                 -top - height - position.DistanceBottom.ToPoints(), PdfImageTextWrapKind.Square), floats.Index++, depth, top + height);
-            floats.Tables.Add((units.Count, top + height));
+            floats.Tables.Add((units.Count, position.VerticalAnchor == PdfTableAnchor.Flow ? depth : top, top + height));
             units.Add(new FootnoteUnit { FloatingTable = plan, X = left, Rise = depth - top - position.BorderOutsets.Top });
             return true;
         }

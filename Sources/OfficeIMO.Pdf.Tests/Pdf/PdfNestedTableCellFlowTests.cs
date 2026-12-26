@@ -269,20 +269,28 @@ public class PdfNestedTableCellFlowTests {
 
     // The header rows are 40 and 90 points tall in a text area of 150 points.
     [Theory]
-    [InlineData(2, 0D, true)]
-    [InlineData(1, 0D, true)]
-    [InlineData(2, 12D, false)]
-    public void RepeatedHeaderShowsItsMergedCellsUnlessItsSpacingLeavesNoRoom(int repeatedRows, double cellSpacing, bool repeats) {
+    [InlineData(2, 0D, true, false, 0)]
+    [InlineData(1, 0D, true, false, 0)]
+    [InlineData(2, 12D, false, false, 0)]
+    [InlineData(2, 0D, true, false, 1)]
+    [InlineData(2, 0D, true, false, 2)]
+    [InlineData(1, 0D, true, true, 1)]
+    [InlineData(2, 0D, true, true, 2)]
+    public void RepeatedHeaderShowsItsMergedCellsUnlessItsSpacingLeavesNoRoom(int repeatedRows, double cellSpacing, bool repeats,
+        bool exactHeights, int orderedRows) {
         var style = Style();
         style.HeaderRowCount = 2;
         style.RepeatHeaderRowCount = repeatedRows;
         style.FitRowsToPage = true;
         style.CellSpacing = OfficeLength.Points(cellSpacing);
-        style.RowMinHeights = new List<OfficeLength?> { OfficeLength.Points(40D), OfficeLength.Points(90D) };
+        var heights = new List<OfficeLength?> { OfficeLength.Points(40D), OfficeLength.Points(90D) };
+        if (exactHeights) style.FixedRowHeights = heights;
+        else style.RowMinHeights = heights;
         style.CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(0, 0)] = OfficeColor.Yellow };
         var rows = new List<PdfTableCell[]> {
-            new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, blocks: new IPdfBlock[] { Paragraph("MERGED") }), new PdfTableCell("UPPER") },
-            new[] { new PdfTableCell("LOWER") }
+            new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, blocks: new IPdfBlock[] { Paragraph("MERGED") }),
+                orderedRows > 0 ? Cell(Paragraph("UPPER")) : new PdfTableCell("UPPER") },
+            new[] { orderedRows > 1 ? Cell(Paragraph("LOWER")) : new PdfTableCell("LOWER") }
         };
         rows.AddRange(Enumerable.Range(0, 5).Select(index => new[] { Cell(Paragraph("BODY" + index)), new PdfTableCell("PEER") }));
 
@@ -292,10 +300,69 @@ public class PdfNestedTableCellFlowTests {
             int expected = page.Number == 1 || repeats ? 1 : 0;
             Assert.Equal(expected, page.GetWords().Count(word => word.Text == "MERGED"));
             Assert.Equal(expected, page.GetWords().Count(word => word.Text == "UPPER"));
-            Assert.Equal(expected, page.Paths.Count(path => path.IsFilled && path.FillColor!.ToRGBValues() is { r: 1, g: 1, b: 0 }));
+            var fills = page.Paths.Where(path => path.IsFilled && path.FillColor!.ToRGBValues() is { r: 1, g: 1, b: 0 }).ToList();
+            Assert.Equal(expected, fills.Count);
+            double height = page.Number > 1 && repeatedRows == 1 ? 40D : 130D + cellSpacing;
+            Assert.All(fills, fill => Assert.Equal(height, fill.GetBoundingRectangle()!.Value.Height, 1));
             Assert.All(page.Letters, letter => Assert.True(letter.BoundingBox.Bottom >= 19.99D));
         }
         Assert.Equal(5, pdf.GetPages().SelectMany(page => page.GetWords()).Count(word => word.Text.StartsWith("BODY", StringComparison.Ordinal)));
+    }
+
+    // The first row is too low for a line, so the merged cell's text starts on the next page.
+    [Fact]
+    public void MergedCellKeepsItsNamedDestinationWhereItStartsWithoutText() {
+        var style = Style();
+        style.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(6D), null };
+        style.RowPageBreakBefore = new List<bool> { false, true };
+        var rows = new[] {
+            new[] { new PdfTableCell(Array.Empty<PdfTextRun>(), null, rowSpan: 2, namedDestinationName: "MergedStart",
+                blocks: new IPdfBlock[] { Paragraph("MERGED") }), Cell(Paragraph("UPPER")) },
+            new[] { Cell(Paragraph("LOWER")) }
+        };
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(rows, style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "MERGED");
+        var destination = Assert.Single(PdfInspector.Inspect(bytes).NamedDestinations, item => item.Name == "MergedStart");
+        Assert.Equal(1, destination.PageNumber);
+        Assert.Equal(380D, destination.DestinationTop!.Value, 3);
+    }
+
+    // The lines of eight points run beside a table that starts at the offset from the top of the cell, whichever line
+    // it is anchored to, and also when the anchor is on a later page or stands below a padded panel.
+    [Theory]
+    [InlineData(20D, 5, 0D)]
+    [InlineData(20D, 30, 0D)]
+    [InlineData(200D, 45, 0D)]
+    [InlineData(60D, 5, 40D)]
+    public void TablePlacedFromTheTopOfItsCellStaysBesideTheTextThere(double offset, int anchorLine, double panelPadding) {
+        var floating = Style();
+        floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
+        floating.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(24D) };
+        floating.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin,
+            verticalOffset: OfficeLength.Points(offset));
+        var lines = Enumerable.Range(0, 60).Select(index => (IPdfBlock)Paragraph("LINE" + index)).ToList();
+        lines.Insert(anchorLine, new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, floating));
+        if (panelPadding > 0D) {
+            var panel = new ContainerBlock(lines.Take(3).ToArray(), new PdfPanelStyle {
+                Padding = new OfficeInsets(OfficeLength.Zero, OfficeLength.Points(panelPadding), OfficeLength.Zero, OfficeLength.Zero),
+                SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero });
+            lines.RemoveRange(0, 3);
+            lines.Insert(0, panel);
+        }
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Table(new[] { new[] { Cell(lines.ToArray()) } }, style: Style()).ToBytes());
+        Assert.Equal(60, pdf.GetPages().SelectMany(page => page.GetWords()).Count(word => word.Text.StartsWith("LINE", StringComparison.Ordinal)));
+        var page = Assert.Single(pdf.GetPages(), candidate => candidate.GetWords().Any(word => word.Text == "INNER"));
+        var inner = Assert.Single(page.GetWords(), word => word.Text == "INNER");
+        // Three lines stand beside the 24 points of the table, or four when it starts within one.
+        var beside = page.GetWords().Where(word => word.Text != "INNER" && word.BoundingBox.Left > 100D).ToList();
+        Assert.InRange(beside.Count, 3, 4);
+        double top = beside.Max(word => word.Letters[0].StartBaseLine.Y);
+        Assert.InRange(top - inner.Letters[0].StartBaseLine.Y, -8D, 8D);
+        // The first page's content starts at 168 points; the text stands about eight below the top of its table.
+        if (offset < 150D) Assert.InRange(168D - offset - inner.Letters[0].StartBaseLine.Y, 6D, 10D);
     }
 
     [Fact]

@@ -285,6 +285,9 @@ public sealed partial class PdfTableCell {
 /// <summary>A border of a cell paragraph: its distance from the text, then its strokes and the gaps between them from the top down.</summary>
 internal sealed record PdfTableCellParagraphRule(double Space, IReadOnlyList<double> Strokes, OfficeColor Color) {
     internal double Height => Space + Strokes.Sum();
+
+    /// <summary>How far a paragraph's first line, painted in an earlier frame, hung before the lines that continue it.</summary>
+    internal double Hanging { get; init; }
 }
 
 internal sealed class PdfTableCellParagraph {

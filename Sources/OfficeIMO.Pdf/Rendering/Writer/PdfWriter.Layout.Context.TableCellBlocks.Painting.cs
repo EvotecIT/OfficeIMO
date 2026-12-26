@@ -20,6 +20,8 @@ internal static partial class PdfWriter {
             double padLeft = GetTableCellPaddingLeft(style, row, cell.Column);
             double padTop = GetTableCellPaddingTop(style, row, cell.Column);
             double padBottom = GetTableCellPaddingBottom(style, row, cell.Column);
+            // A merged cell starts here even when its first content needs the next frame.
+            if (first) AddTableCellNamedDestinationName(cell.NamedDestinationName, top);
             if (fragment == null) {
                 if (first && cell.AnchoredImages.Count > 0) RenderTableCellAnchoredImages(cell, left + padLeft, top - padTop, null);
                 return;
@@ -32,7 +34,6 @@ internal static partial class PdfWriter {
                 ? GetTableCellVerticalAlignment(style, row, cell.Column) : OfficeTextVerticalAlignment.Top;
             double offset = align == OfficeTextVerticalAlignment.Center ? unused / 2D : align == OfficeTextVerticalAlignment.Bottom ? unused : 0D;
             double contentTop = top - padTop - offset + style.RowBaselineOffset.ToPoints(), textTop = contentTop;
-            if (first) AddTableCellNamedDestinationName(cell.NamedDestinationName, top);
             string headerScope = GetTableCellHeaderScope(style, row, cell.Column, header);
             int? structure = RegisterStructureContainer(headerScope.Length != 0 ? "TH" : "TD", rowStructure,
                 headerScope, cell.ColumnSpan, rowSpan, logicalOrder: cell.Column);

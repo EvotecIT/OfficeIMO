@@ -42,12 +42,16 @@ internal static partial class PdfWriter {
             panels[ancestors.Length] = panel;
             IReadOnlyList<IPdfBlock> children = ResolveContainerContentBlocks(container, style,
                 currentOpts.MarginLeft.ToPoints() + frame.X + style.LeftPadding, frame.ContentWidth, currentOpts.DefaultFontSize.ToPoints());
+            double above = style.SpacingBefore.ToPoints() + style.GetFragmentTopPadding(isContinuation: false);
+            double below = style.GetFragmentBottomPadding(continues: false) + style.SpacingAfter.ToPoints();
+            orderedCellFloats?.AddPanelRoom(units, above);
             AppendFootnoteUnits(children, frame.X + style.LeftPadding, frame.ContentWidth, panels, units);
             // Empty static panels still have a measurable decoration/padding box.
             if (start == units.Count) units.Add(new FootnoteUnit { Panels = panels });
             panel.End = units.Count;
-            units[start].PanelBefore += style.SpacingBefore.ToPoints() + style.GetFragmentTopPadding(isContinuation: false);
-            units[panel.End - 1].PanelAfter += style.GetFragmentBottomPadding(continues: false) + style.SpacingAfter.ToPoints();
+            orderedCellFloats?.AddPanelRoom(units, below);
+            units[start].PanelBefore += above;
+            units[panel.End - 1].PanelAfter += below;
             if (style.KeepTogether) AddFootnoteKeepRange(units, start, panel.End, relaxIfOversized: false);
             return style.KeepWithNext;
         }
@@ -63,15 +67,21 @@ internal static partial class PdfWriter {
             double clippedSpacing = Math.Max(0D, MeasureFootnoteFragmentHeight(units, start, count,
                 double.PositiveInfinity, tables, continuedTable) - measuredHeight);
             var active = new List<FootnotePanelPaint>();
-            double inset = 0D;
+            double inset = 0D, fragmentTop = top;
+            // Tables of this place in the cell that are anchored to text of a later fragment.
+            var earlyFloats = units.Skip(end).Where(unit => unit.FloatingTable != null && unit.FloatStart < end &&
+                (unit.FloatStart > start || unit.FloatStart == start && !continuedTable)).ToList();
             for (int index = start; index < end;) {
                 FootnoteUnit unit = units[index];
+                double unitTop = top;
                 for (int depth = active.Count; depth < unit.Panels.Length; depth++) {
                     FootnotePanel panel = unit.Panels[depth];
                     bool continuation = panel.Start < start || continuedTable && panel.Start == start;
                     if (!continuation) top -= panel.Style.SpacingBefore.ToPoints();
                     active.Add(new FootnotePanelPaint(panel, sb.Length, top, continuation));
                     top -= panel.GetTopPadding(continuation, tables);
+                    // The units do not hold the padding that a panel repeats on its next page.
+                    if (continuation) unitTop = top;
                 }
                 int next = index + 1;
                 if (unit.Block is RichParagraphBlock && unit.Line != null) {
@@ -79,6 +89,9 @@ internal static partial class PdfWriter {
                         ReferenceEquals(units[next].Panels, unit.Panels) && units[next].Line != null &&
                         units[next].ParagraphLine == unit.ParagraphLine + next - index) next++;
                     PaintFootnoteParagraphFragment(units, index, next - index, ref top, originX, structureParent, structureType);
+                } else if (unit.FloatingTable != null) {
+                    // An earlier fragment has painted a table that starts there.
+                    if (unit.FloatStart >= start) PaintFloatingCellTable(unit, start == 0 ? top + unit.Rise : Math.Min(fragmentTop, top + unit.Rise), originX, structureParent);
                 } else if (unit.Table != null && tables != null && tables.TryGetValue(index, out var table)) {
                     PaintTableFragment(table, unit.FrameX, unit.FrameWidth, ref top, originX, structureParent);
                     foreach (FootnotePanelPaint paint in active) {
@@ -86,6 +99,11 @@ internal static partial class PdfWriter {
                             paint.TableContentBottom = top + table.After + table.Slices[table.Slices.Count - 1].GapAfter;
                     }
                 } else PaintFootnoteUnit(unit, ref top, originX, structureParent);
+                foreach (FootnoteUnit floating in earlyFloats) {
+                    if (floating.FloatStart >= index && floating.FloatStart < next)
+                        PaintFloatingCellTable(floating, unitTop + floating.Rise - (floating.PrefixHeight - floating.Height) +
+                            unit.PrefixHeight - unit.Height, originX, structureParent);
+                }
                 while (active.Count > 0 && (active[active.Count - 1].Panel.End == next || next == end)) {
                     FootnotePanelPaint paint = active[active.Count - 1];
                     active.RemoveAt(active.Count - 1);
