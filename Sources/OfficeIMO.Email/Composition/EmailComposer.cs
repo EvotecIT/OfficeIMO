@@ -47,7 +47,7 @@ internal static partial class EmailComposer {
                 own.Add(normalized);
             }
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            EmailAddress[] followUp = replyAll ? GetFollowUpAddresses(original) : Array.Empty<EmailAddress>();
+            EmailAddress[] followUp = replyAll ? GetFollowUpAddresses(original).Where(address => !own.Contains(Smtp(address)!)).ToArray() : Array.Empty<EmailAddress>();
             EmailAddress?[] replyTargets = original.Recipients.Where(item => item.Kind == EmailRecipientKind.ReplyTo).Select(item => item.Address).DefaultIfEmpty(original.From).ToArray();
             if (followUp.Length > 0) {
                 foreach (EmailAddress address in followUp) Add(address, EmailRecipientKind.To);
@@ -57,8 +57,10 @@ internal static partial class EmailComposer {
             } else {
                 foreach (EmailAddress? target in replyTargets) Add(target, EmailRecipientKind.To);
             }
-            // An answer to a message of one's own goes on to the people who got it.
-            bool isOwnMessage = !replyAll && draft.Recipients.Count == 0 && replyTargets.All(target => Smtp(target) is { } address && own.Contains(address));
+            // An answer to a message of one's own goes on to the people who got it. The author decides that: somebody else can also
+            // ask for answers to one's own address, and that is no reason to write to the other people.
+            bool isOwnMessage = !replyAll && draft.Recipients.Count == 0 && replyTargets.Append(original.From).All(IsOwn) &&
+                MimeAddressParser.ParseMany(MimeHeaderParser.GetRawValue(original.Headers, "From")).Skip(1).All(IsOwn);
             if (replyAll && followUp.Length == 0 || isOwnMessage) {
                 foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.To)) Add(recipient.Address, EmailRecipientKind.To);
                 if (replyAll) foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.Cc)) Add(recipient.Address, EmailRecipientKind.Cc);
@@ -66,6 +68,8 @@ internal static partial class EmailComposer {
             if (draft.Recipients.Count == 0) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_NO_RECIPIENTS", "No external SMTP reply recipients were resolved."));
             ApplyThreading(original, draft, effective.MaxReferences, diagnostics);
             ApplyConversation(original, draft);
+
+            bool IsOwn(EmailAddress? address) => Smtp(address) is { } value && own.Contains(value);
 
             void Add(EmailAddress? address, EmailRecipientKind kind) {
                 string? normalized = Smtp(address);

@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "A Teams, Zoom, Google Meet or Webex join link that Safe Links or URL Defense rewrote is recognized as the link to join, so an update no longer repeats it and other attendees get the original link."
+  "description": "A Teams, Zoom, Google Meet or Webex join link that Safe Links or URL Defense rewrote is recognized as the link to join, so an update no longer repeats it and other attendees get the original link.",
+  "pr": 4925
 }

@@ -116,6 +116,11 @@ A reply says who wrote the original and when, and a forward lists its From, Sent
 "Re:" or "Fwd:", also when the original has "AW:" or "Odp:". For another language, change `Wording`:
 
 ```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
+var me = new EmailAddress("ben@example.com", "Ben Example");
+
 var options = new EmailCompositionOptions();
 options.Wording.ReplyPrefix = "AW:";
 options.Wording.Line = "Am {date} schrieb {sender}:";

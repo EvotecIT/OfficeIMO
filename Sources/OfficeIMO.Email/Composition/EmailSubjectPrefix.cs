@@ -33,13 +33,19 @@ internal static class EmailSubjectPrefix {
     /// <param name="subject">The subject of a message.</param>
     /// <param name="own">Prefixes the caller uses, which count too.</param>
     internal static string Remove(string subject, params string[] own) {
-        int position = SkipSpaces(subject, 0);
-        while (position < subject.Length && Match(subject, position, own) is int end) position = SkipSpaces(subject, end);
-        return subject.Substring(position);
+        // A subject can have any number of prefixes, so each place is read once. One that only counts when another one follows it
+        // moves the position and not the start.
+        int start = SkipSpaces(subject, 0), position = start;
+        while (position < subject.Length && Match(subject, position, own, out bool needsAnother) is int end) {
+            position = SkipSpaces(subject, end);
+            if (!needsAnother) start = position;
+        }
+        return subject.Substring(start);
     }
 
     /// <summary>Gets where a prefix ends that starts at a position, or null when there is none.</summary>
-    private static int? Match(string subject, int start, string[] own) {
+    private static int? Match(string subject, int start, string[] own, out bool needsAnother) {
+        needsAnother = false;
         foreach (string prefix in own) {
             string text = prefix.Trim();
             int after = start + text.Length;
@@ -48,13 +54,15 @@ internal static class EmailSubjectPrefix {
         }
         int colon = subject.IndexOfAny(new[] { ':', '\uFF1A' }, start, Math.Min(subject.Length - start, MaxLength + 16));
         if (colon < 0) return null;
-        string name = RemoveCount(subject.Substring(start, colon - start).TrimEnd()).Normalize(NormalizationForm.FormC);
-        if (!Known.Contains(name)) return null;
+        string name = RemoveCount(subject.Substring(start, colon - start).TrimEnd());
+        // Half of a surrogate pair cannot be normalized, and no prefix has one.
+        if (name.Any(char.IsSurrogate) || !Known.Contains(name = name.Normalize(NormalizationForm.FormC))) return null;
         int next = colon + 1;
         if (next == subject.Length || char.IsWhiteSpace(subject[next]) || subject[colon] != ':' || name[0] > '\u2E7F') return next;
         // "re:Invent" is a name. "RE:Topic" and "Re:Re: Topic" are answers.
         bool isWord = char.IsLower(subject[start]) && char.IsLetter(subject[next]);
-        return Common.Contains(name, StringComparer.OrdinalIgnoreCase) && !isWord || Match(subject, next, own) != null ? next : null;
+        needsAnother = isWord || !Common.Contains(name, StringComparer.OrdinalIgnoreCase);
+        return next;
     }
 
     /// <summary>Takes off how often a message was answered: "Re[2]", "Re(2)" or "Re^2".</summary>

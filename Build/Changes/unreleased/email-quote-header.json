@@ -4,5 +4,6 @@
     "OfficeIMO.Email",
     "OfficeIMO.Email.Html"
   ],
-  "description": "Replies say who wrote the original and when, and forwards list its From, Sent, To, Cc and Subject. `EmailCompositionOptions.Wording` changes the words for another language, and `QuoteHeader = EmailQuoteHeader.None` leaves them out."
+  "description": "Replies say who wrote the original and when, and forwards list its From, Sent, To, Cc and Subject. `EmailCompositionOptions.Wording` changes the words for another language, and `QuoteHeader = EmailQuoteHeader.None` leaves them out.",
+  "pr": 4925
 }

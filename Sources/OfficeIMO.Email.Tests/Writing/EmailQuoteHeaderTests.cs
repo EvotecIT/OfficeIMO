@@ -32,12 +32,29 @@ public sealed class EmailQuoteHeaderTests {
     [InlineData("R: an introduction", "R: an introduction")]
     [InlineData("TR:181 data model", "TR:181 data model")]
     [InlineData("Sven: AW: Topic", "Sven: AW: Topic")]
+    [InlineData("AW:Odp:Topic", "AW:Odp:Topic")]
+    [InlineData("RE: AW:SV:Topic", "AW:SV:Topic")]
+    [InlineData("AW:re:AW: Topic", "Topic")]
+    [InlineData("\ud83d: Topic", "\ud83d: Topic")]
     [InlineData("Research", "Research")]
     [InlineData("[list] Re: Topic", "[list] Re: Topic")]
     public void SubjectKeepsOnePrefixAndItsOwnWords(string subject, string topic) {
         var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject(subject);
         Assert.Equal("Re: " + topic, source.Reply(Me, "Hi").Document.Subject);
         Assert.Equal("Fwd: " + topic, source.ReplyAll(Me, "Hi").Document.Forward(Me, "Hi").Document.Subject);
+    }
+
+    [Theory]
+    [InlineData("AW:", " Topic", "Topic")]
+    [InlineData("AW:", "Topic", null)]
+    [InlineData("Re[2]: ", "Topic", "Topic")]
+    public void SubjectOfVeryManyPrefixesIsReadOnce(string prefix, string end, string? topic) {
+        string subject = string.Concat(Enumerable.Repeat(prefix, 300_000)) + end;
+        var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject(subject);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal("Re: " + (topic ?? subject), source.Reply(Me, "Hi").Document.Subject);
+        // Reading it takes less than a second. Reading the rest again for every prefix takes minutes.
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30));
     }
 
     [Fact]
@@ -208,6 +225,7 @@ public sealed class EmailQuoteHeaderTests {
     [InlineData("List-Id: <team.example.test>\r\nMail-Followup-To: Team <team@example.test>, me@example.test\r\n", "team@example.test", true)]
     [InlineData("Mail-Followup-To: other@example.test\r\n", "ann@example.test bob@example.test", false)]
     [InlineData("List-Id: <team.example.test>\r\nMail-Followup-To: nobody\r\n", "ann@example.test bob@example.test", false)]
+    [InlineData("List-Id: <team.example.test>\r\nMail-Followup-To: me@example.test\r\n", "ann@example.test bob@example.test", false)]
     [InlineData("List-Id: <team.example.test>\r\nReply-To: team@example.test\r\n", "team@example.test bob@example.test", false)]
     public void AnswerToAllGoesWhereAMailingListMessageAsks(string headers, string expected, bool isReported) {
         using EmailDocument source = EmailDocument.Load(Encoding.ASCII.GetBytes("From: ann@example.test\r\nTo: bob@example.test, me@example.test\r\n" + headers + "\r\nOne\r\n"));
@@ -222,6 +240,31 @@ public sealed class EmailQuoteHeaderTests {
         EmailCompositionResult reply = source.Reply(new EmailAddress("ANN@example.test"), "One more thing");
         Assert.Equal(new[] { "bob@example.test", "cid@example.test" }, reply.Document.Recipients.Select(item => item.Address.Address));
         Assert.Empty(reply.Diagnostics);
+    }
+
+    [Theory]
+    // Somebody else asks for answers to my address. Nobody else gets one because of that.
+    [InlineData("From: ann@example.test\r\nReply-To: me@example.test", "")]
+    [InlineData("From: ann@example.test\r\nReply-To: alias@example.test", "")]
+    [InlineData("From: ann@example.test\r\nSender: me@example.test\r\nReply-To: me@example.test", "")]
+    [InlineData("From: team@example.test\r\nReply-To: me@example.test\r\nList-Id: <team.example.test>", "")]
+    [InlineData("From: ann@example.test\r\nReply-To: me@example.test, ann@example.test", "ann@example.test")]
+    [InlineData("From: ann@example.test\r\nSender: me@example.test", "ann@example.test")]
+    [InlineData("From: ann@example.test\r\nMail-Followup-To: me@example.test\r\nList-Id: <team.example.test>", "ann@example.test")]
+    [InlineData("Sender: me@example.test", "")]
+    [InlineData("From: me@example.test, ann@example.test\r\nSender: me@example.test", "")]
+    // My own message goes to the people who got it, unless it says where answers go.
+    [InlineData("From: me@example.test", "bob@example.test")]
+    [InlineData("From: alias@example.test\r\nReply-To: me@example.test", "bob@example.test")]
+    [InlineData("From: me@example.test\r\nSender: ann@example.test", "bob@example.test")]
+    [InlineData("From: me@example.test\r\nReply-To: team@example.test\r\nList-Id: <team.example.test>", "team@example.test")]
+    public void AuthorDecidesWhetherAMessageIsOnesOwn(string headers, string expected) {
+        using EmailDocument source = EmailDocument.Load(Encoding.ASCII.GetBytes(headers + "\r\nTo: me@example.test, bob@example.test\r\nCc: cid@example.test\r\n\r\nOne\r\n"));
+        var options = new EmailCompositionOptions();
+        options.OwnAddresses.Add("alias@example.test");
+        EmailCompositionResult reply = source.Reply(Me, "Hi", options);
+        Assert.Equal(expected, string.Join(" ", reply.Document.Recipients.Select(item => item.Address.Address)));
+        Assert.Equal(expected.Length == 0, reply.Diagnostics.Any(item => item.Code == "EMAIL_COMPOSITION_NO_RECIPIENTS"));
     }
 
     private static EmailDocument Message() {

@@ -4,5 +4,6 @@
     "OfficeIMO.Email",
     "OfficeIMO.Email.Html"
   ],
-  "description": "Replies and forwards keep one subject prefix. It replaces those of other languages and counted ones, such as \"AW:\", \"Odp:\" and \"Re[2]:\", and a forward of \"Re: Plan\" is now \"Fwd: Plan\" instead of \"Fwd: Re: Plan\"."
+  "description": "Replies and forwards keep one subject prefix. It replaces those of other languages and counted ones, such as \"AW:\", \"Odp:\" and \"Re[2]:\", and a forward of \"Re: Plan\" is now \"Fwd: Plan\" instead of \"Fwd: Re: Plan\".",
+  "pr": 4925
 }

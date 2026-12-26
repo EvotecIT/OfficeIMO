@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "A series with an occurrence that was cancelled on its own converts to a calendar. The occurrence is written as cancelled, or left out of a meeting request."
+  "description": "A series with an occurrence that was cancelled on its own converts to a calendar. The occurrence is written as cancelled, or left out of a meeting request.",
+  "pr": 4925
 }

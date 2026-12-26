@@ -476,6 +476,27 @@ public sealed class MeetingCompositionTests {
         Assert.Empty(changed.Diagnostics);
     }
 
+    // URL Defense keeps characters apart from the address: "JSUl" is "%%%" and "JTNhJQ" is "%3a%".
+    [Theory]
+    [InlineData("19*3ameeting_x*40thread.v2/0?context=*7b", "JSUl", "19%3ameeting_x%40thread.v2/0?context=%7b")]
+    [InlineData("19**Bmeeting_x*40thread.v2/0", "JTNhJQ", "19%3ameeting_x%40thread.v2/0")]
+    [InlineData("19:meeting_x@thread.v2/0", "", "19:meeting_x@thread.v2/0")]
+    [InlineData("19*3ameeting_x*40thread.v2/0", "JSUl", null)]
+    [InlineData("19*3ameeting_x*40thread.v2/0", "JQ", null)]
+    [InlineData("19*3ameeting_x*40thread.v2/0", "?", null)]
+    [InlineData("19*3ameeting_x**", "JSUl", null)]
+    [InlineData("19*3ameeting_x***0", "JSUl", null)]
+    [InlineData("**A/19", "Li4", null)]
+    public void LinkRewrittenByUrlDefenseIsReadWholeOrNotAtAll(string written, string kept, string? expected) {
+        const string address = "https://teams.microsoft.com/l/meetup-join/";
+        string link = "https://urldefense.com/v3/__" + address + written + "__;" + kept + "!!Key!Sign$";
+
+        EmailCompositionResult result = Request("See " + link).CreateMeetingUpdate("New agenda");
+
+        Assert.Equal(expected == null ? "New agenda" : "New agenda\n\n" + address + expected, Text(result.Document));
+        if (expected == null) Assert.Contains(link, Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Room 5; {0}", Teams, "https://us02web.zoom.us/j/456", "Room 5")]
     [InlineData("Room 5; {0}", SafeTeams, "https://us02web.zoom.us/j/456", "Room 5")]

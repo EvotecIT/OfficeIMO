@@ -93,13 +93,55 @@ internal static class EmailLinkWrappers {
             if (destination.IndexOf('#') >= 0 || HasDotSegment(query < 0 ? destination : destination.Substring(0, query))) return null;
             // "*" stands for characters that are kept apart. In a host name that would leave the destination unknown.
             EmailLinkTarget? target = EmailLinkTarget.Parse(destination);
-            return target == null || target.Host.IndexOf('*') >= 0 ? null : destination;
+            if (target == null || target.Host.IndexOf('*') >= 0) return null;
+            if (destination.IndexOf('*') < 0) return destination;
+            string? restored = RestoreCharacters(destination, rest.Substring(close + 3));
+            if (restored == null || EmailLinkTarget.Parse(restored) is not { } whole || whole.Host != target.Host) return null;
+            int pathEnd = restored.IndexOfAny(new[] { '?', '#' });
+            return HasDotSegment(pathEnd < 0 ? restored : restored.Substring(0, pathEnd)) ? null : restored;
         }
         if (ReadRawParameter(rest, "u", path => path == "/v2/url") is { } encoded) {
             // Version 2 writes "%" as "-" and "/" as "_".
             return Uri.UnescapeDataString(encoded.Replace('-', '%').Replace('_', '/'));
         }
         return ReadParameter(rest, "u", path => path == "/v1/url");
+    }
+
+    /// <summary>
+    /// Puts back the characters that version 3 keeps after the address, in base64 up to the first "!". "*" stands for the next
+    /// one, and "**" with a letter, digit, "-" or "_" for the next 2 to 65. An address that does not use them exactly is not read.
+    /// </summary>
+    private static string? RestoreCharacters(string address, string rest) {
+        const string lengths = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        int end = rest.IndexOf('!');
+        if (end < 0) return null;
+        string kept;
+        try {
+            string encoded = rest.Substring(0, end).TrimEnd('=').Replace('-', '+').Replace('_', '/');
+            kept = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '=')));
+        } catch (Exception exception) when (exception is FormatException or DecoderFallbackException) {
+            return null;
+        }
+        // Whether the service counts a surrogate pair as one character or two is not known.
+        if (kept.Any(character => char.IsControl(character) || char.IsSurrogate(character))) return null;
+        var result = new StringBuilder(address.Length + kept.Length);
+        int used = 0;
+        for (int index = 0; index < address.Length; index++) {
+            if (address[index] != '*') {
+                result.Append(address[index]);
+                continue;
+            }
+            int count = 1;
+            if (index + 1 < address.Length && address[index + 1] == '*') {
+                count = index + 2 < address.Length ? lengths.IndexOf(address[index + 2]) + 2 : 0;
+                if (count < 2) return null;
+                index += 2;
+            }
+            if (count > kept.Length - used) return null;
+            result.Append(kept, used, count);
+            used += count;
+        }
+        return used == kept.Length ? result.ToString() : null;
     }
 
     // protect-eu.mimecast.com and eu-protect.mimecast.com, or url.uk.m.mimecastprotect.com since 2024.
