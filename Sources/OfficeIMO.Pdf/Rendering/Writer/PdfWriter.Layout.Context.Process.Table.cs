@@ -371,9 +371,13 @@ internal static partial class PdfWriter {
             if (style.KeepWithNext && nextBlock != null && style.Position == null && !splitsAtRowBreak) {
                 double tableHeight = tableSpacingBefore + tableContentHeight + (style.Position == null ? style.SpacingAfter.ToPoints() : 0D);
                 bool restoresFlow = RestoresMeasuredTableFlow(style, tableHeight, y - TableBottom());
+                // The text after a table that takes no room goes on above it when a picture moved the table down.
+                double raised = restoresFlow && ReferenceEquals(currentPage, pageBeforeTable) ? flowYBeforeTable - y : 0D;
+                y += raised;
                 double nextHeight = MeasureKeepWithNextChainHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
                     currentOpts.DefaultFontSize.ToPoints(), restoresFlow ? 0D : tableHeight);
-                double keepHeight = restoresFlow ? Math.Max(tableHeight, nextHeight) : tableHeight + nextHeight;
+                y -= raised;
+                double keepHeight = restoresFlow ? Math.Max(tableHeight, nextHeight - raised) : tableHeight + nextHeight;
                 double groupTop = y - tableSpacingBefore - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
                 // A table that can split keeps only its final rows with the following block, as Word does,
                 // instead of leaving the current page empty by moving the whole table.

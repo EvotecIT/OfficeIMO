@@ -108,12 +108,15 @@ internal static partial class PdfWriter {
             double half = source.PageHeight.ToPoints() / 2D;
             bool tall = source.MaximumRunningContentShare.HasValue &&
                 (headerHeight > half || footerHeight > half || source.PageHeight.ToPoints() - top - bottom <= .001D);
-            if (tall) {
-                double line = Math.Max(source.DefaultFontSize.ToPoints() * RunningContentLineRoom,
-                    runningFirstBodyHeight ?? MeasureRunningContentFirstBodyHeight(source, out _, out _));
-                bottom = Math.Max(0D, Math.Min(bottom, source.PageHeight.ToPoints() - top - line));
+            double line = !tall ? 0D : Math.Max(source.DefaultFontSize.ToPoints() * RunningContentLineRoom,
+                runningFirstBodyHeight ?? MeasureRunningContentFirstBodyHeight(source, out _, out _));
+            void LeaveRoomForLine() {
+                bottom = GetRunningContentExclusion(footer, footerHeight, source.MarginBottom.ToPoints());
+                if (tall) bottom = Math.Max(0D, Math.Min(bottom, source.PageHeight.ToPoints() - top - line));
             }
-            if (!tall && header?.AllowTextFallback == true && top > source.MarginTop.ToPoints() + .001D) {
+            LeaveRoomForLine();
+            // A next line taller than the room below a header of nearly a whole page still needs a place.
+            if (header?.AllowTextFallback == true && top > source.MarginTop.ToPoints() + .001D) {
                 double? footerOverlapHeight;
                 double firstBodyHeight;
                 bool allowsExactOverflow;
@@ -135,6 +138,7 @@ internal static partial class PdfWriter {
                     header = null;
                     headerHeight = 0D;
                     top = source.MarginTop.ToPoints();
+                    LeaveRoomForLine();
                 }
             }
             if (source.PageHeight.ToPoints() - top - bottom <= .001D) {

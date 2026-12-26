@@ -59,6 +59,7 @@ internal static partial class PdfWriter {
                         continue;
                     }
                     RecordPictureDisplacement(block, frameX, frameWidth, fontSize);
+                    double flowTop = y;
                     if (block is TableBlock table) ClearMeasuredTableOfPictures(table, frameX, frameWidth);
                     double? height = block is RichParagraphBlock paragraph &&
                         (floatingTables.Count > savedFloats.Length || HasPictureExclusions || HasParagraphPictures(EffectiveParagraphStyle(paragraph)))
@@ -73,6 +74,7 @@ internal static partial class PdfWriter {
                         y - currentOpts.MarginBottom.ToPoints())) {
                         if (isRunningContent)
                             measuredRunningPaintBottom = Math.Min(measuredRunningPaintBottom, y - height.Value);
+                        y = flowTop;
                         continue;
                     }
 
