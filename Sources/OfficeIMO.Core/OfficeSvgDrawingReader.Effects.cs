@@ -275,6 +275,7 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         // Every blur sample paints the nested patterns of the source again.
+        var filterBudget = references.CaptureSurfaceBudget();
         if (!references.TryChargeNestedPatternTileCopies(chargedTiles, copyCount)) {
             unsupported++;
             return false;
@@ -283,6 +284,7 @@ public static partial class OfficeSvgDrawingReader {
         int surfaceCount = effect.Kind == SvgFilterEffectKind.Offset ? 1
             : samples.Count + (effect.Kind == SvgFilterEffectKind.DropShadow ? 2 : 1);
         if (!references.TryChargeIntermediateSurface(source.Width, source.Height, surfaceCount)) {
+            references.RestoreSurfaceBudget(filterBudget);
             unsupported++;
             return false;
         }
