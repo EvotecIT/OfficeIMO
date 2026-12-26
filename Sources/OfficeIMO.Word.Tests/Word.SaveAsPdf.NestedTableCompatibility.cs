@@ -8,6 +8,38 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    [Fact]
+    public void NestedTablesConvertToPdfUpToTheDepthLimit() {
+        using WordDocument supported = CreateNestedTables(48);
+        byte[]? pdf = null;
+        Exception? failure = null;
+        // Worker threads can start with a small stack.
+        var thread = new Thread(() => {
+            try {
+                pdf = supported.ToPdf(new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Report })
+                    .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            } catch (Exception exception) {
+                failure = exception;
+            }
+        }, 512 * 1024);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(failure);
+        Assert.Equal("X", OfficeIMO.Pdf.PdfDocument.Load(pdf!).ExtractText().Trim());
+
+        using WordDocument deeper = CreateNestedTables(52);
+        Assert.Contains("48 levels", Assert.Throws<InvalidDataException>(() => deeper.ToPdf()).Message, StringComparison.Ordinal);
+
+        static WordDocument CreateNestedTables(int levels) {
+            WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 1);
+            for (int level = 1; level < levels; level++) table = table.Rows[0].Cells[0].AddTable(1, 1);
+            table.Rows[0].Cells[0].Paragraphs[0].AddText("X");
+            return document;
+        }
+    }
+
     [Theory]
     [InlineData(false, (short)40)]
     [InlineData(false, (short)0)]

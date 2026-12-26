@@ -1,11 +1,14 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private const int MaximumNativeStructuredDocumentTagDepth = 128;
-        private const int MaximumNativeTableNestingDepth = 128;
+        private const int MaximumNativeTableNestingDepth = 48;
+        private const int MaximumCallerStackTableDepth = 8;
 
         [ThreadStatic]
         private static int _nativeStructuredDocumentTagDepth;
@@ -96,6 +99,30 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Runs a conversion on a stack sized for the table depth limit when the document nests tables deeply. The conversion
+        /// descends nested tables in several places, and a level can take more than 30 KB of the caller's stack.
+        /// </summary>
+        private static T RunWithNativeTableStack<T>(WordDocument document, Func<T> convert) {
+            if (DeepestNativeTable(document) <= MaximumCallerStackTableDepth) return convert();
+            if (OfficeExecutionStack.TryRun(convert, OfficeExecutionStack.StackBytesFor(MaximumNativeTableNestingDepth), out T result)) return result;
+            throw new InsufficientExecutionStackException("Nested Word tables need more stack than the host can supply.");
+        }
+
+        private static int DeepestNativeTable(WordDocument document) {
+            int deepest = 0;
+            var depths = new Dictionary<OfficeXmlNode, int>();
+            foreach (WordFieldInventory.NodeFieldRoot story in WordFieldInventory.EnumerateStories(document)) {
+                depths.Clear();
+                foreach (OfficeXmlNode table in story.Root.Descendants(WordXml.W, "tbl")) {
+                    depths.TryGetValue(table.Parent.AncestorOrSelf(WordXml.W, "tbl"), out int containing);
+                    depths[table] = containing + 1;
+                    deepest = Math.Max(deepest, containing + 1);
+                }
+            }
+            return deepest;
         }
 
         private static void EnsureNativeTableDepth(int depth) {

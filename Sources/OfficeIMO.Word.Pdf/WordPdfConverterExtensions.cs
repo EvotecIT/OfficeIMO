@@ -19,12 +19,14 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>Converts with options already copied and validated by <see cref="WordPdfExportOptions.CreateEffective"/>.</summary>
-        private static PdfCore.PdfDocumentConversionResult ConvertEffective(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) =>
-            OfficeInvalidFile.Convert(OfficeLimitOwners.Word, () => ConvertEffectiveCore(document, operation, cancellationToken));
-
-        private static PdfCore.PdfDocumentConversionResult ConvertEffectiveCore(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
+        private static PdfCore.PdfDocumentConversionResult ConvertEffective(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
+            return OfficeInvalidFile.Convert(OfficeLimitOwners.Word,
+                () => RunWithNativeTableStack(document, () => ConvertEffectiveCore(document, operation, cancellationToken)));
+        }
+
+        private static PdfCore.PdfDocumentConversionResult ConvertEffectiveCore(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
             operation.CancellationToken = cancellationToken;
             operation.CancellationToken.ThrowIfCancellationRequested();
             EnsureNativeParagraphBudget(document, operation);
