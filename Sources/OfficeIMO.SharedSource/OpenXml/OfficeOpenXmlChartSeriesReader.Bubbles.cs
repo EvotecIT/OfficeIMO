@@ -35,18 +35,42 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode xSource = element.Child(NsC, "xVal");
                 OfficeXmlNode ySource = element.Child(NsC, "yVal");
                 OfficeXmlNode sizeSource = element.Child(NsC, "bubbleSize");
-                if (!TryReadStrictCachedNumbers(xSource, true, maximumPoints, out var x) ||
-                    !TryReadStrictCachedNumbers(ySource, true, maximumPoints, out var y) ||
-                    !TryReadStrictCachedNumbers(sizeSource, false, maximumPoints, out var sizes)) return null;
-                int cachedPoints = y.Count;
-                x = SourceVisibility.Select(visibility, xSource, x);
-                y = SourceVisibility.Select(visibility, ySource, y);
-                sizes = SourceVisibility.Select(visibility, sizeSource, sizes);
-                if (x.Count != y.Count || x.Count != sizes.Count) return null;
-                if (!forDataUpdate && y.Any(value => value < 0) && element.Child(NsC, "invertIfNegative") is { IsNone: false } invert && invert.BoolVal() != false) return null;
+                IReadOnlyList<double> x, y, sizes;
+                IReadOnlyList<string>? names = null;
+                int cachedPoints;
+                if (forDataUpdate) {
+                    if (!TryReadCachedBubbleNumbers(xSource, null, maximumPoints, out x) ||
+                        !TryReadCachedBubbleNumbers(ySource, null, maximumPoints, out y) ||
+                        !TryReadCachedBubbleNumbers(sizeSource, null, maximumPoints, out sizes) ||
+                        sizes.Any(size => size < 0D) || x.Count != y.Count || x.Count != sizes.Count) return null;
+                    cachedPoints = y.Count;
+                } else {
+                    // Office leaves a point without X or Y out, and draws no bubble without a size.
+                    if (!TryReadCachedBubbleNumbers(ySource, double.NaN, maximumPoints, out y)) return null;
+                    bool hasX = CachePoints(xSource, numeric: true).Any(), hasSizes = CachePoints(sizeSource, numeric: true).Any();
+                    x = Array.Empty<double>();
+                    sizes = Array.Empty<double>();
+                    if (hasX && !TryReadCachedBubbleNumbers(xSource, double.NaN, maximumPoints, out x) ||
+                        hasSizes && !TryReadCachedBubbleNumbers(sizeSource, 0D, maximumPoints, out sizes)) return null;
+                    cachedPoints = y.Count;
+                    y = SourceVisibility.Select(visibility, ySource, y);
+                    if (hasX) {
+                        x = SourceVisibility.Select(visibility, xSource, x);
+                    } else {
+                        // Without numbers the points are counted; their names only appear in the legend.
+                        x = Enumerable.Range(1, y.Count).Select(position => (double)position).ToArray();
+                        names = SourceVisibility.Select(visibility, xSource, OfficeOpenXmlChartCacheReader.ReadCachedStrings(xSource, maximumPoints));
+                    }
+                    sizes = hasSizes ? SourceVisibility.Select(visibility, sizeSource, sizes) : new double[y.Count];
+                    // The shortest list ends the series; sizes past it still count for the largest bubble.
+                    int count = Math.Min(y.Count, Math.Min(x.Count, sizes.Count));
+                    if (x.Count != count) x = x.Take(count).ToArray();
+                    if (y.Count != count) y = y.Take(count).ToArray();
+                }
                 if (x.Count == 0) continue;
                 projectionBudget.Reserve(x.Count);
-                categories ??= x.Select(value => value.ToString(CultureInfo.InvariantCulture)).ToArray();
+                categories ??= x.Select((value, point) => names != null && point < names.Count ? names[point] :
+                    double.IsNaN(value) ? string.Empty : value.ToString(CultureInfo.InvariantCulture)).ToArray();
                 var text = element.Child(NsC, "tx");
                 string name = text.ChildText(NsC, "v") ??
                     OfficeOpenXmlChartCacheReader.ReadCachedStrings(text, maximumPoints).FirstOrDefault() ??
@@ -69,10 +93,11 @@ namespace OfficeIMO.OpenXml.Internal {
                     automaticColor = true;
                 }
                 // The formats of single points name their positions in the cache.
-                IReadOnlyList<T>? Drawn<T>(IReadOnlyList<T>? formats) => formats == null ? null : SourceVisibility.Select(visibility, ySource, formats);
-                var data = (OfficeSeries.CreateBubble(name, x, y, sizes, fill,
+                IReadOnlyList<T>? Drawn<T>(IReadOnlyList<T>? formats) => formats == null ? null :
+                    SourceVisibility.Select(visibility, ySource, formats).Take(x.Count).ToArray();
+                var data = (OfficeSeries.CreateStoredBubble(name, x, y, sizes, fill,
                     Drawn(ReadBubblePointColors(element, cachedPoints, colorScheme, maximumPointOverrides)), markerOutlineColor: stroke,
-                    markerOutlineWidth: width, showMarkerOutline: outline.Child(NsA, "noFill").IsNone) with { SeriesStyle = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme) }) with { PointStyles = forDataUpdate ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(
+                    markerOutlineWidth: width, showMarkerOutline: forDataUpdate ? outline.Child(NsA, "noFill").IsNone : stroke.HasValue) with { SeriesStyle = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme) }) with { PointStyles = forDataUpdate ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(
                         OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides), cachedPoints, colorScheme)) };
                 if (!forDataUpdate)
                     data = data.WithLineDetails(OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility))).WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, colorScheme, maximumPoints,
@@ -118,22 +143,11 @@ namespace OfficeIMO.OpenXml.Internal {
             if (properties.Child(NsA, "pattFill") is { IsNone: false } pattern)
                 return !OfficeOpenXmlChartPointStyles.IsSupportedPattern(pattern, colorScheme) ||
                     HasUnresolvedPointColor(properties, colorScheme);
-            if (properties.Child(NsA, "noFill").IsNone &&
-                (OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(properties.Child(NsA, "solidFill")) ||
-                !OfficeOpenXmlThemeColorResolver.ResolveColor(
-                    properties.Child(NsA, "solidFill"), colorScheme).HasValue)) {
-                return true;
-            }
-
-            OfficeXmlNode outline = properties.Child(NsA, "ln");
-            if (outline.IsNone ||
-                (outline.Child(NsA, "noFill").IsNone &&
-                 outline.Child(NsA, "solidFill").IsNone)) {
-                return true;
-            }
-
-            return HasUnresolvedSolidFill(
-                outline.Child(NsA, "solidFill"), colorScheme);
+            // An automatic fill comes from the chart style, which gives bubbles no outline. Other stored paints are not read.
+            foreach (OfficeXmlNode paint in new[] { properties, properties.Child(NsA, "ln") })
+                if (!paint.Child(NsA, "gradFill").IsNone || !paint.Child(NsA, "pattFill").IsNone || !paint.Child(NsA, "blipFill").IsNone) return true;
+            return HasUnresolvedSolidFill(properties.Child(NsA, "solidFill"), colorScheme) ||
+                HasUnresolvedSolidFill(properties.Child(NsA, "ln").Child(NsA, "solidFill"), colorScheme);
         }
 
         private static bool HasUnresolvedPointColor(
@@ -172,8 +186,9 @@ namespace OfficeIMO.OpenXml.Internal {
             return found ? colors : null;
         }
 
-        private static bool TryReadStrictCachedNumbers(OfficeXmlNode container,
-            bool allowNegative, int maximumPoints, out IReadOnlyList<double> values) {
+        // Reads the cached numbers of a bubble series, with the given value in place of missing ones, or none when they may not be missing.
+        private static bool TryReadCachedBubbleNumbers(OfficeXmlNode container,
+            double? missing, int maximumPoints, out IReadOnlyList<double> values) {
             values = Array.Empty<double>();
             if (container.IsNone) {
                 return false;
@@ -187,7 +202,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
             int length = OfficeOpenXmlChartCacheReader.GetCachedPointLength(container, points,
                 point => point.UIntAttr("idx"), maximumPoints);
-            if (length != points.Count) {
+            if (length != points.Count && !missing.HasValue) {
                 return false;
             }
 
@@ -202,8 +217,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
                 string? text = point.ChildText(NsC, "v");
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ||
-                    double.IsNaN(value) || double.IsInfinity(value) ||
-                    (!allowNegative && value < 0D)) {
+                    double.IsNaN(value) || double.IsInfinity(value)) {
                     return false;
                 }
 
@@ -211,8 +225,10 @@ namespace OfficeIMO.OpenXml.Internal {
                 seen[(int)rawIndex] = true;
             }
 
-            if (seen.Any(present => !present)) {
-                return false;
+            for (int index = 0; index < length; index++) {
+                if (seen[index]) continue;
+                if (!missing.HasValue) return false;
+                parsed[index] = missing.Value;
             }
 
             values = parsed;

@@ -96,7 +96,8 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         if (series.Count != 1) return default;
         OfficeXmlNode layer = series[0].Parent;
         if (!(layer.IsChart("barChart") || layer.IsChart("bar3DChart") || layer.IsChart("lineChart") ||
-                layer.IsChart("line3DChart") || layer.IsChart("radarChart") || layer.IsChart("scatterChart"))) return default;
+                layer.IsChart("line3DChart") || layer.IsChart("radarChart") || layer.IsChart("scatterChart") ||
+                layer.IsChart("bubbleChart"))) return default;
         OfficeXmlNode vary = layer.Child(NsC, "varyColors");
         return !vary.IsNone && vary.BoolVal() != false ? series[0] : default;
     }

@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 4932,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts in Word and PowerPoint files whose data has hidden rows or columns keep point colours, slice offsets and data labels on the right points, and a hidden series no longer decides how the other labels look."
+}

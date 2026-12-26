@@ -126,6 +126,11 @@ public sealed class WordChartProjectionQualificationTests {
             // Office plots visible cells only when c:plotVisOnly is absent.
             if (visibleOnly.HasValue) native.GetFirstChild<C.PlotVisibleOnly>()!.Val = visibleOnly.Value;
             else native.GetFirstChild<C.PlotVisibleOnly>()!.Remove();
+            // The last point of the second series is red and has no label.
+            C.BarChartSeries second = native.Descendants<C.BarChartSeries>().Last();
+            second.RemoveAllChildren<C.DataLabels>();
+            second.AddChild(new C.DataPoint(new C.Index { Val = 2U }, new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))), true);
+            second.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 2U }, new C.Delete { Val = true }), new C.ShowValue { Val = true }), true);
         });
         EditEmbeddedWorksheet(document, chart, worksheet => Row(worksheet, 3).Hidden = true);
 
@@ -135,12 +140,20 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.Equal(leftOut ? new[] { "A", "C" } : new[] { "A", "B", "C" }, snapshot.Data.Categories);
         Assert.Equal(leftOut ? new[] { 3d, 5d } : new[] { 3d, 4d, 5d }, snapshot.Data.Series[0].Values);
         Assert.Equal(leftOut ? new[] { 6d, 8d } : new[] { 6d, 7d, 8d }, snapshot.Data.Series[1].Values);
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), snapshot.Data.Series[1].PointColors![leftOut ? 1 : 2]);
+        Assert.Equal(new[] { leftOut ? 1 : 2 }, snapshot.Layout!.HiddenDataLabelPointIndexes![1]);
     }
 
     [Fact]
     public void Snapshot_LeavesOutSeriesWhoseWorkbookColumnIsHidden() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
+        WordChartXml.Edit(document, chart, space => {
+            C.BarChartSeries[] native = space.Descendants<C.BarChartSeries>().ToArray();
+            foreach (C.BarChartSeries item in native) item.RemoveAllChildren<C.DataLabels>();
+            native[0].AddChild(new C.DataLabels(new C.ShowSeriesName { Val = true }), true);
+            native[1].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+        });
         EditEmbeddedWorksheet(document, chart, worksheet => {
             var columns = worksheet.GetFirstChild<S.Columns>() ?? worksheet.InsertBefore(new S.Columns(), worksheet.GetFirstChild<S.SheetData>());
             columns.Append(new S.Column { Min = 2U, Max = 2U, Hidden = true });
@@ -151,6 +164,8 @@ public sealed class WordChartProjectionQualificationTests {
         var series = Assert.Single(snapshot.Data.Series);
         Assert.Equal("Second", series.Name);
         Assert.Equal(new[] { 6d, 7d, 8d }, series.Values);
+        Assert.True(snapshot.Layout!.ShowDataLabelValues);
+        Assert.False(snapshot.Layout.ShowDataLabelSeriesNames);
     }
 
     [Fact]

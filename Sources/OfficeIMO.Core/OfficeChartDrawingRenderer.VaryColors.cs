@@ -17,7 +17,7 @@ public static partial class OfficeChartDrawingRenderer {
         for (int i = 0; i < colors.Length; i++)
             colors[i] = series.PointColors != null && i < series.PointColors.Count && series.PointColors[i].HasValue
                 ? series.PointColors[i]
-                : GetSeriesColor(snapshot.Style, i);
+                : KeepsBubbleFill(snapshot, series) ? series.Color : GetSeriesColor(snapshot.Style, i);
         return new OfficeChartSnapshot(snapshot.ChartType, new OfficeChartData(snapshot.Data.Categories, new[] { series.WithPointColors(colors) })) {
             Name = snapshot.Name,
             Title = snapshot.Title,
@@ -31,6 +31,9 @@ public static partial class OfficeChartDrawingRenderer {
         };
     }
 
+    private static bool KeepsBubbleFill(OfficeChartSnapshot snapshot, OfficeSeries series) =>
+        snapshot.Layout.PlotDetails?.KeepsBubbleFill == true && series.Color.HasValue;
+
     // One legend entry per category, painted like that category's point.
     private static IReadOnlyList<OfficeSeries>? GetPointColoredLegendSeries(OfficeChartSnapshot snapshot) {
         OfficeSeries? series = GetPointColoredSeries(snapshot);
@@ -40,7 +43,7 @@ public static partial class OfficeChartDrawingRenderer {
         for (int i = 0; i < snapshot.Data.Categories.Count && i < series.Values.Count; i++) {
             if (hidden?.Contains(i) == true) continue;
             OfficeColor color = GetPointStyle(series, i)?.FillColor ??
-                GetPointColor(series.PointColors, i, GetSeriesColor(snapshot.Style, i));
+                GetPointColor(series.PointColors, i, KeepsBubbleFill(snapshot, series) ? series.Color!.Value : GetSeriesColor(snapshot.Style, i));
             entries.Add(new OfficeSeries(snapshot.Data.Categories[i], new[] { 0D }) {
                 Color = color,
                 ShowMarkers = series.ShowMarkers,

@@ -116,14 +116,14 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
                 if (series.Values.Any(value => double.IsNaN(value) && !allowEmptyValues
                         || double.IsInfinity(value))
-                    || series.XValues?.Any(value => double.IsNaN(value)
+                    || series.XValues?.Any(value => double.IsNaN(value) && !allowEmptyValues
                         || double.IsInfinity(value)) == true
                     || series.BubbleSizes?.Any(value => double.IsNaN(value)
                         || double.IsInfinity(value)) == true) {
                     throw new ArgumentOutOfRangeException(nameof(data),
                         "Chart data must contain only finite numeric values.");
                 }
-                if (series.BubbleSizes?.Any(value => value < 0D) == true) {
+                if (!allowEmptyValues && series.BubbleSizes?.Any(value => value < 0D) == true) {
                     throw new ArgumentOutOfRangeException(nameof(data),
                         "Bubble sizes must not be negative in Word and PowerPoint charts.");
                 }

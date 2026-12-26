@@ -5,14 +5,18 @@ using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
-        internal static OfficeChartLayout ReadLayout(OfficeXmlNode chart, OfficeChartType kind, OfficeChartData data, string? axisTitleFont = null, OfficeXmlNode scheme = default,
-            Result? source = null) {
-            OfficeXmlNode plot = chart.Child(NsC, "plotArea");
+        internal static void ReportPlacedAxisTitles(OfficeXmlNode plot) {
             if (plot.ContentDescendants(NsC, "title").Any(title =>
                     !title.Child(NsC, "layout").Child(NsC, "manualLayout").IsNone ||
                     title.Child(NsC, "overlay") is { IsNone: false } overlay && overlay.BoolVal() != false))
                 OfficeOpenXmlChartFidelityScope.Approximate("Manual axis-title layouts and overlaid axis titles cannot be projected.",
                     "Manually placed or overlaid axis titles are drawn in their automatic positions.");
+        }
+
+        internal static OfficeChartLayout ReadLayout(OfficeXmlNode chart, OfficeChartType kind, OfficeChartData data, string? axisTitleFont = null, OfficeXmlNode scheme = default,
+            Result? source = null) {
+            OfficeXmlNode plot = chart.Child(NsC, "plotArea");
+            ReportPlacedAxisTitles(plot);
             var labels = ReadLabels(chart, scheme, source?.Visibility);
             labels.ResolveSelection(source?.Series.Select(series => series.SourceIndex).ToArray() ??
                     Enumerable.Range(0, data.Series.Count).Select(index => (uint)index).ToArray(),

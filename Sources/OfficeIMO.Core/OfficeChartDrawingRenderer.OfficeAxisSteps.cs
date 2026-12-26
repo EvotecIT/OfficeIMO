@@ -4,9 +4,14 @@ public static partial class OfficeChartDrawingRenderer {
     // Office divides an automatic value axis into at most this many intervals.
     private const int MaximumOfficeAxisIntervals = 10;
 
-    // Office exports draw ten intervals of 16 points with 10-point labels; no export shows where Office stops.
-    // Shorter plots get fewer intervals, so their labels stay apart.
-    private const double AxisIntervalFontHeights = 1.35D;
+    // Office exports draw ten intervals of 12.4 points with 10-point labels, and fewer where those would be 11.4 points.
+    private const double AxisIntervalFontHeights = 1.2D;
+
+    // The horizontal axis of a bubble chart gets intervals of at least 46 points with 10-point labels, and may get eleven.
+    // Office leaves about 42 points beside its plot.
+    private const double BubbleIntervalFontHeights = 4.6D;
+    private const double BubblePlotSideMargins = 42D;
+    private const int MaximumBubbleAxisIntervals = 11;
 
     private static readonly double[] OfficeStepMantissas = { 1D, 2D, 5D };
 
@@ -20,14 +25,21 @@ public static partial class OfficeChartDrawingRenderer {
         double margins = 18D + (bottomLegendHeight > 0D ? 28D : 40D);
         double plotHeight = Math.Max(1D, height - contentTop - topLegendHeight - bottomLegendHeight - margins -
             (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetHorizontalAxisTitle(snapshot.ChartType, layout)) : 0D) - GetExtraCategoryBand(snapshot, layout, plotWidth));
+        double bubblePlotWidth = Math.Max(1D, width - legendWidth - BubblePlotSideMargins -
+            (HasVerticalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetVerticalAxisTitle(snapshot.ChartType, layout)) : 0D));
         if (layout.PlotAreaLayout is OfficeChartManualLayout placed) {
+            bubblePlotWidth = Math.Max(1D, placed.Resolve(horizontal: true, width, 0D, plotWidth).Item2);
             plotWidth = Math.Max(1D, placed.Resolve(horizontal: true, width, 0D, plotWidth).Item2);
             plotHeight = Math.Max(1D, placed.Resolve(horizontal: false, height, 0D, plotHeight).Item2);
         }
         double interval = layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights;
+        details = WithOfficeBubbles(details, snapshot, width - legendWidth, height - contentTop - topLegendHeight - bottomLegendHeight -
+            (contentTop > 0D ? OfficeTitleExtraHeight : 0D) - (topLegendHeight + bottomLegendHeight > 0D ? OfficeLegendExtraHeight : 0D));
         layout = layout with {
             PlotDetails = details with {
-                MaximumHorizontalIntervals = FitIntervals(plotWidth / interval),
+                MaximumHorizontalIntervals = details.BubbleAxisMargin.HasValue
+                    ? FitIntervals(bubblePlotWidth / (layout.AxisLabelFontSize.ToPoints() * BubbleIntervalFontHeights), MaximumBubbleAxisIntervals)
+                    : FitIntervals(plotWidth / interval),
                 MaximumVerticalIntervals = FitIntervals(plotHeight / interval)
             }
         };
@@ -52,7 +64,7 @@ public static partial class OfficeChartDrawingRenderer {
         ResolveOfficeScale(range.Min, range.Max, range.Min, range.Max, automaticMin: true, automaticMax: true,
             FitIntervals(radius / (layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights)), range.IsFixed);
 
-    private static int FitIntervals(double count) => (int)Math.Max(2D, Math.Min(MaximumOfficeAxisIntervals, Math.Floor(count)));
+    private static int FitIntervals(double count, int maximum = MaximumOfficeAxisIntervals) => (int)Math.Max(2D, Math.Min(maximum, Math.Floor(count)));
 
     // The smallest step of 1, 2 or 5 times a power of ten that needs no more than the given number of intervals.
     private static ValueRange? ResolveOfficeScale(double min, double max, double paddedMin, double paddedMax,

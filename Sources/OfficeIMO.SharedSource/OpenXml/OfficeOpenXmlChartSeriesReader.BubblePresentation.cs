@@ -3,75 +3,25 @@ using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
-        internal static bool HasUnsupportedBubblePresentation(IOfficeChartPart part, OfficeXmlNode chart, OfficeXmlNode plotArea,
-            OfficeXmlNode bubble, int maximumPointOverrides) =>
-            IsEnabledFlag(bubble.Child(NsC, "varyColors")) ||
-            IsEnabledFlag(bubble.Child(NsC, "bubble3D")) ||
-            HasUnsupportedBubbleAxes(plotArea, bubble) || HasUnsupportedBubbleLegend(chart) ||
-            HasUnsupportedBubbleAreaLayout(part, plotArea) ||
-            bubble.Children(NsC, "ser").ToList().Any(series => IsEnabledFlag(series.Child(NsC, "bubble3D")) ||
-                OfficeOpenXmlChartPointStyles.GetBoundedPoints(series, maximumPointOverrides)
-                    .Any(point => IsEnabledFlag(point.Child(NsC, "bubble3D"))));
+        /// <summary>Whether the axes of a bubble chart cannot be read. The rest of its presentation is read like that of other charts.</summary>
+        internal static bool HasUnsupportedBubblePresentation(OfficeXmlNode plotArea, OfficeXmlNode bubble, int maximumPointOverrides) {
+            if (HasUnsupportedBubbleAxes(plotArea, bubble)) return true;
+            if (IsEnabledFlag(bubble.Child(NsC, "bubble3D")) ||
+                bubble.Children(NsC, "ser").ToList().Any(series => IsEnabledFlag(series.Child(NsC, "bubble3D")) ||
+                    OfficeOpenXmlChartPointStyles.GetBoundedPoints(series, maximumPointOverrides)
+                        .Any(point => IsEnabledFlag(point.Child(NsC, "bubble3D")))))
+                OfficeOpenXmlChartFidelityScope.Approximate("Three-dimensional bubbles cannot be projected.",
+                    "Three-dimensional bubbles are drawn flat.");
+            return false;
+        }
 
-        // c:bubble3D and c:varyColors: present with a val other than false.
+        // c:bubble3D: present with a val other than false.
         private static bool IsEnabledFlag(OfficeXmlNode flag) =>
             !flag.IsNone && flag.BoolVal() != false;
 
-        private static bool HasUnsupportedBubbleAxes(
-            OfficeXmlNode plotArea, OfficeXmlNode chart) {
-            if (!TryGetReferencedBubbleAxes(
-                    plotArea, chart, out OfficeXmlNode horizontalAxis,
-                    out OfficeXmlNode verticalAxis)) {
-                return true;
-            }
-            if (horizontalAxis.ChildVal(NsC, "axPos") != "b" ||
-                verticalAxis.ChildVal(NsC, "axPos") != "l") {
-                return true;
-            }
-            if (!HasSupportedDefaultBubbleGridlines(
-                    horizontalAxis, verticalAxis)) {
-                return true;
-            }
-            return new[] { horizontalAxis, verticalAxis }.Any(axis =>
-                HasUnsupportedBubbleAxisPresentation(axis) ||
-                (axis.Child(NsC, "delete") is { IsNone: false } delete &&
-                  delete.BoolVal() != false) ||
-                 !axis.Child(NsC, "majorUnit").IsNone ||
-                 !axis.Child(NsC, "minorUnit").IsNone ||
-                 !axis.Child(NsC, "dispUnits").IsNone ||
-                 !axis.Child(NsC, "crossesAt").IsNone ||
-                 (axis.Child(NsC, "tickLblPos") is { IsNone: false } tickLabelPosition &&
-                  tickLabelPosition.Val() != "nextTo") ||
-                 (axis.Child(NsC, "crosses") is { IsNone: false } crosses &&
-                  crosses.Val() != "autoZero") ||
-                 (axis.Child(NsC, "scaling") is { IsNone: false } scaling &&
-                  (!scaling.Child(NsC, "logBase").IsNone ||
-                   !scaling.Child(NsC, "min").IsNone ||
-                   !scaling.Child(NsC, "max").IsNone ||
-                   scaling.ChildVal(NsC, "orientation") == "maxMin")));
-        }
-
-        private static bool HasUnsupportedBubbleAxisPresentation(
-            OfficeXmlNode axis) =>
-            HasUnsupportedBubbleTitle(axis.Child(NsC, "title")) ||
-            HasUnsupportedBubbleTextStyle(axis) ||
-            HasUnsupportedBubbleShapeProperties(axis);
-
-        private static bool HasSupportedDefaultBubbleGridlines(
-            OfficeXmlNode horizontalAxis, OfficeXmlNode verticalAxis) {
-            if (!horizontalAxis.Child(NsC, "majorGridlines").IsNone ||
-                !horizontalAxis.Child(NsC, "minorGridlines").IsNone ||
-                !verticalAxis.Child(NsC, "minorGridlines").IsNone) {
-                return false;
-            }
-
-            OfficeXmlNode gridlines =
-                verticalAxis.Child(NsC, "majorGridlines");
-            OfficeXmlNode properties =
-                gridlines.Child(NsC, "spPr");
-            if (gridlines.IsNone || properties.IsNone) return false;
-            return !HasUnsupportedBubbleShapeProperties(gridlines);
-        }
+        private static bool HasUnsupportedBubbleAxes(OfficeXmlNode plotArea, OfficeXmlNode chart) =>
+            !TryGetReferencedBubbleAxes(plotArea, chart, out OfficeXmlNode horizontalAxis, out OfficeXmlNode verticalAxis) ||
+            horizontalAxis.ChildVal(NsC, "axPos") is not ("b" or "t") || verticalAxis.ChildVal(NsC, "axPos") is not ("l" or "r");
 
         internal static bool TryGetReferencedBubbleAxes(
             OfficeXmlNode plotArea, OfficeXmlNode chart,
@@ -97,58 +47,6 @@ namespace OfficeIMO.OpenXml.Internal {
             horizontalAxis = horizontal;
             verticalAxis = vertical;
             return true;
-        }
-
-        private static bool HasUnsupportedBubbleLegend(OfficeXmlNode chart) {
-            OfficeXmlNode legend = chart.Child(NsC, "legend");
-            return !legend.IsNone &&
-                (legend.ChildVal(NsC, "legendPos") == "tr" ||
-                 !legend.Child(NsC, "layout")
-                     .Child(NsC, "manualLayout").IsNone ||
-                 HasUnsupportedBubbleTextStyle(legend) ||
-                 HasUnsupportedBubbleShapeProperties(legend));
-        }
-
-        private static bool HasUnsupportedBubbleAreaLayout(
-            IOfficeChartPart chartPart, OfficeXmlNode plotArea) =>
-            HasUnsupportedBubbleTitle(
-                chartPart.ChartSpace.Child(NsC, "chart")
-                    .Child(NsC, "title")) ||
-            !plotArea.Child(NsC, "layout")
-                .Child(NsC, "manualLayout").IsNone ||
-            !IsFramelessChartArea(chartPart.ChartSpace.Child(NsC, "spPr")) ||
-            plotArea.Child(NsC, "spPr").HasChildElements();
-
-        // No chart-area shape, or one with no fill and no outline, draws nothing.
-        private static bool IsFramelessChartArea(OfficeXmlNode shape) =>
-            shape.IsNone || shape.Children().ToList().All(child => child.IsDrawing("noFill") ||
-                child.IsDrawing("ln") && !child.HasAttributes && child.Children().ToList().All(item => item.IsDrawing("noFill")));
-
-        private static bool HasUnsupportedBubbleTitle(OfficeXmlNode title) =>
-            !title.IsNone &&
-            (!title.Child(NsC, "layout")
-                 .Child(NsC, "manualLayout").IsNone ||
-             HasUnsupportedBubbleTextStyle(title) ||
-             HasUnsupportedBubbleShapeProperties(title));
-
-        private static bool HasUnsupportedBubbleTextStyle(OfficeXmlNode parent) {
-            OfficeXmlNode chart = parent.IsChart("chart") ? parent : parent.Ancestor(NsC, "chart");
-            if (chart.IsNone) return true;
-            try {
-                OfficeOpenXmlChartTextReader.ReadNativeText(chart, parent, scheme: OfficeXmlNode.None, allowMultiline: true);
-                return false;
-            } catch (NotSupportedException) {
-                return true;
-            }
-        }
-
-        private static bool HasUnsupportedBubbleShapeProperties(OfficeXmlNode parent) {
-            try {
-                ReadSurface(parent.Child(NsC, "spPr"), scheme: OfficeXmlNode.None, colorMap: OfficeXmlNode.None);
-                return false;
-            } catch (NotSupportedException) {
-                return true;
-            }
         }
 
         // Whether a bubble chart shows any label at all. Labels that are switched off need no formatting that can be drawn.

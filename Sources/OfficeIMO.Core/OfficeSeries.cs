@@ -56,13 +56,28 @@ public sealed partial record OfficeSeries {
         IEnumerable<OfficeColor?>? pointColors = null, bool showInLegend = true,
         OfficeColor? markerOutlineColor = null, OfficeLength? markerOutlineWidth = null,
         bool showMarkerOutline = true) {
+        double[]? sizes = bubbleSizes?.ToArray();
+        // Setting the sizes again checks that every value is finite.
+        return CreateStoredBubble(name, xValues, yValues, sizes!, color, pointColors, showInLegend, markerOutlineColor,
+            markerOutlineWidth, showMarkerOutline) with { BubbleSizes = sizes };
+    }
+
+    /// <summary>Creates a bubble series read from a file, whose missing X and Y values are NaN. Sizes past the last value
+    /// are kept as <see cref="UnpairedBubbleSizes"/>.</summary>
+    internal static OfficeSeries CreateStoredBubble(string name, IEnumerable<double> xValues,
+        IEnumerable<double> yValues, IEnumerable<double> bubbleSizes, OfficeColor? color,
+        IEnumerable<OfficeColor?>? pointColors, bool showInLegend = true,
+        OfficeColor? markerOutlineColor = null, OfficeLength? markerOutlineWidth = null,
+        bool showMarkerOutline = true) {
         ArgumentNullException.ThrowIfNull(xValues);
         ArgumentNullException.ThrowIfNull(yValues);
         ArgumentNullException.ThrowIfNull(bubbleSizes);
 
-        return new OfficeSeries(name, yValues) {
+        double[] values = yValues.ToArray(), sizes = bubbleSizes.ToArray();
+        return new OfficeSeries(name, values) {
             XValues = xValues.ToArray(),
-            BubbleSizes = bubbleSizes.ToArray(),
+            _bubbleSizes = sizes.Length > values.Length ? sizes.Take(values.Length).ToArray() : sizes,
+            UnpairedBubbleSizes = sizes.Length > values.Length ? sizes.Skip(values.Length).ToArray() : null,
             Color = color,
             PointColors = pointColors?.ToArray(),
             ShowMarkers = true,
@@ -109,6 +124,9 @@ public sealed partial record OfficeSeries {
             _bubbleSizes = sizes;
         }
     }
+
+    /// <summary>Stored sizes without an X or Y value. They have no bubble, but Office counts them for the largest size.</summary>
+    internal IReadOnlyList<double>? UnpairedBubbleSizes { get; init; }
 
     /// <summary>Optional source-defined series color.</summary>
     public OfficeColor? Color { get; init; }
@@ -207,6 +225,7 @@ public sealed partial record OfficeSeries {
         new OfficeSeries(Name, values) {
             _xValues = xValues,
             _bubbleSizes = BubbleSizes,
+            UnpairedBubbleSizes = UnpairedBubbleSizes,
             Color = Color,
             _pointColors = PointColors,
             SeriesStyle = SeriesStyle,
