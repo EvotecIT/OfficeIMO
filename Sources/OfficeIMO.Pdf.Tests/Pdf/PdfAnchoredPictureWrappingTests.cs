@@ -285,6 +285,33 @@ public sealed class PdfAnchoredPictureWrappingTests {
         Assert.Equal(Top(defaultStyle: false), Top(defaultStyle: true), 3);
     }
 
+    // No page has room beside or below the picture, so the text is laid over it, one line height after the other.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void LinesLaidOverAPictureTallerThanThePageFollowEachOther(bool afterText, bool fontLineBox) {
+        PdfParagraphStyle style = TextStyle();
+        if (fontLineBox) style.LayoutLineSpacing = PdfLineSpacing.Multiple(1.15D).WithFontLineBoxBaseline(1.15D);
+        var content = new PdfPageCanvas().ForegroundImage(PdfPngTestImages.CreateRgbPng(2, 2), 0D, 0D, 300D, 200D);
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfCanvasItem[] { new PdfCanvasAnchoredImageItem(new object(),
+            new PdfCanvasBlock(content.Items), 300D, 200D, new PdfAnchoredImagePosition(30D, 0D, false, 30D, true),
+            new PdfImageTextExclusion(PdfImageTextWrapKind.Square, PdfImageTextWrapSide.BothSides, 0D, 0D, 0D, 0D)) });
+        PdfDocument document = PdfDocument.Create(Options(120D));
+        if (afterText) document.Paragraph(p => p.AddText("BEFORE"), style: TextStyle());
+        document.Paragraph(p => p.AddText("FIRST\nSECOND"), style: style);
+
+        using var pdf = PdfPigDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        var words = pdf.GetPages().SelectMany(page => page.GetWords().Select(word => (page.Number, Word: word))).ToList();
+        var first = Assert.Single(words, item => item.Word.Text == "FIRST");
+        var second = Assert.Single(words, item => item.Word.Text == "SECOND");
+        Assert.Equal(first.Number, second.Number);
+        double firstBaseline = first.Word.Letters[0].StartBaseLine.Y, secondBaseline = second.Word.Letters[0].StartBaseLine.Y;
+        Assert.InRange(firstBaseline, 70D, 90D);
+        Assert.InRange(firstBaseline - secondBaseline, 12D, 15.001D);
+    }
+
     [Fact]
     public void PageContinuationReflowsWithoutOldPageFragmentGeometry() {
         string[] tokens = Enumerable.Range(1, 60).Select(index => "T" + index.ToString("00")).ToArray();

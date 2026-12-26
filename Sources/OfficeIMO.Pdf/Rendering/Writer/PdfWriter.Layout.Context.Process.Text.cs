@@ -253,6 +253,16 @@ internal static partial class PdfWriter {
                     return;
                 }
             }
+            void LayLineOverFloat() {
+                // The page plan keeps the wrapped lines and their heights, and a line is painted below its own gap.
+                var wrapped = (RichLine)lines[lineIndex];
+                RichLine line = wrapped.CopyPlacement();
+                line.AddRange(wrapped);
+                line.Fragments = wrapped.Fragments;
+                lines = new List<List<RichSeg>>(lines) { [lineIndex] = line };
+                lineHeights = new List<double>(lineHeights) { [lineIndex] = lineHeights[lineIndex] - floatingLineGaps![lineIndex] };
+                floatingLineGaps[lineIndex] = 0D;
+            }
             while (lineIndex < lines.Count) {
                 if (floatingPageStarts?.Remove(lineIndex) == true && (HasFloatingTables || y < frameStart - 0.001)) NewParagraphPage();
                 double minimumLineHeight = GetTextLineFitHeight(lines[lineIndex], lineHeights[lineIndex], lineIndex == lines.Count - 1, floatingLineGaps?[lineIndex] ?? 0D);
@@ -272,7 +282,7 @@ internal static partial class PdfWriter {
                         }
                         // A wrapped float taller than the page leaves no room beside or below it on any
                         // page, so the line keeps its own height and is laid over the float.
-                        floatingLineGaps[lineIndex] = 0D;
+                        LayLineOverFloat();
                         continue;
                     }
                     throw new ArgumentException("Paragraph line height exceeds the available page content height.");
@@ -289,7 +299,7 @@ internal static partial class PdfWriter {
                             // As above, a line no page has room for beside its float is laid over it.
                             if (floatingLineGaps == null || floatingLineGaps[lineIndex] <= 0D)
                                 throw new ArgumentException("Paragraph line height exceeds the available page content height.");
-                            floatingLineGaps[lineIndex] = 0D;
+                            LayLineOverFloat();
                         }
                         minimumLineHeight = GetTextLineFitHeight(lines[lineIndex], lineHeights[lineIndex], lineIndex == lines.Count - 1, floatingLineGaps?[lineIndex] ?? 0D) +
                             (lineIndex == lines.Count - 1 ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D);
