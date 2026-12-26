@@ -306,8 +306,8 @@ Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. 
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws
 `OfficeConversionException`, whose `Report` lists the losses: a directory export still writes the messages that lose
 nothing, and an mbox export writes no file. Existing files are
-replaced unless `FileConflict` is `Fail`. `Selection` picks the folder and items, `Output` the directory layout and
-failure handling, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
+replaced unless `FileConflict` is `Fail`. `Scope` picks the folder and items, `MaxItems` limits their number, `ContinueOnError`
+decides whether a failed item stops the export, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
 creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
 in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
 one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement

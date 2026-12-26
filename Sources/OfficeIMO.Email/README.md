@@ -717,7 +717,7 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 }
 ```
 
-`EmailMailbox.Save` writes mboxrd by default. Set `EmailMailboxSaveOptions.Variant` for mboxo, mboxcl or mboxcl2.
+`EmailMailbox.Save` writes mboxrd by default. Set `EmailMailboxSaveOptions.MboxVariant` for mboxo, mboxcl or mboxcl2.
 
 | Variant | Body lines that start with `From ` | End of a message |
 | --- | --- | --- |
@@ -1081,7 +1081,7 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics)
   occurrences of its own.
 - `MaxOccurrences` keeps the earliest occurrences and `MaxCandidates` ends rules that never match. `Truncated` is then
   true and a diagnostic names the limit.
-- Cancelled occurrences are returned with `IsCancelled` set.
+- Cancelled occurrences are returned with `IsCanceled` set.
 - `Diagnostics` lists what could not be expanded, such as unknown time zones, invalid rules, `EXRULE` and calendar
   scales other than Gregorian.
 
@@ -1150,7 +1150,7 @@ protected document is never mutated, and the decrypted/signed projection is retu
 uses the exact retained MIME bytes and, only when necessary, retries the standard CRLF canonical form used by S/MIME
 mail clients; `SignedMimeEntity` still exposes the original bytes and a structured diagnostic records the fallback.
 Results name the concrete provider and project signer identity, chain-building, revocation, timestamp, and offline-policy
-status into stable email diagnostic codes. `DecryptThenVerify` records and enforces the outer-decrypt, inner-verify order,
+status into stable email diagnostic codes. `DecryptAndVerify` always decrypts the outer layer before it verifies the inner signature,
 while an unparseable protected entity remains available as retained bytes plus diagnostics.
 On .NET 8 and later, the Security provider decrypts RSA PKCS#1/OAEP with AES-CBC through the supplied
 platform key handle without exporting private parameters. Keychain identity selection remains caller-owned.
@@ -1646,7 +1646,7 @@ databases.
 
 ### Recovering damaged DBX and OLM files
 
-`EmailStoreSalvage` recovers readable items from a DBX message database or an OLM archive that the normal
+`EmailStore.Salvage` recovers readable items from a DBX message database or an OLM archive that the normal
 readers reject, for example after truncation, a broken index or a missing ZIP central directory. Each item is
 written on its own, and a tab-separated manifest records whether it came back fully, partially or not at all,
 with the source offset and the offset of the damage that stopped it. Rows whose `ItemId` starts with `source:`
@@ -1686,7 +1686,7 @@ entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
-`new EmailStoreSalvageOptions { WriterOptions = new EmailSaveOptions() }`.
+`new EmailStoreSalvageOptions { LossPolicy = OfficeLossPolicy.Fail }`.
 
 ### Apple Mail and Outlook for Mac
 
@@ -1822,7 +1822,7 @@ verify signatures, follow linked attachments or change the source.
 
 ## Resource limits
 
-Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException`; `EmailDiagnostic.FromLimit` turns it into a stable diagnostic without message content.
+Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException` that names the limit and holds no message content.
 
 `EmailLoadOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
 
