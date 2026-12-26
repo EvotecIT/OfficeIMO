@@ -326,8 +326,9 @@ namespace OfficeIMO.Word {
         private static void AddBookmarksFromTable(WordTable table, List<WordBookmark> list) {
             AddBookmarksFromParagraphs(table.Paragraphs, list);
 
+            // NestedTables lists the tables of every level in document order.
             foreach (var nestedTable in table.NestedTables) {
-                AddBookmarksFromTable(nestedTable, list);
+                AddBookmarksFromParagraphs(nestedTable.Paragraphs, list);
             }
         }
 
@@ -351,15 +352,12 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AddFieldsFromTable(WordTable table, List<WordField> list) {
-            foreach (var paragraph in table.Paragraphs.Where(p => p.IsField)) {
+        internal static void AddFieldsFromTable(WordTable table, List<WordField> list) {
+            // NestedTables lists the tables of every level in document order.
+            foreach (var paragraph in table.NestedTables.Prepend(table).SelectMany(item => item.Paragraphs).Where(p => p.IsField)) {
                 if (paragraph.Field != null) {
                     list.Add(paragraph.Field);
                 }
-            }
-
-            foreach (var nestedTable in table.NestedTables) {
-                AddFieldsFromTable(nestedTable, list);
             }
         }
 

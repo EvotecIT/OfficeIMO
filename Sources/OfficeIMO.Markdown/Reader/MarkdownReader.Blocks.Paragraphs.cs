@@ -5,6 +5,8 @@ namespace OfficeIMO.Markdown;
 
 internal static partial class MarkdownReader {
     private static List<IMarkdownBlock> ParseBlocksFromLines(MarkdownSourceLines lines, MarkdownLoadOptions options, MarkdownReaderState state, List<MarkdownSyntaxNode>? syntaxNodes = null, int lineOffset = 0) {
+        // Every call parses the content of a container, so the depth is counted here for all callers.
+        EnsureNestingDepthAvailable(state, options);
         var doc = MarkdownDocument.Create();
         var opt = GetSharedOptionsWithoutFrontMatter(options, state);
         var pipeline = GetPipeline(opt, state);
@@ -12,6 +14,7 @@ internal static partial class MarkdownReader {
         bool previousSyntheticTerminalLine = state.HasSyntheticTerminalLine;
         state.SourceLineOffset = lineOffset;
         state.HasSyntheticTerminalLine = false;
+        state.NestedBlockDepth++;
 
         // The blocks move to their container, which binds them with the rest of the document;
         // binding this temporary document after every added block made the parse quadratic.
@@ -46,6 +49,7 @@ internal static partial class MarkdownReader {
                 if (!matched) i++;
             }
         } finally {
+            state.NestedBlockDepth--;
             state.SourceLineOffset = previousLineOffset;
             state.HasSyntheticTerminalLine = previousSyntheticTerminalLine;
         }

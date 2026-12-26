@@ -60,6 +60,7 @@ namespace OfficeIMO.Word.Html {
         private int _suppressAutoLinksDepth;
         private int _figureSequence;
         private bool _pendingTopBookmark;
+        private bool _onContinuationStack;
         private CancellationToken _cancellationToken = CancellationToken.None;
         private TimeSpan? _resourceTimeout;
         private long _imageBytesUsed;
