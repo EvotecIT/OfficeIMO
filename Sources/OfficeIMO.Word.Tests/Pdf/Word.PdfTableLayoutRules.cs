@@ -116,6 +116,18 @@ public partial class Word {
         Assert.True(border.GetBoundingRectangle()!.Value.Top < TableRuleY(pdf, "LOWER"));
     }
 
+    // Word draws both rules down from the same line, so the thin one lies above the middle of the thick one.
+    [Fact]
+    public void SaveAsPdf_SideBorderReachesTheThinTopBorderBesideAThickOne() {
+        static string Borders(int top) => $"<w:tcBorders><w:top w:val=\"single\" w:sz=\"{top}\"/><w:left w:val=\"single\" w:sz=\"8\"/></w:tcBorders>";
+        using var pdf = OpenTableRulePdf(TableRuleTable("", new[] { 2000, 2000 }, TableRuleRow("",
+            TableRuleCell(2000, TableRuleParagraph("THIN"), Borders(8)), TableRuleCell(2000, TableRuleParagraph("THICK"), Borders(48)))));
+        var rules = pdf.GetPage(1).Paths.Where(path => path.IsStroked).Select(path => (Width: path.LineWidth, Box: path.GetBoundingRectangle()!.Value)).ToArray();
+        var side = rules.Where(rule => rule.Box.Height > rule.Box.Width).OrderBy(rule => rule.Box.Left).First();
+        var top = rules.Where(rule => rule.Box.Width > rule.Box.Height).OrderBy(rule => rule.Box.Left).First();
+        Assert.True(side.Box.Top >= top.Box.Centroid.Y - top.Width / 2D - 0.05D, $"The side ends at {side.Box.Top}, the top border is at {top.Box.Centroid.Y}.");
+    }
+
     [Fact]
     public void SaveAsPdf_NestedFixedTableWithCellSpacingKeepsTheOuterColumnWidth() {
         double Second(string spacing) {

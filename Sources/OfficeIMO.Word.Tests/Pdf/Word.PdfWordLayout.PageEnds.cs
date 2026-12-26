@@ -156,6 +156,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "BODY") > Below(page, "END"));
     }
 
+    // More kept blocks than a page can hold break like any other text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_LongChainOfKeptBlocksBreaksAcrossPages(bool tables) {
+        string body = string.Concat(Enumerable.Range(0, 300).Select(line => {
+            string kept = Exact("K" + line, 20D, "<w:keepNext/>");
+            // Word joins tables without a paragraph between them.
+            return tables ? Table(200D, Row(Cell(200D, kept))) + Exact(string.Empty, 1D, "<w:keepNext/>") : kept;
+        }));
+        using PdfPigDocument pdf = Render(body + Exact("END", 20D));
+        Assert.True(pdf.NumberOfPages > 5);
+        Assert.Equal(301, pdf.GetPages().Sum(page => page.GetWords().Count()));
+    }
+
     // Rows whose first paragraph is kept with the next one move together with the row after them. Other cells do not keep a row.
     [Fact]
     public void SaveAsPdf_TableRowsKeptWithNextMoveWithTheRowAfterThem() {

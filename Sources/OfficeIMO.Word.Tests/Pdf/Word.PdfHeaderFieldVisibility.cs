@@ -168,9 +168,11 @@ public partial class Word {
 
     // The stored text can be older than the property, whose value then takes the place and the formatting of that text.
     [Theory]
-    [InlineData("BoundTitle")]
-    [InlineData("Old title")]
-    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText(string stored) {
+    [InlineData("BoundTitle", "")]
+    [InlineData("Old title", "")]
+    [InlineData("title", "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Old </w:t></w:r>")]
+    [InlineData("title", "<w:ins w:id=\"1\" w:author=\"Anna\"><w:r><w:t>Old </w:t></w:r></w:ins>")]
+    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText(string stored, string before) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.Properties.Title = "BoundTitle";
         document.AddParagraph("BODY");
@@ -181,6 +183,8 @@ public partial class Word {
             }),
             new W.SdtContentBlock(new W.Paragraph(new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Right }),
                 new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text(stored)))))));
+        if (before.Length > 0) ((WordHeader)document.PageSetup.Header).Edit(document, header => header.Descendants<W.Run>().First().InsertBeforeSelf(
+            new W.Paragraph("<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + before + "</w:p>").FirstChild!.CloneNode(true)));
 
         using var pdf = OpenJoinedParagraphPdf(document);
         var title = pdf.GetPage(1).Letters.Take(10).ToList();

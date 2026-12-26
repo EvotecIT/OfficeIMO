@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4886,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
-  "description": "Word to PDF export with tracked changes draws the change bars as Word does: beside every line of a table with changed formatting, over the spacing and borders of a changed paragraph, beside inserted empty lines of table cells, and joined where they almost touch. Inserted and deleted equations are typeset in their author's color, text boxes in tracked text keep their list numbers and frames, shapes show their picture fill, framed page numbers inside content controls take their place in the footer, borders below paragraphs of table cells are drawn, and cover pages stored in the older VML format keep the position of their groups and the distance of text from its box. Moved equations are struck twice."
+  "description": "Word to PDF export with tracked changes draws change bars beside the same lines, tables and paragraphs as Word. Inserted, deleted and moved equations are typeset in their author's color, and text boxes in tracked text keep their list numbers and frames."
 }

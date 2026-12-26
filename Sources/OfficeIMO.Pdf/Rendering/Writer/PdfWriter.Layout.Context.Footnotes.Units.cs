@@ -77,8 +77,7 @@ internal static partial class PdfWriter {
                 while (next < spans.Count && spans[next].IsMarker) next++;
                 if (next == spans.Count) continue;
                 while (spans[next].KeepWithNext) {
-                    if (++inspected > MaxKeepWithNextChainBlocks)
-                        throw new NotSupportedException("KeepWithNext chains cannot contain more than " + MaxKeepWithNextChainBlocks + " visual blocks.");
+                    if (++inspected > MaxKeepWithNextChainBlocks) break;
                     int following = next + 1;
                     while (following < spans.Count && spans[following].IsMarker) following++;
                     if (following == spans.Count) break;

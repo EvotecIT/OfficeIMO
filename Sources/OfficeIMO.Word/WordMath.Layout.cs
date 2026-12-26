@@ -144,11 +144,25 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode row in FindChildren(node, array ? "e" : "mr")) {
                 rows++;
                 columns = Math.Max(columns, array
-                    ? SplitArrayRow(row).Count
+                    ? 1 + CountAlignmentPoints(row)
                     : FindChildren(row, "e").Count());
             }
             return rows * columns > MaximumLayoutGridCells;
         });
+
+        // The alignment points AppendLayoutItems finds in a row of an equation array, also those in tracked text.
+        private static int CountAlignmentPoints(OfficeXmlNode container) {
+            int points = 0;
+            foreach (OfficeXmlNode child in MathChildren(container)) {
+                if (IsMathProperties(child)) continue;
+                if (IsAlignmentRun(child)) points++;
+                else if (child.Is(MathNamespaceId, "r")) {
+                    if (!IsNormalTextRun(child))
+                        points += RunContent(child).Where(content => content.Is(MathNamespaceId, "t")).Sum(text => MathTokenText(text).Count(value => value == ArrayMarker));
+                } else if (child.NamespaceId != MathNamespaceId || child.LocalName is "oMath" or "oMathPara") points += CountAlignmentPoints(child);
+            }
+            return points;
+        }
 
         private static string LinearText(OfficeXmlNode node) {
             var builder = new BoundedStringBuilder(long.MaxValue);

@@ -298,6 +298,16 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_StruckListItemStrikesItsNumber() {
+        const string struck = "<w:rPr><w:strike/></w:rPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>{struck}</w:pPr><w:r>{struck}<w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double number = TextFlowWord(pdf, "Item").X - 1D;
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.GetBoundingRectangle() is { } rule && rule.Width > 1D && rule.Left < number);
+    }
+
+    [Fact]
     public void SaveAsPdf_NumberingLevelAlignsItsParagraphBeforeTheStyle() {
         using PdfPigDocument pdf = RenderTextFlow(
             "<w:p><w:pPr><w:pStyle w:val=\"Centered\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>" +

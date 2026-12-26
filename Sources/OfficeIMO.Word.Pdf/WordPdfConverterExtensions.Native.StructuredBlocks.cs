@@ -178,11 +178,13 @@ namespace OfficeIMO.Word.Pdf {
                         string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
                         content.Elements().Count() != 1 || !content.WChild("p").Exists) continue;
                     List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any()).ToList();
-                    if (texts.Count == 0) continue;
-                    texts[0].SetInnerText(value!);
-                    foreach (OfficeXmlNode text in texts.Skip(1)) text.SetInnerText(string.Empty);
+                    // The value must be drawn, and must not look like something a reviewer wrote. Without such a run it is drawn as plain text.
+                    OfficeXmlNode target = texts.FirstOrDefault(text => !IsNativeHiddenRunContent(snapshot, text) &&
+                        !text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsTrackedChangeContainer()));
+                    if (target.IsNone) continue;
+                    foreach (OfficeXmlNode text in texts) text.SetInnerText(text == target ? value! : string.Empty);
                     // A placeholder's grey belongs to the prompt it stood for.
-                    if (block.WChild("sdtPr").WChild("showingPlcHdr").Exists) texts[0].Parent.WChild("rPr").RemoveChildren(WordXml.W, "rStyle");
+                    if (block.WChild("sdtPr").WChild("showingPlcHdr").Exists) target.Parent.WChild("rPr").RemoveChildren(WordXml.W, "rStyle");
                 }
             }
         }
@@ -482,11 +484,7 @@ namespace OfficeIMO.Word.Pdf {
             WordDocument document = headerFooter.Document;
             WordWatermark? watermark = headerFooter.Watermarks.FirstOrDefault(mark => IsNativeRenderableWatermark(document, mark));
             if (watermark != null) return watermark;
-            foreach (OfficeXmlNode block in headerFooter.StoryRoot.SelectedChildren()) {
-                WordWatermark? paragraphWatermark = WordWatermark.FromParagraph(document, block);
-                if (paragraphWatermark != null && IsNativeRenderableWatermark(document, paragraphWatermark)) return paragraphWatermark;
-            }
-            return null;
+            return WordWatermark.FromPictures(document, headerFooter.StoryRoot).FirstOrDefault(mark => IsNativeRenderableWatermark(document, mark));
         }
 
         /// <summary>A header's watermark picture, which <see cref="ApplyNativeSectionWatermark"/> draws behind the page.</summary>

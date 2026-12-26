@@ -141,7 +141,8 @@ namespace OfficeIMO.Word.Pdf {
                     paragraphTextStyle.FontFamily, StringComparison.OrdinalIgnoreCase) ||
                 (info.Value.MarkerBold ?? markerTextStyle.Bold) != paragraphTextStyle.Bold ||
                 (info.Value.MarkerItalic ?? markerTextStyle.Italic) != paragraphTextStyle.Italic ||
-                (info.Value.MarkerStrike ?? markerTextStyle.Strike) != paragraphTextStyle.Strike ||
+                // A list block strikes its text but not its marker.
+                (info.Value.MarkerStrike ?? markerTextStyle.Strike) || paragraphTextStyle.Strike ||
                 (MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None) != OfficeTextDecorationStyle.None ||
                 ResolveNativeListMarkerFontStrut(info.Value, marker.Marker, markerTextStyle.FontFamily, markerTextStyle.Font,
                     nativeFontMap) != null) return false;

@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4886,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export lays out text boxes in shape groups paragraph by paragraph, places framed paragraphs in content controls beside the text, and draws watermarks at the size, angle and opacity of their shape, including deleted ones while the markup is shown. Text boxes in tracked changes keep their fill, outline and lists. Page borders removed by a tracked section change stay visible with the markup. A table row that may break starts below its heading, rows kept with the next row stay together in every compatibility mode, and a larger word that wraps no longer makes the line above it taller. Cover pages use their own text boxes instead of the older copies kept beside them, and page numbers can start at zero."
+  "description": "Word to PDF export lays out the text of shape groups and framed paragraphs as Word does and draws watermarks at the size, angle and opacity of their shape. Cover pages use their own text boxes instead of the older copies kept beside them."
 }

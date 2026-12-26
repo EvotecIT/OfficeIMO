@@ -159,32 +159,27 @@ namespace OfficeIMO.Word {
 
         internal static bool IsWatermarkBlock(OfficeXmlNode block) => block.Is(WordXml.W, "sdt") && !FindPicture(block).IsNone;
         private static OfficeXmlNode FindPicture(OfficeXmlNode block) {
-            OfficeXmlNode paragraph = block.Is(WordXml.W, "p") ? block : block.WChild("sdtContent").WChild("p");
-            OfficeXmlNode picture = paragraph == block ? default : FindRunPicture(paragraph.WChild("r"));
-            return picture.Exists || paragraph.IsNone ? picture : FindParagraphWatermarkPicture(paragraph);
-        }
-
-        // Word keeps a VML watermark beside a drawing in the choice for readers that show it. Another picture there is no watermark.
-        private static OfficeXmlNode FindRunPicture(OfficeXmlNode run) {
-            OfficeXmlNode picture = run.WChild("pict");
-            return picture.Exists || run.IsNone ? picture : run.SelectedChildren().FirstOrDefault(child => child.IsW("pict") && IsWatermarkPicture(child));
+            if (block.IsW("pict")) return block;
+            OfficeXmlNode paragraph = block.WChild("sdtContent").WChild("p");
+            OfficeXmlNode picture = paragraph.WChild("r").WChild("pict");
+            // WordArt that only stands where a watermark does can be part of a control with other content, which removing it would delete.
+            return picture.Exists || paragraph.IsNone ? picture : FindParagraphWatermarkPicture(paragraph, IsBuildingBlock(block));
         }
 
         /// <summary>
-        /// A watermark Word wrote straight into a header paragraph, without the building-block
-        /// content control around it; or <see langword="null"/>. Rendering uses it; the
-        /// <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing building blocks only.
+        /// Every watermark picture of a header, also those Word wrote without the building-block content control around them.
+        /// Rendering uses them; the <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing controls only.
         /// </summary>
-        internal static WordWatermark? FromParagraph(WordDocument document, OfficeXmlNode paragraph) =>
-            paragraph.Is(WordXml.W, "p") && FindParagraphWatermarkPicture(paragraph).Exists
-                ? new WordWatermark(document, paragraph) : null;
+        internal static IEnumerable<WordWatermark> FromPictures(WordDocument document, OfficeXmlNode story) =>
+            WordFieldInventory.EnumerateFieldContent(story).Where(node => node.IsW("pict") && IsWatermarkPicture(node))
+                .Select(picture => new WordWatermark(document, picture));
 
-        private static OfficeXmlNode FindParagraphWatermarkPicture(OfficeXmlNode paragraph) {
+        private static OfficeXmlNode FindParagraphWatermarkPicture(OfficeXmlNode paragraph, bool includeUnnamed) {
             // A tracked insertion or deletion holds the runs of a watermark added or removed while changes were recorded.
             foreach (OfficeXmlNode run in paragraph.WElements("r").Concat(paragraph.WElements("ins").Concat(paragraph.WElements("del"))
                 .SelectMany(change => change.WElements("r")))) {
                 // Another picture can stand before the watermark in the same run.
-                OfficeXmlNode picture = run.SelectedChildren().FirstOrDefault(child => child.IsW("pict") && IsWatermarkPicture(child));
+                OfficeXmlNode picture = run.SelectedChildren().FirstOrDefault(child => child.IsW("pict") && IsWatermarkPicture(child, includeUnnamed));
                 if (picture.Exists) return picture;
             }
             return default;
@@ -194,14 +189,14 @@ namespace OfficeIMO.Word {
         /// Word names the shape of every text and picture watermark it writes. Other programs keep only what makes it
         /// one: WordArt behind the text, centred between the margins.
         /// </summary>
-        internal static bool IsWatermarkPicture(OfficeXmlNode picture) {
+        internal static bool IsWatermarkPicture(OfficeXmlNode picture, bool includeUnnamed = true) {
             OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
                 .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
             bool wordArt = shape.Child(WordXml.V, "textpath").Exists;
             if (!wordArt && !shape.Child(WordXml.V, "imagedata").Exists) return false;
             if ((shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0) return true;
             string style = shape.Attribute("style") ?? string.Empty;
-            return wordArt && style.Contains("z-index:-") && style.Contains("mso-position-horizontal:center") && style.Contains("mso-position-vertical:center");
+            return includeUnnamed && wordArt && style.Contains("z-index:-") && style.Contains("mso-position-horizontal:center") && style.Contains("mso-position-vertical:center");
         }
 
         private string? ImageId => Shape.Child(WordXml.V, "imagedata").Attribute(WordXml.R, "id");

@@ -182,6 +182,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_DrawsTheVisibleWatermarkBehindAHiddenOne() {
+        string Watermark(string text, string style) => "<w:pict><v:shape id=\"PowerPlusWaterMarkObject1\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;width:400pt;height:100pt;z-index:-251657216;" + style + "mso-position-horizontal:center;mso-position-vertical:center\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"" + text + "\"/></v:shape></w:pict>";
+        string header = "<w:hdr " + SilentOmissionNamespaces + "><w:p><w:r>" + Watermark("HIDDENMARK", "visibility:hidden;") + Watermark("DRAFTCOPY", "") + "</w:r></w:p></w:hdr>";
+
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header, inDrawingOrder: true);
+
+        Assert.Contains("DRAFTCOPY", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("HIDDENMARK", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SaveAsPdf_CustomMarkFootnoteShowsOnlyItsMarkAndIsNotCounted() {
         string body =
             "<w:p><w:r><w:t>Starred</w:t></w:r><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr>" +
