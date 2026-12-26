@@ -9,10 +9,11 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         private readonly List<XlsbImportDiagnostic> _diagnostics = new List<XlsbImportDiagnostic>();
         private readonly List<XlsbPreservedRecordInfo> _preservedRecords = new List<XlsbPreservedRecordInfo>();
 
-        internal XlsbWorkbook(byte[] originalPackageBytes, int maxPartBytes, long maxPackageBytes) {
+        internal XlsbWorkbook(byte[] originalPackageBytes, int maxPartBytes, long maxPackageBytes, int maxRecordCount) {
             OriginalPackageBytes = originalPackageBytes ?? throw new ArgumentNullException(nameof(originalPackageBytes));
             MaxPartBytes = maxPartBytes;
             MaxPackageBytes = maxPackageBytes;
+            MaxRecordCount = maxRecordCount;
         }
 
         internal byte[] OriginalPackageBytes { get; }
@@ -20,6 +21,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal int MaxPartBytes { get; }
 
         internal long MaxPackageBytes { get; }
+
+        internal int MaxRecordCount { get; }
 
         internal IReadOnlyList<XlsbSheet> Sheets => _worksheets;
 
