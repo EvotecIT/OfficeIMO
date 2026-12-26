@@ -431,11 +431,11 @@ internal static class OfficeArtBlipStoreEntryReader {
 
     // Cache failed as well as successful decoding: a repeated corrupt compressed
     // metafile must not repeat inflation merely because no image was extracted.
-    // A decoded image serves every call whose ceiling it fits, and a rejection every call
+    // A decoded image serves every call whose ceiling it and its declared size fit, and a rejection every call
     // with the same or a tighter ceiling.
     internal sealed class DelayedBlipReadCache {
         private readonly byte[] _source;
-        private readonly Dictionary<(int Offset, int Boundary), BlipReadResult> _results = new();
+        private readonly Dictionary<(int Offset, int Boundary), (long RequiredBytes, BlipReadResult Result)> _results = new();
         private readonly Dictionary<(int Offset, int Boundary), (int MaxBytes, BlipReadResult Result)> _rejected = new();
         internal DelayedBlipReadCache(byte[] source) {
             _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -448,13 +448,20 @@ internal static class OfficeArtBlipStoreEntryReader {
             // result; genuinely shorter boundaries still preserve truncation.
             int effectiveBoundary = (int)Math.Min(boundary, (long)offset + 8 + ReadUInt32(source, offset + 4));
             var key = (offset, effectiveBoundary);
-            if (_results.TryGetValue(key, out BlipReadResult result) && (result.ImageBytes?.Length ?? 0) <= maximumBytes) return result;
+            if (_results.TryGetValue(key, out var decoded) && decoded.RequiredBytes <= maximumBytes) return decoded.Result;
             if (_rejected.TryGetValue(key, out var rejected) && maximumBytes <= rejected.MaxBytes) return rejected.Result;
-            result = ReadBlip(source, offset, effectiveBoundary, OfficeArtBlipStorage.Delayed, maximumBytes, PayloadHashes);
+            BlipReadResult result = ReadBlip(source, offset, effectiveBoundary, OfficeArtBlipStorage.Delayed, maximumBytes, PayloadHashes);
             if (result.WasImageRejectedBySizeLimit) _rejected[key] = (maximumBytes, result);
-            else _results[key] = result;
+            else _results[key] = (Math.Max(result.ImageBytes?.Length ?? 0, DeclaredImageBytes(source, offset + 8, result)), result);
             return result;
         }
+    }
+
+    // The decoded size that a complete metafile record states; reading refuses it when it is above the ceiling.
+    private static long DeclaredImageBytes(byte[] source, int payloadOffset, BlipReadResult result) {
+        if (result.RecordType is not (0xF01A or 0xF01B) || result.IsImagePayloadTruncated || result.PayloadAvailableLength != result.PayloadLength) return 0;
+        int uidLength = GetMetafileUidLength(result.RecordType.Value, result.RecordInstance!.Value);
+        return uidLength < 0 || result.PayloadAvailableLength < uidLength + 34 ? 0 : ReadUInt32(source, payloadOffset + uidLength);
     }
 
     internal sealed class DelayedBlipPayloadHashCache {

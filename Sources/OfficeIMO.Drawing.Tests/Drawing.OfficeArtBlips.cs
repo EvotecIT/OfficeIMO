@@ -242,6 +242,15 @@ public sealed class DrawingOfficeArtBlipTests {
             out OfficeArtBlipStoreEntry? partial, png.Length, cache));
         Assert.True(partial!.IsPayloadTruncated);
         Assert.Empty(partial.ImageBytes);
+
+        byte[] metafile = new byte[34 + 4];
+        WriteUInt32(metafile, 0, 200);
+        WriteUInt32(metafile, 28, 4);
+        metafile[32] = 0xFE;
+        byte[] vector = BuildBlipRecord(0x03D4, 0xF01A, metafile, includeTag: false);
+        var vectorCache = new OfficeArtBlipStoreEntryReader.DelayedBlipReadCache(vector);
+        Assert.Equal(4, vectorCache.Read(vector, 0, vector.Length, 200).ImageBytes!.Length);
+        Assert.True(vectorCache.Read(vector, 0, vector.Length, 199).WasImageRejectedBySizeLimit);
     }
 
     [Fact]

@@ -148,7 +148,7 @@ public sealed class ProjectionReferenceTests {
             ["/topic.html"] = ChmFixture.Html("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>" +
                 "<defs><path id='shape' d='M0 0L1 1'/><linearGradient id='paint'/><clipPath id='clip'/><mask id='mask'/><marker id='marker'/><linearGradient id='paint(1'/></defs>" +
                 "<use href='#shape'/><use xlink:href='#shape'/><rect fill='url(#paint)' clip-path='url(\"#clip\")' mask='url(#mask)' " +
-                "marker-start='url(#marker)' style='stroke:url(#paint);filter:url(https://example.invalid/filter)'/><circle fill='url(\"#paint(1\")'/></svg>")
+                "marker-start='url(#marker)' style='stroke:url(#paint);filter:url(https://example.invalid/filter)'/><circle fill='url(\"#paint(1\")' stroke='url(#paint\\(1)'/></svg>")
         }));
         var projection = book.ProjectHtml();
         var uses = projection.Value.Document.QuerySelectorAll("use");
@@ -157,6 +157,7 @@ public sealed class ProjectionReferenceTests {
         Assert.Equal("http://www.w3.org/1999/xlink", xlink.NamespaceUri);
         Assert.Equal("#chm-topic-1-shape", xlink.Value);
         Assert.Equal("url(\"#chm-topic-1-paint(1\")", projection.Value.Document.QuerySelector("circle")!.GetAttribute("fill"));
+        Assert.Equal("url(#chm-topic-1-paint\\(1)", projection.Value.Document.QuerySelector("circle")!.GetAttribute("stroke"));
         var rectangle = projection.Value.Document.QuerySelector("rect")!;
         Assert.Equal("url(#chm-topic-1-paint)", rectangle.GetAttribute("fill"));
         Assert.Equal("url(\"#chm-topic-1-clip\")", rectangle.GetAttribute("clip-path"));

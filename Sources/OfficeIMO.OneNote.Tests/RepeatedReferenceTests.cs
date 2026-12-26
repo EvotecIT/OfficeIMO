@@ -98,7 +98,9 @@ public sealed class RepeatedReferenceTests {
 
         using OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
 
-        Assert.Equal(alternatives, Assert.Single(OneNoteElementTraversal.Enumerate(Assert.Single(loaded.Pages)).OfType<OneNoteInk>()).Strokes.Single().RecognitionAlternatives);
+        IReadOnlyList<string> kept = Assert.Single(OneNoteElementTraversal.Enumerate(Assert.Single(loaded.Pages)).OfType<OneNoteInk>()).Strokes.Single().RecognitionAlternatives;
+        Assert.Equal(alternatives, kept);
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)kept)[0] = "changed");
     }
 
     [Fact]

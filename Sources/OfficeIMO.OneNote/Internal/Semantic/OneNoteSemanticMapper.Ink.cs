@@ -1,14 +1,15 @@
+using System.Collections.ObjectModel;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OneNote;
 
 internal static partial class OneNoteSemanticMapper {
     private sealed class InkRecognitionValue {
-        internal InkRecognitionValue(string[] alternatives, uint? languageId) {
+        internal InkRecognitionValue(ReadOnlyCollection<string> alternatives, uint? languageId) {
             Alternatives = alternatives;
             LanguageId = languageId;
         }
-        internal string[] Alternatives { get; }
+        internal ReadOnlyCollection<string> Alternatives { get; }
         internal uint? LanguageId { get; }
     }
 
@@ -163,7 +164,7 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteRevisionStoreObject? item = space.GetObject(id);
         if (item == null) return;
         if (item.Jcid.Value == OneNoteSchema.JcidRecognizedTextWord) {
-            string[] alternatives = DecodeRecognitionAlternatives(ReadData(item, OneNoteSchema.RecognizedText));
+            ReadOnlyCollection<string> alternatives = DecodeRecognitionAlternatives(ReadData(item, OneNoteSchema.RecognizedText));
             var value = new InkRecognitionValue(alternatives, ReadUInt16Value(item, OneNoteSchema.RecognizedTextLanguageId));
             byte[]? references = ReadData(item, OneNoteSchema.RecognizedTextStrokeReferences);
             if (references != null) {
@@ -200,10 +201,10 @@ internal static partial class OneNoteSemanticMapper {
         }
     }
 
-    private static string[] DecodeRecognitionAlternatives(byte[]? data) {
-        if (data == null || data.Length < 2) return Array.Empty<string>();
+    private static ReadOnlyCollection<string> DecodeRecognitionAlternatives(byte[]? data) {
+        if (data == null || data.Length < 2) return Array.AsReadOnly(Array.Empty<string>());
         string text = System.Text.Encoding.Unicode.GetString(data, 0, data.Length - data.Length % 2);
-        return text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+        return Array.AsReadOnly(text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static int IndexOfDimension(IReadOnlyList<OneNoteInkCodec.Dimension> dimensions, Guid id) {

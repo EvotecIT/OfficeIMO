@@ -14,9 +14,13 @@ public sealed partial class ChmDocument : IDisposable {
     private Encoding _encoding = Encoding.UTF8;
     private string? _contentsPath;
     private string? _indexPath;
-    // One navigation title can name many topics. The compiled topic table limits its titles the same way.
-    private string TopicTitle(string title) => title.Length <= _options.MaxPathLength ? title
-        : title.Substring(0, char.IsHighSurrogate(title[_options.MaxPathLength - 1]) ? _options.MaxPathLength - 1 : _options.MaxPathLength);
+    // One navigation title can name many topics, so each topic keeps a limited part of it.
+    private string TopicTitle(string title, string path) {
+        int length = _options.MaxPathLength;
+        if (title.Length <= length) return title;
+        Diagnostic("TOPIC_TITLE_SHORTENED", $"The navigation title of the topic is longer than {nameof(ChmLoadOptions.MaxPathLength)} and was shortened.", path);
+        return title.Substring(0, char.IsHighSurrogate(title[length - 1]) ? length - 1 : length);
+    }
     internal ChmDocument(IReadOnlyList<ChmEntry> entries, ChmLoadOptions options, uint version, uint locale, CancellationToken token) {
         _options = options; Version = version; LocaleId = locale; Entries = entries;
         _entries = entries.ToDictionary(entry => entry.Path, StringComparer.OrdinalIgnoreCase);
@@ -33,7 +37,7 @@ public sealed partial class ChmDocument : IDisposable {
                 ChmEntry? entry = FindEntry(link.Target);
                 if (entry == null || !IsTopic(entry)) continue;
                 if (included.Add(entry.Path)) ordered.Add(entry);
-                if (!titles.ContainsKey(entry.Path)) titles.Add(entry.Path, TopicTitle(link.Title ?? item.Name));
+                if (!titles.ContainsKey(entry.Path)) titles.Add(entry.Path, TopicTitle(link.Title ?? item.Name, entry.Path));
             }
         }
         if (ordered.Count == 0 && DefaultTopic != null) {
