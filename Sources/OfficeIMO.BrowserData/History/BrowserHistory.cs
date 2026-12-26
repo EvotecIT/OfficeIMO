@@ -30,8 +30,8 @@ public sealed partial class BrowserHistory : IDisposable {
     /// <param name="cancellationToken">Cancels the reading.</param>
     /// <exception cref="OfficeInvalidFileException">The database is damaged. It is thrown while the visits are read.</exception>
     public IEnumerable<BrowserVisit> GetVisits(CancellationToken cancellationToken = default) {
-        var findings = new HistoryFindings();
-        return Reported(Visits(findings, cancellationToken), findings);
+        ThrowIfDisposed();
+        return Reported(findings => Visits(findings, cancellationToken));
     }
 
     /// <summary>Reads the download list, in the order the browser stored it.</summary>
@@ -39,8 +39,8 @@ public sealed partial class BrowserHistory : IDisposable {
     /// <param name="cancellationToken">Cancels the reading.</param>
     /// <exception cref="OfficeInvalidFileException">The database is damaged. It is thrown while the downloads are read.</exception>
     public IEnumerable<BrowserDownload> GetDownloads(CancellationToken cancellationToken = default) {
-        var findings = new HistoryFindings();
-        return Reported(Downloads(findings, cancellationToken), findings);
+        ThrowIfDisposed();
+        return Reported(findings => Downloads(findings, cancellationToken));
     }
 
     /// <summary>Counts visits per site, the most visited first.</summary>
@@ -76,20 +76,26 @@ public sealed partial class BrowserHistory : IDisposable {
     internal IEnumerable<BrowserDownload> Downloads(HistoryFindings findings, CancellationToken cancellationToken) =>
         Guarded(_source.Downloads(new HistoryFilter(_options), findings, cancellationToken));
 
-    private IEnumerable<T> Reported<T>(IEnumerable<T> items, HistoryFindings findings) {
-        foreach (T item in items) yield return item;
+    // The caller may enumerate one result several times, and each time counts from zero.
+    private IEnumerable<T> Reported<T>(Func<HistoryFindings, IEnumerable<T>> read) {
+        var findings = new HistoryFindings();
+        foreach (T item in read(findings)) yield return item;
         Diagnostics = findings.Diagnostics.ToArray();
+    }
+
+    private void ThrowIfDisposed() {
+        if (_isDisposed) throw new ObjectDisposedException(nameof(BrowserHistory));
     }
 
     // Damage shows up while rows are read, long after the profile was opened.
     private IEnumerable<T> Guarded<T>(IEnumerable<T> items) {
-        if (_isDisposed) throw new ObjectDisposedException(nameof(BrowserHistory));
+        ThrowIfDisposed();
         return Read();
 
         IEnumerable<T> Read() {
             using IEnumerator<T> reader = items.GetEnumerator();
             while (true) {
-                if (_isDisposed) throw new ObjectDisposedException(nameof(BrowserHistory));
+                ThrowIfDisposed();
                 if (!OfficeInvalidFile.Read(BrowserBookmarks.LimitOwner, reader.MoveNext)) yield break;
                 yield return reader.Current;
             }
