@@ -24,6 +24,35 @@ namespace OfficeIMO.Excel.Pdf {
             return (width + ends) * Math.Sin(angle) + height * Math.Cos(angle) + vertical;
         }
 
+        // General alignment puts text at the left and numbers at the right, and stacked text in the middle.
+        private static OfficeAlignment GetRotatedAlignment(ExcelCellStyleInfo style, object? value, bool stacked) =>
+            style.HorizontalAlignmentToken?.Trim().ToLowerInvariant() switch {
+                "left" => OfficeAlignment.Left,
+                "right" => OfficeAlignment.Right,
+                null or "" or "general" => stacked ? OfficeAlignment.Center : value is string ? OfficeAlignment.Left : OfficeAlignment.Right,
+                _ => OfficeAlignment.Center
+            };
+
+        private static (double Width, double Height) MeasureSlantedText(IReadOnlyList<CellTextPart> parts, WorksheetTextMeasurer measurer) {
+            (double width, double height) = measurer.MeasureLines(parts);
+            return (width + 2D * WorksheetCellPaddingX + 1D, height);
+        }
+
+        /// <summary>Where slanted text ends at the right, or the right edge of its cell when it ends inside it.</summary>
+        private static double GetSlantedTextRight(IReadOnlyList<CellTextPart> parts, object? value, ExcelCellStyleInfo style,
+            WorksheetTextMeasurer measurer, double left, double right) {
+            int rotation = GetTextRotation(style)!.Value;
+            if (rotation is 90 or 180 or StackedTextRotation) return right;
+            double angle = Math.Abs(GetRotationDegrees(rotation)) * Math.PI / 180D;
+            (double width, double height) = MeasureSlantedText(parts, measurer);
+            double bounds = width * Math.Cos(angle) + height * Math.Sin(angle);
+            return GetRotatedAlignment(style, value, stacked: false) switch {
+                OfficeAlignment.Left => Math.Max(right, left + bounds),
+                OfficeAlignment.Right => right,
+                _ => Math.Max(right, (left + right + bounds) / 2D)
+            };
+        }
+
         /// <summary>
         /// Paints rotated and stacked cell text over the cell grid. Slanted text runs on over the neighbours as in Excel,
         /// and stays within its row.
@@ -72,13 +101,7 @@ namespace OfficeIMO.Excel.Pdf {
                 bool stacked = rotation == StackedTextRotation;
                 if (stacked) parts = StackCellText(parts);
                 double degrees = stacked ? 0D : GetRotationDegrees(rotation);
-                // General alignment puts text at the left and numbers at the right, and stacked text in the middle.
-                OfficeAlignment horizontal = cellStyle.HorizontalAlignmentToken?.Trim().ToLowerInvariant() switch {
-                    "left" => OfficeAlignment.Left,
-                    "right" => OfficeAlignment.Right,
-                    null or "" or "general" => stacked ? OfficeAlignment.Center : value is string ? OfficeAlignment.Left : OfficeAlignment.Right,
-                    _ => OfficeAlignment.Center
-                };
+                OfficeAlignment horizontal = GetRotatedAlignment(cellStyle, value, stacked);
                 OfficeTextVerticalAlignment vertical = cellStyle.VerticalAlignmentToken?.Trim().ToLowerInvariant() switch {
                     "top" => OfficeTextVerticalAlignment.Top,
                     "center" or "justify" or "distributed" => OfficeTextVerticalAlignment.Center,
@@ -112,8 +135,7 @@ namespace OfficeIMO.Excel.Pdf {
                 } else if (!stacked) {
                     double angle = degrees * Math.PI / 180D;
                     double cos = Math.Cos(angle), sin = Math.Abs(Math.Sin(angle));
-                    (boxWidth, boxHeight) = measurer.MeasureLines(parts);
-                    boxWidth += 2D * WorksheetCellPaddingX + 1D;
+                    (boxWidth, boxHeight) = MeasureSlantedText(parts, measurer);
                     double boundsWidth = boxWidth * cos + boxHeight * sin, boundsHeight = boxWidth * sin + boxHeight * cos;
                     centerX = horizontal switch {
                         OfficeAlignment.Left => cellX + (padding?.Left?.ToPoints() ?? 0D) / scale + boundsWidth / 2D,

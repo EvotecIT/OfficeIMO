@@ -92,6 +92,30 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_SlantedHeadingRunsPastTheLastColumnUnlessThePrintAreaEndsThere() {
+        int own = RightmostRed("Hi", printArea: false), open = RightmostRed("A long slanted heading", printArea: false);
+        int cut = RightmostRed("A long slanted heading", printArea: true);
+
+        Assert.True(open > cut + 30, $"open {open}, cut {cut}");
+        Assert.True(cut > own, $"cut {cut}, own {own}");
+
+        static int RightmostRed(string text, bool printArea) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Slanted");
+            sheet.RowHeight(1, OfficeLength.Points(120));
+            ExcelCell cell = sheet.Cell(1, 1);
+            cell.Value(text);
+            cell.Color = OfficeColor.Red;
+            cell.TextRotation = 30;
+            if (printArea) sheet.PageSetup.PrintArea = "A1";
+            byte[] pdf = document.ToPdf(new ExcelPdfExportOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.True(OfficePngReader.TryDecode(OfficeIMO.Pdf.PdfPageImageRenderer.RenderPageAsPng(pdf, scale: 1D), out OfficeRasterImage? image));
+            return Enumerable.Range(0, image!.Width).Last(x => Enumerable.Range(0, image.Height)
+                .Any(y => image.GetPixel(x, y) is { R: > 200, G: < 120, B: < 120 }));
+        }
+    }
+
+    [Fact]
     public void SaveAsPdf_SlantedCellKeepsEveryLine() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Lines");

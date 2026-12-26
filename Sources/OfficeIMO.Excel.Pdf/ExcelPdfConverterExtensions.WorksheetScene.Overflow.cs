@@ -68,6 +68,14 @@ namespace OfficeIMO.Excel.Pdf {
                         if (region != null && (region.Row != row || region.Column != column)) continue;
                         result.TextOverrides[(row, column)] = string.Empty;
                         result.RotatedTexts.Add((row, column));
+                        // Slanted text on the last printed column runs on to the page edge as other text does.
+                        if (virtualRightRoom > 0D) {
+                            string slanted = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
+                            double right = columnLeft[Math.Min(columns, column + (data.MergedCells?.GetSpan(row, column)?.ColumnSpan ?? 1))];
+                            double reach = GetSlantedTextRight(GetAllCellTextParts(data, row, column, slanted, style), value, style!, measurer,
+                                columnLeft[column] + (GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences?[row, column])?.Left ?? 0D), right);
+                            result.OverflowRight = Math.Max(result.OverflowRight, Math.Min(reach, columnLeft[columns] + virtualRightRoom));
+                        }
                         continue;
                     }
                     if (region != null) continue;
