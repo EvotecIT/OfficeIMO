@@ -10,9 +10,11 @@ public sealed partial class PdfEmbeddedFontFamily {
         new(System.StringComparer.Ordinal);
     private static readonly object SystemFontFamilyCacheLock = new();
     // Presets ask for dozens of families that a system does not have. They keep no font data, so they take no place among
-    // the loaded families. The index of installed fonts is built once, so a missing family stays missing.
-    private static readonly OfficeIMO.Drawing.OfficeBoundedCache<string, bool> MissingSystemFontFamilies =
-        new(1024, System.StringComparer.Ordinal);
+    // the loaded families. They are looked up again after a minute, as a font file can be unreadable for a while.
+    private const int MaxMissingSystemFontFamilies = 1024;
+    private static readonly long MissingSystemFontFamilyLifetime = 60 * System.Diagnostics.Stopwatch.Frequency;
+    private static readonly System.Collections.Generic.Dictionary<string, long> MissingSystemFontFamilies =
+        new(System.StringComparer.Ordinal);
     private static long _systemFontFamilyUse;
     private static readonly System.Lazy<SystemFontMetadataIndex> SystemFontIndex = new(
         BuildSystemFontMetadataIndex,
@@ -53,13 +55,15 @@ public sealed partial class PdfEmbeddedFontFamily {
         string exposedFamily = string.IsNullOrWhiteSpace(pdfFamilyName) ? requestedFamily : pdfFamilyName!.Trim();
         string cacheKey = normalizedFamily + "\0" + exposedFamily;
         fontFamily = null;
-        if (MissingSystemFontFamilies.TryGetValue(normalizedFamily, out _)) return false;
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool added = false;
         SystemFontFamilyCacheEntry entry;
         lock (SystemFontFamilyCacheLock) {
             if (!SystemFontFamilyCache.TryGetValue(cacheKey, out entry!)) {
-                if (SystemFontFamilyCache.Count >= MaxSystemFontFamilyCacheEntries) {
-                    SystemFontFamilyCache.Remove(SystemFontFamilyCache.OrderBy(cached => cached.Value.LastUse).First().Key);
-                }
+                // The name as given: a generic name such as system-ui has substitutes that systemui does not.
+                if (MissingSystemFontFamilies.TryGetValue(requestedFamily, out long missingSince)
+                    && now - missingSince <= MissingSystemFontFamilyLifetime) return false;
+                added = true;
                 entry = new SystemFontFamilyCacheEntry(() => ResolveSystemFontFamily(requestedFamily, exposedFamily));
                 SystemFontFamilyCache.Add(cacheKey, entry);
             }
@@ -67,9 +71,17 @@ public sealed partial class PdfEmbeddedFontFamily {
         }
 
         fontFamily = entry.FontFamily;
-        if (fontFamily != null) return true;
-        MissingSystemFontFamilies.TryAdd(normalizedFamily, true);
+        if (fontFamily != null && !added) return true;
         lock (SystemFontFamilyCacheLock) {
+            if (fontFamily != null) {
+                // Only a family that was loaded takes the place of another one.
+                while (SystemFontFamilyCache.Count > MaxSystemFontFamilyCacheEntries) {
+                    SystemFontFamilyCache.Remove(SystemFontFamilyCache.OrderBy(cached => cached.Value.LastUse).First().Key);
+                }
+                return true;
+            }
+            if (MissingSystemFontFamilies.Count >= MaxMissingSystemFontFamilies) MissingSystemFontFamilies.Clear();
+            MissingSystemFontFamilies[requestedFamily] = now;
             if (SystemFontFamilyCache.TryGetValue(cacheKey, out SystemFontFamilyCacheEntry? current) && ReferenceEquals(current, entry)) {
                 SystemFontFamilyCache.Remove(cacheKey);
             }
