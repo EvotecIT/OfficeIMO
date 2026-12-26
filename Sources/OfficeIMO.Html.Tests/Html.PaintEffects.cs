@@ -116,6 +116,31 @@ public sealed class HtmlPaintEffectTests {
     }
 
     [Theory]
+    [InlineData(null, 800D, 0)]
+    [InlineData(600, 400D, 1)]
+    public void WidePage_FitsTheContentOfAnEffectThatCouldNotBeDrawn(int? maximumSurface, double pageWidth, int overflowWarnings) {
+        // The turned box fits the sheet, but its bitmap exceeds the output limit and the box is drawn unturned.
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AutoFitWidePrintRoot = true, MaxOutputBytes = 64 };
+        if (maximumSurface is int maximum) options.MaxSurfaceWidth = maximum;
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>@page{size:400px 200px;margin:0}body{margin:0}</style><div style='width:800px;height:50px;background:red;transform-origin:0 0;transform:perspective(3000px) rotateY(60deg)'></div>"), options);
+
+        Assert.Equal(pageWidth, rendered.Pages[0].Width, 1);
+        Assert.Equal(overflowWarnings, rendered.NativeDiagnostics.Count(item => item.Code == HtmlRenderDiagnosticCodes.PrintFitOverflowUnresolved));
+        Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported);
+    }
+
+    [Fact]
+    public void WidePage_IsNotFittedForRoundingInABlur() {
+        // The blurred box covers 170px, which at a scale of 6/17 is 60.00000000000001 pixels, which is drawn as 60.
+        HtmlRenderDocument Render(bool fit) => HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>@page{size:118px 200px;margin:0}body{margin:0}</style><div style='width:66px;height:66px;background:red;filter:blur(17px)'></div>"),
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AutoFitWidePrintRoot = fit });
+
+        Assert.Equal(Render(false).Pages[0].Width, Render(true).Pages[0].Width);
+    }
+
+    [Theory]
     [InlineData("-webkit-text-stroke:2px red;color:transparent")]
     [InlineData("color:transparent;text-emphasis:filled circle red")]
     [InlineData("color:transparent;text-emphasis:\"X\" red")]

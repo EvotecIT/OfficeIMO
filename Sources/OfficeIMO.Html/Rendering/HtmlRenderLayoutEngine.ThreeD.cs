@@ -74,6 +74,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (RasterizePaint(flat, PlaneRasterScale, 1D) is not { } raster || WarpRaster(raster, matrix) is not { } warped
             || CreateRasterVisual(warped, warped.PixelWidth / warped.Scale, warped.PixelHeight / warped.Scale, warped.X, warped.Y,
                 CollectAlternativeText(flat), source) is not { } plane) {
+            _leftEffectUndrawn = true;
             AddUnsupported(HtmlRenderDiagnosticCodes.TransformValueUnsupported,
                 "A CSS 3D transform that reaches behind the viewer or exceeds the bitmap limits was not applied.", source, "transform=3d", OfficeConversionLossKind.Omission);
             return flat;
