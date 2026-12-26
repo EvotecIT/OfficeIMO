@@ -467,6 +467,64 @@ public class PdfLayoutControlTests {
 
     private static OfficeLength Points(double value) => OfficeLength.Points(value);
 
+    [Theory]
+    [InlineData(PdfComplianceProfile.PdfA1B, "1b")]
+    [InlineData(PdfComplianceProfile.PdfA1A, "1a")]
+    [InlineData(PdfComplianceProfile.PdfA2A, "2a")]
+    public void TurnedAndRightToLeftPagesPassPdfA(PdfComplianceProfile profile, string flavour) {
+        byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        byte[] bytes = PdfDocument.Create(document => document.Content(content => BuildStandardsContent(content, withLink: true)),
+            Options(OfficeTextDirection.RightToLeft).PdfA(profile, "en-US")
+                .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Text").EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Text")).ToBytes();
+
+        Assert.True(PageTexts(bytes).Length > 1);
+        PdfExternalValidator validator = PdfExternalValidator.VeraPdf(flavour);
+        if (!validator.IsAvailable) {
+            PdfExternalValidator.SkipUnlessRequired(validator);
+            return;
+        }
+        PdfExternalProcessResult result = validator.Run(bytes, "layout-controls-" + flavour + ".pdf");
+        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+    }
+
+    [Theory]
+    [InlineData(PdfComplianceProfile.PdfX1A2003)]
+    [InlineData(PdfComplianceProfile.PdfX3)]
+    [InlineData(PdfComplianceProfile.PdfX4)]
+    [InlineData(PdfComplianceProfile.PdfX6)]
+    public void TurnedAndRightToLeftPagesPassThePdfXChecks(PdfComplianceProfile profile) {
+        byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        byte[] bytes = PdfDocument.Create(document => document.Content(content => BuildStandardsContent(content, withLink: false)),
+            Options(OfficeTextDirection.RightToLeft)
+                .ConfigurePdfX(profile, IccMabTestProfiles.CreateCmykLab8Bidirectional(), "FOGRA39", PdfTrappingStatus.False)
+                .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Text").EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Text")).ToBytes();
+
+        Assert.True(PageTexts(bytes).Length > 1);
+        // Only the external PDF/X validator is missing here.
+        Assert.All(PdfComplianceAnalyzer.AssessReadback(profile, bytes).Requirements.Where(requirement => requirement.Id != "pdfx-validation"),
+            requirement => Assert.Equal(PdfComplianceRequirementStatus.Satisfied, requirement.Status));
+    }
+
+    private static void BuildStandardsContent(PdfContentBuilder content, bool withLink) {
+        var raster = new OfficeRasterImage(4, 4);
+        raster.SetPixel(1, 1, OfficeColor.FromRgba(200, 40, 60, 96));
+        byte[] image = OfficePngWriter.Encode(raster);
+        void Picture(PdfContentBuilder box) => box
+            .Image(image, Points(30), Points(20), new PdfImageStyle { AltText = "Red mark" })
+            .Rectangle(Points(20), Points(10), fillColor: OfficeColor.FromRgb(20, 40, 60), style: new PdfDrawingStyle { AltText = "Box" });
+
+        content.Table(new[] { new[] { "First", "12" }, new[] { "Second", "3" } });
+        content.Element(element => element.Rotate(90).Content(box => { box.Paragraph("Turned"); Picture(box); }));
+        content.Element(element => element.Rotate(30).Scale(0.5).Content(Picture));
+        content.Element(element => element.Content(box => box
+            .Flow(flow => {
+                Picture(flow);
+                if (withLink) flow.Paragraph(paragraph => paragraph.AddHyperlink("Heading", "https://example.com/"));
+                else flow.Paragraph("Heading");
+            }, Occurs(PdfFlowOccurrence.Repeat))
+            .Paragraph(LongText)));
+    }
+
     private static PdfFlowOptions Occurs(PdfFlowOccurrence occurrence) => new() { Occurrence = occurrence };
 
     private static PdfCreateOptions Options(OfficeTextDirection direction = OfficeTextDirection.Auto) => new() {
