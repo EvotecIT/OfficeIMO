@@ -22,7 +22,8 @@
 
 ## Compatibility checks
 
-- **Complete public message collections**: Read and compare every file of the MSGReader and MimeKit EML, MSG, TNEF and mbox collections, with a result per file, using the [email checks](../../Build/Email/README.md).
+- **More real mail to compare**: The [parser comparison](../officeimo.email-parser-comparison.md) covers the MimeKit and MSGReader EML and mbox samples and the Enron collection. Add recent mail with HTML, attachments and Asian languages, which these have little of, once a collection with a clear license is found.
+- **Safe HTML in Firefox and Safari**: Run the [browser check](../../Build/Email/README.md#safe-html-in-a-browser) in more engines. It runs in Chromium today.
 - **Classic Outlook round trips**: Open rewritten MSG files in named builds of classic Outlook for Windows, and mount, scan, read and detach generated PST files there.
 - **Signed and encrypted samples**: Verify and decrypt real signed, encrypted, and signed-then-encrypted messages with a clear license and known Outlook version.
 - **Large private PST and OST files**: Read users' own PST and OST files within limits and convert them to new PST files with the same items and attachments, leaving the source unchanged. Publish only anonymous results.
