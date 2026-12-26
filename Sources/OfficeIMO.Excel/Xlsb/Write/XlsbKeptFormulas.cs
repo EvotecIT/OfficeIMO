@@ -33,15 +33,29 @@ internal static class XlsbKeptFormulas {
     internal static ISet<uint> FindTables(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names,
         XlsbKeptContent kept, XlsbSourceFormulas sourceFormulas) {
         var result = new HashSet<uint>();
-        Visit(document, source, kept, sourceFormulas, user => (data, offset, length) => {
-            if (user != 0U && names.Replaces((int)user - 1)) return;
-            XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => {
-                // PtgList: its second byte, a sheet reference and flags precede the id (MS-XLSB 2.5.97.52).
-                if (token == 0x18 && data[operand] == 0x19) result.Add(XlsbFormulaTokenScanner.ReadUInt32(data, operand + 5));
-            });
+        VisitTokens(document, source, names, kept, sourceFormulas, (data, token, operand) => {
+            // PtgList: its second byte, a sheet reference and flags precede the id (MS-XLSB 2.5.98.52).
+            if (token == 0x18 && data[operand] == 0x19) result.Add(XlsbFormulaTokenScanner.ReadUInt32(data, operand + 5));
         });
         return result;
     }
+
+    /// <summary>Whether a kept formula uses a column of the table, given by its loaded position. An area counts with its first and last column.</summary>
+    internal static bool UseColumns(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names,
+        XlsbKeptContent kept, XlsbSourceFormulas sourceFormulas, uint table, ICollection<int> columns) {
+        bool found = false;
+        VisitTokens(document, source, names, kept, sourceFormulas, (data, token, operand) =>
+            found |= XlsbReferenceMap.TryReadColumns(data, token, operand, out uint id, out int first, out int last) && id == table
+                && (columns.Contains(first) || columns.Contains(last)));
+        return found;
+    }
+
+    private static void VisitTokens(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names,
+        XlsbKeptContent kept, XlsbSourceFormulas sourceFormulas, Action<byte[], byte, int> visit) =>
+        Visit(document, source, kept, sourceFormulas, user => (data, offset, length) => {
+            if (user != 0U && names.Replaces((int)user - 1)) return;
+            XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => visit(data, token, operand));
+        });
 
     private static void Visit(ExcelDocument document, XlsbWorkbook source, XlsbKeptContent kept,
         XlsbSourceFormulas sourceFormulas, Func<uint, XlsbFormulaRecordRebinder.TokenHandler> handler) {

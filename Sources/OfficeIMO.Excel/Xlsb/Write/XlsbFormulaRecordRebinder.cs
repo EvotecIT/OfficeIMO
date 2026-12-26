@@ -2,14 +2,12 @@ using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
 
-/// <summary>Locates name operands in known native formula carriers without changing the surrounding record layout.</summary>
+/// <summary>Locates the formulas in known native formula carriers without changing the surrounding record layout.</summary>
 internal static partial class XlsbFormulaRecordRebinder {
     /// <summary>Handles the formula tokens at an offset, with their length.</summary>
     internal delegate void TokenHandler(byte[] data, int offset, int length);
 
-    private static TokenHandler Rewriting(IReadOnlyDictionary<uint, uint?> names) => (data, offset, length) => XlsbFormulaTokenScanner.RewriteNames(data, offset, length, names);
-
-    internal static byte[] Rebind(int type, byte[] original, IReadOnlyDictionary<uint, uint?> names) => Rebind(type, original, Rewriting(names));
+    internal static byte[] Rebind(int type, byte[] original, XlsbReferenceMap references) => Rebind(type, original, references.Rewrite);
 
     private static byte[] Rebind(int type, byte[] original, TokenHandler names) {
         if (type is 64 or 463 or 471) return RebindValidationOrCondition(type, original, names);
@@ -30,15 +28,15 @@ internal static partial class XlsbFormulaRecordRebinder {
         return data;
     }
 
-    internal static byte[] RebindCellFormulaPayload(byte[] original, IReadOnlyDictionary<uint, uint?> names) {
+    internal static byte[] RebindCellFormulaPayload(byte[] original, XlsbReferenceMap references) {
         byte[] payload = (byte[])original.Clone(); int count = checked((int)XlsbFormulaTokenScanner.ReadUInt32(payload, 2));
-        XlsbFormulaTokenScanner.RewriteNames(payload, 6, count, names); return payload;
+        references.Rewrite(payload, 6, count); return payload;
     }
 
-    internal static byte[] RebindPart(byte[] original, IReadOnlyDictionary<uint, uint?> names, long maximumBytes) {
-        if (!names.Any(item => item.Value != item.Key)) return original;
+    internal static byte[] RebindPart(byte[] original, XlsbReferenceMap references, long maximumBytes) {
+        if (!references.HasMoves) return original;
         using var output = new ExcelMemoryLimitStream(maximumBytes);
-        TokenHandler rewrite = Rewriting(names);
+        TokenHandler rewrite = references.Rewrite;
         Visit(original, _ => rewrite, (record, data) => XlsbRecordWriter.Write(output, record.Type, data));
         return output.ToArray();
     }
