@@ -28,6 +28,13 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (right <= left || bottom <= top ||
             (left == 0D && top == 0D && right == fullWidth && bottom == fullHeight)) return false;
         width = (int)(right - left); height = (int)(bottom - top);
+        CropLayer(ref layer, ref pixelTransform, left, top, width, height);
+        return true;
+    }
+
+    /// <summary>Limits a layer to a rectangle of its own pixels, so every pixel keeps its place in the grid.</summary>
+    private static void CropLayer(ref EffectTextLayerPlan layer, ref OfficeTransform pixelTransform,
+        double left, double top, int width, int height) {
         OfficeDrawing drawing = layer.Drawing;
         var viewport = new OfficeDrawing(width / layer.ScaleX, height / layer.ScaleY) {
             TextShapingProvider = drawing.TextShapingProvider,
@@ -35,10 +42,9 @@ internal static partial class OfficeDrawingRasterRenderer {
             SharesNestedContent = true
         };
         viewport.AddDrawingForClippedRendering(drawing.CreateCompositionSource(), -left / layer.ScaleX, -top / layer.ScaleY, null);
-        viewport.SetPostCompositionColorTransform(drawing.PostCompositionColorTransform!);
+        if (drawing.PostCompositionColorTransform != null) viewport.SetPostCompositionColorTransform(drawing.PostCompositionColorTransform);
         layer = new EffectTextLayerPlan(viewport, 0D, layer.ScaleX, layer.ScaleY, layer.Interpolate, layer.ParagraphInk);
         pixelTransform = OfficeTransform.Translate(left, top).Then(pixelTransform);
-        return true;
     }
 
     private static void ApplyPostCompositionColorTransform(OfficeRasterImage image,
