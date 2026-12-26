@@ -15,12 +15,12 @@ internal static class MozillaLz4 {
         long size = bytes[8] | (long)bytes[9] << 8 | (long)bytes[10] << 16 | (long)bytes[11] << 24;
         if (size > maximum) {
             throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxInputBytes), maximum, size,
-                "The compressed bookmark backup unpacks to more than the configured limit.");
+                "The compressed file unpacks to more than the configured limit.");
         }
         var packed = new byte[bytes.Length - HeaderLength];
         Buffer.BlockCopy(bytes, HeaderLength, packed, 0, packed.Length);
         // One LZ4 byte stands for at most 255 bytes, so a larger claim is damage and not worth the memory.
-        if (size > packed.Length * 255L || size > LargestArray) throw new InvalidDataException("The compressed bookmark backup states a size its content can't have.");
+        if (size > packed.Length * 255L || size > LargestArray) throw new InvalidDataException("The compressed file states a size its content can't have.");
         return Lz4FrameDecoder.DecodeRaw(packed, (int)size, cancellationToken);
     }
 

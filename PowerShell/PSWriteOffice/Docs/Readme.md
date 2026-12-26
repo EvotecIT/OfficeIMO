@@ -688,11 +688,17 @@ Reads one archive member's content as text or as bytes.
 ### [Get-OfficeBrowserBookmark](Get-OfficeBrowserBookmark.md)
 Reads bookmarks from a bookmark file, a browser profile or a backup.
 
+### [Get-OfficeBrowserExtension](Get-OfficeBrowserExtension.md)
+Lists the extensions and themes of a browser profile.
+
 ### [Get-OfficeBrowserHistory](Get-OfficeBrowserHistory.md)
 Reads visited pages, downloads, or visits per site or day from a browser profile or a backup.
 
 ### [Get-OfficeBrowserProfile](Get-OfficeBrowserProfile.md)
 Lists the browser profiles in a folder you name, or in a backup file.
+
+### [Get-OfficeBrowserSetting](Get-OfficeBrowserSetting.md)
+Reads a short, fixed list of settings of a browser profile.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
 Lists Confluence page attachments.

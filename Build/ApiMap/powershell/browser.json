@@ -397,6 +397,39 @@
       ]
     },
     {
+      "name": "Get-OfficeBrowserExtension",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Lists the extensions and themes of a browser profile.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserExtensionInfo"
+      ],
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Added extensions",
+          "code": "$edge | Get-OfficeBrowserExtension | Where-Object Source -ne BuiltIn"
+        },
+        {
+          "title": "Store pages for a new PC",
+          "code": "$edge | Get-OfficeBrowserExtension | Where-Object StoreUrl | Select-Object Name, StoreUrl"
+        }
+      ]
+    },
+    {
       "name": "Get-OfficeBrowserHistory",
       "alias": null,
       "status": "new",
@@ -546,6 +579,44 @@
         {
           "title": "Profiles in a backup",
           "code": "Get-OfficeBrowserProfile -Path ./old-pc.zip"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeBrowserSetting",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Reads a short, fixed list of settings of a browser profile.",
+      "outputType": [
+        "OfficeIMO.BrowserData.BrowserSettingsInfo"
+      ],
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.BrowserData.BrowserProfile",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "RemoveQueryStrings",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Settings of a profile",
+          "code": "$edge | Get-OfficeBrowserSetting -RemoveQueryStrings"
+        },
+        {
+          "title": "Safe Browsing turned off",
+          "code": "$chrome | Get-OfficeBrowserSetting | Where-Object IsSafeBrowsingOn -eq $false"
         }
       ]
     },

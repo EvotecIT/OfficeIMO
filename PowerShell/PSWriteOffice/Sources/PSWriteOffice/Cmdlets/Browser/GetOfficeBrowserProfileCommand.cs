@@ -6,9 +6,9 @@ namespace PSWriteOffice.Cmdlets.Browser;
 
 /// <summary>Lists the browser profiles in a folder you name, or in a backup file.</summary>
 /// <para>Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the
-/// command looks in the folder that browser documents for the current user. Nothing else is searched. Only profile names and browser
-/// versions are read. Account names and email addresses are left out, and passwords, cookies, form data, payment cards, sessions and
-/// keys are never opened.</para>
+/// command looks in the folder that browser documents for the current user. Nothing else is searched. This command
+/// reads only profile names and browser versions; the other browser commands read what they are named after. Account names and email
+/// addresses are left out, and passwords, cookies, form data, payment cards, sessions and keys are never opened.</para>
 /// <example><summary>List your own Edge profiles.</summary>
 /// <code>Get-OfficeBrowserProfile -Browser Edge</code></example>
 /// <example><summary>List the Chrome profiles of every user on an old PC's disk.</summary>

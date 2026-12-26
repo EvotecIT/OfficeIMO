@@ -1,6 +1,6 @@
 # OfficeIMO.BrowserData
 
-`OfficeIMO.BrowserData` reads, converts, backs up and restores the bookmarks of Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, Firefox and Safari. It also reads and exports their history and download lists. It is made for moving people to a new PC or browser and for reports. It needs no browser, COM or network access.
+`OfficeIMO.BrowserData` reads, converts, backs up and restores the bookmarks of Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, Firefox and Safari. It also reads and exports their history and download lists, and lists the extensions and a few settings of Chromium browsers and Firefox. It is made for moving people to a new PC or browser and for reports. It needs no browser, COM or network access.
 
 ## Install
 
@@ -108,6 +108,70 @@ workbook.AddSheet("Sites").AddTable(history.GetTopSites());
 workbook.Save("history.xlsx");
 ```
 
+## Extensions
+
+```csharp
+using OfficeIMO.BrowserData;
+
+BrowserProfile profile = BrowserProfile.Find(BrowserProfile.GetDefaultFolder(BrowserKind.Edge)!).First(item => item.IsDefault);
+foreach (BrowserExtensionInfo extension in profile.LoadExtensions().Extensions) {
+    if (extension.Source == BrowserExtensionSource.BuiltIn) continue;
+    Console.WriteLine($"{extension.Name ?? extension.Id} {extension.Version}: {extension.Source}{(extension.IsEnabled ? "" : ", off")}");
+    if (extension.CanAccessAllSites == true) Console.WriteLine("  can read and change every website");
+}
+```
+
+The list has extensions, themes, and in Firefox dictionaries and language packs. A value that isn't stored is null.
+
+| | Chromium browsers | Firefox | Safari |
+| --- | --- | --- | --- |
+| File | `Secure Preferences`, `Preferences` | `extensions.json` | Not available |
+| Name, description, version | Yes, not for unpacked folders | Yes | |
+| On or off, and why it is off | Yes | Yes | |
+| Permissions | Those in effect | Those given at the installation and those it can ask for | |
+| Sites | Those in effect, also after the user limited them | Those the extension asks for | |
+| Installed and updated | Yes | Yes | |
+| Source: store, policy, other program, built in | Yes | Yes | |
+| Source: unpacked folder | Yes | Firefox doesn't keep these | |
+| Store page | Chrome Web Store, Edge Add-ons | addons.mozilla.org | |
+
+- `Source` is `Unknown` when the profile doesn't say, for example after an installation from a file or from Opera's own store. `OtherProgram` can also mean that the browser's or PC's maker installed it.
+- `StoreUrl` is only given when the browser stored that the extension comes from there. The page isn't opened and may be gone.
+- A wide access or an unusual source is a reason to look, not proof of a bad extension. Password managers and ad blockers need every website.
+- An unpacked extension's folder is only named in `UnpackedFolder`, never read. The path often contains the user's name.
+- macOS documents no file with Safari's extensions, so `LoadExtensions` throws `NotSupportedException` instead of returning an empty list.
+
+## Settings
+
+```csharp
+using OfficeIMO.BrowserData;
+
+BrowserProfile profile = BrowserProfile.Find(BrowserProfile.GetDefaultFolder(BrowserKind.Firefox)!).First(item => item.IsDefault);
+BrowserSettingsInfo settings = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
+Console.WriteLine($"Search engine: {settings.SearchEngine ?? "not stored"}");
+Console.WriteLine($"Safe Browsing: {settings.IsSafeBrowsingOn?.ToString() ?? "not stored"}");
+```
+
+These settings are read, and no others:
+
+| Property | Chromium browsers | Firefox |
+| --- | --- | --- |
+| `HomePages`, `IsHomePageNewTab` | Yes | Yes, without `IsHomePageNewTab` |
+| `Startup`, `StartupPages` | Yes | `Startup`; it opens the home pages |
+| `SearchEngine` | After a choice was made | Yes |
+| `DownloadFolder`, `AsksWhereToSave` | Yes | Yes |
+| `DisplayLanguage` | When `Find` was given the data folder | Yes |
+| `PageLanguages` | Yes | Yes |
+| `SavesPasswords`, `SavesFormData` | Yes | Yes |
+| `IsSyncOn` | True or null | Yes |
+| `IsSafeBrowsingOn` | Yes, always null for Edge | Yes |
+
+**Null means that the profile doesn't store the setting.** Usually nobody changed it, and the browser uses its default, which isn't guessed here. Settings that a company policy or an extension forces aren't stored as the profile's own, so the browser can behave differently from what you read. Edge protects with SmartScreen, which isn't read.
+
+Home and startup pages can hold private access tokens; `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out, but not the path. `DownloadFolder` often contains the user's name. Safari keeps its settings outside the folder you name, so `LoadSettings` throws `NotSupportedException`.
+
+A running browser can take some seconds to write a change to its files. Neither list is part of a backup, and neither can be put back into a browser.
+
 ## Back up
 
 ```csharp
@@ -201,7 +265,13 @@ Get-OfficeBrowserProfile -Path .\old-pc.zip | Get-OfficeBrowserBookmark | Merge-
 
 History and downloads can't be put back into a browser. `BrowserBackupProfile.LoadHistory` reads and exports them from a backup.
 
-The package never reads, copies or exports passwords, cookies, form data, payment cards, sessions and open tabs, sign-in or sync tokens, encryption keys, settings, or extensions. Chromium browsers also tie their settings to the machine with a signature, so a copied file would be rejected. Backups use a fixed list of allowed files, never "everything except".
+Extensions and settings can be listed but not backed up, changed or restored. Chromium browsers tie their settings to the machine with a signature, so a copied file would be rejected.
+
+## What it never reads
+
+The package never returns, copies or exports passwords, cookies, form data, payment cards, sessions and open tabs, sign-in or sync tokens, or encryption keys. It never opens the browsers' files and databases for them, nor the data that extensions stored.
+
+The browsers' settings files (`Preferences`, `Secure Preferences`, `Local State`, `prefs.js`, `extensions.json` and `search.json.mozlz4`) hold account names, tokens, device ids and site data beside the settings. `LoadExtensions` and `LoadSettings` have to load such a file, but take only the fields described above out of it. Nothing else gets into a result, a diagnostic or an error message. Sync is only on, off or unknown, never for which account. Backups use a fixed list of allowed files, never "everything except".
 
 Chrome's own reading list and Edge workspaces aren't part of the bookmarks and aren't read. Bookmarks a Chromium browser keeps in an additional folder of its file are reported and stay in that file.
 
@@ -215,9 +285,11 @@ Chrome's own reading list and Edge workspaces aren't part of the bookmarks and a
 | Firefox | Not started. Tested with files made from its documented backup and HTML formats, and with databases that have its tables. |
 | Safari | Not started. Tested with property lists and HTML made from the documented format, and with a database that has its tables. |
 
+Extensions and settings weren't checked with a running browser. They are tested with made-up profiles whose fields come from the public source of Chromium and Firefox.
+
 ## Limits
 
-Bookmark files are untrusted input. By default a file can have 64 MiB, folders nested 90 levels deep and 500,000 items. A compressed Firefox backup counts with its unpacked size. A backup can have 512 MiB, 1 GiB unpacked and 10,000 files. A history database can have 1 GiB, together with its log. Change the limits in `BrowserBookmarksLoadOptions`, `BrowserBackupLoadOptions` and `BrowserHistoryLoadOptions`. Addresses are kept as text, escaped in every output and never opened. Event handlers and styles in bookmark HTML aren't written back.
+Bookmark files are untrusted input. By default a file can have 64 MiB, folders nested 90 levels deep and 500,000 items. A compressed Firefox backup counts with its unpacked size. A backup can have 512 MiB, 1 GiB unpacked and 10,000 files. A history database can have 1 GiB, together with its log. A settings file can have 64 MiB, and a profile 10,000 extensions. Change the limits in `BrowserBookmarksLoadOptions`, `BrowserBackupLoadOptions`, `BrowserHistoryLoadOptions`, `BrowserExtensionsLoadOptions` and `BrowserSettingsLoadOptions`. An extension's manifest or translation can have 4 MiB; a larger one is reported and its name is missing. Addresses are kept as text, escaped in every output and never opened. Event handlers and styles in bookmark HTML aren't written back.
 
 ## Dependency footprint
 

@@ -404,6 +404,30 @@
       </TableControl>
     </View>
     <View>
+      <Name>OfficeIMO.BrowserData.BrowserExtensionInfo</Name>
+      <ViewSelectedBy><TypeName>OfficeIMO.BrowserData.BrowserExtensionInfo</TypeName></ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>ProfileName</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Name</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Version</Label></TableColumnHeader>
+          <TableColumnHeader><Label>IsEnabled</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Source</Label></TableColumnHeader>
+          <TableColumnHeader><Label>CanAccessAllSites</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Id</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries><TableRowEntry><TableColumnItems>
+          <TableColumnItem><PropertyName>ProfileName</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>Version</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>IsEnabled</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>Source</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>CanAccessAllSites</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
+        </TableColumnItems></TableRowEntry></TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
       <Name>OfficeIMO.BrowserData.BrowserVisit</Name>
       <ViewSelectedBy><TypeName>OfficeIMO.BrowserData.BrowserVisit</TypeName></ViewSelectedBy>
       <TableControl>

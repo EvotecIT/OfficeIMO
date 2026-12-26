@@ -81,7 +81,7 @@ $familyDefinitions = @(
         nouns = @('OfficeArchive', 'OfficeCompressedData', 'OfficeZstandardDictionary')
     }
     [ordered]@{
-        id = 'browser-data'; title = 'Browser data'; description = 'Move bookmarks between browsers and PCs, export bookmarks and history, and back up browser profiles. Passwords and cookies are never read.'
+        id = 'browser-data'; title = 'Browser data'; description = 'Move bookmarks between browsers and PCs, export bookmarks and history, list extensions, and back up profiles. Passwords and cookies are never read.'
         docs = 'browser-data'; examples = "$examplesRoot/Workflows"
         samples = @('Get-OfficeBrowserProfile', 'Backup-OfficeBrowserProfile', 'Restore-OfficeBrowserBookmark', 'Export-OfficeBrowserBookmark')
         nouns = @('OfficeBrowser')

@@ -105397,6 +105397,97 @@ be read is written as warnings.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Get-OfficeBrowserExtension</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeBrowserExtension</command:noun>
+      <maml:description>
+        <maml:para>Lists the extensions and themes of a browser profile.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Every item has its name, version, source, state, permissions and the sites it may read and change. The browser's own parts&#xD;
+are in the list too, with the source BuiltIn. Only the browser's list and the extensions' manifests and translations are read,&#xD;
+never what an extension stored. The browser may keep running. Safari's extensions can't be listed.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Get-OfficeBrowserExtension</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profile from Get-OfficeBrowserProfile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>Profile from Get-OfficeBrowserProfile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserExtensionInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>List what the user or somebody else added to Edge.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge | Get-OfficeBrowserExtension | Where-Object Source -ne BuiltIn</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Find extensions that are on, can read every website and didn't come from a store or a policy.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserExtension |&#xD;
+                Where-Object { $_.IsEnabled -and $_.CanAccessAllSites -and $_.Source -notin 'BuiltIn', 'Store', 'Policy' }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Save the store pages to install the same extensions on another PC.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Chrome | Get-OfficeBrowserExtension | Where-Object StoreUrl |&#xD;
+                Select-Object ProfileName, Name, StoreUrl | Export-Csv ./extensions.csv</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Get-OfficeBrowserHistory</command:name>
       <command:verb>Get</command:verb>
       <command:noun>OfficeBrowserHistory</command:noun>
@@ -105735,10 +105826,10 @@ into a browser.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the
-command looks in the folder that browser documents for the current user. Nothing else is searched. Only profile names and browser
-versions are read. Account names and email addresses are left out, and passwords, cookies, form data, payment cards, sessions and
-keys are never opened.</maml:para>
+      <maml:para>Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the&#xD;
+command looks in the folder that browser documents for the current user. Nothing else is searched. This command&#xD;
+reads only profile names and browser versions; the other browser commands read what they are named after. Account names and email&#xD;
+addresses are left out, and passwords, cookies, form data, payment cards, sessions and keys are never opened.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -105887,6 +105978,114 @@ keys are never opened.</maml:para>
       <command:example>
         <maml:title>See what a backup holds.</maml:title>
         <dev:code>Get-OfficeBrowserProfile -Path ./old-pc.zip | Select-Object Browser, Name, BookmarkCount, HasHistory</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeBrowserSetting</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeBrowserSetting</command:noun>
+      <maml:description>
+        <maml:para>Reads a short, fixed list of settings of a browser profile.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The list has the home page, what opens at the start, the search engine, the download folder, the languages, and whether&#xD;
+saving passwords and forms, sync and Safe Browsing are on. An empty value means that the profile doesn't store the setting,&#xD;
+usually because nobody changed it. What a company policy or an extension forces isn't in the profile, so the browser may behave&#xD;
+differently. Accounts, saved passwords and everything else are never read. The browser may keep running. Safari's settings can't be read.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Get-OfficeBrowserSetting</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profile from Get-OfficeBrowserProfile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveQueryStrings</maml:name>
+          <maml:description>
+            <maml:para>Remove the query string, the fragment, and a user name and password from the home and startup pages. Paths stay, and can still hold tokens.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>Profile from Get-OfficeBrowserProfile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoveQueryStrings</maml:name>
+        <maml:description>
+          <maml:para>Remove the query string, the fragment, and a user name and password from the home and startup pages. Paths stay, and can still hold tokens.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserSettingsInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Show the settings of every Edge profile.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge | Get-OfficeBrowserSetting -RemoveQueryStrings</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Find Chrome profiles in which Safe Browsing was turned off.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserSetting |&#xD;
+                Where-Object IsSafeBrowsingOn -eq $false</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
