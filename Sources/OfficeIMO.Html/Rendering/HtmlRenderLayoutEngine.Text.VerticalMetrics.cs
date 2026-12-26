@@ -138,7 +138,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !HasSelectableFaces(style.Font.FamilyName, style.FontDescriptor)) {
             return _options.FallbackTextFaceMetrics?.Invoke(text, style.Font, style.FontDescriptor);
         }
-        var key = new TextFaceMetricsKey(text, style.Font.FamilyName, style.FontDescriptor, style.Font.Size);
+        string family = style.Font.FamilyName;
+        if (!ReferenceEquals(family, _hashedFamily)) {
+            // Runs share the family string, and a long list takes longer to hash than the text.
+            _hashedFamily = family;
+            _hashedFamilyHash = family == null ? 0 : StringComparer.Ordinal.GetHashCode(family);
+        }
+        var key = new TextFaceMetricsKey(text, family, _hashedFamilyHash, style.FontDescriptor, style.Font.Size);
         if (_textFaceMetrics != null && _textFaceMetrics.TryGetValue(key, out HtmlTextFaceMetrics remembered)) return remembered;
         if (TryResolveRegisteredTextFaceMetrics(text, style, out HtmlTextFaceMetrics resolved)) {
             _textFaceMetrics ??= new OfficeIMO.Core.Internal.OfficeSegmentedDictionary<TextFaceMetricsKey, HtmlTextFaceMetrics>();
@@ -147,6 +153,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         return _options.FallbackTextFaceMetrics?.Invoke(text, style.Font, style.FontDescriptor);
     }
+
+    private string? _hashedFamily;
+    private int _hashedFamilyHash;
 
     // A family list without any registered candidate face resolves every text to the host
     // fallback. Runs of one style share the family string, so the last answer is kept.
@@ -197,12 +206,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly struct TextFaceMetricsKey : IEquatable<TextFaceMetricsKey> {
         private readonly string _text;
         private readonly string? _family;
+        private readonly int _familyHash;
         private readonly OfficeFontFaceDescriptor _descriptor;
         private readonly long _sizeBits;
 
-        internal TextFaceMetricsKey(string text, string? family, OfficeFontFaceDescriptor descriptor, double size) {
+        internal TextFaceMetricsKey(string text, string? family, int familyHash, OfficeFontFaceDescriptor descriptor, double size) {
             _text = text;
             _family = family;
+            _familyHash = familyHash;
             _descriptor = descriptor;
             _sizeBits = BitConverter.DoubleToInt64Bits(size);
         }
@@ -218,7 +229,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         public override int GetHashCode() {
             unchecked {
                 int hash = StringComparer.Ordinal.GetHashCode(_text);
-                hash = (hash * 397) ^ (_family == null ? 0 : StringComparer.Ordinal.GetHashCode(_family));
+                hash = (hash * 397) ^ _familyHash;
                 hash = (hash * 397) ^ _descriptor.GetHashCode();
                 return (hash * 397) ^ _sizeBits.GetHashCode();
             }

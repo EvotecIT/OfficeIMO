@@ -61,15 +61,37 @@ public sealed partial class OfficeFontFaceCollection {
     }
 
     private FallbackSelection GetFallbackSelection(string familyNames, OfficeFontFaceDescriptor descriptor) {
-        OfficeBoundedCache<(string, OfficeFontFaceDescriptor), FallbackSelection> cache = Selections.Fallbacks;
+        SelectionCache selections = Selections;
+        // A document uses few font styles, so most questions repeat one of the last answers and need no hash of the list.
+        ref RecentFallback? recent = ref selections.RecentFallbacks[(descriptor.Weight / 100 + (int)descriptor.Slant + familyNames.Length)
+            & SelectionCache.RecentFallbackMask];
+        RecentFallback? last = Volatile.Read(ref recent);
+        if (last != null && last.Descriptor.Equals(descriptor) && string.Equals(last.FamilyNames, familyNames, StringComparison.Ordinal)) return last.Selection;
+        OfficeBoundedCache<(string, OfficeFontFaceDescriptor), FallbackSelection> cache = selections.Fallbacks;
         (string, OfficeFontFaceDescriptor) key = (familyNames, descriptor);
-        if (cache.TryGetValue(key, out FallbackSelection? selection)) return selection;
-        selection = new FallbackSelection(ResolveFallbackCandidates(familyNames, descriptor), ParseFamilies(familyNames));
-        cache.TryAdd(key, selection);
+        if (!cache.TryGetValue(key, out FallbackSelection? selection)) {
+            selection = new FallbackSelection(ResolveFallbackCandidates(familyNames, descriptor), ParseFamilies(familyNames));
+            cache.TryAdd(key, selection);
+        }
+        Volatile.Write(ref recent, new RecentFallback(familyNames, descriptor, selection));
         return selection;
     }
 
+    private sealed class RecentFallback {
+        internal RecentFallback(string familyNames, OfficeFontFaceDescriptor descriptor, FallbackSelection selection) {
+            FamilyNames = familyNames;
+            Descriptor = descriptor;
+            Selection = selection;
+        }
+
+        internal string FamilyNames { get; }
+        internal OfficeFontFaceDescriptor Descriptor { get; }
+        internal FallbackSelection Selection { get; }
+    }
+
     private sealed class SelectionCache {
+        internal const int RecentFallbackMask = 7;
+        internal readonly RecentFallback?[] RecentFallbacks = new RecentFallback?[RecentFallbackMask + 1];
         internal readonly OfficeBoundedCache<string, string[]> ParsedFamilies =
             new OfficeBoundedCache<string, string[]>(MaximumCachedSelections, StringComparer.Ordinal);
         internal readonly OfficeBoundedCache<(string, OfficeFontFaceDescriptor), (OfficeFontFace Face, int RegistrationIndex)[]> FamilyCandidates =

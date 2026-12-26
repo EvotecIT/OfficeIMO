@@ -33,10 +33,14 @@ namespace OfficeIMO.Html {
             double descent = (selectedUsedFace ? strut.Height : paragraphStyle.LineHeight) - strutAscent;
             double shortLineAscent = paragraphStyle.LineHeight < paragraphStyle.Font.Size
                 ? strutAscent : double.NegativeInfinity;
+            HtmlInlineRun? strutRun = null;
             foreach (InlineSegment segment in line.Segments) {
                 HtmlInlineRun run = segment.Run;
                 if (!InlineLine.ContributesFlowContent(run)) continue;
                 AddStrut(segment.Text, run.Style);
+                // The words of one run share its struts, and adding a strut again changes nothing.
+                if (ReferenceEquals(run, strutRun)) continue;
+                strutRun = run;
                 foreach (HtmlRenderBoxStyle style in run.InlineStrutStyles) AddStrut(string.Empty, style);
             }
             foreach (HtmlRenderBoxStyle style in line.EmptyInlineStrutStyles) AddStrut(string.Empty, style);
