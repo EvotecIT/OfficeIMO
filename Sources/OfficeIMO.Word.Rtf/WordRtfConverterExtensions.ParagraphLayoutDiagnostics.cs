@@ -33,15 +33,15 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode numbering = document.NumberingNode();
         var toneMapped = new HashSet<int>();
         IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(document, toneMapped);
-        int[] bullets = numbering.IsNone ? Array.Empty<int>() : numbering.ModelChildren("abstractNum")
+        int?[] bullets = numbering.IsNone ? Array.Empty<int?>() : numbering.ModelChildren("abstractNum")
             .Concat(numbering.ModelChildren("num").SelectMany(instance => instance.ModelChildren("lvlOverride")))
             .SelectMany(list => list.ModelChildren("lvl")).Select(level => level.ModelChild("lvlPicBulletId")).Where(bullet => bullet.Exists)
-            .Select(bullet => WordXml.ParseInt32(bullet.WVal()) ?? -1).ToArray();
-        int toneMappedBullets = bullets.Count(toneMapped.Contains);
+            .Select(bullet => WordXml.ParseInt32(bullet.WVal())).ToArray();
+        int toneMappedBullets = bullets.Count(id => id is int known && toneMapped.Contains(known));
         if (toneMappedBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated,
             "HDR picture bullets were tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.",
             RtfConversionAction.Flattened, feature: "list-picture", count: toneMappedBullets);
-        int pictureBullets = bullets.Count(id => !pictures.ContainsKey(id));
+        int pictureBullets = bullets.Count(id => !(id is int known && pictures.ContainsKey(known)));
         if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfPictureBulletsFlattened",
             "Word picture bullets whose picture is missing, too large or has a format RTF does not store are written as their text character.",
             RtfConversionAction.Flattened, feature: "list-picture", count: pictureBullets);

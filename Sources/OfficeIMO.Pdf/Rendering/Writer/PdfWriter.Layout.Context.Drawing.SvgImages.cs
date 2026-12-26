@@ -202,8 +202,11 @@ internal static partial class PdfWriter {
                 () => {
                     PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageBytes(
                         RasterizeSvgImageForPdf(vector, image.W, image.H, out bool toneMapped), cancellationToken);
-                    if (toneMapped && prepared.PreparedStream != null) prepared.PreparedStream.HdrToneMapped = true;
-                    return prepared;
+                    if (!toneMapped || prepared.PreparedStream == null) return prepared;
+                    // The prepared stream is shared by every picture with these bytes, so only a copy is marked.
+                    PdfImageStream marked = prepared.PreparedStream.CloneForWrite();
+                    marked.HdrToneMapped = true;
+                    return new PdfDocument.PreparedImage(prepared.Data, prepared.Info, prepared.SourceFormat, prepared.WasTranscoded, marked);
                 });
             image.Data = raster.Data;
             image.Info = raster.Info;

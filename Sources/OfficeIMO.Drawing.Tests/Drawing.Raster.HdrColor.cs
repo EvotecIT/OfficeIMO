@@ -29,7 +29,7 @@ public sealed class DrawingHdrColorTests {
         var plane = new ushort[64 * 64];
         plane[0] = 520; plane[1] = 1023; // The second pixel is PQ peak white.
         var opacity = new ushort[64 * 64];
-        opacity[0] = 1023;
+        opacity[0] = 1023; opacity[1] = 1; // An alpha of 1 in 1023 rounds to fully transparent.
         var frame = new OfficeAv1ReconstructedFrame(2, 1, 64, 64, 10, new[] { plane });
         var alpha = new OfficeAv1ReconstructedFrame(2, 1, 64, 64, 10, new[] { opacity });
         var description = new OfficeAvifColorDescription(9, 16, 9, true);
