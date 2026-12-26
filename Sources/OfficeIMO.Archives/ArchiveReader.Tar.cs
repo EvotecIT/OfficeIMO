@@ -25,7 +25,7 @@ public sealed partial class ArchiveReader {
         }
 
         List<TarArchiveEntry> listing = source.ReadDirectory(_limits, token,
-            checkEntrySize: !_limits.DeferTarEntrySizeLimitUntilRead);
+            checkEntrySize: !_limits.DeferSizeLimitsUntilRead);
         var entries = new ArchiveEntry[listing.Count];
         _tarMembers = listing;
         long expanded = 0;
@@ -45,8 +45,8 @@ public sealed partial class ArchiveReader {
     private static ArchiveEntry TarEntry(int ordinal, string name, long size, ArchiveEntryKind kind,
         DateTimeOffset? time, string? linkTarget, int? mode, long? compressedLength, ArchiveCompression compression = ArchiveCompression.Stored,
         ArchiveOwner? owner = null) {
-        ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
-            : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
+        ArchiveDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
+            : new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         return new ArchiveEntry(ordinal, name, null, name, size, null, null, null,
             compression, null, null, null, null, null, null, diagnostic, compressedLength: compressedLength,
             lastWriteTime: time, kind: kind, linkTarget: linkTarget, unixMode: mode) { Owner = owner };

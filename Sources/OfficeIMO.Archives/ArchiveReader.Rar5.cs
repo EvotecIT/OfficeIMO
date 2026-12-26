@@ -36,15 +36,15 @@ public sealed partial class ArchiveReader {
         _rar5Info = archive.Describe(VolumeCount);
         foreach (Rar5ArchiveEntry member in _rar5Info.Entries) {
             token.ThrowIfCancellationRequested();
-            if (!_limits.DeferRar5EntrySizeLimitUntilRead) _limits.CheckEntry(member.Length);
+            if (!_limits.DeferSizeLimitsUntilRead) _limits.CheckEntry(member.Length);
             ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-            ArchiveInspectionDiagnostic? diagnostic = null;
+            ArchiveDiagnostic? diagnostic = null;
             if (archive.StructuralIssue(member.Ordinal) is { } problem)
-                diagnostic = new ArchiveInspectionDiagnostic(Rar5StructuralDiagnostic, problem + " " + member.Name);
+                diagnostic = new ArchiveDiagnostic(Rar5StructuralDiagnostic, problem + " " + member.Name, OfficeDiagnosticSeverity.Error);
             else if (archive.MemberNeedsPassword(member.Ordinal))
-                diagnostic = new ArchiveInspectionDiagnostic(Rar5EncryptionRecord.PasswordRequired, Rar5EncryptionRecord.CredentialMessage);
+                diagnostic = new ArchiveDiagnostic(Rar5EncryptionRecord.PasswordRequired, Rar5EncryptionRecord.CredentialMessage);
             else if (!member.CanRead && member.Kind != ArchiveEntryKind.Directory)
-                diagnostic = new ArchiveInspectionDiagnostic("RAR5_MEMBER", archive.CompressionIssue(member.Ordinal) ?? "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
+                diagnostic = new ArchiveDiagnostic("RAR5_MEMBER", archive.CompressionIssue(member.Ordinal) ?? "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
             ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Stored
                 : member.CanRead || diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
             entries.Add(new ArchiveEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,

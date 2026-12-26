@@ -64,17 +64,8 @@ public static partial class OfficeSvgDrawingReader {
         double localOriginY = originY - viewY;
         OfficeTransform repeatTransform = patternTransform;
         try {
-            repeated.AddTilingPattern(
-                tile,
-                ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
-                tileWidth,
-                tileHeight,
-                repeatX: true,
-                repeatY: true,
-                repeatTransform,
-                localOriginX,
-                localOriginY,
-                MaximumSvgPatternTiles);
+            AddPatternTiles(repeated, tile, ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
+                repeatTransform, localOriginX, localOriginY);
         } catch (ArgumentException) {
             unsupported++;
             ClearShapeFill(shape.Shape);
@@ -105,6 +96,28 @@ public static partial class OfficeSvgDrawingReader {
             Math.Max(0D, Math.Min(1D, style.FillOpacity * style.Opacity)));
         ClearShapeFill(shape.Shape);
         return true;
+    }
+
+    private static void AddPatternTiles(OfficeDrawing repeated, OfficeDrawing tile, OfficeImagePlacement area,
+        OfficeTransform transform, double originX, double originY) {
+        // Tiles of nested patterns multiply, so the limit then counts the tiles of the whole drawing.
+        if (ContainsPattern(tile)) {
+            new OfficeDrawing(repeated.Width, repeated.Height).AddTilingPattern(tile,
+                new OfficeImagePlacement(0D, 0D, repeated.Width, repeated.Height), tile.Width, tile.Height,
+                repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
+        }
+        repeated.AddTilingPattern(tile, area, tile.Width, tile.Height,
+            repeatX: true, repeatY: true, transform, originX, originY, MaximumSvgPatternTiles);
+    }
+
+    private static bool ContainsPattern(OfficeDrawing drawing) {
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            if (element is OfficeDrawingTilingPattern
+                || element is OfficeDrawingGroup group && ContainsPattern(group.InnerDrawing)
+                || element is OfficeDrawingEffectGroup effect && (ContainsPattern(effect.InnerDrawing)
+                    || effect.SoftMask != null && ContainsPattern(effect.SoftMask.InnerDrawing))) return true;
+        }
+        return false;
     }
 
     /// <summary>

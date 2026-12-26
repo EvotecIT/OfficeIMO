@@ -20,7 +20,7 @@ public sealed class RarDictionaryTests {
     [InlineData("IndependentRar5/producer-128m.rar", 128 * 1024 * 1024, "534bbdb97b9ef8fa9c77e8b8a4dc71a42bbf8cba6970a31127ee0264a916f7ac")]
     public void RetainsDistantProducerMatchesAcrossHistoryGrowth(string name, int dictionary, string digest) {
         using var archive = ArchiveReader.Open(Path.Combine(AppContext.BaseDirectory, "Fixtures", name),
-            new ArchiveReaderOptions { MaxWindowBytes = dictionary, MaxRar5DictionaryBytes = dictionary });
+            new ArchiveReaderOptions { MaxWindowBytes = dictionary });
         using var data = archive.OpenRead(0);
         using var sha = SHA256.Create();
         Assert.Equal(digest, BitConverter.ToString(sha.ComputeHash(data)).Replace("-", string.Empty).ToLowerInvariant());

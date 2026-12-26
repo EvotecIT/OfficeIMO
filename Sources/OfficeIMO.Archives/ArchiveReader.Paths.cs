@@ -7,7 +7,7 @@ public sealed partial class ArchiveReader {
     /// <param name="normalizeContainedZipPaths">Normalize contained ZIP dot segments before checking collisions. Traversal
     /// above the archive root is always refused.</param>
     /// <param name="cancellationToken">Cancellation during path validation.</param>
-    public IReadOnlyList<string?> GetPortablePaths(bool normalizeContainedZipPaths = false, CancellationToken cancellationToken = default) {
+    internal IReadOnlyList<string?> GetPortablePaths(bool normalizeContainedZipPaths = false, CancellationToken cancellationToken = default) {
         try {
             lock (_gate) {
                 ThrowIfDisposed();

@@ -551,7 +551,7 @@ _Dependency footprint:_ `System.Text.Json` and `System.Text.Encoding.CodePages` 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no external parser or runtime dependency.
 
-#### [OfficeIMO.Browser](../Sources/OfficeIMO.Browser/README.md)
+#### [OfficeIMO.BrowserData](../Sources/OfficeIMO.BrowserData/README.md)
 
 - [x] Bookmarks of Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari, from exported files or a named profile
 - [x] Netscape HTML, Chromium JSON, Firefox JSON and `jsonlz4`, CSV, Markdown and OPML output with a report of what the target can't hold

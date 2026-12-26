@@ -27,8 +27,8 @@ Each version folder holds `release.json` and one file per package or area. Packa
 Generate the Markdown after editing, and check it in CI:
 
 ```powershell
-./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0          # writes Docs/Migration/4.0
-./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0 -Check   # fails when Docs/Migration/4.0 is out of date
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.1          # writes Docs/Migration/4.1
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.1 -Check   # fails when Docs/Migration/4.1 is out of date
 ```
 
 The website reads the same files at build time through `Website/scripts/Build-Releases.ps1`. A breaking change also needs a change file that lists its entries under `breaking`; [`Build/Changes/README.md`](../Changes/README.md) describes the rule.
