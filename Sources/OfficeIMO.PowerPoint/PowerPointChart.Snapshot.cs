@@ -178,10 +178,11 @@ namespace OfficeIMO.PowerPoint {
                 } else if ((group = plotArea.Child(CNs, "bubbleChart")).Exists) {
                     snapshotKind = PowerPointChartSnapshotKind.Bubble;
                     if (!forDataUpdate && OfficeOpenXmlChartSeriesReader.HasUnsupportedBubblePresentation(
-                        chartPart, chart, plotArea, group, PowerPointUtils.MaximumSharedChartPoints)) {
-                        failureReason = "The bubble chart presentation has no shared chart projection.";
+                        plotArea, group, PowerPointUtils.MaximumSharedChartPoints)) {
+                        failureReason = "The axes of the bubble chart have no shared chart projection.";
                         return Fail(out snapshot);
                     }
+                    if (!forDataUpdate) OfficeOpenXmlChartSeriesReader.ReportPlacedAxisTitles(plotArea);
                     data = ReadBubbleSeriesData(SeriesOf(group), colorScheme, forDataUpdate, visibility);
                     uint bubbleScale = group.Child(CNs, "bubbleScale").UIntVal() ?? 100U;
                     if (bubbleScale > 300U) {

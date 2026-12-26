@@ -425,7 +425,11 @@ public static partial class OfficeChartDrawingRenderer {
     private static ValueRange ApplyValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         if (range.IsResolved) return range;
         ValueRange scaled = ResolveValueAxisScale(range, layout, horizontal);
-        return layout.PlotDetails?.OfficeAxisSteps == true && GetLogBase(layout, horizontal).HasValue ? scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal)) : scaled;
+        if (layout.PlotDetails?.OfficeAxisSteps != true || !GetLogBase(layout, horizontal).HasValue) return scaled;
+        // Office skips powers whose labels would come too close along the horizontal axis of a bubble chart.
+        double powerStep = horizontal && layout.PlotDetails.BubbleAxisMargin.HasValue && layout.PlotDetails.MaximumHorizontalIntervals is int limit
+            ? Math.Max(1D, Math.Ceiling((scaled.Max - scaled.Min) / limit)) : 1D;
+        return scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal), powerStep);
     }
 
     private static ValueRange ResolveValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
@@ -437,7 +441,11 @@ public static partial class OfficeChartDrawingRenderer {
         double max = horizontal
             ? layout.HorizontalAxisMaximum ?? range.Max
             : layout.VerticalAxisMaximum ?? range.Max;
-        if (max <= min) {
+        // The axis of a single bubble is scaled from its value alone.
+        bool singleBubble = layout.PlotDetails?.BubbleAxisMargin.HasValue == true && !explicitMin && !explicitMax && range.SingleValue is < 0D or > 0D;
+        if (singleBubble) {
+            min = max = range.SingleValue!.Value;
+        } else if (max <= min) {
             double span = range.Max - range.Min;
             if (double.IsNaN(span) || double.IsInfinity(span) || span <= 0D)
                 span = 1D;
@@ -454,7 +462,8 @@ public static partial class OfficeChartDrawingRenderer {
         if (explicitUnit.HasValue && (explicitUnit.Value <= 0D || ExceedsAxisUnitBudget(new ValueRange(min, max), explicitUnit, 32)))
             explicitUnit = null;
         return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
-            horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals);
+            horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals,
+            layout.PlotDetails?.BubbleAxisMargin);
     }
 
     // Automatic value-axis bounds follow the chart contract: round steps of 1, 2, 2.5 or 5
@@ -464,22 +473,30 @@ public static partial class OfficeChartDrawingRenderer {
     private static readonly double[] NiceStepMantissas = { 1D, 2D, 2.5D, 5D };
 
     private static ValueRange ResolveNiceScale(double min, double max, bool automaticMin, bool automaticMax,
-        double? majorUnit, bool isFixed, int? maximumIntervals = null) {
+        double? majorUnit, bool isFixed, int? maximumIntervals = null, double? bubbleMargin = null) {
         double span = max - min;
-        if (!(span > 0D) || double.IsInfinity(span))
+        bool single = bubbleMargin.HasValue && span == 0D && min != 0D;
+        if (!(span > 0D || single) || double.IsInfinity(span))
             return new ValueRange(min, max, majorUnit, isFixed, isResolved: true);
         double paddedMin = min;
         double paddedMax = max;
         if (automaticMin) {
             // Positive data starts at zero unless the values sit in a narrow band far from it.
-            if (min > 0D && span / max > 1D / 6D) paddedMin = 0D;
+            if (min > 0D && (single || span / max > 1D / 6D)) paddedMin = 0D;
             else if (min < 0D || min > 0D) paddedMin = min - span * AutomaticAxisHeadroom;
             if (min >= 0D && paddedMin < 0D) paddedMin = 0D;
         }
         if (automaticMax) {
-            if (max < 0D && span / -min > 1D / 6D) paddedMax = 0D;
+            if (max < 0D && (single || span / -min > 1D / 6D)) paddedMax = 0D;
             else if (max > 0D || max < 0D) paddedMax = max + span * AutomaticAxisHeadroom;
             if (max <= 0D && paddedMax > 0D) paddedMax = 0D;
+        }
+        if (bubbleMargin.HasValue) {
+            // Bubbles need their radius on both sides, counted from zero where the axis starts there.
+            bool fromZero = automaticMin && min > 0D && paddedMin == 0D, toZero = automaticMax && max < 0D && paddedMax == 0D;
+            double margin = bubbleMargin.Value * (fromZero ? max : toZero ? -min : span);
+            if (automaticMin) paddedMin = fromZero ? Math.Min(0D, min - margin) : min - margin;
+            if (automaticMax) paddedMax = toZero ? Math.Max(0D, max + margin) : max + margin;
         }
 
         if (majorUnit.HasValue) {
@@ -609,8 +626,8 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (range.PowerTicks && span >= 1D && span <= 512D) {
             // A logarithmic axis is marked at each power counted from its minimum; a maximum between powers is only the plot edge.
-            int powers = (int)Math.Floor(span + 1E-9D);
-            return Enumerable.Range(0, powers + 1).Select(power => range.PowersFromMax ? range.Max - powers + power : range.Min + power)
+            int powers = (int)Math.Floor(span / range.PowerStep + 1E-9D);
+            return Enumerable.Range(0, powers + 1).Select(power => range.PowersFromMax ? range.Max - (powers - power) * range.PowerStep : range.Min + power * range.PowerStep)
                 .Select(tick => Math.Abs(tick - Math.Round(tick)) < 1E-9D ? Math.Round(tick) : tick).ToArray();
         }
 
@@ -818,7 +835,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double padding = Math.Abs(min) > 1D ? Math.Abs(min) * 0.1D : 1D;
-        return new ValueRange(min - padding, max + padding);
+        return new ValueRange(min - padding, max + padding) { SingleValue = min };
     }
 
     private readonly struct ValueRange {
@@ -851,7 +868,13 @@ public static partial class OfficeChartDrawingRenderer {
         /// <summary>Whether the source minimum is the plotted maximum, as on a reversed axis.</summary>
         public bool PowersFromMax { get; private init; }
 
-        public ValueRange WithPowerTicks(bool fromMax) => this with { PowerTicks = true, PowersFromMax = fromMax };
+        /// <summary>How many powers lie between two marks of a logarithmic axis.</summary>
+        public double PowerStep { get; private init; }
+
+        /// <summary>The value the range was widened around, when all values are the same.</summary>
+        public double? SingleValue { get; init; }
+
+        public ValueRange WithPowerTicks(bool fromMax, double step) => this with { PowerTicks = true, PowersFromMax = fromMax, PowerStep = step };
 
         public ValueRange AsFixed() => new(Min, Max, AutoMajorUnit, isFixed: true, IsResolved);
     }

@@ -91,7 +91,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 uint key = series.Child(NsC, "idx").UIntVal() ?? (uint)position;
                 position++;
                 int[]? shown = bubble ? SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, "yVal")) : null;
-                if (shown?.Length == 0) continue;
+                // Without any X, Y or size no bubble of the series is drawn.
+                if (bubble && new[] { "xVal", "yVal", "bubbleSize" }.Any(name => SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, name))?.Length == 0)) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout effective = seriesLabels.IsNone ? group : ReadLabelSet(chart, seriesLabels, group, radial, scheme);
                 if (effective.Visible) {

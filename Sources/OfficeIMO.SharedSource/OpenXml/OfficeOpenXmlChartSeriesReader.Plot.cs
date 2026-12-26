@@ -53,7 +53,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 Result? data;
                 if (layer.IsChart("bubbleChart")) {
                     OfficeXmlNode bubble = layer;
-                    if (layers.Count != 1 || HasUnsupportedBubblePresentation(part, chart, plot, bubble, maximumPointOverrides: 1_000_000)) return null;
+                    if (layers.Count != 1 || HasUnsupportedBubblePresentation(plot, bubble, maximumPointOverrides: 1_000_000)) return null;
                     bubbleScale = bubble.Child(NsC, "bubbleScale").UIntVal() ?? 100;
                     bubbleMode = bubble.ChildVal(NsC, "sizeRepresents") == "w"
                         ? OfficeChartBubbleSizeMode.Width : OfficeChartBubbleSizeMode.Area;
@@ -204,17 +204,21 @@ namespace OfficeIMO.OpenXml.Internal {
                         ? new[] { series.Child(NsC, "xVal"), series.Child(NsC, "yVal") }
                         : new[] { series.Child(NsC, "val") };
                 foreach (var cache in caches) {
+                    // Bubbles without numbers for X are counted, and those without sizes are not drawn.
+                    bool optional = bubble && !cache.IsChart("yVal");
+                    if (cache.IsNone && optional) continue;
                     if (cache.IsNone) return true;
                     var points = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(CachePoints(cache, numeric: true), maximumPoints);
+                    if (points.Count == 0 && optional) continue;
                     int length = OfficeOpenXmlChartCacheReader.GetCachedPointLength(cache, points, point => point.UIntAttr("idx"), maximumPoints);
                     // An empty cell leaves its plotted value out of the cache, which the chart's blank setting draws.
-                    // Bubble values and scatter X positions have no such rule.
-                    bool allowsEmptyCells = !bubble && (cache.IsChart("val") || cache.IsChart("yVal"));
+                    // Bubbles are left out where any of their values is empty; scatter X positions have no such rule.
+                    bool allowsEmptyCells = bubble || cache.IsChart("val") || cache.IsChart("yVal");
                     if (length == 0 || points.Count != length && !allowsEmptyCells ||
                         points.Any(point => point.UIntAttr("idx") == null) ||
                         points.Select(point => point.UIntAttr("idx")!.Value).Distinct().Count() != points.Count ||
                         points.Any(point => !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number) || double.IsNaN(number) || double.IsInfinity(number))) return true;
-                    if (seriesLength.HasValue && seriesLength.Value != length) return true;
+                    if (!bubble && seriesLength.HasValue && seriesLength.Value != length) return true;
                     seriesLength = length;
                 }
                 if (!seriesLength.HasValue) return true;

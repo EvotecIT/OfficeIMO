@@ -52,9 +52,13 @@ namespace OfficeIMO.Excel {
                     int count = Math.Min(x.Count, series[index].Count);
                     xValues[index] = x.Take(count).ToArray();
                     series[index] = series[index].Take(count).ToArray();
-                    if (sizes[index] != null) return null;
                 }
-                if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count != series[index].Count) return null;
+                if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count != series[index].Count) {
+                    int count = Math.Min(bubbleSizes.Count, series[index].Count);
+                    xValues[index] = xValues[index]!.Take(count).ToArray();
+                    series[index] = series[index].Take(count).ToArray();
+                    sizes[index] = bubbleSizes.Take(count).ToArray();
+                }
             }
             // The groups of nested categories cannot leave out single cells.
             if (seriesList.Any(element => HasNestedCategories(element) && (changed || HasHiddenCells(element.Child(C, "cat"))))) return null;

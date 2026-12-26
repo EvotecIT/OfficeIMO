@@ -103,6 +103,37 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // The largest bubble and the ends of both axes, measured in the PowerPoint export of the same slide.
+    [Theory]
+    [InlineData("bubble-axes", 5, 4, 65.6D, "0", "10", "0", "90")]
+    [InlineData("bubble-axes", 8, 4, 134.7D, "-2", "12", "-20", "120")]
+    [InlineData("bubble-axes", 10, 1, 65.6D, "0", "6", "0", "60")]
+    [InlineData("bubble-axes", 15, 3, 65.6D, "98", "110", "0", "70")]
+    [InlineData("bubble-axes", 31, 3, 65.6D, "3", "8", "35", "70")] // Bubbles outside the limits are left out.
+    [InlineData("bubble-axes", 60, 4, 60.0D, "0", "10", "0", "90")]
+    [InlineData("bubble-axes", 67, 4, 65.6D, "0", "10", "0", "90")] // One is negative and shown.
+    [InlineData("bubble-axes", 74, 3, 65.6D, "0", "10", "0", "90")] // One has no X.
+    [InlineData("bubble-axes", 76, 4, 65.6D, "0", "5", "0", "90")] // X is text.
+    [InlineData("bubble-axes", 82, 2, 65.6D, "0", "5", "0", "70")]
+    [InlineData("bubble-log-axes", 1, 3, 65.6D, "1", "100000", "0", "70")]
+    [InlineData("bubble-log-axes", 17, 3, 65.6D, "1", "16384", "0", "70")]
+    [InlineData("bubble-sizes", 4, 4, 66.9D, "0", "10", "0", "100")]
+    [InlineData("bubble-sizes", 18, 4, 55.4D, "0", "10", "0", "100")]
+    public void BubblesAndTheirAxesHaveTheSizesOfOffice(string file, int number, int count, double largest, string left, string right, string bottom, string top) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "BubbleAxes", file + ".pptx"));
+        OfficeImageExportResult image = document.Slides[number - 1].ToImage(new PowerPointImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, ChartRendering = { Fidelity = OfficeChartFidelity.Strict }
+        });
+        string svg = Encoding.UTF8.GetString(image.Bytes);
+        double[] diameters = Regex.Matches(svg, "<ellipse [^>]*rx=\"([0-9.]+)\"").Cast<Match>().Select(match => 2D * double.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        string[] labels = Regex.Matches(svg, "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
+
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.Equal(count, diameters.Length);
+        Assert.InRange(diameters.Max(), largest - 0.3D, largest + 0.3D);
+        foreach (string label in new[] { left, right, bottom, top }) Assert.Contains(label, labels);
+    }
+
     [Fact]
     public void DatesOutsideTheCalendarAreReported() {
         Render(55, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SourceFormats", "source-formats");

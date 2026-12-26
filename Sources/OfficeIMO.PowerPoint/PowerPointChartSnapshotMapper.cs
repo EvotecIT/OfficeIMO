@@ -11,7 +11,7 @@ namespace OfficeIMO.PowerPoint {
                 bool useNativeColor = style == null || !item.HasAutomaticSeriesColor;
                 OfficeColor? color = useNativeColor ? item.Color : null;
                 return item.BubbleSizes != null
-                ? OfficeSeries.CreateBubble(item.Name, item.XValues!, item.Values,
+                ? OfficeSeries.CreateStoredBubble(item.Name, item.XValues!, item.Values,
                     item.BubbleSizes, color, item.PointColors,
                     showInLegend: item.ShowInLegend,
                     markerOutlineColor: useNativeColor ? item.StrokeColor ?? color : null,

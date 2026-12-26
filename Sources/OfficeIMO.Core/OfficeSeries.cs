@@ -56,13 +56,25 @@ public sealed partial record OfficeSeries {
         IEnumerable<OfficeColor?>? pointColors = null, bool showInLegend = true,
         OfficeColor? markerOutlineColor = null, OfficeLength? markerOutlineWidth = null,
         bool showMarkerOutline = true) {
+        double[]? sizes = bubbleSizes?.ToArray();
+        // Setting the sizes again checks that every value is finite.
+        return CreateStoredBubble(name, xValues, yValues, sizes!, color, pointColors, showInLegend, markerOutlineColor,
+            markerOutlineWidth, showMarkerOutline) with { BubbleSizes = sizes };
+    }
+
+    /// <summary>Creates a bubble series read from a file, whose missing X and Y values are NaN.</summary>
+    internal static OfficeSeries CreateStoredBubble(string name, IEnumerable<double> xValues,
+        IEnumerable<double> yValues, IEnumerable<double> bubbleSizes, OfficeColor? color,
+        IEnumerable<OfficeColor?>? pointColors, bool showInLegend = true,
+        OfficeColor? markerOutlineColor = null, OfficeLength? markerOutlineWidth = null,
+        bool showMarkerOutline = true) {
         ArgumentNullException.ThrowIfNull(xValues);
         ArgumentNullException.ThrowIfNull(yValues);
         ArgumentNullException.ThrowIfNull(bubbleSizes);
 
         return new OfficeSeries(name, yValues) {
             XValues = xValues.ToArray(),
-            BubbleSizes = bubbleSizes.ToArray(),
+            _bubbleSizes = bubbleSizes.ToArray(),
             Color = color,
             PointColors = pointColors?.ToArray(),
             ShowMarkers = true,

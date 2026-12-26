@@ -105,10 +105,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     }
 
     [Theory]
-    [InlineData("missing-size")]
-    [InlineData("mismatched-size")]
     [InlineData("duplicate-index")]
-    [InlineData("sparse-index")]
     [InlineData("nonfinite-x")]
     [InlineData("excessive-count")]
     [InlineData("mixed-chart")]
@@ -117,14 +114,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
             C.BubbleChartSeries series = native.Elements<C.BubbleChartSeries>().Single();
             C.NumberLiteral sizes = series.GetFirstChild<C.BubbleSize>()!.GetFirstChild<C.NumberLiteral>()!;
             switch (defect) {
-                case "missing-size": series.RemoveAllChildren<C.BubbleSize>(); break;
-                case "mismatched-size":
-                    sizes.Elements<C.NumericPoint>().First().Remove();
-                    sizes.GetFirstChild<C.PointCount>()!.Val = 1U;
-                    sizes.Elements<C.NumericPoint>().Single().Index = 0U;
-                    break;
                 case "duplicate-index": sizes.Elements<C.NumericPoint>().First().Index = 0U; break;
-                case "sparse-index": sizes.GetFirstChild<C.PointCount>()!.Val = 3U; break;
                 case "nonfinite-x": series.GetFirstChild<C.XValues>()!.Descendants<C.NumericValue>().First().Text = "NaN"; break;
                 case "excessive-count": sizes.GetFirstChild<C.PointCount>()!.Val = 1_000_001U; break;
                 case "mixed-chart": native.Parent!.AppendChild(new C.LineChart()); break;
@@ -132,6 +122,27 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         });
         ExcelChart chart = LiteralChart(document);
         Assert.False(chart.TryGetSnapshot(out _));
+    }
+
+    // Excel draws no bubble without a size, and ends a series with its shortest list.
+    [Theory]
+    [InlineData("no-sizes", 0D, 0D)]
+    [InlineData("missing-size", 0D, 16D)]
+    [InlineData("shorter-sizes", 4D, null)]
+    public void BubbleSnapshot_KeepsPointsWithoutSizes(string change, double first, double? second) {
+        using ExcelDocument document = CreateLiteralChart(false, native => {
+            C.BubbleChartSeries series = native.Elements<C.BubbleChartSeries>().Single();
+            C.NumberLiteral sizes = series.GetFirstChild<C.BubbleSize>()!.GetFirstChild<C.NumberLiteral>()!;
+            C.NumericPoint Point(uint index) => sizes.Elements<C.NumericPoint>().Single(point => point.Index!.Value == index);
+            if (change == "no-sizes") series.RemoveAllChildren<C.BubbleSize>();
+            if (change == "missing-size") Point(0).Remove();
+            if (change != "shorter-sizes") return;
+            Point(1).Remove();
+            sizes.GetFirstChild<C.PointCount>()!.Val = 1U;
+        });
+
+        Assert.True(LiteralChart(document).TryGetSnapshot(out ExcelChartInfo snapshot));
+        Assert.Equal(second.HasValue ? new[] { first, second.Value } : new[] { first }, snapshot.Data.Series[0].BubbleSizes);
     }
 
     private static ExcelChart LiteralChart(ExcelDocument document) => document["Bubble data"].Charts.Single();

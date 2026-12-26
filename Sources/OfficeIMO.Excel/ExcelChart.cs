@@ -292,7 +292,7 @@ namespace OfficeIMO.Excel {
                 (OfficeLength anchorWidth, OfficeLength anchorHeight) = GetAnchorSize(geometry);
                 OfficeXmlNode plot = ChartSpaceNode().Child(C, "chart").Child(C, "plotArea");
                 OfficeOpenXmlChartSecondaryAxis.QualifyLinearProjection(plot);
-                var bubble = ReadBubbleImageSettings(plot, data);
+                var bubble = ReadBubbleImageSettings(plot);
                 OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, cells.HiddenSeries);
                 OfficeChartLayout? layout = CreateImageExportLayout(cells);
                 IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics(cells).Concat(bubble.Diagnostics)
