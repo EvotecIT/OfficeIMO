@@ -304,7 +304,6 @@ namespace OfficeIMO.Excel {
                     ApplyDefaultChartTheme(chartPart);
                 if (_excelDocument.DefaultChartStylePreset != null) {
                     ApplyChartStyle(chartPart, _excelDocument.DefaultChartStylePreset);
-                    ExcelChartUtils.ApplyChartStyleLines(chartPart);
                 }
                 string chartRelId = drawingPart.GetIdOfPart(chartPart)!;
 
@@ -369,7 +368,6 @@ namespace OfficeIMO.Excel {
                 if (_excelDocument.DefaultChartStylePreset != null) {
                     stageWatch?.Restart();
                     ApplyChartStyle(chartPart, _excelDocument.DefaultChartStylePreset);
-                    ExcelChartUtils.ApplyChartStyleLines(chartPart);
                     ReportChartTiming(stageWatch, "AddChartInternal.ApplyChartStyle");
                 }
 

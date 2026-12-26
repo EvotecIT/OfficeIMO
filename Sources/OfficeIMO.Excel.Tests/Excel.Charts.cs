@@ -1775,11 +1775,6 @@ namespace OfficeIMO.Tests
                 var chartPart = wsPart.DrawingsPart!.ChartParts.First();
                 Assert.NotNull(chartPart.GetPartsOfType<ChartStylePart>().FirstOrDefault());
                 Assert.NotNull(chartPart.GetPartsOfType<ChartColorStylePart>().FirstOrDefault());
-                // The axis lines of the style, which Excel does not take from its part: 0.75 pt light gray, none beside the values.
-                C.PlotArea plot = chartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!;
-                Assert.Equal(9525, plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.Width!.Value);
-                Assert.Equal(9525, plot.GetFirstChild<C.ValueAxis>()!.MajorGridlines!.ChartShapeProperties!.GetFirstChild<A.Outline>()!.Width!.Value);
-                Assert.NotNull(plot.GetFirstChild<C.ValueAxis>()!.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
             }
         }
 
