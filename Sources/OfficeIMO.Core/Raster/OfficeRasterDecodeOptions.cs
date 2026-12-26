@@ -165,6 +165,12 @@ internal static class OfficeRasterDecodeOptionsCancellation {
 public sealed class OfficeRasterDecodeInfo {
     internal bool UsedCallerCodec { get; set; }
 
+    internal const string HdrToneMappedMessage =
+        "The HDR picture was tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.";
+
+    /// <summary>True when a PQ or HLG picture was tone-mapped to sRGB.</summary>
+    internal bool HdrToneMapped { get; set; }
+
     /// <summary>The missing platform component when decoding requires a licensed system codec.</summary>
     public OfficeRasterCodecUnavailableReason CodecUnavailableReason { get; internal set; }
 
@@ -235,7 +241,7 @@ public sealed class OfficeRasterDecodeInfo {
     /// <summary>True when a static result intentionally represents only one frame of an animated source.</summary>
     public bool AnimationDiscarded => Succeeded && !DecodedAllFrames && IsAnimated;
 
-    /// <summary>Stable human-readable reason when decoding did not complete or discarded animation.</summary>
+    /// <summary>Stable human-readable reason when decoding did not complete, discarded animation or tone-mapped an HDR picture.</summary>
     public string? Diagnostic { get; }
 
     /// <summary>Format-neutral frame/page inventory when the container could be inspected safely.</summary>

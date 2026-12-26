@@ -835,6 +835,8 @@ internal static partial class PdfWriter {
                             continue;
                         }
                     }
+                    if (img.PreparedStream?.HdrToneMapped == true)
+                        opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
                     if (!img.IsOpacityData) ApplyPlacementAwareImageOptimization(img, opts, optimizedImageCache, cancellationToken);
                     if (!TryBuildImageStream(img, out var imageStream, out string? unsupportedReason)) {
                         throw new NotSupportedException(unsupportedReason ?? "Image format is not supported.");

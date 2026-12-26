@@ -249,11 +249,13 @@ internal static partial class OfficeRasterImageDecoder {
 
         if (format == OfficeImageFormat.Heic) {
             bool decoded = OfficeHeifImageComposer.TryDecode(bytes, effective, out image, out var availability, out string? diagnostic,
-                out OfficeImageOrientation sourceOrientation, out bool orientationNormalized);
-            info = new OfficeRasterDecodeInfo(format, 1, 0, decoded, diagnostic, container) {
+                out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out bool heicToneMapped);
+            info = new OfficeRasterDecodeInfo(format, 1, 0, decoded,
+                decoded && heicToneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : diagnostic, container) {
                 CodecUnavailableReason = availability.Reason,
                 SourceOrientation = sourceOrientation,
                 OrientationNormalized = orientationNormalized,
+                HdrToneMapped = heicToneMapped,
                 UsedCallerCodec = decoded,
                 Failure = decoded ? OfficeRasterDecodeFailure.None : availability.IsAvailable ? OfficeRasterDecodeFailure.InvalidOrUnsupported : OfficeRasterDecodeFailure.CodecUnavailable
             };
@@ -261,7 +263,7 @@ internal static partial class OfficeRasterImageDecoder {
         }
 
         effective.CancellationToken.ThrowIfCancellationRequested();
-        bool avifCallerCodecEligible = false;
+        bool avifCallerCodecEligible = false, avifToneMapped = false;
         bool success;
         if (inspectedImage != null) {
             image = inspectedImage;
@@ -280,7 +282,7 @@ internal static partial class OfficeRasterImageDecoder {
                     bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image),
                 OfficeImageFormat.JpegXr => OfficeJpegXrDecoder.TryDecode(bytes, effective, out image),
                 OfficeImageFormat.Jpeg2000 or OfficeImageFormat.Jpeg2000Codestream => OfficeJpeg2000Decoder.TryDecodeRaster(bytes, effective, out image),
-                OfficeImageFormat.Avif => OfficeAvifCodec.TryDecode(bytes, effective, out image, out avifCallerCodecEligible),
+                OfficeImageFormat.Avif => OfficeAvifCodec.TryDecode(bytes, effective, out image, out avifCallerCodecEligible, out avifToneMapped),
                 OfficeImageFormat.Icon => OfficeIconDecoder.TryDecode(bytes, effective, out image),
                 _ => false
             };
@@ -294,8 +296,9 @@ internal static partial class OfficeRasterImageDecoder {
             (format != OfficeImageFormat.Avif || avifCallerCodecEligible))
             success = usedCallerCodec = TryDecodeWithOptionalCodec(bytes, effective, container, out image);
         if (!success) image = null;
+        bool toneMapped = success && !usedCallerCodec && avifToneMapped;
         info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, success,
-            success ? null : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec };
+            success ? (toneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : null) : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec, HdrToneMapped = toneMapped };
         SetOrientationEvidence(bytes, effective, info);
         return success;
     }

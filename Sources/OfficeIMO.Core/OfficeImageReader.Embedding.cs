@@ -12,7 +12,13 @@ public static partial class OfficeImageReader {
     /// <param name="cancellationToken">Cancels identification and conversion.</param>
     /// <exception cref="NotSupportedException">The required system codec is unavailable or the HEIC profile is unsupported.</exception>
     public static byte[] NormalizeForEmbedding(byte[] encodedBytes, OfficeRasterDecodeOptions? options, out OfficeImageInfo info,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        NormalizeForEmbedding(encodedBytes, options, out info, out _, cancellationToken);
+
+    /// <summary>Also tells whether an HDR picture was tone-mapped, for callers that write a report.</summary>
+    internal static byte[] NormalizeForEmbedding(byte[] encodedBytes, OfficeRasterDecodeOptions? options, out OfficeImageInfo info,
+        out bool hdrToneMapped, CancellationToken cancellationToken) {
+        hdrToneMapped = false;
         ArgumentNullException.ThrowIfNull(encodedBytes);
         var effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
         effective.Validate();
@@ -32,6 +38,7 @@ public static partial class OfficeImageReader {
         effective.CancellationToken.ThrowIfCancellationRequested();
         if (!TryIdentifyByContent(png, null, effective.CancellationToken, out info))
             throw new InvalidDataException("The normalized HEIC image is not a valid PNG.");
+        hdrToneMapped = diagnostic.HdrToneMapped;
         return png;
     }
 }

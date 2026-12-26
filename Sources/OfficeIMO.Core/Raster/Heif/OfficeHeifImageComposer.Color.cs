@@ -1,11 +1,12 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeHeifImageComposer {
-    private void ApplyColor(OfficeRasterImage image, OfficeHeifItemInfo item) {
+    /// <returns>True when a PQ or HLG picture was tone-mapped.</returns>
+    private bool ApplyColor(OfficeRasterImage image, OfficeHeifItemInfo item) {
         var properties = item.PropertyAssociations.Where(p => p.PropertyType == "colr").ToArray();
         if (properties.Length == 0 && item.ItemType is "grid" or "iden") {
             uint[] children = Targets(item.ItemId, "dimg");
-            if (children.Length > 0) { ApplyColor(image, FindItem(children[0])); return; }
+            if (children.Length > 0) return ApplyColor(image, FindItem(children[0]));
         }
         OfficeHeifItemPropertyAssociationInfo? icc = null, nclx = null;
         foreach (var property in properties) {
@@ -44,7 +45,8 @@ internal sealed partial class OfficeHeifImageComposer {
             }
         } else if (nclx != null) {
             int p = nclx.PayloadOffset + 4;
-            OfficeAvifColorConverter.ConvertRgbToSrgb(image, (ushort)U16(_bytes, p), (ushort)U16(_bytes, p + 2), _options.CancellationToken);
+            return OfficeAvifColorConverter.ConvertRgbToSrgb(image, (ushort)U16(_bytes, p), (ushort)U16(_bytes, p + 2), _options.CancellationToken);
         }
+        return false;
     }
 }
