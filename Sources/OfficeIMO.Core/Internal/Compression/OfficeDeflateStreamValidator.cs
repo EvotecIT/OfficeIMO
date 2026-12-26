@@ -103,8 +103,9 @@ namespace OfficeIMO.Core.Internal {
             ref long outputCount,
             long maximumOutputBytes,
             ref bool outputLimitExceeded) {
-            if (!TryReadStoredLength(reader, out int length) || !reader.IsWithinWork(outputCount + 2L * length)
-                || !reader.TrySkipBytes(length)) {
+            // Content that the source doesn't have is damage, also when the work limit wouldn't allow it.
+            if (!TryReadStoredLength(reader, out int length) || length > reader.SourceBytes - reader.ConsumedBytes
+                || !reader.IsWithinWork(outputCount + 2L * length) || !reader.TrySkipBytes(length)) {
                 return false;
             }
             if (outputCount > maximumOutputBytes - length) {
@@ -435,6 +436,9 @@ namespace OfficeIMO.Core.Internal {
 
             /// <summary>The most compressed and decoded bytes together.</summary>
             internal long MaximumWork { get; set; } = long.MaxValue;
+
+            /// <summary>The compressed bytes that the source has, also those behind the work limit.</summary>
+            internal long SourceBytes { get; set; } = long.MaxValue;
 
             internal bool WorkExceeded { get; private set; }
 

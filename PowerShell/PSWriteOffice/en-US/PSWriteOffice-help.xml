@@ -106018,7 +106018,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RemoveQueryStrings</maml:name>
           <maml:description>
-            <maml:para>Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.</maml:para>
+            <maml:para>Remove the query string and the fragment from the home and startup pages. A user name and password in front of the host are always removed. Paths stay, and can still hold passwords and tokens.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -106045,7 +106045,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RemoveQueryStrings</maml:name>
         <maml:description>
-          <maml:para>Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.</maml:para>
+          <maml:para>Remove the query string and the fragment from the home and startup pages. A user name and password in front of the host are always removed. Paths stay, and can still hold passwords and tokens.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

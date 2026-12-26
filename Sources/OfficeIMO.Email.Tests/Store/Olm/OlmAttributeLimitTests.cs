@@ -23,6 +23,11 @@ public sealed class OlmAttributeLimitTests {
         Check("<r:contact a='' xmlns='urn:d'/>", 2);
     }
 
+    /// <summary>A normal read counts a declaration that repeats the root's. Repair leaves it out, so it can keep the record.</summary>
+    [Fact]
+    public void RepairKeepsARecordThatIsOverTheLimitOnlyByARepeatedDeclaration() =>
+        Check("<contact xmlns:r='urn:r'><OPFContactCopyDisplayName>X</OPFContactCopyDisplayName></contact>", 1, isKeptByRepair: true);
+
     [Fact]
     public void GeneratedRecordsOverTheLimitAreRefusedAlone() {
         var random = new Random(20261226);
@@ -33,7 +38,7 @@ public sealed class OlmAttributeLimitTests {
         }
     }
 
-    private static void Check(string record, int limit) {
+    private static void Check(string record, int limit, bool isKeptByRepair = false) {
         // The small records have one field, so they fit every limit.
         static string Contact(string name) => "<contact><OPFContactCopyDisplayName>" + name + "</OPFContactCopyDisplayName></contact>";
         string contacts = "<contacts xmlns:r='urn:r'>" + Contact("One") + record + Contact("Two") + "</contacts>";
@@ -63,7 +68,7 @@ public sealed class OlmAttributeLimitTests {
                 Assert.True(report.Entries.Select(entry => entry.SourceLocation)
                     .SequenceEqual(Enumerable.Range(0, 3).Select(index => Location + "#" + index)), context);
                 Assert.True(report.Entries.Select(entry => entry.Status == EmailStoreSalvageStatus.NotRecovered)
-                    .SequenceEqual(new[] { false, refused, false }), context);
+                    .SequenceEqual(new[] { false, refused && !(isKeptByRepair && damage.Length > 0), false }), context);
                 Assert.True(report.Entries[0].Subject == "One" && report.Entries[2].Subject == "Two", context);
             });
         }

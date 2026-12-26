@@ -82,10 +82,11 @@ internal sealed partial class BZip2Decoder {
 
             if (runLength > 0) {
                 Charge(0, runLength);
-                _chargedRuns += runLength;
                 EnsureColumnCapacity(length + runLength, blockCapacity);
                 byte front = _symbols[0];
+                // Both count the run or neither does, so a refusal above can't take work back.
                 _occurrences[front] += runLength;
+                _chargedRuns += runLength;
                 int end = length + runLength;
                 while (length < end) {
                     if ((length & 4095) == 0) _token.ThrowIfCancellationRequested();

@@ -20,7 +20,7 @@ public sealed class GetOfficeBrowserSettingCommand : OfficeBrowserCmdlet {
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public BrowserProfile Profile { get; set; } = null!;
 
-    /// <summary>Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.</summary>
+    /// <summary>Remove the query string and the fragment from the home and startup pages. A user name and password in front of the host are always removed. Paths stay, and can still hold passwords and tokens.</summary>
     [Parameter]
     public SwitchParameter RemoveQueryStrings { get; set; }
 

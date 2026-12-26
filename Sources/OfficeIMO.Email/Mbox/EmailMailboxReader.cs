@@ -185,7 +185,7 @@ internal sealed class EmailMailboxReader {
     /// <summary>Whether a line is a separator with a complete date right after the sender, and not a sentence that has one.</summary>
     private static bool IsDatedEnvelope(string raw) {
         ParseEnvelope(raw, out _, out DateTimeOffset? date, out string dateText);
-        return date.HasValue && MimeDateParser.StartsWithDate(dateText);
+        return date.HasValue && MimeDateParser.StartsWithDate(MimeDateParser.RemoveComments(dateText, out _).Trim());
     }
 
     private static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date, out string dateText) {

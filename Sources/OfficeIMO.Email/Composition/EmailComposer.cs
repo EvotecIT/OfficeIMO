@@ -60,7 +60,7 @@ internal static partial class EmailComposer {
             // An answer to a message of one's own goes on to the people who got it. The author decides that: somebody else can also
             // ask for answers to one's own address, and that is no reason to write to the other people.
             bool isOwnMessage = !replyAll && draft.Recipients.Count == 0 && replyTargets.Append(original.From).All(IsOwn) &&
-                MimeAddressParser.ParseMany(MimeHeaderParser.GetRawValue(original.Headers, "From")).Skip(1).All(IsOwn);
+                MimeAddressParser.RetainedAuthors(MimeHeaderParser.GetRawValue(original.Headers, "From"), original.From, new List<EmailDiagnostic>(), "From").Skip(1).All(IsOwn);
             if (replyAll && followUp.Length == 0 || isOwnMessage) {
                 foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.To)) Add(recipient.Address, EmailRecipientKind.To);
                 if (replyAll) foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.Cc)) Add(recipient.Address, EmailRecipientKind.Cc);
