@@ -17,7 +17,9 @@ internal enum PdfPunctuationFit {
     /// <summary>A space can shrink to half of the average character width of its font, and justified text widens it up to the whole of it.</summary>
     Spaces = 16,
     /// <summary>With <see cref="Spaces"/>, a space keeps a quarter of the character size instead.</summary>
-    BalancedSpaces = 32
+    BalancedSpaces = 32,
+    /// <summary>The run's last character carries the space that separates East Asian from Latin text.</summary>
+    EndsWithGap = 64
 }
 
 internal static partial class PdfWriter {
@@ -53,11 +55,13 @@ internal static partial class PdfWriter {
         CountCompressibleMarks(line[index].Text, !line[index].LeadingSpace && EndsWithCharacter(line, index)) * MarkCompression(line[index]);
 
     /// <summary>Whether a segment ends with the space Word adds where East Asian and Latin text meet.</summary>
-    private static bool EndsWithAutomaticGap(RichSeg segment, char next) => segment.InlineElement == null && segment.Text.Length > 0 &&
-        EndsWithAutomaticGap(segment, LastCharacter(segment.Text), next);
+    private static bool EndsWithAutomaticGap(RichSeg segment, char next, PdfPunctuationFit rules) => segment.InlineElement == null && segment.Text.Length > 0 &&
+        rules.HasFlag(PdfPunctuationFit.EndsWithGap) && MeetsOtherScript(LastCharacter(segment.Text), next);
 
     // The quarter of the character size that separates the two is part of the segment's own character spacing.
-    private static bool EndsWithAutomaticGap(RichSeg segment, char character, char next) => segment.CharacterSpacing > 0D &&
+    private static bool EndsWithAutomaticGap(RichSeg segment, char character, char next) => Permits(segment, PdfPunctuationFit.EndsWithGap) && MeetsOtherScript(character, next);
+
+    private static bool MeetsOtherScript(char character, char next) =>
         IsEastAsianText(character) != IsEastAsianText(next) && IsSpacedCharacter(character) && IsSpacedCharacter(next);
 
     // A supplementary ideograph is known by its first surrogate.
@@ -89,7 +93,8 @@ internal static partial class PdfWriter {
             expansion += WordPreferredExpansionCapacity(segment);
             if (segment.InlineElement != null || segment.Text.Length == 0) continue;
             if ((index + 1 >= runStart && punctuation.HasFlag(PdfPunctuationFit.Gaps) || PermitsGap(line, index)) &&
-                EndsWithAutomaticGap(segment, index + 1 < line.Count ? FirstCharacter(line, index + 1) : following[0])) {
+                EndsWithAutomaticGap(segment, index + 1 < line.Count ? FirstCharacter(line, index + 1) : following[0],
+                    index >= runStart ? run : segment.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None)) {
                 compression += AutomaticGap(segment) / 2D;
                 expansion += AutomaticGap(segment);
             }
@@ -142,7 +147,7 @@ internal static partial class PdfWriter {
             last = segment;
             if (Permits(segment, PdfPunctuationFit.Compresses))
                 marks += MarkCompression(line, index);
-            if (PermitsGap(line, index) && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1)))
+            if (PermitsGap(line, index) && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1), segment.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None))
                 marks += AutomaticGap(segment) / 2D;
         }
         if (last == null) return false;

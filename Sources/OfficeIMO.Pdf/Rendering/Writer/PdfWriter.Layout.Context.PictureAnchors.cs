@@ -304,7 +304,7 @@ internal static partial class PdfWriter {
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : IndentFirstRow(ResolveFlowRowFrame(left, available, rowTop, required,
-                        minimumWidth > 0D ? minimumWidth + indent : minimumWidth, exclusions, column), indent);
+                        minimumWidth, exclusions, column, indent), indent);
                 // A paragraph that finds no room beside a floating table starts below it, with its spacing before.
                 if (row == 0 && spacingBefore > 0D && resolved is { Gap: > 0D } moved &&
                     floatingTables.Any(table => ReferenceEquals(table.Page, currentPage) && Math.Abs(rowTop - moved.Gap - table.Bottom) <= .001D))

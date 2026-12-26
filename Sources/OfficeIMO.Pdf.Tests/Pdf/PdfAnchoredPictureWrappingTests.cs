@@ -167,6 +167,15 @@ public sealed class PdfAnchoredPictureWrappingTests {
         }
     }
 
+    // The indent takes its room beside the left edge, where the word does not fit, and not to the right of the picture.
+    [Fact]
+    public void FirstLineIndentTakesNoRoomBehindThePicture() {
+        PdfParagraphStyle style = PictureStyle(PdfImageTextWrapKind.Square);
+        style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(20D);
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Paragraph(p => p.AddText(new string('W', 9)), style: style).ToBytes());
+        Assert.True(pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X) > 216D);
+    }
+
     // The line no page has room for below its picture is laid over it, and its bookmark goes with it.
     [Fact]
     public void BookmarkOfALineLaidOverATallPicturePointsAtTheLine() {

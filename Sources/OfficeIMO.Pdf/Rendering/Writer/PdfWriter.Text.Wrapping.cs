@@ -408,7 +408,7 @@ internal static partial class PdfWriter {
 
         // Latin text goes by the East Asian text it follows without a space.
         PdfPunctuationFit CurrentPunctuation() => ((currentRunBreakRules?.Punctuation ?? PdfPunctuationFit.None) | (PrecedingBreakRules()?.Punctuation ?? PdfPunctuationFit.None)) &
-            ~(PdfPunctuationFit.Spaces | PdfPunctuationFit.BalancedSpaces);
+            ~(PdfPunctuationFit.Spaces | PdfPunctuationFit.BalancedSpaces | PdfPunctuationFit.EndsWithGap);
 
         bool EndsWithEastAsianWord(List<RichSeg> line) => !pendingLeadingSeparator && GetUnfinishedWord(line).Any(IsEastAsianText);
 

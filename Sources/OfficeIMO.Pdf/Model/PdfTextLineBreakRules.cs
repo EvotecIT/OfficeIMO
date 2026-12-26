@@ -31,6 +31,11 @@ internal sealed class PdfTextLineBreakRules {
     internal PdfTextLineBreakRules WithPunctuation(PdfPunctuationFit punctuation) =>
         new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation };
 
+    private PdfTextLineBreakRules? endingWithGap;
+
+    /// <summary>These rules for a run whose last character carries the space between East Asian and Latin text.</summary>
+    internal PdfTextLineBreakRules EndingWithGap => endingWithGap ??= WithPunctuation(Punctuation | PdfPunctuationFit.EndsWithGap);
+
     /// <summary>Whether a line can end before a character of the text because of the one that precedes it.</summary>
     internal bool BreaksBetween(char before, string text, int index) => BreaksBetween(before, text, index, this);
 

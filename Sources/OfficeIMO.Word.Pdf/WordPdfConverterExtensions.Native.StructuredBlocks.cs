@@ -161,8 +161,12 @@ namespace OfficeIMO.Word.Pdf {
             value = GetNativeBuiltInPropertyValue(document, properties);
             // Content that already shows the property's value keeps its own paragraphs and formatting.
             return !string.IsNullOrWhiteSpace(value) && !HasSameNativeText(value!, string.Concat(
-                sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Select(text => text.InnerText)));
+                sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Where(text => !IsNativeTextBoxText(text, sdtBlock)).Select(text => text.InnerText)));
         }
+
+        /// <summary>Whether text belongs to a text box anchored in the block, and not to the block's own paragraphs.</summary>
+        private static bool IsNativeTextBoxText(OfficeXmlNode text, OfficeXmlNode block) =>
+            text.Ancestors().TakeWhile(ancestor => ancestor != block).Any(ancestor => ancestor.LocalName == "txbxContent");
 
         /// <summary>
         /// Writes the current value of a document property into the paragraph of each block bound to it, whose stored text can be
@@ -177,7 +181,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (!TryGetNativeStructuredBlockPropertyValue(snapshot, block, out string? value) ||
                         string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
                         !content.WChild("p").Exists || !content.Elements().All(child => child.IsW("p"))) continue;
-                    List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any()).ToList();
+                    List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any() && !IsNativeTextBoxText(text, content)).ToList();
                     // The value must be drawn, and must not look like something a reviewer wrote. A field draws its own result.
                     // Without such a run the value is drawn as plain text.
                     HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content);

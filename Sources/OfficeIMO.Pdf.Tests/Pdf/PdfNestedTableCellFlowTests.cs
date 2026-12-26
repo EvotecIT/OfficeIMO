@@ -369,6 +369,7 @@ public class PdfNestedTableCellFlowTests {
     [InlineData(20D, 5, 0D)]
     [InlineData(20D, 30, 0D)]
     [InlineData(200D, 45, 0D)]
+    [InlineData(200D, 5, 0D)]
     [InlineData(60D, 5, 40D)]
     public void TablePlacedFromTheTopOfItsCellStaysBesideTheTextThere(double offset, int anchorLine, double panelPadding) {
         var floating = Style();
@@ -418,6 +419,34 @@ public class PdfNestedTableCellFlowTests {
         Assert.Equal(place, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == "INNER")).Number);
         double Y(string text) => Assert.Single(pdf.GetPage(place).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
         Assert.InRange(Y("INNER") - Y(beside), -12D, 12D);
+    }
+
+    // The row shows 20 points of its cell: a line and part of the picture, but neither the last line nor the box.
+    [Fact]
+    public void RowOfExactHeightCutsPicturesLinksAndFields() {
+        var style = Style();
+        style.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(20D) };
+        var linked = new RichParagraphBlock(new[] { PdfTextRun.Link("HIDDEN", "https://example.test/") }, OfficeAlignment.Left, null, ParagraphStyle());
+        var picture = new PdfTableCellImage(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(60D), OfficeLength.Points(60D));
+        var cells = new[] {
+            new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { Paragraph("ONE") }, images: new[] { picture }),
+            new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { Paragraph("TWO"), Paragraph("THREE"), Paragraph("FOUR"), linked },
+                checkBoxes: new[] { new PdfTableCellCheckBox("Hidden") })
+        };
+
+        byte[] bytes = PdfDocument.Create(Options()).Table(new[] { cells }, style: style).ToBytes();
+        Assert.Empty(PdfInspector.Inspect(bytes).LinkAnnotations);
+        Assert.Empty(PdfInspector.Inspect(bytes).FormFields);
+        using var pdf = PdfPigDocument.Open(bytes);
+        int depth = 0, clipDepth = int.MaxValue;
+        var clipped = new List<bool>();
+        foreach (var operation in pdf.GetPage(1).Operations) {
+            if (operation.Operator == "q") depth++;
+            else if (operation.Operator == "Q" && --depth < clipDepth) clipDepth = int.MaxValue;
+            else if (operation.Operator is "W" or "W*") clipDepth = Math.Min(clipDepth, depth);
+            else if (operation.Operator == "Do") clipped.Add(clipDepth <= depth);
+        }
+        Assert.Equal(new[] { true }, clipped);
     }
 
     [Fact]

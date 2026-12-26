@@ -103,6 +103,22 @@ public partial class Word {
         Assert.Equal("LAST", pdf.GetPage(3).GetWords().Last().Text);
     }
 
+    // The table sets a thick rule between its rows, which the rows can turn off for themselves.
+    [Theory]
+    [InlineData(false, 5.5D)]
+    [InlineData(true, 0D)]
+    public void SaveAsPdf_RowExceptionsTurnOffTheRuleInsideAMergedCell(bool exception, double growth) {
+        string except = exception ? "<w:tblPrEx><w:tblBorders><w:insideH w:val=\"nil\"/></w:tblBorders></w:tblPrEx>" : "";
+        double Advance(int size) {
+            using var pdf = OpenTableRulePdf(TableRuleTable("<w:tblBorders><w:insideH w:val=\"single\" w:sz=\"" + size + "\"/></w:tblBorders>", new[] { 2000, 2000 },
+                TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("MERGED"), "<w:vMerge w:val=\"restart\"/>"), TableRuleCell(2000, TableRuleParagraph("UPPER"))).Replace("<w:tr>", "<w:tr>" + except),
+                TableRuleRow("", TableRuleCell(2000, TableRuleParagraph(""), "<w:vMerge/>"), TableRuleCell(2000, TableRuleParagraph("LOWER"))).Replace("<w:tr>", "<w:tr>" + except)));
+            return TableRuleY(pdf, "UPPER") - TableRuleY(pdf, "LOWER");
+        }
+
+        Assert.Equal(growth, Advance(48) - Advance(4), 1);
+    }
+
     [Fact]
     public void SaveAsPdf_MergedCellTakesItsBottomBorderFromItsLastRow() {
         const string noBottom = "<w:tcBorders><w:bottom w:val=\"nil\"/></w:tcBorders>";

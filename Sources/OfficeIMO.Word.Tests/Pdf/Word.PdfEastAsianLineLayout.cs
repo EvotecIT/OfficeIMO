@@ -180,6 +180,11 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         if (end is { } edge) Assert.Equal(edge, line[line.Count - 1] + 20D - line[0], 0);
     }
 
+    // Without automatic spaces the letter's own spacing of a point is all there is between it and the ideographs.
+    [Fact]
+    public void AuthoredSpacingIsNoAutomaticSpaceToSqueeze() =>
+        Assert.Equal(5, FirstLine(Letters("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", true, false, justified: (122, true, true), tracked: true)).Count);
+
     // Ideographs outside the first plane and compatibility ideographs squeeze a line as the common ones do.
     [Theory]
     [InlineData("\U00020000")]
@@ -202,7 +207,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false) {
+        bool modern = false, bool distributed = false, bool tracked = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -223,6 +228,10 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
+        if (tracked) {
+            paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = 20 }, run.RunProperties.GetFirstChild<W.FontSize>()));
+            paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.AutoSpaceDE { Val = false }));
+        }
         if (digitSpacing is { } digits) paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties())
             .AddChild(new W.AutoSpaceDN { Val = digits }));
         if (justified is { } page) {

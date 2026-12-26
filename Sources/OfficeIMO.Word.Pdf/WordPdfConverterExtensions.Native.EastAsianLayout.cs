@@ -105,8 +105,10 @@ namespace OfficeIMO.Word.Pdf {
                 int last = NativeLastCharacterStart(text, text.Length);
                 if (last > 0) result.Insert(index++, run.WithText(text.Substring(0, last)));
                 double fontSize = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize;
-                result.Insert(index, run.WithText(text.Substring(last)).WithCharacterSpacing(
-                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing)));
+                PdfCore.PdfTextRun spaced = run.WithText(text.Substring(last)).WithCharacterSpacing(
+                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing));
+                spaced.LineBreakRules = (spaced.LineBreakRules ?? PdfCore.PdfTextLineBreakRules.Default).EndingWithGap;
+                result.Insert(index, spaced);
             }
         }
 

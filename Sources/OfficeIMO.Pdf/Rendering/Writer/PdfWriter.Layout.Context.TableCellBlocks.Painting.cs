@@ -38,16 +38,19 @@ internal static partial class PdfWriter {
             int? structure = RegisterStructureContainer(headerScope.Length != 0 ? "TH" : "TD", rowStructure,
                 headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(cell.Column));
             TableCellContentFrame clip = GetTableCellInkClipFrame(style, row, cell.Column, left, top, width, height);
-            int annotationStart = currentPage!.Annotations.Count;
+            int annotationStart = currentPage!.Annotations.Count, imageStart = currentPage.Images.Count, fieldStart = currentPage.FormFields.Count;
+            // A row of exact height holds more than it shows.
+            bool cut = GetTableRowFixedHeight(style, row).HasValue;
             var canvases = orderedCellCanvases;
             var ownCanvases = orderedCellCanvases = new();
             BeginRoundedClip(sb, clip.Left, clip.Top - clip.Height, clip.Width, clip.Height, 0D, false, false, false, false);
             PaintFootnoteUnits(prepared.Units, fragment.Start, fragment.Count, ref contentTop, fragment.Height,
                 fragment.Tables, fragment.StartTable != null, left + padLeft, structure, "P");
+            if (cut) CutImagesAndFields(clip, imageStart, fieldStart);
             EndRoundedClip(sb);
             orderedCellCanvases = canvases;
             ClipLinkAnnotations(currentPage!.Annotations, annotationStart, clip.Left, clip.Top - clip.Height,
-                clip.Width, clip.Height, imagesOnly: true);
+                clip.Width, clip.Height, imagesOnly: !cut);
             // Drawings that float beside the text can reach past the cell, so its edges do not cut them.
             foreach (var floating in ownCanvases) {
                 double? previous = paragraphCanvasLeft;
@@ -69,6 +72,20 @@ internal static partial class PdfWriter {
                 });
             }
             pageDirty = true;
+        }
+
+        // Pictures are painted after the page's text and fields are not page content, so the cell's clip reaches neither.
+        private void CutImagesAndFields(TableCellContentFrame clip, int imageStart, int fieldStart) {
+            double right = clip.Left + clip.Width, bottom = clip.Top - clip.Height;
+            for (int index = imageStart; index < currentPage!.Images.Count; index++) {
+                PageImage image = currentPage.Images[index];
+                if (image.IsBackgroundDecoration || !string.IsNullOrEmpty(image.InlineDrawToken)) continue;
+                GetImageAnnotationBounds(image, out double x1, out double y1, out double x2, out double y2);
+                if (x1 >= clip.Left - .001D && x2 <= right + .001D && y1 >= bottom - .001D && y2 <= clip.Top + .001D) continue;
+                image.InlineDrawToken = AllocateInlineImageDrawToken(currentPage);
+                sb.Append(image.InlineDrawToken);
+            }
+            ClipFrameRectangles(currentPage.FormFields, fieldStart, clip.Left, bottom, right, clip.Top, field => (field.X1, field.Y1, field.X2, field.Y2), null);
         }
     }
 }

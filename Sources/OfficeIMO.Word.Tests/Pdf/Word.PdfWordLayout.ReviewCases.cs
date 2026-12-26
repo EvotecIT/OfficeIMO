@@ -149,6 +149,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Contains("BoundTitle", pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    // A text box anchored in front of the bound text keeps its own.
+    [Fact]
+    public void SaveAsPdf_BoundTextLeavesTheTextBoxBeforeItAlone() {
+        string box = AnchoredShape(7, 0, 60D, "FFFFFF", Paragraph("BOX", 240), "t");
+        using WordDocument document = Load("<w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/></w:sdtPr><w:sdtContent><w:p>" +
+            "<w:r>" + box + "</w:r><w:r><w:t>Stored</w:t></w:r></w:p></w:sdtContent></w:sdt>" + Exact("END", 20D));
+        document.Properties.Title = "BoundTitle";
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "BOX", "BoundTitle", "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text).OrderBy(text => text, StringComparer.Ordinal));
+    }
+
     [Fact]
     public void SaveAsPdf_PictureInTheTextOfACellGroupIsDrawnOnce() {
         string size = $"cx=\"{Emus(200D)}\" cy=\"{Emus(60D)}\"";
