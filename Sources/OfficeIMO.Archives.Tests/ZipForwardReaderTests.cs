@@ -423,6 +423,20 @@ public sealed class ZipForwardReaderTests {
 
     private static int ArchiveLittleEndianAt(byte[] bytes, int offset) => bytes[offset] | bytes[offset + 1] << 8;
 
+    [Theory]
+    [InlineData(0, 15, true)]
+    [InlineData(50, 15, true)]
+    [InlineData(50, 65, true)]
+    [InlineData(200, 15, false)]
+    [InlineData(200, 215, false)]
+    public void AStoredBlockThatIsCutOffIsDamagedAtAnyWorkLimit(int present, long work, bool isDamaged) {
+        // A gzip header and a last stored block of 200 bytes. The rest of the file is missing.
+        byte[] file = new byte[] { 0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff, 1, 200, 0, 0x37, 0xff }.Concat(new byte[present]).ToArray();
+        var options = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = work };
+        Exception error = Assert.ThrowsAny<Exception>(() => ArchiveCodec.Decompress(new MemoryStream(file), new MemoryStream(), options));
+        Assert.IsType(isDamaged ? typeof(OfficeInvalidFileException) : typeof(OfficeLimitExceededException), error);
+    }
+
     /// <summary>Does something once when a read starts at or after a position.</summary>
     private sealed class InterruptedStream(byte[] bytes, long position, Action? interrupt) : MemoryStream(bytes, writable: false) {
         public override bool CanSeek => false;

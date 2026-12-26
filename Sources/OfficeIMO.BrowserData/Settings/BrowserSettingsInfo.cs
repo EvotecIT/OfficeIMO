@@ -33,9 +33,9 @@ public sealed class BrowserSettingsInfo {
     public string ProfileName { get; }
 
     /// <summary>
-    /// The home page. Firefox can have several. An address never comes with a password; one that could have it in an
-    /// unusual place is left out, with a diagnostic. It can also hold
-    /// private access tokens; <see cref="BrowserSettingsLoadOptions.RemoveQueryStrings"/> removes most of these.
+    /// The home page. Firefox can have several. A user name and password in front of the host are removed, and an address in which
+    /// their place isn't clear is left out, with a diagnostic. The path, query string and fragment can still hold passwords and access
+    /// tokens; <see cref="BrowserSettingsLoadOptions.RemoveQueryStrings"/> removes the query string and the fragment, but not the path.
     /// </summary>
     public IReadOnlyList<string>? HomePages { get; internal set; }
 

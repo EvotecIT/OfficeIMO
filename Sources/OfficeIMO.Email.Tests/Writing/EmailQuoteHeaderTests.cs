@@ -284,6 +284,21 @@ public sealed class EmailQuoteHeaderTests {
         Assert.Equal(expected.Length == 0, reply.Diagnostics.Any(item => item.Code == "EMAIL_COMPOSITION_NO_RECIPIENTS"));
     }
 
+    [Theory]
+    // The other authors belong to the author that was read, as when the message is saved.
+    [InlineData("me@example.test", null, "bob@example.test")]
+    [InlineData("alias@example.test", "Me", "")]
+    [InlineData("ann@example.test", null, "ann@example.test")]
+    public void ANewAuthorReplacesAllAuthorsOfTheMessage(string from, string? name, string expected) {
+        using EmailDocument source = EmailDocument.Load(Encoding.ASCII.GetBytes(
+            "From: Me <alias@example.test>, ann@example.test\r\nTo: bob@example.test\r\n\r\nOne\r\n"));
+        source.From = new EmailAddress(from, name);
+        var options = new EmailCompositionOptions();
+        options.OwnAddresses.Add("alias@example.test");
+        EmailCompositionResult reply = source.Reply(Me, "Hi", options);
+        Assert.Equal(expected, string.Join(" ", reply.Document.Recipients.Select(item => item.Address.Address)));
+    }
+
     private static EmailDocument Message() {
         var source = EmailDocument.Create().From(new EmailAddress("ann@example.test", "Ann")).Subject("Plan");
         source.Date = Sent;

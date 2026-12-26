@@ -1,8 +1,9 @@
 namespace OfficeIMO.BrowserData;
 
 /// <summary>
-/// Makes sure that a home or startup page never has a password. It doesn't look for passwords. It returns only what can't have one: an
-/// address without "@", or one where each "@" has an ordinary meaning. Everything else is left out.
+/// Makes sure that a home or startup page never has the user name and password of a host. It doesn't look for passwords, so a query
+/// such as "?password=x" stays. It returns only an address without "@", or one where each "@" has an ordinary meaning. Everything else
+/// is left out.
 /// </summary>
 internal static class PageAddress {
     private static readonly string[] WithUser = { "https://", "http://", "ftp://" };
