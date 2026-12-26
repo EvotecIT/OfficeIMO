@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.Pdf {
 
             private readonly PdfCore.PdfPunctuationFit _punctuation, _spaces;
             private readonly bool _balancesSpaces;
-            private readonly Dictionary<(PdfCore.PdfTextLineBreakRules Rules, PdfCore.PdfPunctuationFit Punctuation), PdfCore.PdfTextLineBreakRules> _withPunctuation = new();
+            private readonly Dictionary<(PdfCore.PdfTextLineBreakRules Rules, PdfCore.PdfPunctuationFit Punctuation, bool BreaksAroundMarks), PdfCore.PdfTextLineBreakRules> _withPunctuation = new();
 
             private NativeLineBreaks(WordDocument document) {
                 bool modern = UsesModernNativeWordLayout(document);
@@ -38,10 +38,8 @@ namespace OfficeIMO.Word.Pdf {
                     _punctuation = PdfCore.PdfPunctuationFit.Hangs | (compresses ? PdfCore.PdfPunctuationFit.Compresses : 0) |
                         (modern || compresses ? PdfCore.PdfPunctuationFit.Gaps : 0) | (modern ? 0 : PdfCore.PdfPunctuationFit.AnyAlignment);
                 bool squeezesSpaces = SqueezesNativeOlderSpaces(document);
-                if (squeezesSpaces) {
-                    _spaces = PdfCore.PdfPunctuationFit.Spaces;
-                    _balancesSpaces = ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;
-                }
+                if (squeezesSpaces) _spaces = PdfCore.PdfPunctuationFit.Spaces;
+                _balancesSpaces = BalancesNativeCharacterWidths(document);
                 bool older = !modern && (document.SourceFormat == WordFileFormat.Doc || UsesNativeWord2007Layout(document));
                 if (older) _plain = new PdfCore.PdfTextLineBreakRules(OlderDashes, string.Empty);
                 if (modern) {
@@ -61,15 +59,47 @@ namespace OfficeIMO.Word.Pdf {
             /// one that starts with a character its language keeps off the start of a line, as a dash can end the run before it.
             /// East Asian text has them for its punctuation marks, and all text where the spaces of a line give way.
             /// </summary>
-            internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, NativeFontMap? fonts, Func<NativeParagraphSpacing> paragraphSpacing) {
+            internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, NativeEastAsiaHint hint, NativeFontMap? fonts,
+                Func<NativeParagraphSpacing> paragraphSpacing) {
                 PdfCore.PdfTextLineBreakRules? rules = ForDashes(text, eastAsianLanguage, () => paragraphSpacing().Kinsoku != false);
                 PdfCore.PdfPunctuationFit punctuation = ContainsEastAsianText(text) ? _punctuation : 0;
-                if (punctuation != 0 && paragraphSpacing() is { OverflowPunctuation: false } or { Kinsoku: false }) punctuation &= ~PdfCore.PdfPunctuationFit.Hangs;
+                // Only Chinese, Japanese and Korean keep marks off the start and the end of a line, and Korean marks don't hang.
+                bool keepsMarks = true;
+                if (punctuation != 0) {
+                    string? script = GetNativeThemeEastAsianScript(eastAsianLanguage);
+                    NativeParagraphSpacing spacing = paragraphSpacing();
+                    // Up to Word 2010 a paragraph that turns the rules off keeps them for its marks.
+                    keepsMarks = script != null && (spacing.Kinsoku != false || _simplifiedChinese == null);
+                    if (!keepsMarks || script == "Hang" || spacing.OverflowPunctuation == false) punctuation &= ~PdfCore.PdfPunctuationFit.Hangs;
+                }
                 // Balanced spaces next to an East Asian font keep the width of half a narrow character.
-                punctuation |= _spaces | (_balancesSpaces && IsEastAsianFont(eastAsianFont, fonts) ? PdfCore.PdfPunctuationFit.BalancedSpaces : 0);
-                if (punctuation == 0) return rules;
-                var key = (rules ?? PdfCore.PdfTextLineBreakRules.Default, punctuation);
-                if (!_withPunctuation.TryGetValue(key, out PdfCore.PdfTextLineBreakRules? fitted)) _withPunctuation[key] = fitted = key.Item1.WithPunctuation(punctuation);
+                punctuation |= _spaces;
+                if (_balancesSpaces && IsEastAsianFont(eastAsianFont, fonts)) {
+                    punctuation |= PdfCore.PdfPunctuationFit.BalancedSpaces;
+                    if (hint != NativeEastAsiaHint.None && ContainsHintedCharacter(text, hint)) punctuation |= PdfCore.PdfPunctuationFit.EastAsianSymbols;
+                }
+                return punctuation == 0 ? rules : WithPunctuation(rules, punctuation, breaksAroundMarks: !keepsMarks);
+            }
+
+            /// <summary>The rules of a space that is as wide as half of an East Asian character.</summary>
+            internal PdfCore.PdfTextLineBreakRules WithWideSpaces(PdfCore.PdfTextLineBreakRules rules) =>
+                WithPunctuation(rules, rules.Punctuation | PdfCore.PdfPunctuationFit.WideSpaces);
+
+            private static bool ContainsHintedCharacter(string text, NativeEastAsiaHint hint) {
+                for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index)) {
+                    int codePoint = NativeCodePoint(text, index);
+                    if (ClassifyNativeCharacter(codePoint, hint) != ClassifyNativeCharacter(codePoint, NativeEastAsiaHint.None)) return true;
+                }
+                return false;
+            }
+
+            private PdfCore.PdfTextLineBreakRules WithPunctuation(PdfCore.PdfTextLineBreakRules? rules, PdfCore.PdfPunctuationFit punctuation,
+                bool breaksAroundMarks = false) {
+                var key = (rules ?? PdfCore.PdfTextLineBreakRules.Default, punctuation, breaksAroundMarks);
+                if (!_withPunctuation.TryGetValue(key, out PdfCore.PdfTextLineBreakRules? fitted)) {
+                    fitted = key.Item1.WithPunctuation(punctuation);
+                    _withPunctuation[key] = fitted = breaksAroundMarks ? fitted.WithBreaksAroundMarks() : fitted;
+                }
                 return fitted;
             }
 

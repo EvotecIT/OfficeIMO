@@ -121,6 +121,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (size > 0D) minimum = minimum.HasValue ? Math.Min(minimum.Value, size) : size;
             }
             if (minimum.HasValue && !endsWithLineBreak) return minimum.Value;
+            // The pictures alone size their lines on a line grid, so the paragraph asks for no more than one row.
+            if (!minimum.HasValue && paragraph.Node().ModelDescendants("drawing").Any(drawing => drawing.Child(WordXml.Wp, "inline").Exists) &&
+                PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults)) return 1D;
             double markFontSize = ResolveNativeParagraphMarkFontSize(paragraph, nativeDefaults, styleDefaults, tableRunStyleDefaults);
             return minimum.HasValue ? Math.Min(minimum.Value, markFontSize) : markFontSize;
         }

@@ -54,7 +54,7 @@ public static partial class WordPdfConverterExtensions {
         // Word takes a table's percentage of the narrowest column, whichever column the table stands in.
         double narrowestColumnWidth = definitions.Count > 0 ? definitions.Min(column => column.Width.ToPoints()) : firstColumnWidth;
         page.Content(content => content.Columns(column => {
-            var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize));
+            var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize), nativeDefaults);
             if (preserveSpacingBefore) collapseFlow.PreserveNextSpacingBefore(incomingSpacingAfter);
             INativePdfFlow flow = collapseFlow;
             int rejectedJoinUntil = -1;

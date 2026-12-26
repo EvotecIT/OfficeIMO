@@ -17,7 +17,11 @@ internal enum PdfPunctuationFit {
     /// <summary>A space can shrink to half of the average character width of its font, and justified text widens it up to the whole of it.</summary>
     Spaces = 16,
     /// <summary>With <see cref="Spaces"/>, a space keeps a quarter of the character size instead.</summary>
-    BalancedSpaces = 32
+    BalancedSpaces = 32,
+    /// <summary>Symbols that East Asian and other text share take the East Asian font.</summary>
+    EastAsianSymbols = 64,
+    /// <summary>A space is as wide as half of the character size, whatever the font's own space is.</summary>
+    WideSpaces = 128
 }
 
 internal static partial class PdfWriter {

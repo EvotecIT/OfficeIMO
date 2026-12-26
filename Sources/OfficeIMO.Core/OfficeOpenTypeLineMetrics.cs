@@ -3,12 +3,12 @@ namespace OfficeIMO.Drawing;
 /// <summary>Font-unit line metrics used by document layout, independently of PDF descriptor rounding.</summary>
 internal readonly struct OfficeOpenTypeLineMetrics {
     private OfficeOpenTypeLineMetrics(double horizontalAdvance, double ascent, double descent, OfficeOpenTypeDeviceMetrics? deviceMetrics,
-        double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch, bool isEastAsian, bool usesWindowsLine) {
+        double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch, double eastAsianLeading, bool usesWindowsLine) {
         IsFixedPitch = isFixedPitch;
         _usesWindowsLine = usesWindowsLine;
         // That leading replaces the external leading the font asks for, which SimSun, PMingLiU and Yu Gothic all have.
-        EastAsianLeadingRatio = isEastAsian ? (ascent + descent) * EastAsianLeading : 0D;
-        HorizontalAdvanceRatio = isEastAsian ? ascent + descent + EastAsianLeadingRatio : horizontalAdvance;
+        EastAsianLeadingRatio = eastAsianLeading;
+        HorizontalAdvanceRatio = eastAsianLeading > 0D ? ascent + descent + EastAsianLeadingRatio : horizontalAdvance;
         _ownAdvanceRatio = horizontalAdvance;
         AscentRatio = ascent;
         DescentRatio = descent;
@@ -23,7 +23,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     private readonly bool _usesWindowsLine;
 
     // Word gives a font made for Chinese, Japanese or Korean text three tenths more than its ascent and descent,
-    // half of it above the glyphs and half below. The font decides, so Latin text set in it gets the same line.
+    // half of it above the glyphs and half below, each in whole font units. The font decides, so Latin text set in it gets the same line.
     private const double EastAsianLeading = 0.3D;
 
     private double EastAsianLeadingRatio { get; init; }
@@ -149,13 +149,14 @@ internal readonly struct OfficeOpenTypeLineMetrics {
             advance = usual;
             windowsLine = false;
         }
+        double leading = eastAsian ? 2D * Math.Round((ascent + descent) * EastAsianLeading / 2D, MidpointRounding.AwayFromZero) / reader.UnitsPerEm : 0D;
         return advance > 0
             ? new OfficeOpenTypeLineMetrics(advance / (double)reader.UnitsPerEm, ascent / (double)reader.UnitsPerEm,
                 descent / (double)reader.UnitsPerEm, OfficeOpenTypeDeviceMetrics.TryRead(reader),
                 reader.Ascender / (double)reader.UnitsPerEm, -reader.Descender / (double)reader.UnitsPerEm,
                 reader.LineGap / (double)reader.UnitsPerEm,
                 reader.TryGetTable("post", out int postOffset, out int postLength) && postLength >= 16 &&
-                    (reader.ReadUInt16(postOffset + 12) != 0 || reader.ReadUInt16(postOffset + 14) != 0), eastAsian, windowsLine)
+                    (reader.ReadUInt16(postOffset + 12) != 0 || reader.ReadUInt16(postOffset + 14) != 0), leading, windowsLine)
             : null;
     }
 }

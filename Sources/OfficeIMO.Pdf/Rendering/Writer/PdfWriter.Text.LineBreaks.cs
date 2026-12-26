@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.TextAnalysis;
+using System.Globalization;
 
 namespace OfficeIMO.Pdf;
 
@@ -177,6 +178,10 @@ internal static partial class PdfWriter {
             if (!dashBreaksOnly || position > 0 && position <= token.Length && (rules.UsesContext && rules.Dashes.Contains(token[position - 1]) ||
                 ideographicBreaks && (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position])))) candidates[position] = false;
         }
+        if (dashBreaksOnly && ideographicBreaks) {
+            for (int index = 1; index < token.Length; index++)
+                if ((rulesAt?.Invoke(index) ?? rules).BreaksAroundMarks && BreaksBetweenEastAsianMarks(token, index)) candidates[index] = false;
+        }
         if (dashBreaksOnly) {
             for (int index = 1; index < token.Length; index++)
                 if (rules.UsesContext
@@ -186,6 +191,17 @@ internal static partial class PdfWriter {
                         : (rulesAt?.Invoke(index - 1) ?? rules).BreaksBetween(token[index - 1], token, index, rulesAt?.Invoke(index) ?? rules)) candidates[index] = token[index - 1] == PdfTextLineBreakRules.OptionalHyphen;
         }
         return candidates;
+    }
+
+    // Two East Asian characters, or one beside a mark both scripts share.
+    private static bool BreaksBetweenEastAsianMarks(string text, int index) {
+        char before = text[index - 1], after = text[index];
+        return !char.IsLowSurrogate(after) && (IsEastAsianText(before) || IsEastAsianText(after)) &&
+            (IsEastAsianText(before) || IsSharedMark(before)) && (IsEastAsianText(after) || IsSharedMark(after)) &&
+            CharUnicodeInfo.GetUnicodeCategory(after) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark);
+
+        static bool IsSharedMark(char value) => value is '%' or '\u00B0' or '\u00B7' or '\u2014' or '\u2018' or '\u2019' or '\u201C' or '\u201D' or
+            '\u2025' or '\u2026' or '\u2103';
     }
 
     private static PdfTextLineBreakRules GetDefaultLineBreakRules(PdfCreateOptions? options) =>
@@ -291,7 +307,8 @@ internal static partial class PdfWriter {
         if (!rules.UsesContext && rules.BreaksBetween(last, token, 0, tokenRules ?? GetDefaultLineBreakRules(options))) return true;
         if (!rules.UsesContext && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
         string following = token.Length > 64 ? token.Substring(0, 64) : token;
-        return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, rules, cancellationToken).ContainsKey(precedingText.Length);
+        return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, rules, cancellationToken,
+            tokenRules == null ? null : index => index < precedingText.Length ? rules : tokenRules).ContainsKey(precedingText.Length);
     }
 
     // The end of the line's last word that belongs to earlier runs, when the next token continues it.

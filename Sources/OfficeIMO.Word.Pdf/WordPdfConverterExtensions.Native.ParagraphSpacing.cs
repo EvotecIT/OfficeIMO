@@ -52,9 +52,11 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static NativeParagraphSpacing ResolveNativeParagraphSpacing(WordParagraph paragraph,
-        NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) =>
-        styles.ParagraphSpacing.Inherit((table ?? NativeTableStyleDefaults.Empty).ParagraphSpacing.Inherit(defaults.ParagraphSpacing))
+        NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) {
+        NativeParagraphSpacing spacing = styles.ParagraphSpacing.Inherit((table ?? NativeTableStyleDefaults.Empty).ParagraphSpacing.Inherit(defaults.ParagraphSpacing))
             .Merge(paragraph.Node().WChild("pPr"));
+        return defaults.AddsParagraphSpacing ? spacing with { BeforeAuto = false, AfterAuto = false } : spacing;
+    }
 
     private static (double? Before, double? After) ResolveNativeParagraphSpacingInLines(WordParagraph paragraph,
         NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) {
