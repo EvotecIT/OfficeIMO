@@ -220,15 +220,18 @@ internal static class OfficeHiddenDataAssets {
                     else hasExif = true;
                 }
             } else {
-                OfficeImageMetadata metadata = OfficeImageMetadata.Read(data);
-                Exif(metadata);
-                byte[]? xmp = metadata.XmpProfileData;
-                hasXmp = xmp != null && !HasOnlyDeclarations(xmp);
-                hasIptc = metadata.IptcProfile != null;
+                OfficeImageMetadata main = OfficeImageMetadata.Read(data);
+                hasExif = main.OriginalExifData is byte[] tiff && LinksOtherDirectories(tiff);
+                foreach (OfficeImageMetadata metadata in IsTiff(data) ? OfficeImageMetadata.ReadTiffPages(data, CancellationToken.None) : new List<OfficeImageMetadata> { main }) {
+                    Exif(metadata);
+                    byte[]? xmp = metadata.XmpProfileData;
+                    hasXmp |= xmp != null && !HasOnlyDeclarations(xmp);
+                    hasIptc |= metadata.IptcProfile != null;
+                }
             }
         } catch (Exception exception) when (exception is FormatException or InvalidDataException or OfficeLimitExceededException or NotSupportedException or ArgumentException) {
-            // A phone picture that cannot be read through can still hold a location, so it is not passed off as clean.
-            return IsHeif(data) ? "Image metadata that could not be checked" : null;
+            // A picture that cannot be read through can still hold a location, so it is not passed off as clean.
+            return IsHeif(data) || CanHoldMetadata(data) ? "Image metadata that could not be checked" : null;
         }
 
         var profiles = new List<string>();
@@ -238,6 +241,13 @@ internal static class OfficeHiddenDataAssets {
         if (hasIptc) profiles.Add("IPTC");
         return profiles.Count == 0 ? null : "Image metadata: " + string.Join(", ", profiles);
     }
+
+    private static bool IsTiff(byte[] data) => OfficeImageReader.TryIdentifyByContent(data, null, out OfficeImageInfo info) && info.Format == OfficeImageFormat.Tiff;
+
+    /// <summary>Tells a picture format with metadata by its signature, because a picture with damaged metadata is not identified otherwise.</summary>
+    private static bool CanHoldMetadata(byte[] data) =>
+        OfficeJpegCodec.IsJpeg(data) || OfficeWebpCodec.IsWebp(data) || OfficeProvenanceBinary.HasPrefix(data, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) ||
+        OfficeProvenanceBinary.HasPrefix(data, 0x47, 0x49, 0x46, 0x38) || OfficeProvenanceBinary.HasPrefix(data, 0x49, 0x49, 0x2A, 0x00) || OfficeProvenanceBinary.HasPrefix(data, 0x4D, 0x4D, 0x00, 0x2A);
 
     private static bool IsHeif(byte[] data) => OfficeProvenanceHeif.DetectFormat(data) != OfficeProvenanceAssetFormat.Unknown;
 
@@ -311,16 +321,23 @@ internal static class OfficeHiddenDataAssets {
     private static byte[]? TryStripPrivateImageMetadata(byte[] data, bool keepDigitalSourceType) {
         try {
             if (IsHeif(data)) return StripHeifMetadata(data, keepDigitalSourceType);
-            OfficeImageMetadata metadata = OfficeImageMetadata.Read(data);
+            byte[] output = IsTiff(data) && OfficeImageMetadata.ReadTiffPages(data, CancellationToken.None).Count > 1
+                ? OfficeImageMetadata.RewriteTiffPages(data, Strip, CancellationToken.None)
+                : OfficeImageMetadata.Apply(data, Strip(OfficeImageMetadata.Read(data)));
+            // Success is only reported for a picture in which nothing private is found any more.
+            return DescribePrivateImageMetadata(output) == null ? output : null;
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
+            return null;
+        }
+
+        OfficeImageMetadata Strip(OfficeImageMetadata metadata) {
             OfficeImageMetadata stripped = StripExif(metadata, keepDigitalSourceType, keepDensity: false);
             byte[]? xmp = metadata.XmpProfileData;
             stripped.XmpProfile = keepDigitalSourceType && xmp != null
                 ? OfficeProvenanceXmp.CreateDigitalSourceTypePacket(xmp, ImageXmpLimits())
                 : null;
             stripped.IptcProfile = null;
-            return OfficeImageMetadata.Apply(data, stripped);
-        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
-            return null;
+            return stripped;
         }
     }
 

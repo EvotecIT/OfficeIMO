@@ -229,19 +229,8 @@ public sealed class ProvenanceHeifContracts {
     [InlineData("34853")]
     [InlineData("34665,40965")]
     public void ExifInALinkedDirectoryIsRemoved(string link) {
-        // Orientation in the first directory, then one directory for each pointer, and an artist in the directory that follows the last.
-        var tiff = new List<byte> { 0x49, 0x49, 42, 0, 8, 0, 0, 0 };
-        byte[] orientation = { 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0 };
-        int[] pointers = link == "next" ? Array.Empty<int>() : link.Split(',').Select(int.Parse).ToArray();
-        for (int index = 0; index <= pointers.Length; index++) {
-            byte[] first = index == 0 ? orientation : Array.Empty<byte>();
-            bool last = index == pointers.Length;
-            int end = tiff.Count + 2 + first.Length + (last ? 0 : 12) + 4;
-            byte[] pointer = last ? Array.Empty<byte>() : Join(LittleEndian(pointers[index], 2), new byte[] { 4, 0, 1, 0, 0, 0 }, LittleEndian(end, 4));
-            tiff.AddRange(Join(LittleEndian((first.Length + pointer.Length) / 12, 2), first, pointer, LittleEndian(last ? end : 0, 4)));
-        }
-        tiff.AddRange(Join(new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0 }, LittleEndian(tiff.Count + 18, 4), new byte[4], Encoding.ASCII.GetBytes("Alice\0")));
-        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Join(new byte[4], tiff.ToArray())) });
+        byte[] tiff = CreateLinkedExif(link);
+        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Join(new byte[4], tiff)) });
 
         byte[] output = Clean(source, out OfficeHiddenDataOutcome? outcome)!;
 
@@ -285,6 +274,23 @@ public sealed class ProvenanceHeifContracts {
         byte[] source = Join(UInt32(1), Encoding.ASCII.GetBytes("ftyp"), new byte[4], UInt32(length + 8), picture.Skip(8).ToArray());
 
         Assert.Equal(OfficeProvenanceAssetFormat.Heic, OfficeProvenanceInspector.Inspect(source, "photo.heic").Format);
+    }
+
+    /// <summary>EXIF with only an orientation, and an artist in a directory reached through "next" or the given pointer tags.</summary>
+    internal static byte[] CreateLinkedExif(string link) {
+        // Orientation in the first directory, then one directory for each pointer, and an artist in the directory that follows the last.
+        var tiff = new List<byte> { 0x49, 0x49, 42, 0, 8, 0, 0, 0 };
+        byte[] orientation = { 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0 };
+        int[] pointers = link == "next" ? Array.Empty<int>() : link.Split(',').Select(int.Parse).ToArray();
+        for (int index = 0; index <= pointers.Length; index++) {
+            byte[] first = index == 0 ? orientation : Array.Empty<byte>();
+            bool last = index == pointers.Length;
+            int end = tiff.Count + 2 + first.Length + (last ? 0 : 12) + 4;
+            byte[] pointer = last ? Array.Empty<byte>() : Join(LittleEndian(pointers[index], 2), new byte[] { 4, 0, 1, 0, 0, 0 }, LittleEndian(end, 4));
+            tiff.AddRange(Join(LittleEndian((first.Length + pointer.Length) / 12, 2), first, pointer, LittleEndian(last ? end : 0, 4)));
+        }
+        tiff.AddRange(Join(new byte[] { 1, 0, 0x3B, 1, 2, 0, 6, 0, 0, 0 }, LittleEndian(tiff.Count + 18, 4), new byte[4], Encoding.ASCII.GetBytes("Alice\0")));
+        return tiff.ToArray();
     }
 
     private static byte[]? Clean(byte[] source, out OfficeHiddenDataOutcome? outcome) {
