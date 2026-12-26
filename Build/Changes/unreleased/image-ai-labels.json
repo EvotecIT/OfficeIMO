@@ -8,5 +8,5 @@
     "OfficeIMO.Tool"
   ],
   "description": "Content Credentials and AI labels can be found and removed in AVIF and HEIC pictures without re-encoding them, and hidden-data cleanup now removes the location and camera details from these pictures. AI labels are also found in JPEG and GIF comments, PNG text, image descriptions, artist and credit fields, and the IPTC properties for AI systems and prompts. A comment counts only when it is nothing but a label such as \"Made with Google AI\"; captions that mention an AI product stay.",
-  "pr": 0
+  "pr": 4920
 }
