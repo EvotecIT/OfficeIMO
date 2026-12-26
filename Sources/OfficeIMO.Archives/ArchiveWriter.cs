@@ -181,13 +181,14 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             written = entry.WithContent(() => counter = new CountingStream(entry.OpenContent()));
         try {
             AddCore(written, cancellationToken);
+            _entries++;
+            _bytes += entry.KnownLength ?? counter?.Count ?? 0;
+            _settings.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, _entries, name: entry.Path, completedBytes: _bytes));
         } catch {
+            // Also when the caller's content or progress callback throws: for the caller this call failed.
             Faulted = true;
             throw;
         }
-        _entries++;
-        _bytes += entry.KnownLength ?? counter?.Count ?? 0;
-        _settings.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, _entries, name: entry.Path, completedBytes: _bytes));
     }
 
     /// <summary>Adds one entry, reading its content and writing the archive asynchronously.</summary>

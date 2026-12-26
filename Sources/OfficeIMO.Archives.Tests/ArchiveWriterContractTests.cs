@@ -208,6 +208,47 @@ public sealed class ArchiveWriterContractTests {
         Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
     }
 
+    [Theory]
+    [InlineData("zip")]
+    [InlineData("tar")]
+    [InlineData("tar.gz")]
+    [InlineData("7z")]
+    [InlineData("cab")]
+    [InlineData("ar")]
+    [InlineData("cpio")]
+    [InlineData("iso")]
+    public async Task CallerCodeThatThrowsDuringAnAddKeepsTheExistingArchive(string extension) {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "kept." + extension);
+        File.WriteAllText(path, "existing");
+        ArchiveFormat format = extension == "ar" ? ArchiveFormat.Ar : ArchiveFormat.FromFileName(path)!.Value;
+        foreach (string source in new[] { "progress", "open", "read", "close" }) {
+            foreach (bool asynchronous in new[] { false, true }) {
+                var options = new ArchiveWriterOptions();
+                int reports = 0;
+                if (source == "progress") options.Progress = new SynchronousProgress<OfficeProgress>(_ => { if (++reports == 2) throw new TimeZoneNotFoundException(); });
+                ArchiveWriteEntry failing = source == "progress" ? ArchiveWriteEntry.File("b.txt", new byte[] { 2 })
+                    : ArchiveWriteEntry.File("b.txt", () => source == "open" ? throw new TimeZoneNotFoundException() : new ThrowingContent(source));
+                using (ArchiveWriter writer = ArchiveWriter.Create(path, format, options)) {
+                    writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+                    if (asynchronous) await Assert.ThrowsAsync<TimeZoneNotFoundException>(() => writer.AddAsync(failing));
+                    else Assert.Throws<TimeZoneNotFoundException>(() => writer.Add(failing));
+                    Assert.Throws<InvalidOperationException>(() => writer.Complete());
+                }
+                Assert.Equal("existing", File.ReadAllText(path));
+                Assert.Equal(new[] { path }, Directory.GetFiles(fixture.Root));
+            }
+        }
+    }
+
+    private sealed class ThrowingContent(string when) : MemoryStream(new byte[] { 2 }) {
+        public override int Read(byte[] buffer, int offset, int count) => when == "read" ? throw new TimeZoneNotFoundException() : base.Read(buffer, offset, count);
+        protected override void Dispose(bool disposing) {
+            base.Dispose(disposing);
+            if (when == "close" && disposing) throw new TimeZoneNotFoundException();
+        }
+    }
+
     [Fact]
     public void AHardLinkRefusedByZipStopsTheWriter() {
         using var fixture = new ArchiveFixtures();

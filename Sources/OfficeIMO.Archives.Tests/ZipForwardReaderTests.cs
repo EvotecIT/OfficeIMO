@@ -315,6 +315,145 @@ public sealed class ZipForwardReaderTests {
         Assert.True(source.Position < 5000, $"{source.Position} bytes were read.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptyBlocksStopAtTheWorkLimit(bool shared) {
+        // A million bytes of empty stored blocks, then the last block. They decode to nothing.
+        byte[] archive = Generated(new Random(8), Enumerable.Range(0, 200_000).SelectMany(_ => new byte[] { 0, 0, 0, 0xff, 0xff }).Concat(new byte[] { 3, 0 }).ToArray());
+        ArchiveReaderOptions options = Forward();
+        if (shared) options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = 10_000 });
+        else options.MaxDecompressionWorkBytes = 10_000;
+        using var source = new ZipArchiveWriterTests.NonSeekableStream(archive);
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Enumerate(source, options).First());
+        Assert.Equal(shared ? "Operation.MaxDecompressionWorkBytes" : "MaxDecompressionWorkBytes", error.LimitName);
+        Assert.InRange(source.Position, 9_000, 11_000);
+    }
+
+    [Fact]
+    public void WorkCountsCompressedAndDecodedBytesTogether() {
+        byte[] content = Pattern(300_000, 9);
+        using var packed = new MemoryStream();
+        using (var deflate = new DeflateStream(packed, CompressionLevel.Optimal, leaveOpen: true)) deflate.Write(content, 0, content.Length);
+        var random = new Random(10);
+        foreach (byte[] payload in new[] { packed.ToArray(), Deflated(content, random), Deflated(new byte[300_000], random), new byte[] { 3, 0 } }) {
+            Assert.True(Measure(long.MaxValue, out long consumed, out long output, out _));
+            long need = consumed + output;
+            Assert.True(Measure(need, out _, out _, out bool exceeded));
+            Assert.False(exceeded);
+            Assert.False(Measure(need - 1, out _, out _, out exceeded));
+            Assert.True(exceeded);
+            Assert.False(Measure(need / 2, out consumed, out output, out exceeded));
+            Assert.True(exceeded);
+            // It stops within one stored block of the limit.
+            Assert.True(consumed + output <= need / 2 + 2 * ushort.MaxValue, $"{consumed} + {output} of {need / 2}");
+
+            bool Measure(long work, out long taken, out long decoded, out bool tooMuch) =>
+                OfficeIMO.Core.Internal.OfficeDeflateStreamValidator.TryMeasure(new MemoryStream(payload.Concat(new byte[100]).ToArray()), long.MaxValue, long.MaxValue, work, out taken, out decoded, out _, out tooMuch);
+        }
+    }
+
+    [Fact]
+    public void EveryWorkLimitBelowTheNeedIsReportedAsThatLimit() {
+        // Empty and filled stored blocks, a fixed block and an empty last one, so the limit falls inside each kind of header.
+        byte[] stored = { 0, 0, 0, 0xff, 0xff, 0, 3, 0, 0xfc, 0xff, 1, 2, 3 };
+        foreach (byte[] payload in new[] { stored.Concat(stored).Concat(new byte[] { 3, 0 }).ToArray(), Deflated(Pattern(400, 12), new Random(13)), Deflated(new byte[400], new Random(14)) }) {
+            Assert.True(OfficeIMO.Core.Internal.OfficeDeflateStreamValidator.TryMeasure(new MemoryStream(payload), long.MaxValue, long.MaxValue, out long consumed, out long output, out _));
+            for (long work = 0; work < consumed + output; work++) {
+                Assert.False(OfficeIMO.Core.Internal.OfficeDeflateStreamValidator.TryMeasure(new MemoryStream(payload), long.MaxValue, long.MaxValue, work, out _, out _, out bool tooLong, out bool tooMuchWork));
+                Assert.True(tooMuchWork && !tooLong, $"Work {work} of {consumed + output}");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("own work")]
+    [InlineData("shared work")]
+    [InlineData("shared output")]
+    [InlineData("shared selection")]
+    [InlineData("ratio")]
+    public void AMemberThatALimitRefusesIsNotRead(string limit) {
+        byte[] archive = Written(new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored }, ArchiveWriteEntry.File("large.bin", Pattern(9_000_000, 11)));
+        ArchiveReaderOptions options = Forward();
+        switch (limit) {
+            case "own work": options.MaxDecompressionWorkBytes = 1; break;
+            case "shared work": options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = 1 }); break;
+            case "shared output": options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 1 }); break;
+            case "shared selection": options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 1 }); break;
+            // Even all the input that is allowed would be too little.
+            default: options.MaxCompressionRatio = 0.5; options.MaxInputBytes = 10_000_000; break;
+        }
+        using var source = new ZipArchiveWriterTests.NonSeekableStream(archive);
+        using IEnumerator<ArchiveStreamEntry> members = ArchiveReader.Enumerate(source, options).GetEnumerator();
+        Assert.True(members.MoveNext());
+        Assert.Throws<OfficeLimitExceededException>(() => members.Current.OpenRead());
+        Assert.True(source.Position < 1024, $"{source.Position} bytes were read.");
+    }
+
+    /// <summary>Finds what each generated archive needs under one limit, then reads it both ways just below, at and above that.</summary>
+    [Theory]
+    [InlineData("ratio")]
+    [InlineData("work")]
+    [InlineData("shared work")]
+    [InlineData("shared output")]
+    [InlineData("entry")]
+    [InlineData("output")]
+    [InlineData("input")]
+    public void LimitsAcceptAndRefuseTheSameBothWays(string limit) {
+        var random = new Random(limit.Length);
+        for (int round = 0; round < 40; round++) {
+            byte[] archive = Generated(random);
+            int skip = random.Next(3), chunk = random.Next(2) == 0 ? random.Next(100, 3000) : int.MaxValue;
+            var used = new ArchiveOperationBudget[] { new(), new() };
+            var lengths = new List<long>();
+            string complete = "";
+            foreach (bool forward in new[] { false, true }) {
+                complete = Outcome(archive, new ArchiveReaderOptions { ReadZipForward = forward, OperationBudget = used[forward ? 1 : 0] }, skip, chunk, countsMembers: false);
+                Assert.StartsWith("file0:", complete);
+            }
+            foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(new MemoryStream(archive))) lengths.Add(item.Entry.Length);
+            foreach (int difference in new[] { -1, 0, 1 }) {
+                var outcomes = new List<string>();
+                foreach (bool forward in new[] { false, true }) {
+                    // Finding the end of a member with a data descriptor is work that a stored read doesn't have.
+                    ArchiveResourceUsage usage = used[forward ? 1 : 0].Usage;
+                    var options = new ArchiveReaderOptions { ReadZipForward = forward };
+                    switch (limit) {
+                        case "ratio":
+                            if (usage.ExpandedBytes == 0) continue;
+                            options.MaxCompressionRatio = (double)usage.ExpandedBytes / usage.InputBytes * (1 + difference * 1e-9);
+                            break;
+                        case "work":
+                            if (used.Min(each => each.Usage.DecompressionWorkBytes) + difference < 1) continue;
+                            options.MaxDecompressionWorkBytes = usage.DecompressionWorkBytes + difference;
+                            break;
+                        case "shared work":
+                            if (used.Min(each => each.Usage.DecompressionWorkBytes) + difference < 0) continue;
+                            options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = usage.DecompressionWorkBytes + difference });
+                            break;
+                        case "shared output":
+                            if (usage.ExpandedBytes + difference < 0) continue;
+                            options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = usage.ExpandedBytes + difference });
+                            break;
+                        case "entry":
+                            if (lengths.Max() + difference < 1) continue;
+                            options.MaxEntryBytes = lengths.Max() + difference;
+                            break;
+                        case "output":
+                            if (lengths.Sum() + difference < 1) continue;
+                            options.MaxExpandedBytes = lengths.Sum() + difference;
+                            break;
+                        default: options.MaxInputBytes = archive.Length + difference; break;
+                    }
+                    outcomes.Add(Outcome(archive, options, skip, chunk, countsMembers: false));
+                }
+                if (outcomes.Count == 0) continue;
+                Assert.True(outcomes.Count == 2 && outcomes[0] == outcomes[1], $"Round {round}, {limit} {difference:+0;-0;0}: {string.Join(" / ", outcomes)}");
+                Assert.True(outcomes[0] == complete == difference >= 0, $"Round {round}, {limit} {difference:+0;-0;0}: {outcomes[0]}");
+            }
+        }
+    }
+
     /// <summary>Reads generated archives both ways: every kind of Deflate block, all layouts of sizes and descriptors, lengths around the
     /// buffers, and one limit at a time.</summary>
     [Theory]
@@ -382,17 +521,20 @@ public sealed class ZipForwardReaderTests {
 
     private static readonly int[] Lengths = { 0, 1, 460, 512, 4096, 8192, 12288, 32768, 65535, 81920, 100_000 };
 
-    private static byte[] Generated(Random random) {
+    /// <param name="random">Chooses everything that isn't given.</param>
+    /// <param name="only">The Deflate data of a single empty member with a data descriptor.</param>
+    private static byte[] Generated(Random random, byte[]? only = null) {
         using var archive = new MemoryStream();
         using var directory = new MemoryStream();
         var output = new BinaryWriter(archive);
         var central = new BinaryWriter(directory);
-        int count = random.Next(1, 5);
+        int count = only != null ? 1 : random.Next(1, 5);
         for (int index = 0; index < count; index++) {
-            var content = new byte[Math.Max(0, Lengths[random.Next(Lengths.Length)] + random.Next(-60, 4))];
+            var content = new byte[only != null ? 0 : Math.Max(0, Lengths[random.Next(Lengths.Length)] + random.Next(-60, 4))];
             if (random.Next(2) == 0) random.NextBytes(content);
             bool deflated = random.Next(4) != 0, wide = random.Next(3) == 0, descriptor = deflated && random.Next(3) != 0, signed = random.Next(2) == 0;
-            byte[] payload = deflated ? Deflated(content, random) : content, name = Encoding.ASCII.GetBytes("file" + index);
+            if (only != null) deflated = descriptor = true;
+            byte[] payload = only ?? (deflated ? Deflated(content, random) : content), name = Encoding.ASCII.GetBytes("file" + index);
             uint checksum = OfficeIMO.Drawing.OfficeCrc32.Compute(content, 0, content.Length), offset = (uint)archive.Position;
             Header(output, false, descriptor ? 0 : checksum, descriptor ? 0 : payload.Length, descriptor ? 0 : content.Length);
             output.Write(payload);

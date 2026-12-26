@@ -22,17 +22,25 @@ internal static partial class OfficeDeflateStreamValidator {
     /// When the stream is invalid, the counts cover the bytes examined and produced before the failure, so callers can
     /// charge that work.</summary>
     internal static bool TryMeasure(Stream source, long count, long maximumOutputBytes, out long consumedBytes, out long outputBytes,
-        out bool outputLimitExceeded, CancellationToken cancellationToken = default) {
+        out bool outputLimitExceeded, CancellationToken cancellationToken = default) =>
+        TryMeasure(source, count, maximumOutputBytes, long.MaxValue, out consumedBytes, out outputBytes, out outputLimitExceeded, out _, cancellationToken);
+
+    /// <summary>Measures like the overload above and also stops when the compressed and decoded bytes together exceed
+    /// <paramref name="maximumWorkBytes"/>. No more than that is read from the source, also when blocks decode to nothing.</summary>
+    internal static bool TryMeasure(Stream source, long count, long maximumOutputBytes, long maximumWorkBytes, out long consumedBytes,
+        out long outputBytes, out bool outputLimitExceeded, out bool workLimitExceeded, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        consumedBytes = 0; outputBytes = 0; outputLimitExceeded = false;
-        if (!source.CanRead || !source.CanSeek || maximumOutputBytes < 0 || count < 0) return false;
+        consumedBytes = 0; outputBytes = 0; outputLimitExceeded = workLimitExceeded = false;
+        if (!source.CanRead || !source.CanSeek || maximumOutputBytes < 0 || maximumWorkBytes < 0 || count < 0) return false;
         long position = source.Position;
         try {
             cancellationToken.ThrowIfCancellationRequested();
             count = Math.Min(count, source.Length - position);
-            using var reader = new DeflateBitReader(source, count);
+            using var reader = new DeflateBitReader(source, Math.Min(count, maximumWorkBytes)) { MaximumWork = maximumWorkBytes };
             bool valid = TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken);
             consumedBytes = reader.ConsumedBytes;
+            // Input that was only cut off by the work limit isn't truncated.
+            workLimitExceeded = reader.WorkExceeded || !valid && !outputLimitExceeded && maximumWorkBytes < count && reader.HasReadAll;
             return valid;
         } finally {
             source.Position = position;

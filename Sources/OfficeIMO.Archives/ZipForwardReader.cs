@@ -104,20 +104,24 @@ internal sealed class ZipForwardReader : IDisposable {
         if (method == 0 && (flags & 1) == 0 && ZipArchiveContent.IsDirectory(path)) return (0, 0);
         if (method != 8 || (flags & 1) != 0)
             throw new NotSupportedException($"ZIP member '{path}' gives its size only after its content, and only unencrypted Deflate content shows where it ends. Read the archive without ReadZipForward.");
-        string limitName = nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes);
-        long configured = _limits.DecompressionWork.MaxBytes, allowed = configured - _work;
-        void Bound(long remaining, long maximum, string name) {
-            if (remaining < allowed) { allowed = remaining; configured = maximum; limitName = name; }
-        }
-        long shared = _limits.Operation.RemainingWorkBytes;
-        Bound(shared, shared, "Operation.MaxDecompressionWorkBytes");
+        // The content may take this much work, and decode to this many bytes.
+        long work = _limits.DecompressionWork.MaxBytes - _work, shared = _limits.Operation.RemainingWorkBytes, output = long.MaxValue;
+        bool ownWork = work <= shared, wholeArchive = false;
         if (!_limits.DeferSizeLimitsUntilRead) {
-            Bound(_limits.Expanded - _declared, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-            Bound(_limits.Entry, _limits.Entry, nameof(ArchiveReaderOptions.MaxEntryBytes));
+            wholeArchive = _limits.Expanded - _declared <= _limits.Entry;
+            output = wholeArchive ? _limits.Expanded - _declared : _limits.Entry;
         }
         _capture.Position = _header.Length;
-        bool valid = OfficeDeflateStreamValidator.TryMeasure(_capture, long.MaxValue, allowed, out long packed, out long plain, out bool exceeded, token);
-        if (exceeded) throw ArchiveLimits.Exceeded(limitName, configured);
+        bool valid = OfficeDeflateStreamValidator.TryMeasure(_capture, long.MaxValue, output, Math.Min(work, shared), out long packed, out long plain,
+            out bool tooLong, out bool tooMuchWork, token);
+        if (tooLong) {
+            throw wholeArchive ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxExpandedBytes), _limits.Expanded)
+                : ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxEntryBytes), _limits.Entry);
+        }
+        if (tooMuchWork) {
+            throw ownWork ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaxBytes)
+                : ArchiveLimits.Exceeded("Operation.MaxDecompressionWorkBytes", shared);
+        }
         ArchiveLimits.Add(ref _work, packed + plain, _limits.DecompressionWork.MaxBytes, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.Decode(0, packed + plain);
         if (!valid) throw ArchiveCorruption.At(_start, $"The Deflate data of ZIP member '{path}' is invalid or truncated");
@@ -159,6 +163,8 @@ internal sealed class ZipForwardReader : IDisposable {
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             _limits.CheckEntry(entry.Length);
             ArchiveLimits.Check(entry.Length, _limits.Expanded - _read, nameof(ArchiveReaderOptions.MaxExpandedBytes));
+            // What is refused in any case is refused before the content is read. The ratio needs the input, unless none could be enough.
+            ZipArchiveContent.CheckCharge(_record, _limits, _work, checksRatio: _limits.Operation.MissingInput(entry.Length) > _input.AllowedInput);
             if (!_capture.FillTo(_record.PayloadUpperBound, token)) throw ArchiveCorruption.Create("A ZIP member is truncated.");
             AdmitInputForRatio(entry.Length, token);
             ZipArchiveContent.Charge(_record, _limits, ref _work);
@@ -328,7 +334,8 @@ internal sealed class ZipForwardReader : IDisposable {
         public override long Position { get => _position; set => _position = value; }
         public override int Read(byte[] buffer, int offset, int count) {
             while (_position >= _content.Length) {
-                if (Take(_next) == 0) return 0;
+                // Never more than asked for, because the caller stops at a limit.
+                if (Take((int)Math.Min(_next, _position - _content.Length + count)) == 0) return 0;
                 _next = Math.Min(_next * 2, _buffer.Length);
             }
             _content.Position = _position;

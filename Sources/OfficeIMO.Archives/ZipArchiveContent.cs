@@ -165,6 +165,13 @@ internal static partial class ZipArchiveContent {
         work = next;
     }
 
+    /// <summary>Refuses what <see cref="Charge"/> would refuse, without charging it. The ratio can be left for later.</summary>
+    internal static void CheckCharge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, long work, bool checksRatio) {
+        long charge = Work(record);
+        ArchiveLimits.Add(ref work, charge, limits.DecompressionWork.MaxBytes, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
+        limits.Operation.CheckRead(record.UncompressedSize, record.UncompressedSize, charge, checksRatio);
+    }
+
     internal static long Work(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
         long aesWork = ZipEncryption.AesWork(record);
         if (aesWork > long.MaxValue - record.CompressedSize) return long.MaxValue;

@@ -31,11 +31,12 @@ namespace OfficeIMO.Archives {
             CheckRead(selected, expanded, work);
             _state.Selected += selected; _state.Expanded += expanded; _state.Work += work;
         } }
-        internal void CheckRead(long selected, long expanded, long work) { lock (_state) {
+        /// <summary>Checks a read without charging it. The ratio comes last, because input that is still to come can change it.</summary>
+        internal void CheckRead(long selected, long expanded, long work, bool checksRatio = true) { lock (_state) {
             Check(selected, _state.SelectedLimit - _state.Selected, "MaxSelectedBytes", _state.SelectedLimit);
             Check(expanded, _state.ExpandedLimit - _state.Expanded, "MaxExpandedBytes", _state.ExpandedLimit);
-            CheckRatio(expanded);
             Check(work, _state.WorkLimit - _state.Work, "MaxDecompressionWorkBytes", _state.WorkLimit);
+            if (checksRatio) CheckRatio(expanded);
         } }
         internal void Decode(long expanded, long work) { lock (_state) {
             Check(expanded, _state.ExpandedLimit - _state.Expanded, "MaxExpandedBytes", _state.ExpandedLimit);
