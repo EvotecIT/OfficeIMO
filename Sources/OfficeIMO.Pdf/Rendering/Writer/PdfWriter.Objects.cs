@@ -236,13 +236,28 @@ internal static partial class PdfWriter {
     private abstract class PageAnnotation {
         /// <summary>Belongs to a repeated copy that is a pagination artifact, so it stays out of the structure tree.</summary>
         public bool IsArtifact { get; set; }
-    }
-
-    private sealed class LinkAnnotation : PageAnnotation {
         public double X1 { get; set; }
         public double Y1 { get; set; }
         public double X2 { get; set; }
         public double Y2 { get; set; }
+        private PdfHighlightQuad? _quad;
+
+        /// <summary>The turned corners, in the order that /QuadPoints uses, or null for an upright rectangle. Moving or clipping the rectangle on its own drops them.</summary>
+        public PdfHighlightQuad? Quad => _quad is { } quad && quad.HasBounds(X1, Y1, X2, Y2) ? quad : null;
+
+        /// <summary>The turned corners inside an appearance that starts at the lower left of the rectangle; empty for an upright one.</summary>
+        public PdfHighlightQuad[] GetAppearanceQuads() =>
+            Quad is { } quad ? new[] { quad.Transform(OfficeTransform.Translate(-X1, -Y1)) } : Array.Empty<PdfHighlightQuad>();
+
+        /// <summary>Turns the corners and fits the rectangle around them.</summary>
+        public void Transform(OfficeTransform transform) {
+            PdfHighlightQuad quad = (Quad ?? new PdfHighlightQuad(X1, Y2, X2, Y2, X1, Y1, X2, Y1)).Transform(transform);
+            (X1, Y1, X2, Y2) = quad.GetBounds();
+            _quad = quad.IsUpright ? null : quad;
+        }
+    }
+
+    private sealed class LinkAnnotation : PageAnnotation {
         public string? Uri { get; set; }
         public string? DestinationName { get; set; }
         public string? Contents { get; set; }
@@ -259,10 +274,6 @@ internal static partial class PdfWriter {
     }
 
     private sealed class TextAnnotation : PageAnnotation {
-        public double X1 { get; set; }
-        public double Y1 { get; set; }
-        public double X2 { get; set; }
-        public double Y2 { get; set; }
         public string Contents { get; set; } = string.Empty;
         public PdfTextAnnotationIcon Icon { get; set; }
         public global::OfficeIMO.OfficeColor? Color { get; set; }
@@ -271,10 +282,6 @@ internal static partial class PdfWriter {
     }
 
     private sealed class FreeTextAnnotation : PageAnnotation {
-        public double X1 { get; set; }
-        public double Y1 { get; set; }
-        public double X2 { get; set; }
-        public double Y2 { get; set; }
         public string Contents { get; set; } = string.Empty;
         public double FontSize { get; set; }
         public global::OfficeIMO.OfficeColor TextColor { get; set; }
@@ -288,10 +295,6 @@ internal static partial class PdfWriter {
     }
 
     private sealed class HighlightAnnotation : PageAnnotation {
-        public double X1 { get; set; }
-        public double Y1 { get; set; }
-        public double X2 { get; set; }
-        public double Y2 { get; set; }
         public string Contents { get; set; } = string.Empty;
         public global::OfficeIMO.OfficeColor Color { get; set; }
         public int ObjectId { get; set; }

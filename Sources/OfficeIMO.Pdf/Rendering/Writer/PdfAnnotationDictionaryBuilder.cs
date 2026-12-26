@@ -17,7 +17,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
     private const int FieldFlagComb = 16777216;
     private const int FieldFlagCommitOnSelectionChange = 67108864;
 
-    internal static string BuildUriLinkAnnotation(double x1, double y1, double x2, double y2, string uri, string? contents = null, int? structParentIndex = null) {
+    internal static string BuildUriLinkAnnotation(double x1, double y1, double x2, double y2, string uri, string? contents = null, int? structParentIndex = null, PdfHighlightQuad? quad = null) {
         ValidateRectangle(x1, y1, x2, y2);
         Guard.UriAction(uri, nameof(uri));
 
@@ -26,14 +26,14 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             FormatCoordinate(y1) + " " +
             FormatCoordinate(x2) + " " +
             FormatCoordinate(y2) +
-            "] /A << /S /URI /URI " +
+            "]" + BuildQuadPointsEntry(quad) + " /A << /S /URI /URI " +
             PdfSyntaxEscaper.UriString(uri) +
             " >>" +
             BuildStructParentEntry(structParentIndex) +
             " >>\n";
     }
 
-    internal static string BuildGoToNamedDestinationLinkAnnotation(double x1, double y1, double x2, double y2, string destinationName, string? contents = null, int? structParentIndex = null, int? structureElementId = null) {
+    internal static string BuildGoToNamedDestinationLinkAnnotation(double x1, double y1, double x2, double y2, string destinationName, string? contents = null, int? structParentIndex = null, int? structureElementId = null, PdfHighlightQuad? quad = null) {
         ValidateRectangle(x1, y1, x2, y2);
         Guard.NotNullOrWhiteSpace(destinationName, nameof(destinationName));
 
@@ -42,7 +42,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             FormatCoordinate(y1) + " " +
             FormatCoordinate(x2) + " " +
             FormatCoordinate(y2) +
-            "] /A << /S /GoTo /D " +
+            "]" + BuildQuadPointsEntry(quad) + " /A << /S /GoTo /D " +
             PdfSyntaxEscaper.LiteralTextString(destinationName) +
             (structureElementId.HasValue ? " /SD [" + PdfSyntaxEscaper.IndirectReference(structureElementId.Value) + " /Fit]" : string.Empty) +
             " >>" +

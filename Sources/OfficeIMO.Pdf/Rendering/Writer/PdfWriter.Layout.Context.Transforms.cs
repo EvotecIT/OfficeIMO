@@ -201,7 +201,7 @@ internal static partial class PdfWriter {
             OfficeTransform toPage = turn.Then(OfficeTransform.Translate(x - bounds.Left, top - plan.BoxHeight - bounds.Top));
             LayoutResult.Page page = currentPage!;
             int firstBookmark = page.Bookmarks.Count, firstDestination = page.NamedDestinations.Count, firstSection = page.Sections.Count;
-            int firstField = page.FormFields.Count, firstNote = page.FreeTextAnnotations.Count, firstHighlight = page.HighlightAnnotations.Count;
+            int firstField = page.FormFields.Count, firstNote = page.FreeTextAnnotations.Count;
             RenderOpaqueEffectGroupInline(toPage, () => InIsolatedFrame(0D, plan.FrameHeight, plan.FrameWidth, plan.FrameHeight, plan.FrameWidth, plan.FrameHeight, () => {
                 PaintIsolatedBlocks(block.Blocks, block);
                 return true;
@@ -220,8 +220,6 @@ internal static partial class PdfWriter {
                 page.Sections[index].Y = toPage.TransformPoint(new OfficePoint(0D, page.Sections[index].Y)).Y;
             if (block.Rotation != 0D && page.FreeTextAnnotations.Count > firstNote)
                 throw new NotSupportedException("Free-text annotations cannot be rotated. Place the annotation outside the rotated element.");
-            if (block.Rotation % 90D != 0D && page.HighlightAnnotations.Count > firstHighlight)
-                throw new NotSupportedException("Highlight annotations can be rotated only by 90, 180 or 270 degrees.");
             if (block.Rotation % 90D != 0D && page.FormFields.Count > firstField)
                 throw new NotSupportedException("Form fields can be rotated only by 90, 180 or 270 degrees.");
         }

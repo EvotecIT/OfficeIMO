@@ -1094,11 +1094,13 @@ internal static partial class PdfWriter {
                         a.StructParentIndex = nextStructParentIndex++;
                     }
 
+                    // PDF 1.4 links have no corners, only their rectangle. Other readers of that age ignore the entry; PDF/A-1 goes without it.
+                    PdfHighlightQuad? quad = pdfA1Output ? null : a.Quad;
                     string annot;
                     if (!string.IsNullOrEmpty(a.Uri)) {
-                        annot = PdfAnnotationDictionaryBuilder.BuildUriLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.Uri!, a.Contents, a.StructParentIndex);
+                        annot = PdfAnnotationDictionaryBuilder.BuildUriLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.Uri!, a.Contents, a.StructParentIndex, quad);
                     } else if (!string.IsNullOrEmpty(a.DestinationName)) {
-                        annot = PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.DestinationName!, a.Contents, a.StructParentIndex);
+                        annot = PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.DestinationName!, a.Contents, a.StructParentIndex, quad: quad);
                     } else {
                         throw new ArgumentException("PDF link annotations require a URI or named destination target.");
                     }
@@ -1188,7 +1190,7 @@ internal static partial class PdfWriter {
                     AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
-                    string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.Color);
+                    string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.GetAppearanceQuads(), annotation.Color);
                     byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
                     string appearanceDictionary = PdfAnnotationDictionaryBuilder.BuildAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceBytes.Length, usesHighlightBlendMode: true);
                     int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
@@ -1200,7 +1202,8 @@ internal static partial class PdfWriter {
                         annotation.Contents,
                         annotation.Color,
                         appearanceId,
-                        annotationStructureReference?.StructParentIndex);
+                        annotationStructureReference?.StructParentIndex,
+                        annotation.Quad);
                     int annId = AddObject(objects, annot);
                     annotation.ObjectId = annId;
                     CompleteAnnotationStructureReference(page, annotationStructureReference, annId);

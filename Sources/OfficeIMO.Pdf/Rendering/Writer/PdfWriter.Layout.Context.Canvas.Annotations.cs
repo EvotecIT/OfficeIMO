@@ -50,7 +50,7 @@ internal static partial class PdfWriter {
         private static void TransformCanvasRectangle(LinkAnnotation annotation, OfficeTransform transform) {
             // The line that an anchor stands on turns and scales with it.
             var line = TransformRectangle(annotation.X1, annotation.Y1 - annotation.LineBelow, annotation.X2, annotation.Y2 + annotation.LineAbove, transform);
-            (annotation.X1, annotation.Y1, annotation.X2, annotation.Y2) = TransformRectangle(annotation.X1, annotation.Y1, annotation.X2, annotation.Y2, transform);
+            annotation.Transform(transform);
             if (annotation.LayoutAnchor == null) return;
             annotation.LineBelow = annotation.Y1 - line.Item2;
             annotation.LineAbove = line.Item4 - annotation.Y2;
@@ -71,7 +71,7 @@ internal static partial class PdfWriter {
         }
 
         private static void TransformCanvasRectangle(HighlightAnnotation annotation, OfficeTransform transform) {
-            (annotation.X1, annotation.Y1, annotation.X2, annotation.Y2) = TransformRectangle(annotation.X1, annotation.Y1, annotation.X2, annotation.Y2, transform);
+            annotation.Transform(transform);
         }
 
         private static void TransformCanvasRectangle(FormFieldAnnotation annotation, OfficeTransform transform) {

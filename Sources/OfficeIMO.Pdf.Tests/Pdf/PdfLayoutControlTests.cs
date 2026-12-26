@@ -430,13 +430,40 @@ public class PdfLayoutControlTests {
     }
 
     [Fact]
-    public void HighlightAnnotationTurnsOnlyByQuarterTurns() {
-        PdfDocument Build(double degrees) => CreateDocument(content => content
-            .Element(element => element.Rotate(degrees).Content(box => box.HighlightAnnotation("Note", Points(80), Points(10)))));
+    public void TurnedHighlightsAndLinksKeepTheirCorners() {
+        PdfDocument Build(double degrees, double nested = 0) => CreateDocument(content => content
+            .Element(element => element.Rotate(degrees).Content(box => box.Element(inner => inner.Rotate(nested).Content(note => note
+                .HighlightAnnotation("Note", Points(80), Points(10)).Paragraph(paragraph => paragraph.AddHyperlink("Link", "https://example.com/")))))));
 
-        Assert.NotEmpty(Build(90).ToBytes());
-        Assert.Contains("Highlight", Assert.Throws<NotSupportedException>(() => Build(45).ToBytes()).Message, StringComparison.Ordinal);
+        // Two eighth turns make a quarter turn, which the rectangle shows on its own.
+        PdfAnnotation upright = Assert.Single(PdfInspector.Inspect(Build(45, 45).ToBytes()).Annotations, annotation => annotation.Subtype == "Highlight");
+        Assert.Equal(10D, upright.Width, 2);
+        Assert.Equal(80D, upright.Height, 2);
+
+        byte[] bytes = Build(45).ToBytes();
+        IReadOnlyList<PdfAnnotation> annotations = PdfInspector.Inspect(bytes).Annotations;
+        PdfAnnotation highlight = Assert.Single(annotations, annotation => annotation.Subtype == "Highlight");
+        IReadOnlyList<double> corners = highlight.QuadPoints;
+        Assert.Equal(8, corners.Count);
+        Assert.Equal(80D, Distance(corners, 0, 1), 1);
+        Assert.Equal(10D, Distance(corners, 0, 2), 1);
+        // Turned clockwise, the upper side runs down to the right at 45 degrees.
+        Assert.Equal(corners[2] - corners[0], corners[1] - corners[3], 1);
+        Assert.True(corners[2] > corners[0]);
+        Assert.Equal(90D / Math.Sqrt(2D), highlight.Width, 1);
+
+        PdfAnnotation link = Assert.Single(annotations, annotation => annotation.Subtype == "Link");
+        Assert.Equal(link.QuadPoints[2] - link.QuadPoints[0], link.QuadPoints[1] - link.QuadPoints[3], 1);
+        Assert.True(Distance(link.QuadPoints, 0, 2) < link.Height);
+
+        // The appearance is painted from the corners, not as a filled box.
+        string file = PdfTestContentText.ReadDecoded(bytes);
+        int appearance = file.IndexOf("/OfficeIMOHighlightGs gs", StringComparison.Ordinal);
+        Assert.DoesNotContain(" re f", file.Substring(appearance, file.IndexOf("Q\n", appearance, StringComparison.Ordinal) - appearance), StringComparison.Ordinal);
     }
+
+    private static double Distance(IReadOnlyList<double> points, int from, int to) =>
+        Math.Sqrt(Math.Pow(points[2 * to] - points[2 * from], 2) + Math.Pow(points[2 * to + 1] - points[2 * from + 1], 2));
 
     [Fact]
     public void RightToLeftImageUsesThePageDefaultStyleSetAfterItsContent() {
@@ -544,7 +571,10 @@ public class PdfLayoutControlTests {
 
         content.Table(new[] { new[] { "First", "12" }, new[] { "Second", "3" } });
         content.Element(element => element.Rotate(90).Content(box => { box.Paragraph("Turned"); Picture(box); }));
-        content.Element(element => element.Rotate(30).Scale(0.5).Content(Picture));
+        content.Element(element => element.Rotate(30).Scale(0.5).Content(box => {
+            Picture(box);
+            if (withLink) box.Paragraph(paragraph => paragraph.AddHyperlink("Turned link", "https://example.com/"));
+        }));
         content.Element(element => element.Content(box => box
             .Flow(flow => {
                 Picture(flow);
