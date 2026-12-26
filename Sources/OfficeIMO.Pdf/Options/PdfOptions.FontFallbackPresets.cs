@@ -285,7 +285,8 @@ public sealed partial class PdfCreateOptions {
                             ? candidate.WithRegisteredFamilyName(candidate.FontName + " 2") : candidate),
                     requiredText!, 6, candidates, coveredLength, selectableLength);
             }
-            AddFixedWidthSpaceCandidates(requiredText!, Math.Min(6, MaximumNamedFontFamilies - CountNamedFontFamilies()), candidates,
+            // Each fallback can later need a second family, for styled text that only its regular face can paint.
+            AddFixedWidthSpaceCandidates(requiredText!, Math.Min(6, (MaximumNamedFontFamilies - CountNamedFontFamilies()) / 2), candidates,
                 document ? DefaultDocumentFontFamilyFallback : string.Empty,
                 multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
                 symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty);
