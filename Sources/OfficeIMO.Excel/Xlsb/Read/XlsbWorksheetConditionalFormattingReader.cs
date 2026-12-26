@@ -7,18 +7,18 @@ using W = OfficeIMO.Excel.Xlsb.Write.XlsbWorksheetConditionalFormattingWriter;
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>
     /// Decodes CONDITIONALFORMATTING collections (MS-XLSB 2.4.34, 2.4.23) into conditionalFormatting elements. A collection
-    /// whose content has no SpreadsheetML equivalent here, such as an Office 2010 rule extension, is left unprojected and
+    /// whose content has no SpreadsheetML equivalent here is left unprojected and
     /// recorded in <see cref="Model.XlsbSheet.HasUnprojectedConditionalFormatting"/> so a rewrite keeps or refuses it.
     /// </summary>
     internal sealed class XlsbWorksheetConditionalFormattingReader {
         private const int BrtFrtBegin = 35;
         private const int BrtFrtEnd = 36;
-        private const int BrtBeginConditionalFormattings = 1135;
 
         private readonly XlsbWorksheetFeatureReader _owner;
         private OfficeXmlNode _collection;
         private int _declaredRules;
         private OfficeXmlNode _rule;
+        private Guid? _link;
         private OfficeXmlNode _visual;
         private int _visualEnd;
         private readonly List<OfficeXmlNode> _values = new List<OfficeXmlNode>();
@@ -31,11 +31,6 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
         internal bool TryRead(XlsbRecord record) {
             if (_collection.IsNone) {
-                if (record.Type == BrtBeginConditionalFormattings) {
-                    // Office 2010 rules share priorities and rule links with these collections; keep them as one unit.
-                    _owner.Sheet.HasUnprojectedConditionalFormatting = true;
-                    return false;
-                }
                 if (record.Type != W.BrtBeginConditionalFormatting) return false;
                 BeginCollection(record);
                 return true;
@@ -43,6 +38,11 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if (_futureDepth > 0) {
                 if (record.Type == BrtFrtBegin) _futureDepth++;
                 else if (record.Type == BrtFrtEnd) _futureDepth--;
+                else if (record.Type == Write.XlsbExtendedConditionalFormattingWriter.BrtCFRuleExt && _rule.Exists && _link == null && record.Data.Length == 20) {
+                    var id = new byte[16];
+                    Buffer.BlockCopy(record.Data, 4, id, 0, 16);
+                    _link = new Guid(id);
+                } else MarkUnprojected(record);
                 return true;
             }
             switch (record.Type) {
@@ -53,6 +53,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 case W.BrtEndCFRule:
                     if (_rule.IsNone || _visual.Exists) throw Invalid("an unmatched BrtEndCFRule record");
                     if (IsVisual(_rule) && _rule.FirstChild.IsNone) MarkUnprojected(record);
+                    if (_link is Guid link) {
+                        OfficeXmlNode extension = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(_rule, "extLst"), "ext");
+                        extension.SetAttribute("uri", Write.XlsbExtendedConditionalFormattingWriter.LinkExtensionUri);
+                        XlsbFutureRecord.Append2010(extension, "id").SetInnerText(link.ToString("B").ToUpperInvariant());
+                        _link = null;
+                    }
                     _collection.Append(_rule);
                     _rule = default;
                     return true;
@@ -83,9 +89,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     EndCollection(record);
                     return true;
                 case BrtFrtBegin:
-                    // BrtCFRuleExt and other future records link this rule to Office 2010 content.
                     _futureDepth = 1;
-                    MarkUnprojected(record);
                     return true;
                 default:
                     MarkUnprojected(record);
@@ -171,7 +175,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         }
 
         // Applies the type-specific attributes; false when the type/template pair or its formulas have no projection.
-        private static bool Project(OfficeXmlNode rule, uint type, uint template, uint parameter, ushort flags, string? text, uint[] sizes) {
+        internal static bool Project(OfficeXmlNode rule, uint type, uint template, uint parameter, ushort flags, string? text, uint[] sizes) {
             int formulas = sizes.Take(2).Count(size => size != 0);
             switch (type) {
                 case W.TypeCellIs when template == W.TemplateExpression && parameter >= 1 && parameter <= 8:
@@ -281,7 +285,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     uint set = BitConverter.ToUInt32(record.Data, 0);
                     ushort flags = BitConverter.ToUInt16(record.Data, 4);
                     OfficeXmlNode iconSet = XlsbWorksheetMarkup.Create(_rule, "iconSet");
-                    if (set < W.IconSets.Length) iconSet.SetAttribute("iconSet", W.IconSets[set]);
+                    if (set <= 16U) iconSet.SetAttribute("iconSet", W.IconSets[set]);
                     else MarkUnprojected(record);
                     if ((flags & 0x0002) != 0) iconSet.SetBooleanAttribute("showValue", false);
                     if ((flags & 0x0004) != 0) iconSet.SetBooleanAttribute("reverse", true);
@@ -324,7 +328,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     formula = _owner.ReadFormula(record.Data, ref offset);
                     if (formula == null) MarkUnprojected(record);
                 }
-                int index = Array.FindIndex(W.ValueObjectTypes, item => item.Value == type);
+                int index = Array.FindIndex(W.ValueObjectTypes, item => item.Value == type && type <= 7);
                 OfficeXmlNode value = XlsbWorksheetMarkup.Create(_visual, "cfvo");
                 if (index < 0) {
                     MarkUnprojected(record);

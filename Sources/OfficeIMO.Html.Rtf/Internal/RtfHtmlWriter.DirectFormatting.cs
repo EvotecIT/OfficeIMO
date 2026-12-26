@@ -34,6 +34,7 @@ internal static partial class RtfHtmlWriter {
         AddBorder(values, "border.left", source.LeftBorder);
         AddBorder(values, "border.bottom", source.BottomBorder);
         AddBorder(values, "border.right", source.RightBorder);
+        AddBorder(values, "border.between", source.BetweenBorder);
         builder.Append(" data-officeimo-rtf-direct-paragraph=\"");
         builder.Append(EncodeAttribute(RtfHtmlMetadataCodec.Encode(values)));
         builder.Append('"');

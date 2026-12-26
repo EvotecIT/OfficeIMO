@@ -91,6 +91,12 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
 
     internal List<HtmlRtfConversionDiagnostic> Diagnostics { get; } = new List<HtmlRtfConversionDiagnostic>();
 
+    /// <summary>The sources of the bullet pictures this conversion has resolved, which every item of a list repeats.</summary>
+    internal Dictionary<RtfImage, string?> ListPictureSources { get; } = new Dictionary<RtfImage, string?>();
+
+    /// <summary>Characters this conversion has written for bullet pictures.</summary>
+    internal long ListPictureCharacters { get; set; }
+
     /// <summary>Shared cross-adapter fidelity and policy report for this conversion.</summary>
     internal RtfConversionReport ConversionReport { get; } = new RtfConversionReport();
 

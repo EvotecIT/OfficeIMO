@@ -14,14 +14,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "legacyDrawingHF", "tableParts", "drawing",
         };
 
-        // An extension list holding only Office 2010 validation rules is written with the ordinary validation records.
+        // Office 2010 validation rules are written with the ordinary validation records.
         internal static bool IsSupported(OfficeXmlNode element) =>
             element.NamespaceId == Spreadsheet
-            && (Supported.Contains(element.LocalName) || element.LocalName == "extLst" && IsValidationOnlyExtensionList(element));
+            && (Supported.Contains(element.LocalName) || element.LocalName == "extLst" && IsSupportedExtensionList(element));
 
-        private static bool IsValidationOnlyExtensionList(OfficeXmlNode extensionList) {
+        private static bool IsSupportedExtensionList(OfficeXmlNode extensionList) {
             foreach (OfficeXmlNode extension in extensionList.Children()) {
-                if (!extension.Is(Spreadsheet, "ext") || !ExcelSheet.IsDataValidationOnlyExtension(extension)) return false;
+                if (!extension.Is(Spreadsheet, "ext")) return false;
+                if (!ExcelSheet.IsDataValidationOnlyExtension(extension) && !extension.Children().ToList().All(static child => child.NamespaceUri == Biff12.XlsbFutureRecord.Excel2010
+                    && child.LocalName is XlsbExtendedConditionalFormattingWriter.ElementName or Biff12.XlsbSparklineCodec.ElementName)) return false;
             }
             return true;
         }
@@ -62,13 +64,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     case ExcelPartKind.Table:
                     case ExcelPartKind.Drawings:
                     case ExcelPartKind.PrinterSettings:
+                    case ExcelPartKind.ThreadedComments:
+                    case ExcelPartKind.Pivot:
                         continue;
                     case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
                         continue;
                     case ExcelPartKind.VmlDrawing when headerId != null && relationshipId == headerId:
                         continue;
-                    case ExcelPartKind.ThreadedComments:
-                        return "threaded comments; legacy notes (SetComment) are supported";
                     default:
                         return "relationship-backed content";
                 }

@@ -14,5 +14,8 @@ public enum RtfParagraphBorderSide {
     Bottom,
 
     /// <summary>Right paragraph border.</summary>
-    Right
+    Right,
+
+    /// <summary>Border between adjacent paragraphs that have the same borders and indents.</summary>
+    Between
 }

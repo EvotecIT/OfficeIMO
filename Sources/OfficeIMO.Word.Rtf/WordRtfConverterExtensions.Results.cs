@@ -33,7 +33,6 @@ public static partial class WordRtfConverterExtensions {
 
     private static void AddRtfToWordDiagnostics(RtfDocument document, RtfConversionReport report) {
         report.Merge(document.GetStyleConversionDiagnostics());
-        AddRtfParagraphFrameDiagnostics(document, report);
         AddRtfTableCellGapDiagnostics(document, report);
         AddRtfNotePolicyDiagnostics(document, report);
         AddRtfSettingRangeDiagnostics(document, report);
@@ -58,6 +57,11 @@ public static partial class WordRtfConverterExtensions {
                 feature: "listtable",
                 count: listStructureCount);
         }
+
+        int pictureBullets = document.EnumerateListLevels().Count(static level => level.Picture != null && !TryGetWordPictureBullet(level.Picture, out _, out _, out _));
+        if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordPictureBulletsFlattened",
+            "RTF picture bullets whose picture is damaged, has an unsupported format or has no visible part are written as their text character.",
+            RtfConversionAction.Flattened, feature: "list-picture", count: pictureBullets);
 
         var losses = new RtfWordLosses();
         var visitedNotes = new HashSet<RtfNote>();

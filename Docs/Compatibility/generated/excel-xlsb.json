@@ -61,7 +61,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"Excel.Xlsb.Formatting.Styles",
@@ -91,7 +91,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "note":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"Excel.Xlsb.Structure.Geometry",
@@ -166,14 +166,14 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "note":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"Excel.Xlsb.Review.Comments",
       "formatId":"Excel.Xlsb",
       "family":"Excel",
       "category":"Review",
-      "description":"Legacy cell comments and their VML drawing.",
+      "description":"Notes with their VML drawing, and threaded comments with their authors.",
       "representability":"Native",
       "legacyImport":"Native",
       "newLegacyWrite":"Approximated",
@@ -181,7 +181,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "note":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"Excel.Xlsb.Print.PageSetup",
@@ -301,7 +301,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "note":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"Excel.Xlsb.Drawing.Charts",
@@ -316,14 +316,59 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "note":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"Excel.Xlsb.Analytics.Pivots",
       "formatId":"Excel.Xlsb",
       "family":"Excel",
       "category":"Analytics",
-      "description":"Pivot tables, caches, slicers, timelines, and connections.",
+      "description":"Pivot tables and their caches.",
+      "representability":"Native",
+      "legacyImport":"Native",
+      "newLegacyWrite":"Approximated",
+      "legacyRoundTrip":"PreservedOpaque",
+      "modernToLegacy":"Approximated",
+      "legacyToModern":"Native",
+      "affectedFidelity":"Editability, Carrier",
+      "note":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"Excel.Xlsb.Analytics.Sparklines",
+      "formatId":"Excel.Xlsb",
+      "family":"Excel",
+      "category":"Analytics",
+      "description":"Sparkline groups, their colors, markers, and axes.",
+      "representability":"Native",
+      "legacyImport":"Native",
+      "newLegacyWrite":"Approximated",
+      "legacyRoundTrip":"PreservedOpaque",
+      "modernToLegacy":"Approximated",
+      "legacyToModern":"Native",
+      "affectedFidelity":"Editability, Carrier",
+      "note":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
+    },
+    {
+      "id":"Excel.Xlsb.Data.ExternalLinks",
+      "formatId":"Excel.Xlsb",
+      "family":"Excel",
+      "category":"Data",
+      "description":"Links to other workbooks, DDE topics, and OLE objects, with their cached values.",
+      "representability":"Native",
+      "legacyImport":"Native",
+      "newLegacyWrite":"Approximated",
+      "legacyRoundTrip":"PreservedOpaque",
+      "modernToLegacy":"Approximated",
+      "legacyToModern":"Native",
+      "affectedFidelity":"Editability, Carrier",
+      "note":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
+      "id":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "formatId":"Excel.Xlsb",
+      "family":"Excel",
+      "category":"Analytics",
+      "description":"Slicers, timelines, and their caches.",
       "representability":"Approximation",
       "legacyImport":"PreservedOpaque",
       "newLegacyWrite":"Blocked",
@@ -331,7 +376,7 @@
       "modernToLegacy":"Rasterized",
       "legacyToModern":"EmbeddedSource",
       "affectedFidelity":"Visual, Editability, Carrier",
-      "note":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "note":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
     },
     {
       "id":"Excel.Xlsb.Embedded.Vba",

@@ -3,7 +3,7 @@ using OfficeIMO.Excel.Xlsb.Biff12;
 namespace OfficeIMO.Excel.Xlsb.Write;
 
 internal static partial class XlsbFormulaRecordRebinder {
-    private static byte[] RebindFutureHeader(byte[] original, IReadOnlyDictionary<uint, uint?> names) {
+    private static byte[] RebindFutureHeader(byte[] original, TokenHandler names) {
         byte[] data = (byte[])original.Clone(); int offset = 4;
         uint flags = XlsbFormulaTokenScanner.ReadUInt32(data, 0);
         if ((flags & ~15U) != 0) throw new InvalidDataException("Invalid native XLSB future-record header flags.");
@@ -23,7 +23,7 @@ internal static partial class XlsbFormulaRecordRebinder {
                 XlsbFormulaTokenScanner.ReadUInt32(data, offset); offset += 4;
                 int tokens = checked((int)XlsbFormulaTokenScanner.ReadUInt32(data, offset));
                 int extra = checked((int)XlsbFormulaTokenScanner.ReadUInt32(data, offset + 4)); offset += 8;
-                XlsbFormulaTokenScanner.RewriteNames(data, offset, tokens, names);
+                names(data, offset, tokens);
                 offset = checked(offset + tokens + extra);
                 if (offset > data.Length) throw new InvalidDataException("A native XLSB future formula is truncated.");
             }

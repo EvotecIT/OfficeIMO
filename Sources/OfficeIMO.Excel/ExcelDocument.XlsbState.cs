@@ -21,8 +21,8 @@ namespace OfficeIMO.Excel {
 
         internal XlsbProjectionPreservationGuard NativeXlsbPreservation => _xlsbPreservationGuard
             ?? throw new InvalidOperationException("The XLSB source bindings are unavailable.");
-        internal void ValidateNativeXlsbProjection(IReadOnlyCollection<string>? leftOutWorksheets = null) =>
-            _xlsbPreservationGuard?.Validate(this, leftOutWorksheets);
+        internal void ValidateNativeXlsbProjection() =>
+            _xlsbPreservationGuard?.Validate(this);
 
         private bool ProjectionMatchesSource() {
             try {
@@ -378,8 +378,8 @@ namespace OfficeIMO.Excel {
                 vbaProject.Feed(input);
             }
             if (_xlsbAdvancedWorkbook != null)
-                foreach (var mapping in _xlsbAdvancedWorkbook.ProjectionPartUris) workbook.ProjectionPartUris[mapping.Key] = mapping.Value;
-            XlsbRelatedPartProjector.MapWorksheetDrawings(this, workbook);
+                foreach (var mapping in _xlsbAdvancedWorkbook.ProjectionPartUris.Where(mapping => workbook.RelatedParts.ContainsKey(mapping.Key))) workbook.ProjectionPartUris[mapping.Key] = mapping.Value;
+            XlsbRelatedPartProjector.MapRelatedParts(this, workbook);
             foreach (var sheet in Sheets) {
                 var native = workbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
                 if (native == null) continue;

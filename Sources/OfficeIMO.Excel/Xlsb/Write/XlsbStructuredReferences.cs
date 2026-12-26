@@ -44,6 +44,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return index;
         }
 
+        /// <summary>Adds a table that a save keeps as it was loaded, on the worksheet with its current name.</summary>
+        internal void Add(XlsbTable table, string sheetName) {
+            var entry = new Entry(table.Id, table.DisplayName, sheetName, table.Columns);
+            _tables[table.DisplayName] = entry;
+            if (table.Definition.Attribute("name") is { Length: > 0 } name) _tables[name] = entry;
+        }
+
         internal bool TryGet(string name, out Entry entry) => _tables.TryGetValue(name, out entry!);
     }
 

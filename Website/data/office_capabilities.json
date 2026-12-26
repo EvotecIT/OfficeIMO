@@ -14,9 +14,9 @@
   "summary": {
     "familyCount": 3,
     "formatCount": 28,
-    "capabilityCount": 144,
+    "capabilityCount": 147,
     "packageCount": 92,
-    "operationCount": 1682
+    "operationCount": 1700
   },
   "fidelityStates": [
     {
@@ -706,7 +706,7 @@
         }
       ],
       "contract": {
-        "capabilityCount": 55,
+        "capabilityCount": 58,
         "categoryCount": 17,
         "hasUnimplementedCoverage": false,
         "operations": [
@@ -724,7 +724,7 @@
                 "state": "Native",
                 "label": "Native",
                 "description": "Represented directly in the destination format.",
-                "count": 40
+                "count": 43
               },
               {
                 "state": "Opaque",
@@ -742,7 +742,7 @@
                 "state": "Native",
                 "label": "Native",
                 "description": "Represented directly in the destination format.",
-                "count": 40
+                "count": 43
               },
               {
                 "state": "PreservedOpaque",
@@ -760,13 +760,13 @@
                 "state": "Approximated",
                 "label": "Editable approximation",
                 "description": "Retained as editable content with a documented approximation.",
-                "count": 19
+                "count": 22
               },
               {
                 "state": "Blocked",
                 "label": "Blocked",
                 "description": "Operation refused when proceeding would silently misrepresent the result.",
-                "count": 13
+                "count": 12
               },
               {
                 "state": "Native",
@@ -779,6 +779,12 @@
                 "label": "Not applicable",
                 "description": "The operation does not apply to this feature or format direction.",
                 "count": 2
+              },
+              {
+                "state": "PreservedOpaque",
+                "label": "Preserved records",
+                "description": "Original records retained without claiming full editing semantics.",
+                "count": 1
               }
             ]
           },
@@ -796,7 +802,7 @@
                 "state": "PreservedOpaque",
                 "label": "Preserved records",
                 "description": "Original records retained without claiming full editing semantics.",
-                "count": 45
+                "count": 48
               }
             ]
           },
@@ -808,13 +814,13 @@
                 "state": "Approximated",
                 "label": "Editable approximation",
                 "description": "Retained as editable content with a documented approximation.",
-                "count": 19
+                "count": 22
               },
               {
                 "state": "Blocked",
                 "label": "Blocked",
                 "description": "Operation refused when proceeding would silently misrepresent the result.",
-                "count": 8
+                "count": 7
               },
               {
                 "state": "EmbeddedSource",
@@ -827,6 +833,12 @@
                 "label": "Native",
                 "description": "Represented directly in the destination format.",
                 "count": 21
+              },
+              {
+                "state": "PreservedOpaque",
+                "label": "Preserved records",
+                "description": "Original records retained without claiming full editing semantics.",
+                "count": 1
               },
               {
                 "state": "Rasterized",
@@ -850,7 +862,7 @@
                 "state": "Dropped",
                 "label": "Dropped with diagnostics",
                 "description": "The feature is omitted and reported as known loss.",
-                "count": 11
+                "count": 10
               },
               {
                 "state": "EmbeddedSource",
@@ -862,7 +874,13 @@
                 "state": "Native",
                 "label": "Native",
                 "description": "Represented directly in the destination format.",
-                "count": 40
+                "count": 43
+              },
+              {
+                "state": "PreservedOpaque",
+                "label": "Preserved records",
+                "description": "Original records retained without claiming full editing semantics.",
+                "count": 1
               }
             ]
           }
@@ -1049,7 +1067,7 @@
           "formats": [
             ".xlsb"
           ],
-          "capabilityCount": 27,
+          "capabilityCount": 30,
           "categoryCount": 17,
           "hasUnimplementedCoverage": false,
           "operations": [
@@ -1067,7 +1085,7 @@
                   "state": "Native",
                   "label": "Native",
                   "description": "Represented directly in the destination format.",
-                  "count": 21
+                  "count": 24
                 },
                 {
                   "state": "Opaque",
@@ -1085,7 +1103,7 @@
                   "state": "Native",
                   "label": "Native",
                   "description": "Represented directly in the destination format.",
-                  "count": 21
+                  "count": 24
                 },
                 {
                   "state": "PreservedOpaque",
@@ -1103,13 +1121,13 @@
                   "state": "Approximated",
                   "label": "Editable approximation",
                   "description": "Retained as editable content with a documented approximation.",
-                  "count": 9
+                  "count": 12
                 },
                 {
                   "state": "Blocked",
                   "label": "Blocked",
                   "description": "Operation refused when proceeding would silently misrepresent the result.",
-                  "count": 5
+                  "count": 4
                 },
                 {
                   "state": "Native",
@@ -1121,6 +1139,12 @@
                   "state": "NotApplicable",
                   "label": "Not applicable",
                   "description": "The operation does not apply to this feature or format direction.",
+                  "count": 1
+                },
+                {
+                  "state": "PreservedOpaque",
+                  "label": "Preserved records",
+                  "description": "Original records retained without claiming full editing semantics.",
                   "count": 1
                 }
               ]
@@ -1139,7 +1163,7 @@
                   "state": "PreservedOpaque",
                   "label": "Preserved records",
                   "description": "Original records retained without claiming full editing semantics.",
-                  "count": 25
+                  "count": 28
                 }
               ]
             },
@@ -1151,13 +1175,13 @@
                   "state": "Approximated",
                   "label": "Editable approximation",
                   "description": "Retained as editable content with a documented approximation.",
-                  "count": 9
+                  "count": 12
                 },
                 {
                   "state": "Blocked",
                   "label": "Blocked",
                   "description": "Operation refused when proceeding would silently misrepresent the result.",
-                  "count": 4
+                  "count": 3
                 },
                 {
                   "state": "EmbeddedSource",
@@ -1170,6 +1194,12 @@
                   "label": "Native",
                   "description": "Represented directly in the destination format.",
                   "count": 12
+                },
+                {
+                  "state": "PreservedOpaque",
+                  "label": "Preserved records",
+                  "description": "Original records retained without claiming full editing semantics.",
+                  "count": 1
                 },
                 {
                   "state": "Rasterized",
@@ -1187,7 +1217,7 @@
                   "state": "Dropped",
                   "label": "Dropped with diagnostics",
                   "description": "The feature is omitted and reported as known loss.",
-                  "count": 4
+                  "count": 3
                 },
                 {
                   "state": "EmbeddedSource",
@@ -1199,7 +1229,13 @@
                   "state": "Native",
                   "label": "Native",
                   "description": "Represented directly in the destination format.",
-                  "count": 21
+                  "count": 24
+                },
+                {
+                  "state": "PreservedOpaque",
+                  "label": "Preserved records",
+                  "description": "Original records retained without claiming full editing semantics.",
+                  "count": 1
                 }
               ]
             }
@@ -2974,7 +3010,7 @@
     {
       "id": "OfficeIMO.Excel",
       "slug": "excel",
-      "capabilityCount": 370,
+      "capabilityCount": 388,
       "formats": [
         "DBF/xBase",
         "DOCM/XLSM/XLSB/PPTM families",
@@ -3011,19 +3047,25 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 61
+              "count": 64
             },
             {
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 43
+              "count": 45
+            },
+            {
+              "id": "Preserved",
+              "label": "Preserved",
+              "description": "Source content is retained without claiming editable interpretation.",
+              "count": 2
             },
             {
               "id": "Rejected",
               "label": "Rejected",
               "description": "The operation deliberately fails to prevent unsafe or misleading output.",
-              "count": 8
+              "count": 7
             }
           ]
         },
@@ -3040,13 +3082,19 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 19
+              "count": 22
+            },
+            {
+              "id": "Preserved",
+              "label": "Preserved",
+              "description": "Source content is retained without claiming editable interpretation.",
+              "count": 1
             },
             {
               "id": "Rejected",
               "label": "Rejected",
               "description": "The operation deliberately fails to prevent unsafe or misleading output.",
-              "count": 13
+              "count": 12
             },
             {
               "id": "Unsupported",
@@ -3075,7 +3123,7 @@
               "id": "Preserved",
               "label": "Preserved",
               "description": "Source content is retained without claiming editable interpretation.",
-              "count": 45
+              "count": 48
             },
             {
               "id": "Rejected",
@@ -3126,7 +3174,7 @@
               "id": "Preserved",
               "label": "Preserved",
               "description": "Source content is retained without claiming editable interpretation.",
-              "count": 45
+              "count": 48
             }
           ]
         },
@@ -3137,7 +3185,7 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 43
+              "count": 46
             },
             {
               "id": "Preserved",

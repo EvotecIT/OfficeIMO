@@ -48,7 +48,7 @@ public sealed partial class PdfTableCell {
         Images = SnapshotImages(images, nameof(images));
         Paragraphs = SnapshotParagraphs(paragraphs, nameof(paragraphs));
         Blocks = SnapshotBlocks(blocks);
-        BlockDepth = Blocks.Count == 0 ? 0 : Blocks.OfType<TableBlock>().Select(table => table.CellBlockDepth + 1).DefaultIfEmpty(0).Max();
+        BlockDepth = MeasureBlockDepth(Blocks);
         if (textRotation != 0 && textRotation != 90 && textRotation != -90)
             throw new ArgumentOutOfRangeException(nameof(textRotation), "Cell text orientation must be horizontal or a quarter turn.");
         TextRotation = textRotation;
