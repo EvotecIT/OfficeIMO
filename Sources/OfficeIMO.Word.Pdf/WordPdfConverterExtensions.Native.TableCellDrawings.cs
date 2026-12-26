@@ -70,12 +70,33 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static double GetNativeCellLeftMargin(WordDocument document, OfficeXmlNode cell) {
-        OfficeXmlNode properties = cell.Ancestor(WordXml.W, "tbl").WChild("tblPr");
+        OfficeXmlNode table = cell.Ancestor(WordXml.W, "tbl"), properties = table.WChild("tblPr");
+        IReadOnlyList<OfficeXmlNode> styles = GetNativeTableStyleChain(document, properties.WChild("tblStyle").WAttr("val"));
         return ReadNativeTableCellMarginDefault(cell.WChild("tcPr").WChild("tcMar")).Left ??
+            GetNativeConditionalCellLeftMargin(document, table, cell, styles) ??
             ReadNativeTableCellMarginDefault(properties.WChild("tblCellMar")).Left ??
-            GetNativeTableStyleChain(document, properties.WChild("tblStyle").WAttr("val"))
-                .Select(style => ReadNativeTableCellMarginDefault(style.WChild("tblPr").WChild("tblCellMar")).Left).LastOrDefault(value => value.HasValue) ??
+            styles.Select(style => ReadNativeTableCellMarginDefault(style.WChild("tblPr").WChild("tblCellMar")).Left).LastOrDefault(value => value.HasValue) ??
             (GetNativeStyleLookupCache(document)?.DefinesNormalTable == false ? NativeUndefinedTableCellMargin : 5.4D);
+    }
+
+    /// <summary>The left margin the table style gives the cell's row, column or band.</summary>
+    private static double? GetNativeConditionalCellLeftMargin(WordDocument document, OfficeXmlNode table, OfficeXmlNode cell, IReadOnlyList<OfficeXmlNode> styles) {
+        if (!styles.Any(style => style.WElements("tblStylePr").Any(part => part.WChild("tcPr").WChild("tcMar").WChild("left").Exists))) return null;
+        WordTable view = document.ReadOnlyTableView(table);
+        TableLayout layout = TableLayoutCache.GetLayout(view);
+        var margins = new PdfCore.PdfTableStyle {
+            HeaderRowCount = GetNativeTableVisualHeaderRowCount(view, layout.Rows.Count, GetNativeTableRepeatedHeaderRowCount(view, layout.Rows.Count))
+        };
+        ApplyNativeTableConditionalPaddings(view, layout, GetNativeTableStyleDefaults(view, GetNativeDocumentDefaults(document), ignoreFallbackTableStyle: false), margins);
+        for (int row = 0; row < layout.Rows.Count; row++) {
+            int column = GetNativeTableRowStartColumn(layout, row);
+            foreach (WordTableCell candidate in layout.Rows[row]) {
+                if (candidate.Node() == cell)
+                    return margins.CellPaddings?.TryGetValue((row, column), out PdfCore.PdfCellPadding? padding) == true ? padding.Left?.ToPoints() : null;
+                if (!IsNativeHorizontalMergeContinuation(candidate)) column += GetNativeCellColumnSpan(candidate);
+            }
+        }
+        return null;
     }
 
     /// <summary>True when every one of these boxes of a body table's cell is placed at its anchor.</summary>

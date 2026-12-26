@@ -72,6 +72,8 @@ public static partial class WordPdfConverterExtensions {
                 element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
                 element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
                 element.Ancestor(WordXml.W, "p") == paragraph &&
+                // A ruby's annotation stands above its base text and takes no place in the line.
+                element.Ancestor(WordXml.W, "rt").IsNone &&
                 // Text that a tracked change removed or moved away is not there without its markup.
                 (deletedTextShown || element.Ancestor(WordXml.W, "del").IsNone && element.Ancestor(WordXml.W, "moveFrom").IsNone) &&
                 !IsNativeHiddenRunContent(document, element)) yield return (element, after);
@@ -84,17 +86,23 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// The visible character on whose line the anchor stands: the one before it, or the one after it when a space or a
     /// line break separates the anchor from the text before it. Zero when nothing visible comes before the anchor.
+    /// After a line break only spaces can follow on the anchor's line, so the next character is always on it.
     /// </summary>
     private static int GetNativeAnchorLineCharacter(WordDocument document, OfficeXmlNode drawing) {
         int character = 0;
-        bool separated = false;
+        bool separated = false, startsLine = false;
         foreach ((OfficeXmlNode element, bool afterAnchor) in EnumerateNativeLineContent(document, drawing)) {
             string text = element.IsW("t") || element.IsW("delText") ? element.InnerText : string.Empty;
             bool space = element.IsW("tab") || element.IsW("ptab");
-            if (afterAnchor) return separated && !space && !(text.Length > 0 && char.IsWhiteSpace(text[0])) ? character + 1 : character;
+            if (afterAnchor) return startsLine || separated && !space && !(text.Length > 0 && char.IsWhiteSpace(text[0])) ? character + 1 : character;
             if (space) separated = true;
-            else if (text.Length == 0) { character++; separated = IsNativeLineBreak(element); }
-            else { character += text.Count(value => !char.IsWhiteSpace(value)); separated = char.IsWhiteSpace(text[text.Length - 1]); }
+            else if (text.Length == 0) { character++; separated = startsLine = IsNativeLineBreak(element); }
+            else {
+                int visible = text.Count(value => !char.IsWhiteSpace(value));
+                character += visible;
+                startsLine &= visible == 0;
+                separated = char.IsWhiteSpace(text[text.Length - 1]);
+            }
         }
         return separated && character > 0 ? character + 1 : character;
     }

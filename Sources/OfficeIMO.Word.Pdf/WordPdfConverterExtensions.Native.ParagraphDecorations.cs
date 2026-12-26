@@ -22,6 +22,16 @@ namespace OfficeIMO.Word.Pdf {
                 Math.Abs(left) > 0.01D || Math.Abs(paragraphStyle.IndentEnd.ToPoints()) > 0.01D;
         }
 
+        /// <summary>
+        /// Where a paragraph's shading and borders start. A number aligned right or centered on its position reaches out
+        /// to the left of them.
+        /// </summary>
+        private static double ResolveNativeParagraphPanelLeft(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) =>
+            WordDocumentTraversal.GetListInfo(paragraph) is { Alignment: OfficeHorizontalAlignment.Right or OfficeHorizontalAlignment.Center } &&
+                !HasNativeRemovedNumber(paragraph)
+                ? ResolveNativeParagraphBorderGroupLeft(paragraph, GetNativeParagraphStyleDefaults(paragraph))
+                : paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D);
+
         private static PdfCore.PdfPanelStyle? CreateNativeParagraphPanelStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             global::OfficeIMO.OfficeColor? background = ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph));
@@ -62,7 +72,7 @@ namespace OfficeIMO.Word.Pdf {
                 BorderColor = border?.Color,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(border?.Width ?? 0D),
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),
-                LeftInset = OfficeLength.Points(paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D)),
+                LeftInset = OfficeLength.Points(ResolveNativeParagraphPanelLeft(paragraph, paragraphStyle)),
                 RightInset = OfficeLength.Points(paragraphStyle.IndentEnd.ToPoints()),
                 FitInsetsToFrame = true,
                 PaddingTopOverride = backgroundOnly ? 0D : ResolveNativeParagraphPanelPadding(borders.Top),

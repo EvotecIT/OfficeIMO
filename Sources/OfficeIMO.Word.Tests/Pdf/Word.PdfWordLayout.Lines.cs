@@ -352,4 +352,50 @@ public sealed partial class WordPdfWordLayoutTests {
         // Its lower edge is the top of the next line, which lies as far above that line's text as the cell's top above the first.
         Assert.Equal(Baseline(bordered, "END") + (841.9D - 36D - Baseline(plain, "TOP")) + size / 2D, line.Centroid.Y, 0.1D);
     }
+
+    // Word places a line-relative drawing beside the line that holds its anchor. The annotation of a ruby is no text of
+    // the line, and after a line break the anchor is on the new line whether or not that line starts with a space.
+    [Theory]
+    [InlineData("<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r>", "<w:br/><w:t>NEXT</w:t>", "BASE")]
+    [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:t xml:space=\"preserve\"> SECOND</w:t>", "SECOND")]
+    [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:tab/><w:t>SECOND</w:t>", "SECOND")]
+    public void SaveAsPdf_LineRelativeShapeStandsBesideTheLineOfItsAnchor(string before, string after, string beside) {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" + before +
+            "<w:r>" + LineRelativeRectangle() + "</w:r><w:r>" + after + "</w:r></w:p>");
+        // Each line is 20 points high.
+        Assert.InRange(RedPath(pdf).GetBoundingRectangle()!.Value.Top - Baseline(pdf, beside), 5D, 19D);
+    }
+
+    // The anchor is on a line of the cell that comes on the next page. The part of the paragraph on this page holds the
+    // drawing, which stays beside the last line there as it does in the text.
+    [Fact]
+    public void SaveAsPdf_LineRelativeShapeOfACellThatSplitsStaysBesideTheLinesOnThePage() {
+        string lines = string.Concat(Enumerable.Range(0, 80).Select(line => (line == 0 ? "" : "<w:r><w:br/></w:r>") + "<w:r><w:t>L" + line + "</w:t></w:r>" +
+            (line == 70 ? "<w:r>" + LineRelativeRectangle() + "</w:r>" : "")));
+        using PdfPigDocument pdf = Render(Table(300D, Row(Cell(300D, "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" + lines + "</w:p>"))) + "<w:p/>");
+        double lowest = pdf.GetPage(1).GetWords().Min(word => word.Letters[0].StartBaseLine.Y);
+        Assert.InRange(RedPath(pdf).GetBoundingRectangle()!.Value.Top - lowest, 5D, 19D);
+    }
+
+    private static string LineRelativeRectangle() => AnchoredShape("rect", 20D, 8D)
+        .Replace("<wp:positionV relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "<wp:positionV relativeFrom=\"line\"><wp:posOffset>0");
+
+    // Word measures a page-relative position in a cell from the cell's edge, so the margin that a table style gives the
+    // first row or column moves the text and not the drawing.
+    [Theory]
+    [InlineData("firstRow")]
+    [InlineData("firstCol")]
+    public void SaveAsPdf_CellMarginOfATableStyleRegionLeavesAPageRelativeShapeInPlace(string region) {
+        (double Shape, double Text) Left(string regions) {
+            string style = "<w:style w:type=\"table\" w:styleId=\"Margins\"><w:name w:val=\"Margins\"/>" + regions + "</w:style>";
+            string cell = Cell(200D, Paragraph("CELL", 240, AnchoredShape("rect", 20D, 8D)));
+            using PdfPigDocument pdf = Render(Table(200D, Row(cell)).Replace("<w:tblPr>", "<w:tblPr><w:tblStyle w:val=\"Margins\"/>")
+                .Replace("</w:tblPr>", "<w:tblLook w:val=\"00A0\" w:firstRow=\"1\" w:firstColumn=\"1\"/></w:tblPr>") + "<w:p/>", styles: style);
+            return (RedPath(pdf).GetBoundingRectangle()!.Value.Left, pdf.GetPage(1).GetWords().Single(word => word.Text == "CELL").Letters[0].StartBaseLine.X);
+        }
+        var plain = Left("");
+        var padded = Left("<w:tblStylePr w:type=\"" + region + "\"><w:tcPr><w:tcMar><w:left w:w=\"508\" w:type=\"dxa\"/></w:tcMar></w:tcPr></w:tblStylePr>");
+        Assert.Equal(20D, padded.Text - plain.Text, 0.1D);
+        Assert.Equal(plain.Shape, padded.Shape, 0.1D);
+    }
 }
