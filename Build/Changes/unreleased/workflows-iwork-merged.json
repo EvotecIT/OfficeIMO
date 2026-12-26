@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "pr": 4931,
+  "packages": [
+    "OfficeIMO.Workflows"
+  ],
+  "breaking": [
+    "workflows/iwork-package-merged",
+    "workflows/iwork-routes-by-default"
+  ],
+  "description": "Pages, Numbers and Keynote files convert without extra setup: `new OfficeWorkflowRunner()` and `OfficeWorkflow.RegisterConversions()` include the routes to Word, Excel, PowerPoint and PDF. `OfficeIMO.Workflows` now contains everything from `OfficeIMO.Workflows.IWork`; remove the reference to that package."
+}

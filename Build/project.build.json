@@ -191,8 +191,7 @@
     "OfficeIMO.Pdf.PowerPoint": "4.0.X",
     "OfficeIMO.Pdf.Excel": "4.0.X",
     "OfficeIMO.Word.Rtf": "4.0.X",
-    "OfficeIMO.Workflows": "4.0.X",
-    "OfficeIMO.Workflows.IWork": "4.0.X"
+    "OfficeIMO.Workflows": "4.0.X"
   },
   "VersionBindings": [
     {

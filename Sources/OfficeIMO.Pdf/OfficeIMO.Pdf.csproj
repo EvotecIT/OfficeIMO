@@ -109,7 +109,6 @@
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odt.Pdf" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Studio.Core" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Tool.Tests" /></ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" /></ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Net.Http" />

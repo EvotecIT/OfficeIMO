@@ -187,7 +187,6 @@
     <ProjectReference Include="../OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj" />
     <ProjectReference Include="../OfficeIMO.Word/OfficeIMO.Word.csproj" />
-    <ProjectReference Include="../OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
     <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
     <ProjectReference Include="../OfficeIMO.Xps.Pdf/OfficeIMO.Xps.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Xps/OfficeIMO.Xps.csproj" />

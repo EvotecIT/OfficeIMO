@@ -231,7 +231,6 @@ The list comes from each project's `Description` and is written by `Build/Compat
 | [OfficeIMO.Word.Pdf](../Sources/OfficeIMO.Word.Pdf/README.md) | PDF converter for OfficeIMO.Word - Export Word documents to PDF using the first-party OfficeIMO.Pdf engine. |
 | [OfficeIMO.Word.Rtf](../Sources/OfficeIMO.Word.Rtf/README.md) | Result-bearing RTF converter and document workflow bridge for OfficeIMO.Word. |
 | [OfficeIMO.Workflows](../Sources/OfficeIMO.Workflows/README.md) | Typed local document workflows that compose first-party OfficeIMO conversion, PDF, and provenance capabilities. |
-| [OfficeIMO.Workflows.IWork](../Sources/OfficeIMO.Workflows.IWork/README.md) | Opt-in Pages, Numbers, and Keynote conversion routes for OfficeIMO Workflows. |
 | [OfficeIMO.Xps](../Sources/OfficeIMO.Xps/README.md) | Portable XPS and OpenXPS package reading, writing, and fixed-page conversion. |
 | [OfficeIMO.Xps.Pdf](../Sources/OfficeIMO.Xps.Pdf/README.md) | XPS and OpenXPS PDF conversion through OfficeIMO fixed-page and PDF engines. |
 | [OfficeIMO.Yaml](../Sources/OfficeIMO.Yaml/README.md) | A dependency-free YAML 1.2 engine for OfficeIMO: a lossless document model that saves unchanged input byte for byte, a low-allocation pull reader with schema-aware scalar resolution, and an object serializer with a NativeAOT source generator. |

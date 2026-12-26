@@ -27,7 +27,6 @@
     <ProjectReference Include="../../Sources/OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Word.GoogleDocs/OfficeIMO.Word.GoogleDocs.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
-    <ProjectReference Include="../../Sources/OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Excel.Csv/OfficeIMO.Excel.Csv.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Data.Conversions.Excel/OfficeIMO.Data.Conversions.Excel.csproj" />

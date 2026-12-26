@@ -247,6 +247,15 @@ and the one-time setup.
 to the coordinated release. They no longer publish a separate engine-only release.
 Unsigned builds and module-only builds cannot enter Publish mode.
 
+A package that another package replaced stays on nuget.org with its last version. After
+the release that drops it is published, open the package on nuget.org, choose
+**Manage package** > **Deprecation**, select all versions, mark them as legacy and name
+the alternate package. Release 4.1 drops one package:
+
+| Package | Last version | Alternate package |
+| --- | --- | --- |
+| `OfficeIMO.Workflows.IWork` | 4.0.1 | `OfficeIMO.Workflows` |
+
 Registries do not share a transaction. If publication stops after a destination
 has completed, inspect the failure and resume the native checkpoint:
 

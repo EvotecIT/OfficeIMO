@@ -4,6 +4,7 @@ using OfficeIMO.Studio.Infrastructure.Localization;
 using OfficeIMO.Studio.Infrastructure.Preferences;
 using OfficeIMO.Studio.Features.Workspace;
 using OfficeIMO.Studio.Features.Workflows;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Infrastructure;
 
@@ -28,7 +29,7 @@ internal sealed class StudioApplicationServices {
         DocumentHistory = new StudioDocumentHistory(paths, preferences, documents);
         Recovery = new PdfWorkspaceRecoveryStore(paths.RecoveryRoot, preferences.Current.CreateRecoverySnapshots, documents);
         WorkflowRecovery = new OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore(paths.WorkflowRecoveryRoot);
-        ConversionRunner = OfficeIMO.Workflows.IWork.IWorkWorkflow.CreateRunner();
+        ConversionRunner = new OfficeWorkflowRunner();
         Jobs = new StudioJobHistory(localizer, WorkflowRecovery, DocumentHistory);
         Signatures = new StudioSignatureStore(paths.SignaturesRoot);
     }

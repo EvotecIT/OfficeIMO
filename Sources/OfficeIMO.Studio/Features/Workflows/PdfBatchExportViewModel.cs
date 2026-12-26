@@ -23,7 +23,6 @@ public sealed partial class PdfBatchExportViewModel : ObservableObject, IDisposa
         _localizer = localizer;
         _jobs = jobs;
         OfficeWorkflow.RegisterConversions();
-        OfficeIMO.Workflows.IWork.IWorkWorkflow.RegisterConversions();
         _fileDialogs = fileDialogs ?? (() => Infrastructure.NoStudioFileDialogs.Instance);
         Status = _localizer.GetOrDefault("Conversion.BatchExport.Ready", "Choose source and PDF output folders. Add optional checkpoints to resume mixed-format document export.");
     }
