@@ -1775,7 +1775,31 @@ namespace OfficeIMO.Tests
                 var chartPart = wsPart.DrawingsPart!.ChartParts.First();
                 Assert.NotNull(chartPart.GetPartsOfType<ChartStylePart>().FirstOrDefault());
                 Assert.NotNull(chartPart.GetPartsOfType<ChartColorStylePart>().FirstOrDefault());
+                // The axis lines of the style, which Excel does not take from its part: 0.75 pt light gray, none beside the values.
+                C.PlotArea plot = chartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!;
+                Assert.Equal(9525, plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.Width!.Value);
+                Assert.Equal(9525, plot.GetFirstChild<C.ValueAxis>()!.MajorGridlines!.ChartShapeProperties!.GetFirstChild<A.Outline>()!.Width!.Value);
+                Assert.NotNull(plot.GetFirstChild<C.ValueAxis>()!.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
             }
+        }
+
+        [Fact]
+        public void Test_ExcelCharts_StoredAxisLinesAreDrawnAndEditedInPlace() {
+            using var created = ExcelDocument.Create();
+            var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) });
+            created.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 })
+                .SetCategoryAxisLine(lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(2));
+
+            using var loaded = ExcelDocument.Load(new MemoryStream(created.ToBytes()));
+            ExcelChart chart = Assert.Single(loaded.Sheets.SelectMany(sheet => sheet.Charts));
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            Assert.Equal(OfficeColor.Parse("C00000"), snapshot.Style!.CategoryAxisColor);
+            Assert.Equal(OfficeLength.Points(2), snapshot.Style.CategoryAxisLineWidth);
+
+            chart.SetCategoryAxisLine(lineColor: OfficeColor.Parse("00B050"));
+            using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+            C.CategoryAxis axis = GetWorksheetPartWithCharts(saved).DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.CategoryAxis>().Single();
+            Assert.Equal("00B050", Assert.Single(axis.Elements<C.ChartShapeProperties>()).Descendants<A.RgbColorModelHex>().Single().Val!.Value);
         }
 
         [Fact]

@@ -51,6 +51,25 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     /// <summary>Office's automatic marker size in points.</summary>
     internal const int AutomaticMarkerSize = 7;
 
+    /// <summary>The style whose shapes are outlined in a dark shade of their own colour.</summary>
+    internal const int OwnOutlineStyle = 34;
+
+    /// <summary>The marker size in points that a chart style gives to series without a stored one.</summary>
+    internal static int ResolveMarkerSize(int style) => style <= 8 ? AutomaticMarkerSize : style is > 24 and <= 32 ? 13 : 10;
+
+    /// <summary>The width in points that a chart style gives to series lines without stored formatting.</summary>
+    internal static double ResolveLineWidth(int style) => style <= 8 ? 3D : style is > 24 and <= 32 ? 7D : 5D;
+
+    /// <summary>The outline colour that a chart style gives to filled shapes in the colour <paramref name="own"/>, if any.</summary>
+    internal static OfficeColor? ResolveOutline(int style, OfficeColor? own, OfficeXmlNode scheme) {
+        if (style is > 8 and <= 16) return OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "lt1") ?? OfficeColor.White;
+        if (style is < 33 or > 40) return null;
+        if (style == 33) return OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "dk1") ?? OfficeColor.Black;
+        OfficeColor? color = style == OwnOutlineStyle ? own : OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme,
+            "accent" + (style - OwnOutlineStyle).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return color.HasValue ? ChartShade(color.Value, 0.5D) : null;
+    }
+
     /// <summary>Reads the classic chart style number, preferring the Office 2010 <c>c14:style</c> choice.</summary>
     internal static int ReadStyle(OfficeXmlNode chartSpace) {
         if (chartSpace.IsNone) return 2;

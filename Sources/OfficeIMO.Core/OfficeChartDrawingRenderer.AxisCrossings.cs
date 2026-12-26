@@ -16,13 +16,19 @@ public static partial class OfficeChartDrawingRenderer {
         ValueRange valueAxisRange) {
         int categoryCount = GetCategorySlotCount(snapshot.Data.Categories.Count, layout);
         // A date axis is crossed at a date rather than at the number of a category.
-        double? Category(double? crossesAt) => crossesAt is double date && layout.PlotDetails?.DateSlots is { } dates ? dates.GetSlot(date) + 1D : crossesAt;
+        // Where nothing is stored that is the first calendar day, or the end of an axis that stops before it.
+        double? Category(double? crossesAt, OfficeChartAxisCrossingPosition position) => layout.PlotDetails?.DateSlots is not { } dates ? crossesAt
+            : crossesAt is double date ? dates.GetSlot(date) + 1D
+            : position == OfficeChartAxisCrossingPosition.AutoZero && dates.CalendarSlot > 0 && dates.CalendarSlot < dates.Count ? dates.CalendarSlot + 1D : null;
+        OfficeChartAxisCrossingPosition Position(OfficeChartAxisCrossingPosition position) =>
+            position == OfficeChartAxisCrossingPosition.AutoZero && layout.PlotDetails?.DateSlots is { } dates && dates.CalendarSlot >= dates.Count
+                ? OfficeChartAxisCrossingPosition.Maximum : position;
         bool onTickMarks = UsesTickMarkCategoryPoints(snapshot, layout);
         double horizontal, vertical;
         if (barChart) {
             // Horizontal bars: the category axis is vertical, so the value axis is positioned by category number.
-            horizontal = GetCategoryCrossingRatio(categoryCount, layout.HorizontalAxisCrossingPosition,
-                Category(layout.HorizontalAxisCrossesAt), layout.ReverseCategoryAxis, onTickMarks);
+            horizontal = GetCategoryCrossingRatio(categoryCount, Position(layout.HorizontalAxisCrossingPosition),
+                Category(layout.HorizontalAxisCrossesAt, layout.HorizontalAxisCrossingPosition), layout.ReverseCategoryAxis, onTickMarks);
             vertical = GetValueCrossingRatio(valueAxisRange, layout.VerticalAxisCrossingPosition, layout.VerticalAxisCrossesAt);
         } else if (IsScatterChart(snapshot.ChartType)) {
             ValueRange xRange = ApplyValueAxisScale(GetScatterPointRanges(
@@ -32,8 +38,8 @@ public static partial class OfficeChartDrawingRenderer {
             vertical = GetValueCrossingRatio(xRange, layout.VerticalAxisCrossingPosition, layout.VerticalAxisCrossesAt);
         } else {
             horizontal = GetValueCrossingRatio(valueAxisRange, layout.HorizontalAxisCrossingPosition, layout.HorizontalAxisCrossesAt);
-            vertical = GetCategoryCrossingRatio(categoryCount, layout.VerticalAxisCrossingPosition,
-                Category(layout.VerticalAxisCrossesAt), layout.ReverseCategoryAxis, onTickMarks);
+            vertical = GetCategoryCrossingRatio(categoryCount, Position(layout.VerticalAxisCrossingPosition),
+                Category(layout.VerticalAxisCrossesAt, layout.VerticalAxisCrossingPosition), layout.ReverseCategoryAxis, onTickMarks);
         }
 
         return new AxisCrossings(horizontal, vertical);

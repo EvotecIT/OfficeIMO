@@ -198,6 +198,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (!color.HasValue) continue;
                     point = seriesElement.CreateElement(NsC, "dPt");
                     point.AppendVal(NsC, "idx", Text((uint)index));
+                    OfficeOpenXmlChartPointStyles.KeepNegativeFill(point, seriesElement);
                     point = seriesElement.InsertBefore(point, insertBefore);
                     pointsByIndex.Add(pointIndex, point);
                 }

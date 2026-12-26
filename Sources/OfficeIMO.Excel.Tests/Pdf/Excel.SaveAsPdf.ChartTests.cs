@@ -752,7 +752,7 @@ public partial class Excel {
         };
 
         MethodInfo rangeMethod = typeof(OfficeChartDrawingRenderer).GetMethod("GetRadarValueRange", BindingFlags.NonPublic | BindingFlags.Static)!;
-        object range = rangeMethod.Invoke(null, new object[] { series.Select(item => new OfficeSeries(item.Name, item.Values)).ToList() })!;
+        object range = rangeMethod.Invoke(null, new object[] { series.Select(item => new OfficeSeries(item.Name, item.Values)).ToList(), false })!;
         double min = (double)range.GetType().GetProperty("Min", BindingFlags.Instance | BindingFlags.Public)!.GetValue(range)!;
         double max = (double)range.GetType().GetProperty("Max", BindingFlags.Instance | BindingFlags.Public)!.GetValue(range)!;
 

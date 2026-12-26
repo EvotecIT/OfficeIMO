@@ -19,8 +19,9 @@ internal static class OfficeOpenXmlChartPlotDetails {
         OfficeXmlNode markers = series.Child(NsC, "marker").Child(NsC, "spPr");
         var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
-            !group.IsChart("radarChart") && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone && ReadChartStyle(group) <= 8) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group) };
-        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth || formatted || details.LineGroup != null
+            group.ChildVal(NsC, "radarStyle") != "filled" && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone
+                ? OfficeOpenXmlChartAutomaticColors.ResolveLineWidth(ReadChartStyle(group)) : null) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group) };
+        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth.HasValue || formatted || details.LineGroup != null
             ? details : null;
 
         // General cells need no entry.
@@ -36,29 +37,36 @@ internal static class OfficeOpenXmlChartPlotDetails {
         return groups.Count > 1 ? groups.IndexOf(group) : null;
     }
 
-    /// <summary>Whether the line of a series is drawn as a curve.</summary>
+    /// <summary>Whether the line of a series is drawn as a curve, as Office does unless <c>c:smooth</c> turns it off. The
+    /// scatter style has no part in it.</summary>
     internal static bool IsSmoothed(OfficeXmlNode series) {
         OfficeXmlNode group = series.Parent;
-        bool scatter = group.IsChart("scatterChart");
-        string? scatterStyle = scatter ? group.ChildVal(NsC, "scatterStyle") : null;
-        if (!(scatter || group.IsChart("lineChart") || group.IsChart("stockChart")) || scatterStyle == "marker" ||
+        if (!(group.IsChart("scatterChart") || group.IsChart("lineChart") || group.IsChart("stockChart")) ||
             series.Child(NsC, "spPr").Child(NsA, "ln").Child(NsA, "noFill").Exists) return false;
         OfficeXmlNode smoothing = series.Child(NsC, "smooth");
         if (smoothing.IsNone) smoothing = group.Child(NsC, "smooth");
-        return smoothing.IsNone ? scatterStyle is "smooth" or "smoothMarker" : smoothing.BoolVal() != false;
+        return smoothing.IsNone ? !group.IsChart("stockChart") : smoothing.BoolVal() != false;
     }
 
     // The chart group's plot area, chart and chart space.
     private static int ReadChartStyle(OfficeXmlNode group) => OfficeOpenXmlChartAutomaticColors.ReadStyle(group.Parent.Parent.Parent);
 
     /// <summary>
-    /// Applies the colour Office stores for the negative bars of a series that inverts them, or the white bar with a
-    /// dark outline it draws without one. Inverted patterns and gradients keep the series fill and are reported.
+    /// Applies the colour Office stores for inverted negative bars, or the white bar with a dark outline it draws without
+    /// one. Bars are inverted unless <c>c:invertIfNegative</c> turns it off, and a stored data point answers for itself, not
+    /// its series. Inverted patterns and gradients keep the series fill and are reported. The offsets are the stored
+    /// positions of the values when hidden cells are left out.
     /// </summary>
     internal static IReadOnlyList<OfficeChartPointStyle?>? ApplyNegativeFill(OfficeXmlNode series, IReadOnlyList<double> values,
-        IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, string seriesName) {
+        IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, string seriesName, IReadOnlyList<int>? offsets = null) {
         // Bars without a fill stay transparent.
-        if (!InvertsNegativeValues(series) || series.Child(NsC, "spPr").Child(NsA, "noFill").Exists || !values.Any(value => value < 0D)) return styles;
+        if (!series.Parent.IsChart("barChart") || series.Child(NsC, "spPr").Child(NsA, "noFill").Exists || !values.Any(value => value < 0D)) return styles;
+        bool all = InvertsNegativeValues(series);
+        Dictionary<uint, bool>? own = null;
+        foreach (OfficeXmlNode point in OfficeOpenXmlChartPointStyles.GetBoundedPoints(series))
+            if (point.Child(NsC, "idx").UIntVal() is uint position)
+                (own ??= new Dictionary<uint, bool>())[position] = InvertsNegativeValues(point) && !point.Child(NsC, "spPr").Child(NsA, "noFill").Exists;
+        if (!all && own?.ContainsValue(true) != true) return styles;
         OfficeColor? stored = ReadNegativeFill(series, scheme);
         if (stored == null && !HasSolidOrAutomaticFill(series)) {
             OfficeOpenXmlChartFidelityScope.Record("The negative bars of series '" + seriesName + "' are drawn in the series colour instead of inverted.");
@@ -68,14 +76,48 @@ internal static class OfficeOpenXmlChartPlotDetails {
         OfficeChartPointStyle inverted = stored.HasValue || series.Child(NsC, "spPr").Child(NsA, "ln").Exists
             ? new OfficeChartPointStyle(stored ?? OfficeColor.White)
             : new OfficeChartPointStyle(OfficeColor.White, outlineColor: ReadDarkColor(scheme), outlineWidth: OfficeLength.Points(0.75D));
-        for (int index = 0; index < values.Count; index++)
-            if (values[index] < 0D) result[index] = OfficeChartPointStyle.Inherit(result[index], inverted);
+        for (int index = 0; index < values.Count; index++) {
+            int source = offsets != null && index < offsets.Count ? offsets[index] : index;
+            if (values[index] < 0D && (own != null && own.TryGetValue((uint)source, out bool inverts) ? inverts : all))
+                result[index] = Invert(result[index], inverted);
+        }
+        return result;
+
+        // The fill of an inverted bar replaces that of its point, which keeps its outline.
+        static OfficeChartPointStyle Invert(OfficeChartPointStyle? point, OfficeChartPointStyle inverted) =>
+            point == null ? inverted : new OfficeChartPointStyle(inverted.FillColor, outlineColor: point.OutlineColor ?? inverted.OutlineColor,
+                outlineWidth: point.OutlineWidth ?? inverted.OutlineWidth, showOutline: point.ShowOutline, outlineJoin: point.OutlineJoin);
+    }
+
+    /// <summary>The outline that the chart style gives to the columns, bars, slices or areas of a series without a stored
+    /// one; null when it has none.</summary>
+    internal static OfficeChartPointStyle? ReadAutomaticOutline(OfficeXmlNode series, OfficeXmlNode scheme, OfficeColor? own) {
+        OfficeXmlNode group = series.Parent;
+        if (!(group.IsChart("barChart") || group.IsChart("areaChart") || group.IsChart("pieChart") || group.IsChart("ofPieChart") ||
+            group.IsChart("doughnutChart")) || series.Child(NsC, "spPr").Child(NsA, "ln").Exists) return null;
+        return OfficeOpenXmlChartAutomaticColors.ResolveOutline(ReadChartStyle(group), own, scheme) is OfficeColor color
+            ? new OfficeChartPointStyle(outlineColor: color, outlineWidth: OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.LineWidth)) : null;
+    }
+
+    /// <summary>Gives slices the outline of the chart style, which takes the colour of each slice in one style.</summary>
+    internal static IReadOnlyList<OfficeChartPointStyle?>? ApplySliceOutlines(OfficeXmlNode series, int count,
+        IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, bool useSpreadsheetDefaultTheme = false) {
+        OfficeXmlNode group = series.Parent;
+        if (!(group.IsChart("pieChart") || group.IsChart("ofPieChart") || group.IsChart("doughnutChart"))) return styles;
+        OfficeXmlNode chartSpace = series.Ancestor(NsC, "chartSpace");
+        if (OfficeOpenXmlChartAutomaticColors.ReadStyle(chartSpace) != OfficeOpenXmlChartAutomaticColors.OwnOutlineStyle) return styles;
+        OfficeColor[]? colors = OfficeOpenXmlChartAutomaticColors.ResolvePoints(chartSpace, count, scheme, useSpreadsheetDefaultTheme);
+        if (colors == null) return styles;
+        OfficeChartPointStyle?[] result = styles?.ToArray() ?? new OfficeChartPointStyle?[count];
+        for (int index = 0; index < result.Length && index < colors.Length; index++)
+            result[index] = OfficeChartPointStyle.Inherit(result[index], ReadAutomaticOutline(series, scheme, result[index]?.FillColor ?? colors[index]));
         return result;
     }
 
     /// <summary>Whether a series inverts its bars in a way that is not drawn.</summary>
     internal static bool HasUnsupportedInversion(OfficeXmlNode series) =>
-        InvertsNegativeValues(series) && ReadNegativeFill(series, OfficeXmlNode.None) == null && !HasSolidOrAutomaticFill(series);
+        series.Parent.IsChart("barChart") && series.Child(NsC, "invertIfNegative").Exists && InvertsNegativeValues(series) &&
+        ReadNegativeFill(series, OfficeXmlNode.None) == null && !HasSolidOrAutomaticFill(series);
 
     private static bool HasSolidOrAutomaticFill(OfficeXmlNode series) {
         OfficeXmlNode properties = series.Child(NsC, "spPr");
@@ -85,8 +127,9 @@ internal static class OfficeOpenXmlChartPlotDetails {
     /// <summary>The colour of automatic drop, series and high-low lines and outlines.</summary>
     internal static OfficeColor ReadDarkColor(OfficeXmlNode scheme) => OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "dk1") ?? OfficeColor.Black;
 
-    private static bool InvertsNegativeValues(OfficeXmlNode series) =>
-        series.Parent.IsChart("barChart") && series.Child(NsC, "invertIfNegative") is { IsNone: false } invert && invert.BoolVal() != false;
+    /// <summary>Whether Office inverts the negative bars of a bar series or data point: without <c>c:invertIfNegative</c> it does.</summary>
+    internal static bool InvertsNegativeValues(OfficeXmlNode owner) =>
+        owner.Child(NsC, "invertIfNegative") is not { IsNone: false } invert || invert.BoolVal() != false;
 
     /// <summary>The solid colour Office 2010 and later stores for inverted bars, or null when it is chosen automatically.</summary>
     internal static OfficeColor? ReadNegativeFill(OfficeXmlNode series, OfficeXmlNode scheme) {

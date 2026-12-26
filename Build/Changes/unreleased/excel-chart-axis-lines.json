@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Charts added with a chart style preset have Excel's thin axis lines and gridlines instead of heavy black ones, and images and PDFs draw the axis lines stored in the workbook. Changing the axis line of an opened chart now edits it instead of adding a second one. A chart with a secondary axis no longer shows a second category axis."
+}

@@ -293,9 +293,14 @@ public sealed partial record OfficeSeries {
     }
 
     /// <summary>Returns a copy plotted as steps between scaled running totals, labelled with its source values.</summary>
-    internal OfficeSeries WithStackedSteps(IReadOnlyList<double> steps, IReadOnlyList<double> sourceValues) {
-        return WithPlottedValues(steps, XValues, null, SourceXValue, sourceValues, SourcePointXValues, PlotXValue, PlotValue, ValueFromPlot);
+    internal OfficeSeries WithStackedSteps(IReadOnlyList<double> steps, IReadOnlyList<double> bases, IReadOnlyList<double> sourceValues, OfficeChartType kind) {
+        OfficeSeries copy = WithPlottedValues(steps, XValues, null, SourceXValue, sourceValues, SourcePointXValues, PlotXValue, PlotValue, ValueFromPlot);
+        copy.StackBases = bases;
+        return ChartType.HasValue ? copy with { ChartType = kind } : copy;
     }
+
+    /// <summary>Where each step of a stack on a logarithmic axis starts; null when the renderer adds up the values itself.</summary>
+    internal IReadOnlyList<double>? StackBases { get; private set; }
 
     /// <summary>Returns a copy with replacement point colours, keeping values and appearance.</summary>
     internal OfficeSeries WithPointColors(IReadOnlyList<OfficeColor?> pointColors) {

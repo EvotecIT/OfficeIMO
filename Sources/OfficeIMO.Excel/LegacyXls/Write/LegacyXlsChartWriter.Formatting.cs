@@ -138,23 +138,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool isLine = group.Kind is "lineChart" or "scatterChart";
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
-            string? scatterStyle = group.Kind == "scatterChart" ? group.Node.ChildVal(C, "scatterStyle") : null;
-            Line line = scatterStyle == "marker" ? new Line(null, 5, -1) : ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
+            Line line = ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
             WriteLine(line);
-            OfficeXmlNode invert = series.Node.Child(C, "invertIfNegative");
             if (isLine) {
                 ReadFill(filled, null);
                 WriteArea(null);
             } else {
-                WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && invert.Exists && invert.BoolVal() != false);
+                WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(series.Node));
             }
             WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
             if (isLine) {
-                OfficeXmlNode smooth = series.Node.Child(C, "smooth");
-                if (smooth.IsNone) smooth = group.Node.Child(C, "smooth");
-                bool isSmooth = smooth.Exists ? smooth.BoolVal() != false : scatterStyle is "smooth" or "smoothMarker";
-                if (isSmooth) WriteRecord(0x105d, 1);
-                WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic, isShownByDefault: scatterStyle is not ("line" or "smooth"));
+                if (OfficeOpenXmlChartPlotDetails.IsSmoothed(series.Node)) WriteRecord(0x105d, 1);
+                WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic);
             }
             if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
             End();
@@ -163,7 +158,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private OfficeColor? ResolveLineColor(OfficeXmlNode properties) =>
             properties.Child(A, "ln").Child(A, "solidFill") is var fill && fill.Exists ? ResolveColor(fill) : null;
 
-        private void WriteMarker(Series series, OfficeXmlNode marker, OfficeColor automatic, bool isShownByDefault) {
+        private void WriteMarker(Series series, OfficeXmlNode marker, OfficeColor automatic) {
             string? symbol = marker.ChildVal(C, "symbol");
             if (symbol == "picture") Lose("picture markers");
             int kind = symbol switch {
@@ -177,7 +172,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 "dash" => 7,
                 "circle" => 8,
                 "plus" => 9,
-                null or "auto" when !isShownByDefault => 0,
                 _ => OfficeOpenXmlChartAutomaticColors.ResolveMarker(series.Node.Child(C, "idx").UInt32Val() ?? 0U) switch {
                     OfficeChartMarkerShape.Square => 1,
                     OfficeChartMarkerShape.Diamond => 2,
@@ -202,7 +196,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, (ushort)((fill == null ? 0x10 : 0) | (border == null ? 0x20 : 0)));
             WriteUInt16(stream, outside.Index);
             WriteUInt16(stream, inside.Index);
-            int size = marker.Child(C, "size").Int32Val() ?? OfficeOpenXmlChartAutomaticColors.AutomaticMarkerSize;
+            int size = marker.Child(C, "size").Int32Val() ?? OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(OfficeOpenXmlChartAutomaticColors.ReadStyle(_chartSpace));
             WriteUInt32(stream, (uint)(Math.Max(2, Math.Min(size, 72)) * 20));
             WriteRecord(0x1009, stream.ToArray());
         }

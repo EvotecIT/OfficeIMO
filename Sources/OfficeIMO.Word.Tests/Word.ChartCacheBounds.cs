@@ -23,7 +23,7 @@ public sealed class WordChartCacheBoundsTests {
             if (!laterHasLabels) series[1].GetFirstChild<C.CategoryAxisData>()!.Remove();
         });
         Assert.True(chart.TryGetSnapshot(out var snapshot));
-        Assert.Equal(laterHasLabels ? new[] { "A", "B", "C" } : new[] { "Category 1", "Category 2", "Category 3" }, snapshot.Data.Categories);
+        Assert.Equal(laterHasLabels ? new[] { "A", "B", "C" } : new[] { "1", "2", "3" }, snapshot.Data.Categories);
         Assert.Equal(new[] { 1d, 0d, 0d }, snapshot.Data.Series[0].Values);
         Assert.Equal(new[] { 4d, 5d, 6d }, snapshot.Data.Series[1].Values);
     }

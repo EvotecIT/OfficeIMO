@@ -465,8 +465,8 @@ namespace OfficeIMO.Excel {
             plotArea.Append(CreateCategoryAxis(plotArea, primaryCategoryId, primaryValueId, primaryCategoryPosition));
             plotArea.Append(CreateValueAxis(plotArea, primaryValueId, primaryCategoryId, primaryValuePosition));
             if (summary.HasSecondary) {
-                plotArea.Append(CreateCategoryAxis(plotArea, secondaryCategoryId, secondaryValueId, secondaryCategoryPosition));
-                plotArea.Append(CreateValueAxis(plotArea, secondaryValueId, secondaryCategoryId, secondaryValuePosition));
+                plotArea.Append(CreateCategoryAxis(plotArea, secondaryCategoryId, secondaryValueId, secondaryCategoryPosition, secondary: true));
+                plotArea.Append(CreateValueAxis(plotArea, secondaryValueId, secondaryCategoryId, secondaryValuePosition, secondary: true));
             }
         }
 
@@ -870,10 +870,11 @@ namespace OfficeIMO.Excel {
             return source;
         }
 
-        private static OfficeXmlNode CreateCategoryAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId, string? position = null) {
+        // As in Excel, a secondary value axis stands at the far side without gridlines, and its category axis is hidden.
+        private static OfficeXmlNode CreateCategoryAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId, string? position = null, bool secondary = false) {
             string axisPosition = position ?? AxisPositionBottom;
             OfficeXmlNode axis = parent.New(C, "catAx");
-            AppendAxisStart(axis, axisId, axisPosition);
+            AppendAxisStart(axis, axisId, axisPosition, deleted: secondary);
             AppendNumberFormat(axis);
             AppendAxisTicks(axis, crossingAxisId);
             axis.Append(axis.NewVal(C, "crosses", "autoZero"));
@@ -884,14 +885,14 @@ namespace OfficeIMO.Excel {
             return axis;
         }
 
-        private static OfficeXmlNode CreateValueAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId, string? position = null) {
+        private static OfficeXmlNode CreateValueAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId, string? position = null, bool secondary = false) {
             string axisPosition = position ?? AxisPositionLeft;
             OfficeXmlNode axis = parent.New(C, "valAx");
             AppendAxisStart(axis, axisId, axisPosition);
-            axis.Append(axis.New(C, "majorGridlines"));
+            if (!secondary) axis.Append(axis.New(C, "majorGridlines"));
             AppendNumberFormat(axis);
             AppendAxisTicks(axis, crossingAxisId);
-            axis.Append(axis.NewVal(C, "crosses", "autoZero"));
+            axis.Append(axis.NewVal(C, "crosses", secondary ? "max" : "autoZero"));
             axis.Append(axis.NewVal(C, "crossBetween", "between"));
             return axis;
         }
@@ -905,12 +906,12 @@ namespace OfficeIMO.Excel {
         }
 
         // c:axId, c:scaling, c:delete and c:axPos, which every axis starts with.
-        private static void AppendAxisStart(OfficeXmlNode axis, uint axisId, string axisPosition) {
+        private static void AppendAxisStart(OfficeXmlNode axis, uint axisId, string axisPosition, bool deleted = false) {
             axis.Append(NewAxisId(axis, axisId));
             OfficeXmlNode scaling = axis.New(C, "scaling");
             scaling.Append(scaling.NewVal(C, "orientation", "minMax"));
             axis.Append(scaling);
-            axis.Append(axis.NewVal(C, "delete", false));
+            axis.Append(axis.NewVal(C, "delete", deleted));
             axis.Append(axis.NewVal(C, "axPos", axisPosition));
         }
 

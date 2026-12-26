@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO;
 
 /// <summary>Native line and marker details of one series that the static renderer draws.</summary>
-internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, bool AutomaticWidth = false) {
+internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, double? AutomaticWidth = null) {
     /// <summary>The number formats of the source values, which data labels and data tables show.</summary>
     internal OfficeChartSourceFormats? ValueFormats { get; init; }
 

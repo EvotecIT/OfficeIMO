@@ -126,6 +126,7 @@ public static partial class OfficeChartDrawingRenderer {
         // Labels start 7 points below the axis line, or end above the plot when they are placed high.
         double start = above ? plotTop - 13D + boxHeight - labels.Height : top;
         for (int index = 0; index < labels.Slots.Count; index++) {
+            if (labels.Texts[index].All(line => line.Length == 0)) continue;
             int slot = layout.ReverseCategoryAxis ? dates.Count - 1 - labels.Slots[index] : labels.Slots[index];
             double x = plotLeft + slotWidth * (slot + (onTickMarks ? 0D : 0.5D));
             IReadOnlyList<string> lines = labels.Texts[index];
@@ -150,8 +151,10 @@ public static partial class OfficeChartDrawingRenderer {
         double slotHeight = plotHeight / GetCategoryIntervals(snapshot, layout), boxHeight = GetAxisLabelBoxHeight(layout);
         double fontSize = layout.AxisLabelFontSize.ToPoints();
         foreach (int source in ThinLabels(dates, slotHeight, horizontalBars: true, layout)) {
+            string label = dates.GetLabel(source);
+            if (label.Length == 0) continue;
             int slot = layout.ReverseCategoryAxis ? source : dates.Count - 1 - source;
-            AddChartText(drawing, dates.GetLabel(source), labelLeft, plotTop + slotHeight * (slot + (onTickMarks ? 0D : 0.5D)) - boxHeight / 2D,
+            AddChartText(drawing, label, labelLeft, plotTop + slotHeight * (slot + (onTickMarks ? 0D : 0.5D)) - boxHeight / 2D,
                 labelWidth, boxHeight, fontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }

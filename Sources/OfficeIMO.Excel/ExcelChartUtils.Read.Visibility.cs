@@ -72,10 +72,12 @@ namespace OfficeIMO.Excel {
                 ReferenceFormula(source, "strRef");
             // Office takes the labels from the first series it still plots. The data holds the first series'
             // labels; another series with its own label cells is read from its cached labels.
-            int labelSeries = Math.Max(0, Array.IndexOf(hidden, false));
+            int labelSeries = Math.Max(0, Enumerable.Range(0, hidden.Length).Where(index => !hidden[index] && CategorySource(seriesList[index]).Exists)
+                .DefaultIfEmpty(Array.IndexOf(hidden, false)).First());
+            int dataSeries = Math.Max(0, Enumerable.Range(0, hidden.Length).Where(index => CategorySource(seriesList[index]).Exists).DefaultIfEmpty(0).First());
             OfficeXmlNode categorySource = CategorySource(seriesList[labelSeries]);
             IReadOnlyList<string> sourceCategories = data.Categories;
-            if (labelSeries > 0 && !string.Equals(CategoryFormula(categorySource), CategoryFormula(CategorySource(seriesList[0])),
+            if (labelSeries != dataSeries && categorySource.Exists && !string.Equals(CategoryFormula(categorySource), CategoryFormula(CategorySource(seriesList[dataSeries])),
                     StringComparison.OrdinalIgnoreCase)) {
                 IReadOnlyList<string>? cached = ReadCachedLabels(categorySource);
                 if (cached == null) return null;
@@ -87,6 +89,11 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> categories = Select(sourceCategories, categoryOffsets);
             int length = Math.Max(categories.Count, Enumerable.Range(0, series.Length)
                 .Where(index => xValues[index] == null && !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(0).Max());
+            // Points without categories are counted after hidden cells are left out.
+            if (categorySource.IsNone && !IsXySeries(seriesList[labelSeries]) && changed) {
+                length = Enumerable.Range(0, series.Length).Where(index => !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(0).Max();
+                categories = CountCategories(length);
+            }
             bool padsValues = false;
             var visibleSeries = new List<ExcelChartSeries>(data.Series.Count);
             for (int index = 0; index < data.Series.Count; index++) {

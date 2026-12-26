@@ -60,9 +60,14 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // A radar axis has no headroom: a highest value of 9 ends the web at 9.
-    private static ValueRange? GetOfficeRadarScale(ValueRange range, double radius, OfficeChartLayout layout) => !(range.Max > range.Min) ? null :
-        ResolveOfficeScale(range.Min, range.Max, range.Min, range.Max, automaticMin: true, automaticMax: true,
+    private static ValueRange? GetOfficeRadarScale(ValueRange range, double radius, OfficeChartLayout layout) {
+        if (!(range.Max > range.Min)) return null;
+        double span = range.Max - range.Min;
+        double low = !range.MayStartAtZero || range.Min <= 0D ? range.Min : span / range.Max > 1D / 6D ? 0D : range.Min - span / 2D;
+        double high = !range.MayStartAtZero || range.Max >= 0D ? range.Max : span / -range.Min > 1D / 6D ? 0D : range.Max + span / 2D;
+        return ResolveOfficeScale(low, high, low, high, automaticMin: true, automaticMax: true,
             FitIntervals(radius / (layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights)), range.IsFixed);
+    }
 
     private static int FitIntervals(double count, int maximum = MaximumOfficeAxisIntervals) => (int)Math.Max(2D, Math.Min(maximum, Math.Floor(count)));
 
@@ -75,8 +80,7 @@ public static partial class OfficeChartDrawingRenderer {
             foreach (double mantissa in OfficeStepMantissas) {
                 double step = mantissa * magnitude;
                 if (!(step > 0D) || double.IsInfinity(step)) continue;
-                double lower = automaticMin ? FloorToStep(paddedMin, step) : min;
-                double upper = automaticMax ? CeilingToStep(paddedMax, step) : max;
+                (double lower, double upper) = GetSteppedBounds(min, max, paddedMin, paddedMax, automaticMin, automaticMax, step, office: true);
                 if (upper > lower && Math.Ceiling((upper - lower) / step - 1E-6) <= maximumIntervals)
                     return new ValueRange(lower, upper, step, isFixed, isResolved: true);
             }

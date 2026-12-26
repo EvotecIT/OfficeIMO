@@ -71,6 +71,11 @@ public static partial class OfficeChartDrawingRenderer {
                 : layout.SecondaryValueAxis!.WithPlottingScale(restated.VerticalAxisMinimum, restated.VerticalAxisMaximum,
                     restated.VerticalAxisMajorUnit, restated.VerticalAxisMinorUnit) };
         }
+        // The shares of a 100% stack are already added up on a logarithmic axis.
+        if (IsPercentKind(kind) && series.Any(item => item.StackBases != null)) {
+            kind = GetPlainStackKind(kind);
+            plottingLayout = plottingLayout with { AxisNumberFormat = plottingLayout.AxisNumberFormat ?? "0%" };
+        }
         return new OfficeChartSnapshot(kind, new OfficeChartData(snapshot.Data.Categories, series)) {
             Name = snapshot.Name,
             Title = snapshot.Title,
@@ -126,26 +131,33 @@ public static partial class OfficeChartDrawingRenderer {
             : GetPlottingTransform(layout, horizontal);
 
     // Office adds stacked values before it scales them. Each stacked series is replotted as the steps between its
-    // scaled running totals, so the renderer's own stacking puts every segment between the totals below and above
-    // it, and its labels keep the source values. Stacks start at 1, where a logarithmic axis has its zero, which
-    // needs non-negative values whose totals are 0 or at least 1; 100% stacks are not drawn on such an axis.
-    // Returns the scaled totals, which set the axis bounds.
+    // scaled running totals, each with the total it starts from, and its labels keep the source values. Areas start
+    // at 1, where a logarithmic axis has its zero, and Office starts bars at the end of the axis. It leaves negative
+    // values out, together with the first positive value above them. Returns the scaled totals, which set the axis bounds.
     private static IReadOnlyList<double> RestackOnLogarithmicAxis(OfficeChartSnapshot snapshot, List<OfficeSeries> series,
         Func<double, double> toPlot, OfficeChartAxisGroup group) {
         var totals = new List<double>();
         var runningByKind = new Dictionary<OfficeChartType, double[]>();
+        var belowZeroByKind = new Dictionary<OfficeChartType, bool[]>();
+        // Below the end of every axis, to which bars are cut.
+        double floor = toPlot(1D / 1024D) < 0D ? -1E6D : 1E6D;
         int length = snapshot.Data.Series.Count == 0 ? 0 : snapshot.Data.Series.Max(item => item.Values.Count);
         for (int index = 0; index < series.Count; index++) {
             OfficeSeries plotted = series[index];
             if (plotted.SourceValue == null || !IsInAxisGroup(plotted, group)) continue;
             OfficeChartType kind = GetEffectiveSeriesKind(snapshot, plotted);
-            if (IsPercentStackedBarOrColumnChart(kind) || IsPercentStackedLineChart(kind) || IsPercentStackedAreaChart(kind))
-                throw new NotSupportedException("A 100% stacked series cannot be drawn on a logarithmic value axis.");
-            if (!IsStackedBarOrColumnChart(kind) && !IsStackedLineChart(kind) && !IsStackedAreaChart(kind)) continue;
+            bool percent = IsPercentKind(kind);
+            if (!percent && !IsStackedBarOrColumnChart(kind) && !IsStackedLineChart(kind) && !IsStackedAreaChart(kind)) continue;
 
             IReadOnlyList<double> source = snapshot.Data.Series[index].Values;
-            if (!runningByKind.TryGetValue(kind, out double[]? running)) runningByKind[kind] = running = new double[length];
+            bool bars = IsBarOrColumnKind(kind);
+            if (!runningByKind.TryGetValue(kind, out double[]? running)) {
+                runningByKind[kind] = running = new double[length];
+                belowZeroByKind[kind] = new bool[length];
+            }
+            bool[] belowZero = belowZeroByKind[kind];
             var steps = new double[source.Count];
+            var bases = new double[source.Count];
             for (int point = 0; point < source.Count; point++) {
                 double value = source[point];
                 if (!IsFiniteChartValue(value)) {
@@ -153,26 +165,44 @@ public static partial class OfficeChartDrawingRenderer {
                     continue;
                 }
 
-                if (value < 0D)
-                    throw new NotSupportedException("A stacked series with negative values cannot be drawn on a logarithmic value axis.");
+                if (value < 0D) {
+                    if (percent || !bars)
+                        throw new NotSupportedException("A stacked series with negative values cannot be drawn on a logarithmic value axis.");
+                    steps[point] = double.NaN;
+                    belowZero[point] |= running[point] == 0D;
+                    continue;
+                }
                 double below = running[point];
                 double total = below + value;
                 if (total == 0D) continue;
-                if (total < 1D)
-                    throw new NotSupportedException("A stack whose total is below 1 cannot be drawn on a logarithmic value axis.");
-                double top = toPlot(total);
-                steps[point] = top - (below > 0D ? toPlot(below) : 0D);
+                double sum = percent ? GetStackSum(point) : 1D;
+                double top = toPlot(total / sum);
+                bases[point] = below > 0D ? toPlot(below / sum) : bars && (percent || IsOfficeChart(snapshot.Layout)) ? floor : 0D;
+                steps[point] = below == 0D && belowZero[point] ? double.NaN : top - bases[point];
                 running[point] = total;
                 totals.Add(top);
                 // The bottom of the stack, at 1, stays on the axis so the lowest segments are not cut off.
                 if (below == 0D) totals.Add(0D);
             }
 
-            series[index] = plotted.WithStackedSteps(steps, source);
+            series[index] = plotted.WithStackedSteps(steps, bases, source, GetPlainStackKind(kind));
+
+            double GetStackSum(int point) => snapshot.Data.Series.Where(item => IsInAxisGroup(item, group) && GetEffectiveSeriesKind(snapshot, item) == kind)
+                .Sum(item => TryGetSeriesValue(item, point, out double value) ? value : 0D);
         }
 
         return totals;
     }
+
+    private static bool IsBarOrColumnKind(OfficeChartType kind) => IsStackedBarOrColumnChart(kind) || IsPercentStackedBarOrColumnChart(kind);
+
+    private static OfficeChartType GetPlainStackKind(OfficeChartType kind) => kind switch {
+        OfficeChartType.ColumnStacked100 => OfficeChartType.ColumnStacked,
+        OfficeChartType.BarStacked100 => OfficeChartType.BarStacked,
+        OfficeChartType.LineStacked100 => OfficeChartType.LineStacked,
+        OfficeChartType.AreaStacked100 => OfficeChartType.AreaStacked,
+        _ => kind
+    };
 
     private static bool HasScale(OfficeChartLayout layout, bool horizontal) =>
         GetLogBase(layout, horizontal).HasValue || IsReversedValueAxis(layout, horizontal);
@@ -198,13 +228,14 @@ public static partial class OfficeChartDrawingRenderer {
         if (!logBase.HasValue) return value => sign * value + 0D;
         double logBaseValue = logBase.Value;
         // Powers are rounded to 12 significant digits so 10^2 labels as 100, not 99.99999999999997.
-        return value => RoundSignificant(Math.Pow(logBaseValue, sign * value));
+        // A power past the largest number keeps a readable label.
+        return value => RoundSignificant(Math.Min(double.MaxValue, Math.Pow(logBaseValue, sign * value)));
     }
 
     private static double RoundSignificant(double value) {
         if (value == 0D || !IsFiniteChartValue(value)) return value;
         double scale = Math.Pow(10D, 11 - Math.Floor(Math.Log10(Math.Abs(value))));
-        return Math.Round(value * scale) / scale;
+        return double.IsInfinity(scale) || double.IsInfinity(value * scale) ? value : Math.Round(value * scale) / scale;
     }
 
     // Restates explicit bounds and the perpendicular axis's crossing in plotting space. A logarithmic axis

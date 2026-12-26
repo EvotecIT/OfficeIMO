@@ -391,7 +391,11 @@ namespace OfficeIMO.Excel {
                     return null;
                 }
 
-                if (!TryReadCategoryValues(seriesList[0], contextSheet, pointBudget, out IReadOnlyList<string>? categories) || categories == null || categories.Count == 0) {
+                // Excel takes the categories from the first series that has them and counts the points of a chart without any.
+                bool scatter = IsScatterSeries(seriesList[0]);
+                OfficeXmlNode categorySeries = FindCategorySeries(seriesList);
+                IReadOnlyList<string>? categories = null;
+                if (categorySeries.Exists && (!TryReadCategoryValues(categorySeries, contextSheet, pointBudget, out categories) || categories == null || categories.Count == 0)) {
                     return null;
                 }
 
@@ -404,7 +408,7 @@ namespace OfficeIMO.Excel {
                         : $"Series {i + 1}";
                     IReadOnlyList<double>? xValues = null;
                     if (IsScatterSeries(seriesElement)) {
-                        if (i == 0) {
+                        if (i == 0 && categories != null) {
                             xValues = ParseNumericCategories(categories);
                         } else {
                             TryReadScatterXValues(seriesElement, contextSheet, pointBudget, out xValues);
@@ -432,7 +436,11 @@ namespace OfficeIMO.Excel {
                         return null;
                     }
 
-                    if (xValues == null && values.Count != categories.Count) {
+                    if (xValues == null && IsScatterSeries(seriesElement) && !HasCategorySource(seriesElement)) {
+                        xValues = Enumerable.Range(1, values.Count).Select(position => (double)position).ToArray();
+                    }
+
+                    if (xValues == null && categories != null && values.Count != categories.Count) {
                         return null;
                     }
 
@@ -444,11 +452,30 @@ namespace OfficeIMO.Excel {
                     series.Add(xValues == null ? chartSeries : chartSeries.WithXValues(xValues));
                 }
 
+                if (categories == null) {
+                    int length = scatter ? series[0].Values.Count : series.Max(item => item.Values.Count);
+                    if (length == 0) return null;
+                    categories = CountCategories(length);
+                    for (int i = 0; i < series.Count; i++) {
+                        if (series[i].XValues == null && series[i].Values.Count < length)
+                            series[i] = series[i].WithValuesAndXValues(series[i].Values.Concat(Enumerable.Repeat(double.NaN, length - series[i].Values.Count)).ToArray(), null);
+                    }
+                }
                 return new ExcelChartData(categories, series);
             } catch {
                 return null;
             }
         }
+
+        private static bool HasCategorySource(OfficeXmlNode series) => series.Child(C, IsScatterSeries(series) ? "xVal" : "cat").Exists;
+
+        // The series whose categories the axis shows; none when Excel counts the points. A scatter series counts its own.
+        private static OfficeXmlNode FindCategorySeries(IReadOnlyList<OfficeXmlNode> seriesList) =>
+            IsScatterSeries(seriesList[0]) ? HasCategorySource(seriesList[0]) ? seriesList[0] : OfficeXmlNode.None
+                : seriesList.FirstOrDefault(series => !IsScatterSeries(series) && HasCategorySource(series));
+
+        private static string[] CountCategories(int count) =>
+            Enumerable.Range(1, count).Select(position => position.ToString(CultureInfo.InvariantCulture)).ToArray();
 
         // A scatter series' X values: a literal first, then the referenced cells, then the reference's cache.
         private static void TryReadScatterXValues(OfficeXmlNode scatterSeries, ExcelSheet contextSheet, ChartDataPointBudget pointBudget,

@@ -34,6 +34,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var series = new List<Series>();
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;
+            bool generatedCategories = false;
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or
@@ -79,8 +80,14 @@ namespace OfficeIMO.OpenXml.Internal {
                         OfficeOpenXmlChartFidelityScope.Record(item.UnsupportedAppearance!.TrimEnd('.') + "; it is drawn in its plain series colour.");
                 }
                 if ((layer.IsChart("pieChart") || layer.IsChart("ofPieChart")) && data.Series.Count != 1) return null;
-                if (categories != null && !categories.SequenceEqual(data.Categories, StringComparer.Ordinal)) return null;
-                categories ??= data.Categories;
+                if (categories == null || generatedCategories && !data.GeneratedCategories && categories.Count == data.Categories.Count) {
+                    // A group without categories shows those of another.
+                    categories = data.Categories;
+                    generatedCategories = data.GeneratedCategories;
+                } else if (!(data.GeneratedCategories && categories.Count == data.Categories.Count) &&
+                    !categories.SequenceEqual(data.Categories, StringComparer.Ordinal)) {
+                    return null;
+                }
                 series.AddRange(data.Series);
             }
             if (categories == null || series.Count == 0) return null;
