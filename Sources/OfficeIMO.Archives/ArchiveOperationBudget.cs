@@ -49,6 +49,13 @@ namespace OfficeIMO.Archives {
             if (double.IsNaN(ratio.Value) || ratio.Value <= 0) throw new ArgumentOutOfRangeException(nameof(ratio));
             lock (_state) _state.Ratio = _state.Ratio is { } current ? Math.Min(current, ratio.Value) : ratio.Value;
         }
+        /// <summary>How many more input bytes <paramref name="expanded"/> decoded bytes need to stay within the ratio. Zero when they
+        /// already do.</summary>
+        internal long MissingInput(long expanded) { lock (_state) {
+            if (_state.Ratio is not { } ratio) return 0;
+            double total = _state.Expanded + (double)expanded, input = Math.Max(1, _state.Input);
+            return total <= ratio * input ? 0 : (long)Math.Min(long.MaxValue / 2, Math.Max(1, Math.Ceiling(total / ratio - input)));
+        } }
         private void CheckRatio(long expanded) {
             if (_state.Ratio is not { } ratio) return;
             double allowed = ratio * Math.Max(1, _state.Input);

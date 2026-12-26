@@ -78,9 +78,9 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <summary>Starts writing an archive to a new file. The archive is written to a private temporary file beside it and
     /// moved into place when it is finished, so the path never holds a partial archive. Disposing the
     /// writer finishes an archive that was not completed. After an entry or <see cref="Complete"/> failed or was cancelled, it
-    /// leaves no file and keeps an existing one instead. An entry that is refused before anything of it is written, such as one that asks
-    /// for its own compression in a format other than ZIP, doesn't count as failed: disposal still finishes the archive
-    /// with the entries added before it. A <see cref="OfficeOutputOptions.Progress"/> callback that throws after the finished archive is in place doesn't
+    /// leaves no file and keeps an existing one instead. Only an entry that asks for its own compression in a format
+    /// other than ZIP is refused without failing the writer: disposal still finishes the archive with the entries added
+    /// before it. A <see cref="OfficeOutputOptions.Progress"/> callback that throws after the finished archive is in place doesn't
     /// undo it. An existing file is replaced unless
     /// <see cref="OfficeOutputOptions.FileConflict"/> is <see cref="OfficeFileConflictPolicy.Fail"/>. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
     /// finished archive is published as volumes instead, which never replace existing files.</summary>

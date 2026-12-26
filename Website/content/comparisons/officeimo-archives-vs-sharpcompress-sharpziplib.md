@@ -174,7 +174,7 @@ writer.Add(ArchiveWriteEntry.FromFile("report.pdf"));
 writer.Complete();
 ```
 
-Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. An entry refused before anything of it is written, such as one with its own compression in a TAR, doesn't stop the writer, and a progress callback that throws once the archive is in place doesn't undo it.
+Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
 
 ### Change files in a ZIP
 

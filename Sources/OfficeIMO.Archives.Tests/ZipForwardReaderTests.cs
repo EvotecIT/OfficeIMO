@@ -296,4 +296,197 @@ public sealed class ZipForwardReaderTests {
             }
         Assert.True(finished > 20, $"Only {finished} changed archives were read to the end.");
     }
+
+    [Fact]
+    public void TheRatioCoversTheWholeArchiveAsInAStoredRead() {
+        // The first member alone exceeds the ratio, and the input after it makes up for that.
+        byte[] archive = Written(new ZipArchiveWriterOptions(), ArchiveWriteEntry.File("zeros", new byte[400_000]), ArchiveWriteEntry.File("noise", Pattern(300_000, 7)));
+        List<Member> stored = Read(archive, new ArchiveReaderOptions { MaxCompressionRatio = 3 }, out _);
+        ArchiveReaderOptions options = Forward();
+        options.MaxCompressionRatio = 3;
+        Assert.Equal(stored, Read(archive, options, out _));
+
+        // Within this input limit nothing could make up for it, so the rest isn't read.
+        options.MaxInputBytes = 100_000;
+        using var source = new ZipArchiveWriterTests.NonSeekableStream(archive);
+        using IEnumerator<ArchiveStreamEntry> members = ArchiveReader.Enumerate(source, options).GetEnumerator();
+        Assert.True(members.MoveNext());
+        Assert.Equal("Operation.MaxCompressionRatio", Assert.Throws<OfficeLimitExceededException>(() => members.Current.OpenRead()).LimitName);
+        Assert.True(source.Position < 5000, $"{source.Position} bytes were read.");
+    }
+
+    /// <summary>Reads generated archives both ways: every kind of Deflate block, all layouts of sizes and descriptors, lengths around the
+    /// buffers, and one limit at a time.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void GeneratedArchivesReadTheSameBothWays(int seed) {
+        var random = new Random(seed);
+        int complete = 0, limited = 0;
+        for (int round = 0; round < 150; round++) {
+            byte[] archive = Generated(random);
+            int limit = random.Next(6), skip = random.Next(4), chunk = random.Next(3) == 0 ? random.Next(1, 3000) : int.MaxValue;
+            double ratio = new[] { 0.9, 1, 1.5, 3, 20 }[random.Next(5)];
+            int bytes = random.Next(1, 150_000);
+            ArchiveReaderOptions Options(bool forward) {
+                var options = new ArchiveReaderOptions { ReadZipForward = forward };
+                switch (limit) {
+                    case 0: case 1: options.MaxCompressionRatio = ratio; break;
+                    case 2: options.MaxEntryBytes = bytes; break;
+                    case 3: options.MaxExpandedBytes = bytes; break;
+                    case 4: options.MaxInputBytes = archive.Length - bytes % 2; break;
+                }
+                return options;
+            }
+            string stored = Outcome(archive, Options(false), skip, chunk, countsMembers: limit < 2), forward = Outcome(archive, Options(true), skip, chunk, countsMembers: limit < 2);
+            Assert.True(stored == forward, $"Seed {seed}, round {round}, limit {limit}: stored {stored}, forward {forward}");
+            if (stored.StartsWith("limit", StringComparison.Ordinal)) limited++; else complete++;
+
+            byte[] cut = archive.Take(random.Next(4, archive.Length)).ToArray();
+            string shortened = Outcome(cut, Forward(), skip, chunk, countsMembers: false);
+            Assert.True(shortened == "invalid", $"Seed {seed}, round {round}, cut to {cut.Length} of {archive.Length}: {shortened}");
+        }
+        Assert.True(complete > 30 && limited > 30, $"{complete} archives were read and {limited} exceeded a limit.");
+    }
+
+    private static string Outcome(byte[] archive, ArchiveReaderOptions options, int skip, int chunk, bool countsMembers) {
+        var read = new StringBuilder();
+        int members = 0;
+        try {
+            foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(new ChunkedStream(archive, chunk), options)) {
+                read.Append(item.Entry.RawName).Append(':').Append(item.Entry.Length);
+                if (skip == 0 || members % (skip + 1) != 0) {
+                    using Stream content = item.OpenRead();
+                    using var copy = new MemoryStream();
+                    content.CopyTo(copy);
+                    read.Append(':').Append(copy.Length).Append(':').Append(OfficeIMO.Drawing.OfficeCrc32.Compute(copy.ToArray(), 0, (int)copy.Length));
+                }
+                read.Append(' ');
+                members++;
+            }
+            return read.ToString();
+        } catch (OfficeLimitExceededException error) {
+            return "limit " + error.LimitName + (countsMembers ? " after " + members : "");
+        } catch (OfficeInvalidFileException) {
+            return "invalid";
+        }
+    }
+
+    /// <summary>Gives back at most so many bytes at a time, like a network.</summary>
+    private sealed class ChunkedStream(byte[] bytes, int chunk) : MemoryStream(bytes, writable: false) {
+        public override bool CanSeek => false;
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, chunk));
+    }
+
+    private static readonly int[] Lengths = { 0, 1, 460, 512, 4096, 8192, 12288, 32768, 65535, 81920, 100_000 };
+
+    private static byte[] Generated(Random random) {
+        using var archive = new MemoryStream();
+        using var directory = new MemoryStream();
+        var output = new BinaryWriter(archive);
+        var central = new BinaryWriter(directory);
+        int count = random.Next(1, 5);
+        for (int index = 0; index < count; index++) {
+            var content = new byte[Math.Max(0, Lengths[random.Next(Lengths.Length)] + random.Next(-60, 4))];
+            if (random.Next(2) == 0) random.NextBytes(content);
+            bool deflated = random.Next(4) != 0, wide = random.Next(3) == 0, descriptor = deflated && random.Next(3) != 0, signed = random.Next(2) == 0;
+            byte[] payload = deflated ? Deflated(content, random) : content, name = Encoding.ASCII.GetBytes("file" + index);
+            uint checksum = OfficeIMO.Drawing.OfficeCrc32.Compute(content, 0, content.Length), offset = (uint)archive.Position;
+            Header(output, false, descriptor ? 0 : checksum, descriptor ? 0 : payload.Length, descriptor ? 0 : content.Length);
+            output.Write(payload);
+            if (descriptor) {
+                if (signed) output.Write(0x08074b50);
+                output.Write(checksum);
+                if (wide) { output.Write((long)payload.Length); output.Write((long)content.Length); }
+                else { output.Write(payload.Length); output.Write(content.Length); }
+            }
+            Header(central, true, checksum, payload.Length, content.Length);
+
+            void Header(BinaryWriter writer, bool isCentral, uint crc, int packed, int plain) {
+                writer.Write(isCentral ? 0x02014b50 : 0x04034b50);
+                if (isCentral) writer.Write((ushort)45);
+                foreach (int value in new[] { 45, descriptor ? 8 : 0, deflated ? 8 : 0, 0, 0x21 }) writer.Write((ushort)value);
+                writer.Write(crc);
+                writer.Write(wide ? -1 : packed);
+                writer.Write(wide ? -1 : plain);
+                writer.Write((ushort)name.Length);
+                writer.Write((ushort)(wide ? 20 : 0));
+                if (isCentral) {
+                    writer.Write(new byte[10]);
+                    writer.Write(offset);
+                }
+                writer.Write(name);
+                if (!wide) return;
+                writer.Write((ushort)1);
+                writer.Write((ushort)16);
+                writer.Write((long)plain);
+                writer.Write((long)packed);
+            }
+        }
+        uint start = (uint)archive.Position;
+        output.Write(directory.ToArray());
+        output.Write(0x06054b50);
+        output.Write(0);
+        output.Write((ushort)count);
+        output.Write((ushort)count);
+        output.Write((uint)directory.Length);
+        output.Write(start);
+        output.Write((ushort)0);
+        return archive.ToArray();
+    }
+
+    /// <summary>Stored blocks and blocks with the fixed code in any order, and in half of the cases what .NET compresses at the end.</summary>
+    private static byte[] Deflated(byte[] content, Random random) {
+        var output = new List<byte>();
+        int bits = 0, used = 0, position = 0;
+        bool compressed = random.Next(2) == 0;
+        void Put(int value, int count) {
+            for (int bit = 0; bit < count; bit++) {
+                bits |= (value >> bit & 1) << used;
+                if (++used == 8) Flush();
+            }
+        }
+        void Flush() {
+            if (used > 0) output.Add((byte)bits);
+            bits = used = 0;
+        }
+        void Code(int value, int count) {
+            // Codes start with their highest bit.
+            for (int bit = count - 1; bit >= 0; bit--) Put(value >> bit & 1, 1);
+        }
+        void Stored(int length, bool last) {
+            Put(last ? 1 : 0, 3);
+            Flush();
+            Put(length, 16);
+            Put(~length, 16);
+            for (int index = 0; index < length; index++) output.Add(content[position++]);
+        }
+        int own = compressed ? random.Next(content.Length + 1) : content.Length;
+        bool ended = false;
+        while (position < own || !ended && !compressed) {
+            int length = Math.Min(own - position, random.Next(3) == 0 ? random.Next(1, 5000) : ushort.MaxValue);
+            ended = !compressed && position + length == own;
+            if (random.Next(2) == 0) Stored(length, ended);
+            else {
+                Put(ended ? 3 : 2, 3);
+                for (int end = position + length; position < end; position++) {
+                    if (content[position] < 144) Code(0x30 + content[position], 8);
+                    else Code(0x190 + content[position] - 144, 9);
+                }
+                Code(0, 7);
+            }
+        }
+        if (!compressed) {
+            Flush();
+            return output.ToArray();
+        }
+        // An empty stored block ends at a whole byte.
+        Stored(0, last: false);
+        using var rest = new MemoryStream();
+        using (var deflate = new DeflateStream(rest, CompressionLevel.Optimal, leaveOpen: true)) deflate.Write(content, own, content.Length - own);
+        // .NET Framework writes nothing for empty content; this is an empty last block.
+        return output.Concat(rest.Length > 0 ? rest.ToArray() : new byte[] { 3, 0 }).ToArray();
+    }
 }

@@ -76,6 +76,8 @@ internal sealed class ZipForwardReader : IDisposable {
         if (descriptor) {
             // The descriptor holds the real values, whatever the header says.
             (packed, plain) = MeasurePayload(path, flags, method, token);
+            // Measuring passes over the content of a stored block without reading it.
+            if (!_capture.FillTo(_header.Length + packed, token)) throw ArchiveCorruption.At(_start, "A ZIP member is truncated");
             byte[] following = _capture.TakeAfter(_header.Length + packed);
             _input.Unread(following, 0, following.Length);
             checksum = ReadDescriptor(path, packed, plain, wide, out wideDescriptor, token);
@@ -157,9 +159,10 @@ internal sealed class ZipForwardReader : IDisposable {
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             _limits.CheckEntry(entry.Length);
             ArchiveLimits.Check(entry.Length, _limits.Expanded - _read, nameof(ArchiveReaderOptions.MaxExpandedBytes));
+            if (!_capture.FillTo(_record.PayloadUpperBound, token)) throw ArchiveCorruption.Create("A ZIP member is truncated.");
+            AdmitInputForRatio(entry.Length, token);
             ZipArchiveContent.Charge(_record, _limits, ref _work);
             ArchiveLimits.Add(ref _read, entry.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-            _capture.FillTo(_record.PayloadUpperBound, token);
             Stream source = _capture.Content;
             if (entry.Length <= ArchiveSpillStream.DefaultMemoryLimit || entry.Length > _limits.TemporaryBytes)
                 return new ArchiveMemberContent(ZipArchiveContent.ReadVerified(source, _record, _limits, entry.RawName, ref _work, token));
@@ -175,6 +178,13 @@ internal sealed class ZipForwardReader : IDisposable {
         } catch (OfficeInvalidFileException error) when (error.Offset != null) {
             throw ArchiveCorruption.Rebase(error, _start);
         }
+    }
+
+    // The ratio limit covers the whole archive, and what follows a member can make up for it. So input is read ahead only while the
+    // member exceeds the ratio, and not at all when no input within the limits would be enough.
+    private void AdmitInputForRatio(long expanded, CancellationToken token) {
+        long missing;
+        while ((missing = _limits.Operation.MissingInput(expanded)) > 0 && missing <= _input.AllowedInput && _input.ReadAhead(missing, token)) { }
     }
 
     /// <summary>Reads the directory with the rules of a stored archive and compares it with the members already returned.</summary>
@@ -226,7 +236,10 @@ internal sealed class ZipForwardReader : IDisposable {
         return length;
     }
 
-    public void Dispose() => _capture.Dispose();
+    public void Dispose() {
+        _capture.Dispose();
+        _input.Dispose();
+    }
 
     /// <summary>What a member's local record said, kept until the directory can confirm it.</summary>
     private sealed record Seen(long Offset, string Path, byte[] Name, ushort Flags, ushort Method, uint Checksum, long Packed, long Plain,
@@ -279,12 +292,13 @@ internal sealed class ZipForwardReader : IDisposable {
             _content.Write(bytes, 0, count);
         }
 
-        internal void FillTo(long length, CancellationToken token) {
+        /// <summary>Takes input until <paramref name="length"/> bytes are held. Returns false when it ends first.</summary>
+        internal bool FillTo(long length, CancellationToken token) {
             while (_content.Length < length) {
                 token.ThrowIfCancellationRequested();
-                if (Take((int)Math.Min(_buffer.Length, length - _content.Length)) == 0)
-                    throw ArchiveCorruption.Create("A ZIP member is truncated.");
+                if (Take((int)Math.Min(_buffer.Length, length - _content.Length)) == 0) return false;
             }
+            return true;
         }
 
         /// <summary>Removes and returns the bytes after <paramref name="length"/>, which belong to what follows the member.</summary>

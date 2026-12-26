@@ -209,6 +209,17 @@ public sealed class ArchiveWriterContractTests {
     }
 
     [Fact]
+    public void AHardLinkRefusedByZipStopsTheWriter() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "none.zip");
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            Assert.Throws<NotSupportedException>(() => writer.Add(ArchiveWriteEntry.HardLink("b.txt", "a.txt")));
+        }
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
     public void AProgressCallbackThatThrowsAfterPublishingKeepsTheArchive() {
         using var fixture = new ArchiveFixtures();
         string path = Path.Combine(fixture.Root, "kept.zip");

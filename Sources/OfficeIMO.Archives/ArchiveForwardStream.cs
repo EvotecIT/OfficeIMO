@@ -9,6 +9,9 @@ internal sealed class ArchiveForwardStream : Stream {
     private byte[] _pending;
     private int _pendingOffset;
     private byte[]? _history;
+    // Input taken early by ReadAhead. It follows the pending bytes.
+    private ArchiveSpillStream? _ahead;
+    private long _aheadOffset, _fetched;
     private long _position;
     private readonly byte[] _skip = new byte[81920];
     private readonly ArchiveOperationBudget? _operation;
@@ -18,6 +21,7 @@ internal sealed class ArchiveForwardStream : Stream {
     internal ArchiveForwardStream(Stream source, byte[] prefix, int prefixLength, long limit, ArchiveOperationBudget? operation = null) {
         _source = source; _limit = limit; _operation = operation;
         _pending = prefixLength == prefix.Length ? prefix : prefix.AsSpan(0, prefixLength).ToArray();
+        _fetched = prefixLength;
         _operation?.AdmitInput(prefixLength);
     }
 
@@ -100,16 +104,56 @@ internal sealed class ArchiveForwardStream : Stream {
     }
 
     private int ReadSource(byte[] buffer, int offset, int count) {
-        long remaining = _limit - _position;
+        int read;
+        if (_ahead is { } ahead && _aheadOffset < ahead.Length) {
+            ahead.Position = _aheadOffset;
+            read = ahead.Read(buffer, offset, count);
+            _aheadOffset += read;
+        } else read = Fetch(buffer, offset, count);
+        Remember(buffer, offset, read);
+        _position += read;
+        return read;
+    }
+
+    /// <summary>How much more input the limits allow.</summary>
+    internal long AllowedInput => Math.Min(_limit - _fetched, _operation?.RemainingInputBytes ?? long.MaxValue);
+
+    /// <summary>Takes up to <paramref name="count"/> more bytes from the source and keeps them for later reads. Returns false when
+    /// the input has ended.</summary>
+    internal bool ReadAhead(long count, CancellationToken token) {
+        _ahead ??= new ArchiveSpillStream();
+        if (_aheadOffset == _ahead.Length) {
+            _ahead.Reset();
+            _aheadOffset = 0;
+        }
+        while (count > 0) {
+            token.ThrowIfCancellationRequested();
+            int read = Fetch(_skip, 0, (int)Math.Min(_skip.Length, count));
+            if (read == 0) return false;
+            _ahead.Position = _ahead.Length;
+            _ahead.Write(_skip, 0, read);
+            count -= read;
+        }
+        return true;
+    }
+
+    // Every byte is charged when it leaves the source, however often it is read afterwards.
+    private int Fetch(byte[] buffer, int offset, int count) {
+        long remaining = _limit - _fetched;
         // Read one byte past the limit so that exceeding it is detected rather than truncated.
         int request = remaining >= count ? count : (int)Math.Max(1, remaining + 1);
         if (_operation != null) request = (int)Math.Min(request, Math.Max(1, _operation.RemainingInputBytes + 1));
         int read = _source.Read(buffer, offset, request);
-        Remember(buffer, offset, read);
-        _position += read;
-        if (_position > _limit) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), _limit);
+        _fetched += read;
+        if (_fetched > _limit) throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxInputBytes), _limit);
         _operation?.AdmitInput(read);
         return read;
+    }
+
+    /// <summary>Releases what was read ahead. The source stays open.</summary>
+    protected override void Dispose(bool disposing) {
+        if (disposing) _ahead?.Dispose();
+        base.Dispose(disposing);
     }
 
     /// <summary>A read-only view of <paramref name="length"/> bytes starting at <paramref name="offset"/>, which must not
