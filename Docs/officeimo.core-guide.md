@@ -1178,7 +1178,7 @@ protects readers from partial output; it does not promise power-loss durability.
 
 ### Optimize encoded images for a placement
 
-`OfficeImageOptimizer` resizes and re-encodes a static raster image for the pixel bounds where it will be used:
+`OfficeImageOptimizer` resizes and re-encodes a static raster image for the pixel bounds where it will be used. New files have eight bits per channel: a deeper picture that already fits is returned unchanged unless you set `OutputFormat`, and any other rewrite of it adds a `content-approximated` entry to `Metadata.Diagnostics`.
 
 ```csharp
 using OfficeIMO;

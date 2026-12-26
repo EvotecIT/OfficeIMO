@@ -343,15 +343,15 @@ public sealed partial class PdfColorFunctionTests {
         var parentChildren = new PdfArray();
         for (int childIndex = 0; childIndex < 32; childIndex++) {
             var childFunctions = new PdfArray();
-            for (int segmentIndex = 0; segmentIndex < 6; segmentIndex++) {
+            for (int segmentIndex = 0; segmentIndex < 12; segmentIndex++) {
                 childFunctions.Items.Add(Type2(new[] { 0D }, new[] { 1D }));
             }
             parentChildren.Items.Add(Dictionary(
                 ("FunctionType", Number(3)),
                 ("Domain", Numbers(0D, 1D)),
                 ("Functions", childFunctions),
-                ("Bounds", Numbers(1D / 6D, 2D / 6D, 3D / 6D, 4D / 6D, 5D / 6D)),
-                ("Encode", Numbers(Enumerable.Repeat(new[] { 0D, 1D }, 6).SelectMany(static pair => pair).ToArray()))));
+                ("Bounds", Numbers(Enumerable.Range(1, 11).Select(static value => value / 12D).ToArray())),
+                ("Encode", Numbers(Enumerable.Repeat(new[] { 0D, 1D }, 12).SelectMany(static pair => pair).ToArray()))));
         }
         var parentEncode = new double[64];
         for (int index = 0; index < parentEncode.Length; index += 2) parentEncode[index + 1] = 1D;
@@ -371,7 +371,7 @@ public sealed partial class PdfColorFunctionTests {
             out PdfColorFunction function));
 
         Assert.False(function.HasCompleteShadingBreakpoints);
-        Assert.True(function.Discontinuities.Count <= 128);
+        Assert.True(function.Discontinuities.Count <= 190);
     }
 
     [Fact]

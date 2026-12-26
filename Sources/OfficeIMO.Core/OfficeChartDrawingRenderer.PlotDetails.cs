@@ -140,7 +140,7 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<int> moved, OfficeSeries values, double total, double scale, double centerX, double centerY, double availableRadius,
         double visualWidth, OfficeChartStyle style, OfficeChartLayout layout) {
         const double otherAngle = 0D;
-        IReadOnlyList<string> categories = snapshot.Data.Categories;
+        IReadOnlyList<string> categories = FormatCategoryNames(snapshot, layout);
         double size = second.SizePercent / 100D;
         double secondWidth = second.Bars ? size / 2D : size;
         // The gap width is a share of the first pie's radius for a second pie, and of half of it for a bar.
@@ -191,7 +191,7 @@ public static partial class OfficeChartDrawingRenderer {
         AddPieSlice(drawing, mainX, centerY, radius, otherAngle - otherSweep / 2D, otherSweep, otherColor, otherStyle, separated: false);
         if (ShouldShowDataLabel(layout, 0, categories.Count))
             AddPieDataLabel(drawing, layout, style, GetReadableDataLabelColor(otherColor), "Other", values, other * total * scale, total * scale,
-                mainX, centerY, radius * PieInsideLabelRadiusRatio, otherAngle, zeroLabelIndex: null, percentageRatio: other);
+                mainX, centerY, radius * PieInsideLabelRadiusRatio, otherAngle, zeroLabelIndex: null, percentageRatio: other, categories.Count);
 
         // The second pie continues where the combined slice ends.
         double angle = otherAngle + otherSweep / 2D, top = centerY - secondRadius;
@@ -227,13 +227,13 @@ public static partial class OfficeChartDrawingRenderer {
             foreach (int index in indexes)
                 if (Ratio(index) <= 0D && TryGetSeriesValue(values, index, out _) && ShouldShowDataLabel(layout, 0, index))
                     AddPieDataLabel(drawing, layout, style, GetReadableDataLabelColor(background), categories[index], values, 0D, total * scale, x, centerY,
-                        distance, otherAngle, count++, percentageRatio: 0D);
+                        distance, otherAngle, count++, percentageRatio: 0D, index);
         }
 
         void AddLabel(int index, string category, double value, double ratio, double x, double y, double distance, double direction) {
             if (ShouldShowDataLabel(layout, 0, index))
                 AddPieDataLabel(drawing, layout, style, GetPointDataLabelColor(style, values, index), category, values, value, total * scale,
-                    x, y, distance, direction, zeroLabelIndex: null, percentageRatio: ratio);
+                    x, y, distance, direction, zeroLabelIndex: null, percentageRatio: ratio, index);
         }
     }
 }

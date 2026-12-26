@@ -359,11 +359,11 @@ public sealed partial class PdfColorFunctionTests {
 
     [Fact]
     public void Type3_RejectsMoreThanTheAggregateParsedFunctionNodeBudget() {
-        double[] bounds = Enumerable.Range(1, 31).Select(static index => index / 32D).ToArray();
-        double[] encode = Enumerable.Range(0, 32).SelectMany(static _ => new[] { 0D, 1D }).ToArray();
-        var branches = new PdfObject[32];
+        double[] bounds = Enumerable.Range(1, 95).Select(static index => index / 96D).ToArray();
+        double[] encode = Enumerable.Range(0, 96).SelectMany(static _ => new[] { 0D, 1D }).ToArray();
+        var branches = new PdfObject[96];
         for (int branch = 0; branch < branches.Length; branch++) {
-            PdfObject[] leaves = Enumerable.Range(0, 32)
+            PdfObject[] leaves = Enumerable.Range(0, 96)
                 .Select(_ => (PdfObject)Type2(new[] { 0D }, new[] { 1D }))
                 .ToArray();
             branches[branch] = Dictionary(

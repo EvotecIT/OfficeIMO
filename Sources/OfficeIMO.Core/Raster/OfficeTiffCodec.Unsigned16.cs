@@ -4,11 +4,11 @@ internal static partial class OfficeTiffCodec {
     private static void ConvertUnsigned16Pixel(
         byte[] source, int offset, bool littleEndian, int photometric, int maximum,
         int alphaIndex, int alphaKind, double[]? colorComponents,
-        out byte red, out byte green, out byte blue, out byte alpha) {
+        int scale, out int red, out int green, out int blue, out int alpha) {
         int alphaSample = alphaIndex >= 0
             ? ReadUInt16(source, offset + alphaIndex * 2, littleEndian)
             : maximum;
-        alpha = QuantizeUnsigned16Component(alphaSample / (double)maximum);
+        alpha = QuantizeUnsigned16Component(alphaSample / (double)maximum, scale);
 
         // Keep sample and associated-alpha precision until the final RGBA projection
         // or ICC transform. Rounding alpha to eight bits first can erase low alpha.
@@ -22,15 +22,15 @@ internal static partial class OfficeTiffCodec {
             double gray = Component(0);
             if (photometric == 0) gray = 1D - gray;
             if (colorComponents != null) colorComponents[0] = gray;
-            red = green = blue = QuantizeUnsigned16Component(gray);
+            red = green = blue = QuantizeUnsigned16Component(gray, scale);
         } else if (photometric == 2 || photometric == 6) {
             double r = Component(0), g = Component(1), b = Component(2);
             if (colorComponents != null) {
                 colorComponents[0] = r; colorComponents[1] = g; colorComponents[2] = b;
             }
-            red = QuantizeUnsigned16Component(r);
-            green = QuantizeUnsigned16Component(g);
-            blue = QuantizeUnsigned16Component(b);
+            red = QuantizeUnsigned16Component(r, scale);
+            green = QuantizeUnsigned16Component(g, scale);
+            blue = QuantizeUnsigned16Component(b, scale);
         } else {
             double c = Component(0), m = Component(1), y = Component(2), k = Component(3);
             if (colorComponents != null) {
@@ -39,13 +39,13 @@ internal static partial class OfficeTiffCodec {
             }
             // Preserve the ordinary decoder's device-CMYK approximation. XPS
             // requires a usable CMYK ICC profile before accepting these pixels.
-            int black = QuantizeUnsigned16Component(k);
-            red = (byte)(255 - Math.Min(255, QuantizeUnsigned16Component(c) + black));
-            green = (byte)(255 - Math.Min(255, QuantizeUnsigned16Component(m) + black));
-            blue = (byte)(255 - Math.Min(255, QuantizeUnsigned16Component(y) + black));
+            int black = QuantizeUnsigned16Component(k, scale);
+            red = scale - Math.Min(scale, QuantizeUnsigned16Component(c, scale) + black);
+            green = scale - Math.Min(scale, QuantizeUnsigned16Component(m, scale) + black);
+            blue = scale - Math.Min(scale, QuantizeUnsigned16Component(y, scale) + black);
         }
     }
 
-    private static byte QuantizeUnsigned16Component(double value) =>
-        (byte)Math.Floor(value * 255D + 0.5D);
+    private static int QuantizeUnsigned16Component(double value, int scale) =>
+        (int)Math.Floor(value * scale + 0.5D);
 }

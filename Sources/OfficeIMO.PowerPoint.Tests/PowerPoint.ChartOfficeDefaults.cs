@@ -64,6 +64,63 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // Office leaves the choice of a date axis to c:auto, which can differ between the two category axes of a chart.
+    [Fact]
+    public void AutomaticDatesOnOneOfTwoOrdinaryAxesAreDrawnInStrictMode() {
+        string dates = "<c:cat><c:numRef><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>m/d/yyyy</c:formatCode><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>45352</c:v></c:pt><c:pt idx=\"1\"><c:v>45355</c:v></c:pt></c:numCache></c:numRef></c:cat>";
+        string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", string.Empty).Replace(Categories(), dates);
+        string Pick(string start, string end) => chart.Substring(chart.IndexOf(start, StringComparison.Ordinal), chart.IndexOf(end, StringComparison.Ordinal) + end.Length - chart.IndexOf(start, StringComparison.Ordinal));
+        string Secondary(string xml) => xml.Replace("Id val=\"1\"", "Id val=\"3\"").Replace("Id val=\"2\"", "Id val=\"4\"").Replace("crossAx val=\"1\"", "crossAx val=\"3\"").Replace("crossAx val=\"2\"", "crossAx val=\"4\"");
+        string group = Pick("<c:lineChart>", "</c:lineChart>"), axes = Pick("<c:catAx>", "</c:valAx>");
+        string both = chart.Replace(group, group + Secondary(group).Replace("idx val=\"0\"/><c:order val=\"0\"", "idx val=\"1\"/><c:order val=\"1\""))
+            .Replace(axes, axes + Secondary(axes).Replace("delete val=\"0\"/><c:axPos val=\"b\"", "delete val=\"1\"/><c:axPos val=\"b\"").Replace("axPos val=\"l\"", "axPos val=\"r\"").Replace("auto val=\"1\"", "auto val=\"0\""));
+
+        // The points after the last date have no place on the axis, which keeps the days between the two dates.
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains("3/2/2024", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("Category 3", svg, StringComparison.Ordinal);
+
+        RenderSvg(both, OfficeChartFidelity.Strict, out diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("primary category axis"));
+    }
+
+    // PowerPoint labels a missing point drawn as zero with General, and General numbers from 1E11 on in scientific notation.
+    [Theory]
+    [InlineData("0.00", "0.3", "0.6", "0.60", "0")]
+    [InlineData("General", "123456789012", "99999999999", "99999999999", "1.23457E+11")]
+    public void LinkedDataLabelsShowLargeAndMissingPointsLikeOffice(string format, string first, string last, string expected, string other) {
+        string source = "<c:val><c:numRef><c:f>Sheet1!$B$2:$B$4</c:f><c:numCache><c:formatCode>" + format + "</c:formatCode><c:ptCount val=\"3\"/><c:pt idx=\"0\"><c:v>" + first +
+            "</c:v></c:pt><c:pt idx=\"2\"><c:v>" + last + "</c:v></c:pt></c:numCache></c:numRef></c:val>";
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty).Replace(Values(), source)
+            .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"zero\"/>").Replace("<c:cat>",
+            "<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat>");
+        int axis = chart.IndexOf("<c:valAx>", StringComparison.Ordinal);
+        chart = chart.Substring(0, axis) + System.Text.RegularExpressions.Regex.Replace(chart.Substring(axis), "<c:numFmt [^>]*/>", "<c:numFmt formatCode=\"0.000\" sourceLinked=\"0\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+        Assert.Contains(">" + other + "<", svg, StringComparison.Ordinal);
+    }
+
+    // PowerPoint takes the format of point 0 wherever it is stored, and General when the points have none, whatever the axis stores.
+    [Theory]
+    [InlineData("<c:formatCode>0.00</c:formatCode>", " formatCode=\"0%\"", "20%")]
+    [InlineData("", "", "0.2")]
+    public void LinkedValueAxesFollowTheFirstPoint(string common, string first, string expected) {
+        string source = "<c:val><c:numRef><c:f>Sheet1!$B$2:$B$3</c:f><c:numCache>" + common + "<c:ptCount val=\"2\"/><c:pt idx=\"1\"><c:v>0.4</c:v></c:pt><c:pt idx=\"0\"" + first +
+            "><c:v>0.3</c:v></c:pt></c:numCache></c:numRef></c:val>";
+        string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", string.Empty).Replace(Values(), source);
+        int axis = chart.IndexOf("<c:valAx>", StringComparison.Ordinal);
+        chart = chart.Substring(0, axis) + System.Text.RegularExpressions.Regex.Replace(chart.Substring(axis), "<c:numFmt [^>]*/>", "<c:numFmt formatCode=\"0.000\" sourceLinked=\"1\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+    }
+
     // Titles that name the heading font of the theme for only some of their text were always drawn in it.
     [Fact]
     public void ScatterTitlesThatPartlyNameTheHeadingFontAreDrawnInStrictMode() {
@@ -364,21 +421,6 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(hideDataRow ? new[] { "First" } : new[] { "First", "Second" }, snapshot.Data.Categories);
         Assert.Equal(hideDataRow ? new[] { 2D } : new[] { 2D, 4D }, Assert.Single(snapshot.Data.Series).Values);
-    }
-
-    [Fact]
-    public void UnresolvedWorkbookLinkedAxisFormatIsReported() {
-        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
-            .Replace("sourceLinked=\"0\"", "sourceLinked=\"1\"").Replace("<c:formatCode>General</c:formatCode>", "<c:formatCode>0.0</c:formatCode>")
-            .Replace("</c:chartSpace>", "<c:externalData r:id=\"rIdMissing\"><c:autoUpdate val=\"0\"/></c:externalData></c:chartSpace>")
-            // Hidden cells are not left out, so the chart needs its workbook only for the linked format.
-            .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"0\"/>");
-
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
-
-        AssertDrawn(diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
-            diagnostic.Message.IndexOf("could not be resolved", StringComparison.Ordinal) >= 0);
     }
 
     [Fact]

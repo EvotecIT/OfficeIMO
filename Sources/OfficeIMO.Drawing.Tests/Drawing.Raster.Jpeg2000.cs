@@ -39,6 +39,22 @@ public sealed class Jpeg2000DecoderTests {
     }
 
     [Fact]
+    public void ComponentWithoutSamplesIsRejected() {
+        // An image offset and subsampling can leave a component no sample position of its own.
+        byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "red-rgb.jp2"));
+        int size = Enumerable.Range(0, bytes.Length - 3).First(index =>
+            bytes[index] == 0xFF && bytes[index + 1] == 0x4F && bytes[index + 2] == 0xFF && bytes[index + 3] == 0x51) + 2;
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out OfficeJpeg2000Image? whole));
+        int width = whole!.Width;
+        bytes[size + 9] = (byte)(width + 1); // Xsiz
+        bytes[size + 17] = 1;                // XOsiz
+        bytes[size + 25] = (byte)(width + 1); // XTsiz
+        bytes[size + 44] = 255;              // XRsiz of the second component
+        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out _, out string? failure));
+        Assert.NotNull(failure);
+    }
+
+    [Fact]
     public void RasterDecoderUsesManagedSamplesAndPalettes() {
         byte[] indexed = File.ReadAllBytes(Path.Combine(Folder, "openjpeg-lossless-indexed-u8-rgb-u8.jp2"));
         // The raster pipeline admits JP2 files whose headers pass the bounded opaque-subset inspection.

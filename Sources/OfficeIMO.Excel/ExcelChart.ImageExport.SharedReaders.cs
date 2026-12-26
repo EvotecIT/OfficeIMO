@@ -19,14 +19,11 @@ namespace OfficeIMO.Excel {
             layout.WithPlotSemantics(chart, includeDisplayUnits: false);
 
         private static OfficeChartLayout ImageExportWithCategoryGeometry(OfficeChartLayout layout, OfficeXmlNode plotArea,
-            OfficeXmlNode scheme) =>
-            layout.WithCategoryGeometry(plotArea, scheme);
+            OfficeXmlNode scheme, SourceFormatReader cells) =>
+            layout.WithCategoryGeometry(plotArea, scheme, cells.Cells);
 
-        private static OfficeXmlNode ImageExportResolveSecondaryAxis(OfficeXmlNode plotArea) =>
-            OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea);
-
-        private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, Func<string> resolveSourceLinkedFormat) =>
-            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, resolveSourceLinkedFormat);
+        private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, SourceFormatReader cells) =>
+            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Cells, axis => HasUnresolvedSourceFormats(plotArea, axis, cells, withoutCache: true));
 
         private static OfficeChartPointStyle? ImageExportReadSeriesStyle(OfficeXmlNode series, OfficeXmlNode scheme) =>
             OfficeOpenXmlChartPointStyles.ReadSeriesStyle(series, scheme);

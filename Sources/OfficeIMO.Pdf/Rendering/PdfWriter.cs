@@ -837,6 +837,7 @@ internal static partial class PdfWriter {
                     }
                     if (img.PreparedStream?.HdrToneMapped == true)
                         opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
+                    int sourceBits = img.PreparedStream == null ? 0 : img.PreparedStream.DeepSourceBits > 0 ? img.PreparedStream.DeepSourceBits : img.PreparedStream.BitsPerComponent;
                     if (!img.IsOpacityData) ApplyPlacementAwareImageOptimization(img, opts, optimizedImageCache, cancellationToken);
                     if (!TryBuildImageStream(img, out var imageStream, out string? unsupportedReason)) {
                         throw new NotSupportedException(unsupportedReason ?? "Image format is not supported.");
@@ -876,6 +877,11 @@ internal static partial class PdfWriter {
                         imageStream.DictionarySuffix += " /Interpolate true";
                         if (imageStream.SoftMask != null) imageStream.SoftMask.DictionarySuffix += " /Interpolate true";
                     }
+                    bool keepsDepth = imageStream.BitsPerComponent == 16 && serializationFileVersion >= PdfFileVersion.Pdf15;
+                    if (sourceBits > 8 && !keepsDepth && !img.IsOpacityData)
+                        opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image",
+                            OfficeDeepSamples.ReducedMessage(sourceBits) +
+                            (serializationFileVersion < PdfFileVersion.Pdf15 ? " PDF 1.4 allows no more." : string.Empty));
                     img.Orientation = imageStream.Orientation;
                     int imgId = EnsureImageXObject(imageStream);
                     if (!pageImageResourceNames.TryGetValue(imgId, out string? name)) {

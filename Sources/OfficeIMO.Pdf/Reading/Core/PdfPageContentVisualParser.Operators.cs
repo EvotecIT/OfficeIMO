@@ -132,6 +132,10 @@ internal static partial class PdfPageContentVisualParser {
                         _args[0] is string fillColorSpaceName &&
                         TryReadColorSpace(fillColorSpaceName, out PdfPageColorSpace fillColorSpace)) {
                         _state = _state.WithFillColorSpace(fillColorSpace);
+                        if (PdfPaintColorSelection.TryCreateInitial(fillColorSpace.WithDeviceDefault(_colorSpaces), _renderingIntent,
+                                _outputIntentColorTransform, out _fillColorSelection, out OfficeColor initialFill)) {
+                            _state = _state.WithFillColor(initialFill);
+                        }
                         _fillPatternBaseColorSpace = ReadPatternBaseColorSpace(fillColorSpaceName, fillColorSpace);
                         _fillTilingPattern = null;
                         _fillTilingTint = null;
@@ -145,6 +149,10 @@ internal static partial class PdfPageContentVisualParser {
                         _args[0] is string strokeColorSpaceName &&
                         TryReadColorSpace(strokeColorSpaceName, out PdfPageColorSpace strokeColorSpace)) {
                         _state = _state.WithStrokeColorSpace(strokeColorSpace);
+                        if (PdfPaintColorSelection.TryCreateInitial(strokeColorSpace.WithDeviceDefault(_colorSpaces), _renderingIntent,
+                                _outputIntentColorTransform, out _strokeColorSelection, out OfficeColor initialStroke)) {
+                            _state = _state.WithStrokeColor(initialStroke);
+                        }
                         _strokePatternBaseColorSpace = ReadPatternBaseColorSpace(strokeColorSpaceName, strokeColorSpace);
                         _strokeTilingPattern = null;
                         _strokeTilingTint = null;
@@ -162,12 +170,12 @@ internal static partial class PdfPageContentVisualParser {
                         if (TryReadTilingPattern(fillPatternName, out PdfPageTilingPatternResource fillTilingPattern)) {
                             _fillTilingPattern = fillTilingPattern;
                             _fillTilingTint = fillTilingPattern.Uncolored ? ReadPatternTint(_state.FillColor, _fillPatternBaseColorSpace) : null;
-                            _fillPatternPaintTransform = _state.Transform;
+                            _fillPatternPaintTransform = PatternBaseTransform;
                             _state = _state.WithoutFillPattern();
                         } else if (TryReadShadingPattern(fillPatternName, out PdfPageShadingPatternResource fillPattern)) {
                             _fillTilingPattern = null;
                             _fillTilingTint = null;
-                            _fillPatternPaintTransform = _state.Transform;
+                            _fillPatternPaintTransform = PatternBaseTransform;
                             _state = _state.WithFillPattern(fillPattern);
                         }
                     } else if (_args.Count == _state.FillColorSpace.ComponentCount &&
@@ -189,12 +197,12 @@ internal static partial class PdfPageContentVisualParser {
                         if (TryReadTilingPattern(strokePatternName, out PdfPageTilingPatternResource strokeTilingPattern)) {
                             _strokeTilingPattern = strokeTilingPattern;
                             _strokeTilingTint = strokeTilingPattern.Uncolored ? ReadPatternTint(_state.StrokeColor, _strokePatternBaseColorSpace) : null;
-                            _strokePatternPaintTransform = _state.Transform;
+                            _strokePatternPaintTransform = PatternBaseTransform;
                             _state = _state.WithoutStrokePattern();
                         } else if (TryReadShadingPattern(strokePatternName, out PdfPageShadingPatternResource strokePattern)) {
                             _strokeTilingPattern = null;
                             _strokeTilingTint = null;
-                            _strokePatternPaintTransform = _state.Transform;
+                            _strokePatternPaintTransform = PatternBaseTransform;
                             _state = _state.WithStrokePattern(strokePattern);
                         }
                     } else if (_args.Count == _state.StrokeColorSpace.ComponentCount &&
@@ -352,13 +360,13 @@ internal static partial class PdfPageContentVisualParser {
                     break;
                 case "W":
                     if (!HasHiddenContent()) {
-                        CaptureClipPath(OfficeFillRule.NonZero);
+                        _pendingClipRule = OfficeFillRule.NonZero;
                     }
 
                     break;
                 case "W*":
                     if (!HasHiddenContent()) {
-                        CaptureClipPath(OfficeFillRule.EvenOdd);
+                        _pendingClipRule = OfficeFillRule.EvenOdd;
                     }
 
                     break;

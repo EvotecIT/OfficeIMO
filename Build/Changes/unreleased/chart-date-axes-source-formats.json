@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 4907,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts whose categories are dates are now drawn along a date axis in images and PDFs of Word, Excel and PowerPoint files, also when the file leaves that choice to Office. Axes, data labels, category names and data tables linked to their source show the number format of each cell, such as percentages, currencies and dates that count from 1904. Charts too small for their labels or markers are drawn with a warning instead of failing."
+}

@@ -436,7 +436,7 @@ public static partial class OfficeChartDrawingRenderer {
             // and "West", even though all of them fitted their category slots.
             double widestLabel = 18D;
             for (int i = 0; i < categories.Count && i < 512; i++) {
-                string label = FormatCategoryAxisLabel(categories[i], layout);
+                string label = FormatCategoryAxisLabel(categories[i], layout, i);
                 if (!string.IsNullOrWhiteSpace(label)) widestLabel = Math.Max(widestLabel, MeasureAxisLabelWidth(label, layout) + 4D);
             }
 
@@ -445,7 +445,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         for (int i = 0; i < categories.Count; i += stride) {
-            string label = FormatCategoryAxisLabel(categories[i], layout);
+            string label = FormatCategoryAxisLabel(categories[i], layout, i);
             if (string.IsNullOrWhiteSpace(label)) {
                 continue;
             }
@@ -475,7 +475,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         for (int i = 0; i < categories.Count; i += stride) {
-            string label = FormatCategoryAxisLabel(categories[i], layout);
+            string label = FormatCategoryAxisLabel(categories[i], layout, i);
             IReadOnlyList<string>? joinedNames = joinedLevels == null ? null : GetJoinedNames(label, i, joinedLevels, slot, layout);
             if (joinedNames == null ? string.IsNullOrWhiteSpace(label) : joinedNames.Count == 0) {
                 continue;
@@ -651,7 +651,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         for (int i = 0; i < categories.Count; i += stride) {
-            string label = categories[i];
+            string label = layout.PlotDetails?.OfficeAxisSteps == true ? FormatCategoryAxisLabel(categories[i], layout, i) : categories[i];
             if (string.IsNullOrWhiteSpace(label)) {
                 continue;
             }
@@ -767,15 +767,16 @@ public static partial class OfficeChartDrawingRenderer {
             return formatted!;
         }
 
-        if (percentDefault) {
+        // A percentage axis read from a file has a percentage format unless it stores another one.
+        if (percentDefault && layout.PlotDetails?.OfficeAxisSteps != true) {
             return displayValue.ToString("0.#%", LabelCulture);
         }
 
         double abs = Math.Abs(displayValue);
-        // A chart read from a file shows General numbers in full, as Office does.
-        if (layout.PlotDetails?.OfficeAxisSteps == true && abs < 1E11) {
-            // Values too small for nine decimals keep their digits in scientific notation.
-            bool fits = abs >= 1E-4 || Math.Abs(Math.Round(abs, 9) - abs) <= abs * 1E-6;
+        // A chart read from a file shows General numbers of up to eleven digits in full, as Office does.
+        if (layout.PlotDetails?.OfficeAxisSteps == true) {
+            // Longer values, and those too small for nine decimals, keep their digits in scientific notation.
+            bool fits = abs < 1E11 && (abs >= 1E-4 || Math.Abs(Math.Round(abs, 9) - abs) <= abs * 1E-6);
             return displayValue.ToString(fits ? "0.#########" : "0.#####E+00", LabelCulture);
         }
         if (abs >= 1000D) {
@@ -785,16 +786,41 @@ public static partial class OfficeChartDrawingRenderer {
         return displayValue.ToString("G6", LabelCulture);
     }
 
-    private static string FormatCategoryAxisLabel(string label, OfficeChartLayout layout) {
-        if (string.IsNullOrWhiteSpace(layout.CategoryAxisNumberFormat)) {
+    // Labels of a chart read from a file without a format for the axis each follow their own cell.
+    private static string FormatCategoryAxisLabel(string label, OfficeChartLayout layout, int index) {
+        string? format = string.IsNullOrWhiteSpace(layout.CategoryAxisNumberFormat) ? layout.PlotDetails?.CategoryFormats?[index] : layout.CategoryAxisNumberFormat;
+        return FormatCategory(label, format, layout);
+    }
+
+    private static string FormatCategory(string label, string? format, OfficeChartLayout layout) {
+        if (string.IsNullOrWhiteSpace(format)) {
             return label;
         }
 
         if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(label, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double value))
             return label;
-        return TryFormatDataLabelValue(value, layout.CategoryAxisNumberFormat, out string? formatted, layout.PlotDetails?.Date1904 == true)
+        return TryFormatDataLabelValue(value, format, out string? formatted, layout.PlotDetails?.Date1904 == true)
             ? formatted!
             : label;
+    }
+
+    // Data labels and legends name a category in the format of its cell, whatever the axis shows.
+    private static IReadOnlyList<string> FormatCategoryNames(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
+        layout.PlotDetails?.CategoryFormats is not { } formats ? snapshot.Data.Categories
+            : snapshot.Data.Categories.Select((name, index) => FormatCategory(name, formats[index], layout)).ToArray();
+
+    // The names of scatter points are X values, which are formatted already.
+    private static string FormatLabelCategory(OfficeChartLayout layout, string category, OfficeSeries series, int pointIndex) =>
+        series.XValues != null || !layout.ShowDataLabelCategoryNames ? category
+            : FormatCategory(category, layout.PlotDetails?.CategoryFormats?[pointIndex], layout);
+
+    // A label of a chart read from a file shows the format of its cell unless it has its own, and counts in the display units of its axis.
+    private static string FormatSourceLabelValue(OfficeChartLayout layout, OfficeSeries series, double value, int pointIndex) {
+        double? divisor = series.AxisGroup == OfficeChartAxisGroup.Secondary ? null
+            : layout.VerticalAxisDisplayUnitDivisor ?? (series.XValues == null ? layout.HorizontalAxisDisplayUnitDivisor : null);
+        // Beside a percentage the label's own format belongs to that percentage.
+        string? own = layout.ShowDataLabelPercentages ? null : layout.DataLabelNumberFormat;
+        return FormatAxisValue(value, layout, percentDefault: false, own ?? series.LineDetails?.ValueFormats?[pointIndex] ?? "General", divisor);
     }
 
     private static string FormatDataLabel(OfficeChartLayout layout, string category, OfficeSeries series,
@@ -810,7 +836,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (layout.ShowDataLabelValues) {
-            parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
+            if (layout.PlotDetails?.OfficeAxisSteps == true) parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
+            else parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
                 ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat));
         }
 
@@ -818,7 +845,7 @@ public static partial class OfficeChartDrawingRenderer {
             double ratio = percentageRatio ?? (total > 0D && !double.IsNaN(value) && !double.IsInfinity(value)
                 ? Math.Max(0D, value) / total
                 : 0D);
-            parts.Add(FormatDataLabelPercent(ratio, layout.DataLabelNumberFormat));
+            parts.Add(FormatDataLabelPercent(ratio, layout.DataLabelNumberFormat ?? (layout.PlotDetails?.OfficeAxisSteps == true ? "0%" : null)));
         }
 
         return string.Join(layout.DataLabelSeparator, parts);
@@ -866,7 +893,8 @@ public static partial class OfficeChartDrawingRenderer {
             return false;
         }
 
-        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, LabelCulture, date1904);
+        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value,
+            OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.ReplaceEraYears(numberFormat), LabelCulture, date1904);
         return formatted != null;
     }
 
@@ -893,7 +921,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        string label = FormatDataLabel(layout, category, series, value, total, pointIndex: pointIndex);
+        string label = FormatDataLabel(layout, FormatLabelCategory(layout, category, series, pointIndex), series, value, total, pointIndex: pointIndex);
         // A bar grows away from its baseline, which an axis crossing can move off zero.
         bool forward = growsForward ?? value >= 0D;
         if (string.IsNullOrWhiteSpace(label)) {
@@ -939,7 +967,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        string label = FormatDataLabel(layout, category, series, value, total, pointIndex: pointIndex);
+        string label = FormatDataLabel(layout, FormatLabelCategory(layout, category, series, pointIndex), series, value, total, pointIndex: pointIndex);
         // A bar grows away from its baseline, which an axis crossing can move off zero.
         bool forward = growsForward ?? value >= 0D;
         if (string.IsNullOrWhiteSpace(label)) {
@@ -983,7 +1011,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        string label = FormatDataLabel(layout, category, series, value, total, pointIndex: pointIndex);
+        string label = FormatDataLabel(layout, FormatLabelCategory(layout, category, series, pointIndex), series, value, total, pointIndex: pointIndex);
         if (string.IsNullOrWhiteSpace(label)) {
             return;
         }
@@ -1009,6 +1037,8 @@ public static partial class OfficeChartDrawingRenderer {
         return (labelWidth, labelHeight);
     }
 
+    private static bool HasVisibleDataLabelBox(OfficeChartStyle style) => style.DataLabelFillColor != null || style.DataLabelBorderColor != null;
+
     private static void AddDataLabel(
         OfficeDrawing drawing,
         OfficeChartLayout layout,
@@ -1020,7 +1050,7 @@ public static partial class OfficeChartDrawingRenderer {
         double height,
         OfficeAlignment alignment,
         OfficeColor? fallbackTextColor = null) {
-        if (style.DataLabelFillColor == null && style.DataLabelBorderColor == null) {
+        if (!HasVisibleDataLabelBox(style)) {
             // Without a visible label box the text frame hugs the text, so neighbouring labels
             // only count as overlapping when their text does.
             double textWidth = Math.Min(width, MeasureDataLabelText(label, layout) + 3D);
