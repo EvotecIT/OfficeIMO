@@ -4,6 +4,8 @@ public sealed partial class PdfReadPage {
     internal sealed partial class PageContentBudget {
         private long _projectedStrokeDashEntries;
 
+        internal PdfStrokeOutlineBudget StrokeOutlineBudget { get; } = new();
+
         internal void ChargeStrokeDashProjection(int count) {
             CancellationToken.ThrowIfCancellationRequested();
             _projectedStrokeDashEntries += count;

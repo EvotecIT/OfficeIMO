@@ -1066,13 +1066,33 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph().AddLinkedImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
 
+            // The Markdown keeps the link the document has, so nothing is lost.
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
-                ImageExportMode = OfficeImageExportMode.Files
+                ImageExportMode = OfficeImageExportMode.Files,
+                LossPolicy = OfficeLossPolicy.Fail
             }, out OfficeConversionReport report).ToMarkdown();
             string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Contains("![Linked image](cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8)", markdown);
             Assert.Contains(warnings, warning => warning.Contains("Externally linked image", StringComparison.Ordinal));
+
+            doc.Images[0].CropLeftRatio = 0.25;
+            Assert.ThrowsAny<OfficeConversionException>(() => doc.ToMarkdown(new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        }
+
+        [Fact]
+        public void WordToMarkdown_ReportsOnlyPicturesShownInAnotherSize() {
+            byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20, 10, OfficeColor.Red));
+            var options = new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+            Assert.Contains("](data:image/png;base64,", Export(20, 10), StringComparison.Ordinal);
+            Assert.ThrowsAny<OfficeConversionException>(() => Export(100, 50));
+
+            string Export(double width, double height) {
+                using var doc = WordDocument.Create();
+                doc.AddParagraph("Text ").AddImage(png, OfficeLength.Pixels(width), OfficeLength.Pixels(height));
+                return doc.ToMarkdown(options).ToMarkdown();
+            }
         }
 
         [Fact]

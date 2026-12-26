@@ -37,6 +37,10 @@ The native Mac app uses the App Sandbox, user-selected document access and the s
 
 ## TestFlight and App Review
 
+Every OfficeIMO release requests a TestFlight build through the **TestFlight** workflow, once Studio for Windows and Linux is published. The request only records the wish: a trusted Mac with the enrolled PowerForge worker builds and uploads it, and reports the result as a commit status. The worker accepts requests from people with write access, so the release script sends it rather than a workflow. App Review is never requested automatically.
+
+The **Studio Apple monitor** and **Studio Apple screenshots** workflows are switched off. Both need a self-hosted Mac, and the monitor's Mac also holds App Store credentials, which this public repository must not reach. Screenshots are captured from a private repository instead. Run `powerforge apple-release Doctor` on the trusted Mac to check the App Store setup.
+
 Load App Store Connect credentials from the trusted builder's private profile. Keep keys, provisioning profiles, worker policy and durable receipts outside Git. Use the same PowerForge release owner for both platforms:
 
 ```text
@@ -53,7 +57,7 @@ Build the engine with `./Build/Studio/Apple/Build-StudioEngine.ps1` (all four sl
 
 The metadata files describe each native platform's supported scope, in English (`appstoreconnect-metadata-*.json`, `appstoreconnect-app-info.json`) and in each other listing language under `appstore/localizations/<locale>/`. The screenshot mappings select the composed store art for each listing language under ignored `Artifacts/Studio/Apple/screenshots/store-art` (see [store screenshots in every language](#store-screenshots-in-every-language)). Keep those captures and their source-bound `approval-macOS.json` / `approval-iOS.json` manifests (`approval-<platform>.<locale>.json` for the other languages) private until review. Screenshots must show the corresponding native product and use reviewed byte manifests. Qualify open/save, markup, page organization, form filling, scan/conversion, recovery and accessibility on the actual candidates. Simulator proof does not establish physical-device acceptance. Open work belongs in [the Studio roadmap](../../../Docs/Roadmap/studio.md).
 
-The **Studio Apple screenshots** workflow captures a qualified source commit through PowerForge, pinned in the workflow and in `Invoke-PinnedPowerForge.ps1`. Select a verified trusted Apple silicon Mac runner and its available, Shutdown iPhone and iPad UUIDs from the default simulator device set. Their portrait display sizes must match the screenshot mappings above. The runner needs Xcode, PowerShell, the pinned .NET SDK and existing native UI access; automatic Mac window resizing also needs existing Accessibility access. The capture never grants permissions. Coordinate exclusive native UI use before dispatching it.
+The **Studio Apple screenshots** workflow is switched off here and the same capture runs from a private repository, which this section describes. It captures a qualified source commit through PowerForge, pinned in the workflow and in `Invoke-PinnedPowerForge.ps1`. Select a verified trusted Apple silicon Mac runner and its available, Shutdown iPhone and iPad UUIDs from the default simulator device set. Their portrait display sizes must match the screenshot mappings above. The runner needs Xcode, PowerShell, the pinned .NET SDK and existing native UI access; automatic Mac window resizing also needs existing Accessibility access. The capture never grants permissions. Coordinate exclusive native UI use before dispatching it.
 
 The capture-only XCTest targets build the Release app, open the repository's public samples through the normal document interface and retain native screenshots after recognizing each document's content and stable page pixels. The samples are the Northwind dashboard PDF, the equipment inspection form and the quarterly sales workbook from `Website/static/downloads/showcase`. The Mac host launches the exact built bundle with one public input at a time and the listing's language arguments; XCTest attaches to that process and checks its foreground identity. PowerForge owns simulator boot and verified shutdown, then retains the PNG inventory and source provenance. Review the actual retained images before creating approval manifests. Capturing screenshots does not approve or upload them to Apple.
 
@@ -116,7 +120,7 @@ The bundled engine implements PDF encryption and certificate signatures. MIT/pub
 
 The **TestFlight** GitHub workflow provides **Build now**, **Automatic: Off**, **Automatic: Selected PRs**, and **Automatic: Every merged PR**. It records a request for the trusted PowerForge worker; GitHub does not receive Apple signing credentials. The worker qualifies the exact `master` commit with **Native Apple qualification** and deploys both native targets to the configured internal group. Automatic builds start disabled. Private worker enrollment and operator paths stay outside this public repository.
 
-The **Studio Apple monitor** runs the shared read-only Doctor daily and retains its receipt. Its incident is updated only when the observed release state changes. The worker and monitor use the same pinned PowerForge source.
+Nothing checks the App Store setup on a schedule while the **Studio Apple monitor** is switched off. Run the shared read-only `powerforge apple-release Doctor` on the trusted Mac before a release, with the PowerForge source the worker is pinned to.
 
 ## Open-source distribution
 

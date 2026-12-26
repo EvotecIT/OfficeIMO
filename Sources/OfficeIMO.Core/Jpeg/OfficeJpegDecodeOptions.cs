@@ -15,6 +15,11 @@ internal readonly struct OfficeJpegDecodeOptions {
     /// <summary>Returns stored sample order without applying the JPEG's optional EXIF display orientation.</summary>
     public bool IgnoreExifOrientation { get; }
 
+    /// <summary>Source pixels averaged into one decoded pixel along each axis: 1, 2, 4 or 8. Baseline frames only above 1.</summary>
+    internal int Reduction => _reduction == 0 ? 1 : _reduction;
+
+    private readonly int _reduction;
+
     /// <summary>
     /// Creates JPEG decode options.
     /// </summary>
@@ -23,7 +28,13 @@ internal readonly struct OfficeJpegDecodeOptions {
     }
 
     /// <summary>Creates JPEG decode options with an explicit EXIF orientation policy.</summary>
-    public OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation) {
+    public OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation)
+        : this(highQualityChroma, allowTruncated, ignoreExifOrientation, reduction: 1) {
+    }
+
+    internal OfficeJpegDecodeOptions(bool highQualityChroma, bool allowTruncated, bool ignoreExifOrientation, int reduction) {
+        if (reduction is not (1 or 2 or 4 or 8)) throw new ArgumentOutOfRangeException(nameof(reduction));
+        _reduction = reduction;
         HighQualityChroma = highQualityChroma;
         AllowTruncated = allowTruncated;
         IgnoreExifOrientation = ignoreExifOrientation;

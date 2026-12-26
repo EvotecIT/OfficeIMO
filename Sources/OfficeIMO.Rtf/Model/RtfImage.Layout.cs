@@ -10,8 +10,10 @@ public sealed partial class RtfImage {
 
     // Converters work in twips, the unit of the picture controls.
     internal RtfImageLayout ResolveLayoutTwips(double? fallbackWidthTwips = null, double? fallbackHeightTwips = null) {
-        double? width = DesiredWidthTwips ?? (SourceWidth.HasValue ? SourceWidth.Value * 15d : fallbackWidthTwips);
-        double? height = DesiredHeightTwips ?? (SourceHeight.HasValue ? SourceHeight.Value * 15d : fallbackHeightTwips);
+        // A metafile states its source size in hundredths of a millimeter, every other picture in pixels.
+        double sourceUnit = Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf ? 1440d / 2540d : 15d;
+        double? width = DesiredWidthTwips ?? (SourceWidth.HasValue ? SourceWidth.Value * sourceUnit : fallbackWidthTwips);
+        double? height = DesiredHeightTwips ?? (SourceHeight.HasValue ? SourceHeight.Value * sourceUnit : fallbackHeightTwips);
         double scaleX = (ScaleXPercent ?? 100) / 100d;
         double scaleY = (ScaleYPercent ?? 100) / 100d;
         double? visibleWidth = (width - (double)(CropLeftTwips ?? 0) - (CropRightTwips ?? 0)) * scaleX;

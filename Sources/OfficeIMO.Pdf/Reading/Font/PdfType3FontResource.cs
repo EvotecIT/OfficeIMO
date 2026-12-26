@@ -13,10 +13,12 @@ internal sealed class PdfType3FontResource {
         IReadOnlyDictionary<int, string> glyphNames,
         IReadOnlyDictionary<string, PdfStream> glyphStreams,
         int firstCharacter,
-        IReadOnlyList<double> widths) {
+        IReadOnlyList<double> widths,
+        bool inheritsResources = false) {
         FontMatrix = fontMatrix;
         Resources = resources;
         IsUncolored = isUncolored;
+        InheritsResources = inheritsResources;
         _glyphNames = glyphNames;
         _glyphStreams = glyphStreams;
         _firstCharacter = firstCharacter;
@@ -28,6 +30,12 @@ internal sealed class PdfType3FontResource {
     internal PdfDictionary Resources { get; }
 
     internal bool IsUncolored { get; }
+
+    /// <summary>The font declares no resources, so its glyphs use those of the page that shows them (ISO 32000-1, 9.6.5).</summary>
+    internal bool InheritsResources { get; }
+
+    internal PdfType3FontResource WithResources(PdfDictionary resources) =>
+        new PdfType3FontResource(FontMatrix, resources, IsUncolored, _glyphNames, _glyphStreams, _firstCharacter, _widths);
 
     /// <summary>Estimates the local lookup dictionaries and widths without charging the shared PDF object graph.</summary>
     internal long EstimatedRetainedBytes =>

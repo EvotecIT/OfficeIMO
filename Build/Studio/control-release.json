@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "product": "officeimo-studio",
+  "remoteRef": "origin/master",
+  "profileName": "officeimo-studio",
+  "publisherCertificateThumbprint": "92e95fb58effa6a4a75e77a33cdd6bfe6dd30f1a",
+  "powerForgeVersion": "3.0.213",
+  "build": { "scriptPath": "Build/Studio/Build-StudioWindowsRelease.ps1" },
+  "paths": {
+    "manifest": "Artifacts/Studio/manifest.json",
+    "checksums": "Artifacts/Studio/SHA256SUMS.txt",
+    "powerForgeConfiguration": "Build/Studio/powerforge.dotnetpublish.json"
+  },
+  "variants": {
+    "default": { "artifactKeys": [ "windows-x64-msi", "windows-arm64-msi" ] }
+  },
+  "artifacts": [
+    {
+      "kind": "msi",
+      "artifactId": "OfficeIMO.Studio.Windows.MSI",
+      "artifactKey": "windows-x64-msi",
+      "displayName": "Windows x64 installer",
+      "target": "Studio.Windows",
+      "runtime": "win-x64",
+      "framework": "net10.0",
+      "style": "PortableCompat"
+    },
+    {
+      "kind": "msi",
+      "artifactId": "OfficeIMO.Studio.Windows.MSI",
+      "artifactKey": "windows-arm64-msi",
+      "displayName": "Windows Arm64 installer",
+      "target": "Studio.Windows",
+      "runtime": "win-arm64",
+      "framework": "net10.0",
+      "style": "PortableCompat"
+    }
+  ]
+}

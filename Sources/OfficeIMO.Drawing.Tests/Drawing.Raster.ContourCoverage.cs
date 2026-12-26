@@ -15,11 +15,14 @@ public partial class DrawingRasterTests {
     }
 
     [Fact]
-    public void DistinctDenseContourIntervalsStillEnforceCrossingWorkLimit() {
+    public void DenseContourWithinOnePixelRowIsPaintedWithinTheWorkLimit() {
         OfficePoint[] points = Enumerable.Range(0, 20_000)
             .Select(index => new OfficePoint(index % 2 == 0 ? 1 : 9, 2D + index / 20_000D)).ToArray();
-        var canvas = new OfficeRasterCanvas(new OfficeRasterImage(10, 4, OfficeColor.Transparent));
-        Assert.Throws<OfficeRasterWorkLimitException>(() => canvas.FillPolygon(points, OfficeColor.Black));
+        var image = new OfficeRasterImage(10, 4, OfficeColor.Transparent);
+        new OfficeRasterCanvas(image).FillPolygon(points, OfficeColor.Black);
+        // The zig-zag fills half of the area it spans, and each sample crosses only a few of its edges.
+        Assert.InRange(image.GetPixel(5, 2).A, 112, 144);
+        Assert.Equal(0, image.GetPixel(5, 1).A);
     }
 
     [Theory]
@@ -39,10 +42,10 @@ public partial class DrawingRasterTests {
         // fractional row, even after scratch buffers grow for a wide fill.
         Fill(contours);
         if (columns == 2049) {
-            // Distinct subdivisions still exceed the public work limit. The next
+            // Every sample of the row crosses all these edges, which exceeds the work limit. The next
             // fill must not reuse scratch state left by that rejected operation.
-            var excessive = Enumerable.Range(0, 6000).Select(i =>
-                new OfficePoint(i % 2 == 0 ? 0.1D : 0.9D, 4.1D + 0.8D * i / 6000D)).ToArray();
+            var excessive = Enumerable.Range(0, 400_000).Select(i =>
+                new OfficePoint(0.1D + 0.8D * i / 400_000D, (i % 2 == 0 ? 4.1D : 4.8D) + i * 1E-7D)).ToArray();
             Assert.Throws<OfficeRasterWorkLimitException>(() => Fill(new[] { excessive }));
         }
         // Rejected geometry must not leave partial contour state in the next fill.

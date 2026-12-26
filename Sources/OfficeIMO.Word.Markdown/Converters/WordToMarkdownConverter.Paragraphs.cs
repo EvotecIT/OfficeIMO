@@ -176,53 +176,8 @@ namespace OfficeIMO.Word.Markdown {
             return text;
         }
 
-        internal string RenderImage(WordImage image, WordMarkdownExportOptions options) {
-            if (image == null) {
-                return string.Empty;
-            }
-
-            string alt = image.AltText ?? string.Empty;
-            if (image.IsExternal && options.FallbackExternalImagesToLinks) {
-                string source = image.ExternalUri?.ToString() ?? image.FilePath;
-                if (string.IsNullOrWhiteSpace(source)) {
-                    source = image.ExternalRelationshipId ?? string.Empty;
-                }
-
-                options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
-                return $"![{alt}]({source})";
-            }
-
-            if (!image.IsExternal && !image.HasContent) {
-                options.Warn(MissingImageWarning);
-                return $"![{alt}]()";
-            }
-
-            if (options.ImageExportMode == OfficeImageExportMode.Files) {
-                string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
-                string extension = Path.GetExtension(image.FilePath);
-                if (string.IsNullOrEmpty(extension)) {
-                    extension = ".png";
-                }
-                string fileName = BuildSafeImageFileName(image.FileName, extension, options.ImageFileNamePrefix);
-
-                string targetPath = Path.Combine(directory, fileName);
-                WriteImageFile(image, targetPath);
-
-                return $"![{alt}]({BuildImageLink(fileName, options)})";
-            } else {
-                byte[] bytes = ReadEmbeddedImageBytes(image, options);
-                string extension = Path.GetExtension(image.FilePath);
-                string mime = extension switch {
-                    ".jpg" => "image/jpeg",
-                    ".jpeg" => "image/jpeg",
-                    ".gif" => "image/gif",
-                    ".bmp" => "image/bmp",
-                    _ => "image/png"
-                };
-                string base64 = System.Convert.ToBase64String(bytes);
-                return $"![{alt}](data:{mime};base64,{base64})";
-            }
-        }
+        internal string RenderImage(WordImage image, WordMarkdownExportOptions options) =>
+            image == null ? string.Empty : $"![{image.AltText ?? string.Empty}]({BuildImageSource(image, options)})";
 
         private const int MaximumBlockquoteDepth = 64;
 

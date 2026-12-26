@@ -22,13 +22,16 @@ public sealed partial class PdfDocument {
         private readonly System.Collections.Generic.Dictionary<string, PreparedImage> _entries = new(System.StringComparer.Ordinal);
         private long _bytes;
 
-        internal bool TryGet(byte[] sourceHash, out PreparedImage prepared) {
+        private static string Key(byte[] sourceHash, bool keepDeepSamples) =>
+            System.Convert.ToBase64String(sourceHash) + (keepDeepSamples ? "16" : "8");
+
+        internal bool TryGet(byte[] sourceHash, bool keepDeepSamples, out PreparedImage prepared) {
             lock (_sync) {
-                return _entries.TryGetValue(System.Convert.ToBase64String(sourceHash), out prepared);
+                return _entries.TryGetValue(Key(sourceHash, keepDeepSamples), out prepared);
             }
         }
 
-        internal void Add(byte[] sourceHash, PreparedImage prepared) {
+        internal void Add(byte[] sourceHash, bool keepDeepSamples, PreparedImage prepared) {
             long size = prepared.Data.LongLength + (prepared.PreparedStream?.Data.LongLength ?? 0L) +
                 (prepared.PreparedStream?.SoftMask?.Data.LongLength ?? 0L) + (prepared.PreparedStream?.IccProfile?.LongLength ?? 0L) +
                 (prepared.PreparedStream?.IndexedPalette?.LongLength ?? 0L);
@@ -36,7 +39,7 @@ public sealed partial class PdfDocument {
                 return;
             }
 
-            string key = System.Convert.ToBase64String(sourceHash);
+            string key = Key(sourceHash, keepDeepSamples);
             lock (_sync) {
                 if (_entries.ContainsKey(key)) {
                     return;
@@ -60,6 +63,7 @@ public sealed partial class PdfDocument {
         internal byte[]? SourceHash { get; set; }
         internal PreparedImage Prepared { get; set; }
         internal bool HasPrepared { get; set; }
+        internal bool KeepsDeepSamples { get; set; }
         internal bool DataIsSourceCopy { get; set; }
     }
 
@@ -147,14 +151,14 @@ public sealed partial class PdfDocument {
 
     /// <summary>
     /// Prepares image bytes for a placement that draws SVG as vectors. SVG is validated by parsing it once
-    /// and is kept as SVG with its parsed drawing; every other format is prepared as by <see cref="PrepareImageBytes(byte[], CancellationToken)"/>.
+    /// and is kept as SVG with its parsed drawing; every other format is prepared as by <see cref="PrepareImageBytes(byte[], bool, CancellationToken)"/>.
     /// </summary>
-    internal static PreparedImage PrepareImageKeepingSvg(byte[] data, CancellationToken cancellationToken = default) {
+    internal static PreparedImage PrepareImageKeepingSvg(byte[] data, bool keepDeepSamples = true, CancellationToken cancellationToken = default) {
         Guard.NotNullOrEmpty(data, nameof(data));
         cancellationToken.ThrowIfCancellationRequested();
         // Windows metafiles are drawn as vectors through their SVG form.
         if (OfficeMetafileSvgConverter.TryConvert(data, out byte[] metafileSvg, cancellationToken)) data = metafileSvg;
-        if (!IsSvgImage(data, out OfficeImageInfo svgInfo)) return PrepareImageBytes(data, cancellationToken);
+        if (!IsSvgImage(data, out OfficeImageInfo svgInfo)) return PrepareImageBytes(data, keepDeepSamples, cancellationToken);
 
         // A caller that passes back a snapshot returned here (validation, then admission) reuses its parse.
         OfficeDrawing drawing = PdfSvgImageReader.Read(data, cancellationToken: cancellationToken);
@@ -181,7 +185,7 @@ public sealed partial class PdfDocument {
         imageInfo = null;
         unsupportedReason = null;
         try {
-            PreparedImage prepared = PrepareImageKeepingSvg(data, cancellationToken);
+            PreparedImage prepared = PrepareImageKeepingSvg(data, cancellationToken: cancellationToken);
             // SVG snapshots are owned by the caller already; raster results are shared with the prepared-image cache.
             preparedBytes = prepared.SvgDrawing != null ? prepared.Data : CloneWithCancellation(prepared.Data, cancellationToken);
             imageInfo = prepared.Info;
@@ -206,24 +210,30 @@ public sealed partial class PdfDocument {
     }
 
 
-    internal static PreparedImage PrepareImageBytes(byte[] data) =>
-        PrepareImageBytes(data, CancellationToken.None);
+    internal static PreparedImage PrepareImageBytes(byte[] data, CancellationToken cancellationToken = default) =>
+        PrepareImageBytes(data, keepDeepSamples: true, cancellationToken);
 
-    internal static PreparedImage PrepareImageBytes(byte[] data, CancellationToken cancellationToken) {
+    /// <summary>Prepares an image for writing, once per content.</summary>
+    /// <param name="data">Encoded image bytes.</param>
+    /// <param name="keepDeepSamples">False when the PDF version is known to allow only eight bits, which saves converting them twice.</param>
+    /// <param name="cancellationToken">Cancels the preparation.</param>
+    internal static PreparedImage PrepareImageBytes(byte[] data, bool keepDeepSamples, CancellationToken cancellationToken) {
         Guard.NotNullOrEmpty(data, nameof(data));
         cancellationToken.ThrowIfCancellationRequested();
+        // PNG and JPEG are stored as they are, so both requests share one result.
+        keepDeepSamples |= LooksLikePng(data) || LooksLikeJpeg(data);
         // A system/caller codec can change during the process lifetime. Do not reuse HEIC
         // pixels from a different codec registration or bypass a later availability failure.
         if (cancellationToken.CanBeCanceled ||
             OfficeImageReader.HasHeicSignature(data, cancellationToken) && !OfficeImageReader.HasAvifSignature(data, cancellationToken)) {
-            return PrepareImageBytesCore(data, cancellationToken);
+            return PrepareImageBytesCore(data, keepDeepSamples, cancellationToken);
         }
 
         PreparedImageCacheEntry entry = PreparedImageCache.GetValue(data, static _ => new PreparedImageCacheEntry());
         lock (entry.Gate) {
             // Most prepared images keep a byte-for-byte copy of their source, and comparing against it is far
             // cheaper than hashing the source again to prove the caller has not changed the array since.
-            if (entry.HasPrepared && entry.DataIsSourceCopy && BytesEqual(data, entry.Prepared.Data)) {
+            if (entry.HasPrepared && entry.KeepsDeepSamples == keepDeepSamples && entry.DataIsSourceCopy && BytesEqual(data, entry.Prepared.Data)) {
                 return entry.Prepared;
             }
         }
@@ -231,28 +241,29 @@ public sealed partial class PdfDocument {
         byte[] sourceHash = ComputeImageSourceHash(data);
 
         lock (entry.Gate) {
-            if (entry.HasPrepared &&
+            if (entry.HasPrepared && entry.KeepsDeepSamples == keepDeepSamples &&
                 entry.SourceHash != null &&
                 System.Linq.Enumerable.SequenceEqual(entry.SourceHash, sourceHash)) {
                 return entry.Prepared;
             }
 
-            if (!PreparedImagesByContent.TryGet(sourceHash, out PreparedImage prepared)) {
-                prepared = PrepareImageBytesCore(data, cancellationToken);
+            if (!PreparedImagesByContent.TryGet(sourceHash, keepDeepSamples, out PreparedImage prepared)) {
+                prepared = PrepareImageBytesCore(data, keepDeepSamples, cancellationToken);
                 // SVG can contain raster resources decoded by the current external codec.
                 // Re-evaluate those resources rather than retaining codec-dependent pixels.
                 if (prepared.SourceFormat == OfficeImageFormat.Svg) return prepared;
-                PreparedImagesByContent.Add(sourceHash, prepared);
+                PreparedImagesByContent.Add(sourceHash, keepDeepSamples, prepared);
             }
             entry.SourceHash = sourceHash;
             entry.Prepared = prepared;
             entry.DataIsSourceCopy = BytesEqual(data, prepared.Data);
             entry.HasPrepared = true;
+            entry.KeepsDeepSamples = keepDeepSamples;
             return prepared;
         }
     }
 
-    private static PreparedImage PrepareImageBytesCore(byte[] data, CancellationToken cancellationToken) {
+    private static PreparedImage PrepareImageBytesCore(byte[] data, bool keepDeepSamples, CancellationToken cancellationToken) {
         if (!OfficeImageReader.TryIdentify(data, null, cancellationToken, out OfficeImageInfo sourceInfo)) {
             // Keep the established pass-through contract for JPEG streams whose dimensions are not
             // understood by the managed header reader. The PDF writer embeds JPEG data without
@@ -305,9 +316,12 @@ public sealed partial class PdfDocument {
         if (sourceInfo.Format == OfficeImageFormat.Heic) {
             // HEIF composition owns orientation and source color together. Normalize once before
             // the PDF metadata path, which otherwise handles orientation on retained JPEG/PNG samples.
-            byte[] png = OfficeImageReader.NormalizeForEmbedding(data, null, out _, out bool heicToneMapped, cancellationToken);
-            PreparedImage prepared = PrepareImageBytesCore(png, cancellationToken);
-            if (prepared.PreparedStream != null) prepared.PreparedStream.HdrToneMapped = heicToneMapped;
+            byte[] png = OfficeImageReader.NormalizeForEmbedding(data, null, out _, out OfficeRasterDecodeInfo? heicInfo, cancellationToken);
+            PreparedImage prepared = PrepareImageBytesCore(png, keepDeepSamples, cancellationToken);
+            if (prepared.PreparedStream != null && heicInfo != null) {
+                prepared.PreparedStream.HdrToneMapped = heicInfo.HdrToneMapped;
+                prepared.PreparedStream.DeepSourceBits = heicInfo.DeepSourceBits;
+            }
             return new PreparedImage(prepared.Data, prepared.Info, OfficeImageFormat.Heic,
                 wasTranscoded: true, prepared.PreparedStream);
         }
@@ -359,6 +373,7 @@ public sealed partial class PdfDocument {
                     string suffix = string.IsNullOrWhiteSpace(normalizedJpegReason) ? string.Empty : " " + normalizedJpegReason;
                     throw new NotSupportedException(SupportedImageMessage + " JPEG data could not be normalized safely for PDF embedding." + suffix);
                 }
+                if (samplePrecision > 8) normalizedJpegStream.DeepSourceBits = samplePrecision;
                 return PrepareImageWithOrientation(normalizedJpegPng, normalizedJpegInfo, normalizedJpegStream,
                     sourceMetadata.Orientation, wasTranscoded: true, sourceInfo.Format);
             }
@@ -394,7 +409,7 @@ public sealed partial class PdfDocument {
         }
 
         byte[] normalizedPng;
-        bool hdrToneMapped = false;
+        OfficeRasterDecodeInfo? decodeInfo = null;
         if (sourceInfo.Format == OfficeImageFormat.Svg) {
             OfficeDrawing vector = PdfSvgImageReader.Read(data, cancellationToken: cancellationToken);
             normalizedPng = OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
@@ -405,12 +420,10 @@ public sealed partial class PdfDocument {
                 CancellationToken = cancellationToken
             });
         } else if (!OfficeImagePngConverter.TryConvertToPng(data,
-                new OfficeRasterDecodeOptions { ApplyExifOrientation = false },
-                out normalizedPng, out OfficeRasterDecodeInfo decodeInfo, cancellationToken)) {
+                new OfficeRasterDecodeOptions { ApplyExifOrientation = false, KeepDeepSamples = keepDeepSamples },
+                out normalizedPng, out decodeInfo, cancellationToken)) {
             throw new NotSupportedException(
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.");
-        } else {
-            hdrToneMapped = decodeInfo.HdrToneMapped;
         }
 
         if (!PdfWriter.TryGetPngImageData(normalizedPng, cancellationToken, out PdfWriter.PdfImageStream normalizedImage, out string? normalizedReason)) {
@@ -419,7 +432,10 @@ public sealed partial class PdfDocument {
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.{suffix}");
         }
 
-        normalizedImage.HdrToneMapped = hdrToneMapped;
+        if (decodeInfo != null) {
+            normalizedImage.HdrToneMapped = decodeInfo.HdrToneMapped;
+            normalizedImage.DeepSourceBits = decodeInfo.DeepSourceBits;
+        }
         OfficeImageInfo normalizedInfo = OfficeImageReader.TryIdentify(
             normalizedPng,
             null,

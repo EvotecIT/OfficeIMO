@@ -17,6 +17,7 @@
 ## Notes databases
 
 - **NSF read state**: Show whether messages from [Notes and Domino databases](../officeimo.email-nsf-design.md) were read. Today a diagnostic says that the state is unavailable.
+- **Notes calendars from a real database**: Check calendar entries, tasks and meeting mail on a database made in Notes. The [design page](../officeimo.email-nsf-design.md#sample-databases) lists the entries it needs. No public one was found, so current checks use generated databases.
 - **Mail in newer NSF files**: Check file versions 53 and 55 with real mail from an independently made database: several folders, formatted messages, attachments and Greek text. Current checks use application databases without mail.
 
 ## Compatibility checks

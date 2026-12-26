@@ -16,8 +16,10 @@ internal static partial class OfficeAvifColorConverter {
                 double r = rgba[i] / 255D, g = rgba[i + 1] / 255D, b = rgba[i + 2] / 255D;
                 if (pass == 0) {
                     if (rgba[i + 3] > 0) converter.Measure(r, g, b);
+                } else {
+                    converter.Convert(ref r, ref g, ref b);
+                    rgba[i] = (byte)Channel(r, 255); rgba[i + 1] = (byte)Channel(g, 255); rgba[i + 2] = (byte)Channel(b, 255);
                 }
-                else converter.Convert(r, g, b, rgba, i);
             }
         }
         return hdr;

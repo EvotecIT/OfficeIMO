@@ -112,7 +112,27 @@ forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.co
 forward.Save("forward.eml");
 ```
 
-`ReplyAsHtml`, `ReplyAllAsHtml` and `ForwardAsHtml` in `OfficeIMO.Email.Html` quote the HTML of the original.
+`Reply`, `ReplyAll` and `Forward` quote the plain text of the original. Above it, a reply says who wrote the original and when,
+and a forward lists its From, Sent, To, Cc and Subject. A message with only HTML has no plain text, so the draft has no quotation
+and `Diagnostics` of the result has `EMAIL_COMPOSITION_PLAIN_BODY_UNAVAILABLE`. For such messages use `ReplyAsHtml`,
+`ReplyAllAsHtml` and `ForwardAsHtml` from `OfficeIMO.Email.Html`, which quote the HTML.
+
+The subject keeps one "Re:" or "Fwd:". It replaces prefixes such as "AW: " or "Odp: ". Without the space, as in "AW:Topic", they
+stay, because they can be part of the subject. For another language, change `Wording`:
+
+```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
+var me = new EmailAddress("ben@example.com", "Ben Example");
+
+var options = new EmailCompositionOptions();
+options.Wording.ReplyPrefix = "AW:";
+options.Wording.Line = "Am {date} schrieb {sender}:";
+options.Wording.LineWithoutDate = "{sender} schrieb:";
+options.Wording.UnknownSender = "ein unbekannter Absender";
+message.Reply(me, "Vielen Dank.", options).Document.Save("antwort.eml");
+```
 
 ## Convert MSG to EML and back
 

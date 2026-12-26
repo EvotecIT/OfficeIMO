@@ -140,22 +140,19 @@ public sealed class PdfMalformedInputHardeningTests {
 
     [Fact]
     public void Render_OmitsAnElementBeyondTheRasterWorkLimitAndKeepsThePage() {
-        // A zig-zag whose vertices share one pixel row needs vertices x row boundaries crossings in that row.
-        var path = new StringBuilder("1 0 0 rg 10 100 m ");
-        for (int index = 1; index <= 5000; index++) {
-            double x = index % 2 == 0 ? 10D : 190D;
-            double y = 100D + index * 0.0001D;
-            path.Append(x.ToString(CultureInfo.InvariantCulture)).Append(' ')
-                .Append(y.ToString("0.0000", CultureInfo.InvariantCulture)).Append(" l ");
+        // Every edge of the zig-zag spans the whole page, so each pixel row crosses all of them.
+        var path = new StringBuilder("1 0 0 rg 0 0 m ");
+        for (int index = 1; index <= 9000; index++) {
+            path.Append((index * 0.001D).ToString("0.000", CultureInfo.InvariantCulture)).Append(index % 2 == 0 ? " 0 l " : " 100 l ");
         }
-        path.Append("h f 0 0 1 rg 0 0 50 50 re f");
+        path.Append("h f 0 0 1 rg 10 0 10 50 re f");
         byte[] pdf = BuildPdf(
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 20 100] /Contents 4 0 R >>",
             Stream(path.ToString()));
 
-        PdfPageRenderResult result = Render(pdf);
+        PdfPageRenderResult result = Render(pdf, scale: 60D);
 
         Assert.True(result.Succeeded);
         Assert.Contains(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == "render.raster.element-work-limit");
@@ -239,8 +236,8 @@ public sealed class PdfMalformedInputHardeningTests {
             PdfDocument.Load(new MemoryStream(pdf), new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }).ExtractText());
     }
 
-    private static PdfPageRenderResult Render(byte[] pdf) =>
-        PdfDocument.Load(new MemoryStream(pdf)).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Scale = 72 / 96D, Format = OfficeImageExportFormat.Png, ContinueOnError = false })[0];
+    private static PdfPageRenderResult Render(byte[] pdf, double scale = 72 / 96D) =>
+        PdfDocument.Load(new MemoryStream(pdf)).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Scale = scale, Format = OfficeImageExportFormat.Png, ContinueOnError = false })[0];
 
     private static T RunOnThreadWithStack<T>(int stackBytes, Func<T> action) {
         T result = default!;

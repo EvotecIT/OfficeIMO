@@ -8,11 +8,16 @@ internal static partial class IcsCalendarCodec {
 
     /// <summary>Tells whether the calendar says everything about a changed occurrence that Outlook does.</summary>
     private static bool WritesOccurrence(EmailDocument document, OccurrenceDescriptions descriptions, OutlookRecurrenceException exception) {
+        // The type repeats that the series is a meeting. Only an occurrence that was cancelled alone says something else. It does
+        // not take place, so its details do not matter.
+        if (IsCanceledAlone(document, exception)) return true;
         if (exception.HasAttachments == true || exception.AppointmentColor.HasValue) return false;
-        // The type repeats that the series is a meeting. Only an occurrence that was cancelled alone says something else.
-        if ((exception.MeetingType & CancelledFlag) > 0 && GetMethod(document) != "CANCEL" && !((document.Appointment!.MeetingStatus & CancelledFlag) > 0)) return false;
         return !exception.HasExceptionalBody || descriptions.TryGet(exception, out _);
     }
+
+    /// <summary>Tells whether an occurrence was cancelled while its series still takes place.</summary>
+    private static bool IsCanceledAlone(EmailDocument document, OutlookRecurrenceException exception) => (exception.MeetingType & CancelledFlag) > 0 &&
+        GetMethod(document) != "CANCEL" && !((document.Appointment!.MeetingStatus & CancelledFlag) > 0);
 
     /// <summary>Gets the texts that changed occurrences have of their own. Outlook keeps each in an embedded item.</summary>
     private sealed class OccurrenceDescriptions {
