@@ -160,6 +160,28 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "BOX", "BoundTitle", "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text).OrderBy(text => text, StringComparer.Ordinal));
     }
 
+    // The control for the author would draw the author's name where the title belongs.
+    [Fact]
+    public void SaveAsPdf_BoundTextIsNotWrittenIntoAnotherControl() {
+        static string Bound(string alias, string element, string content) => "<w:sdt><w:sdtPr><w:alias w:val=\"" + alias + "\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:" + element +
+            "[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/></w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>";
+        using WordDocument document = Load(Bound("Title", "title", "<w:p>" + Bound("Author", "creator", "<w:r><w:t>Stored</w:t></w:r>") + "<w:r><w:t>Older</w:t></w:r></w:p>") + Exact("END", 20D));
+        document.Properties.Title = "BoundTitle";
+        document.Properties.Author = "BoundAuthor";
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "BoundTitle", "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // Centred WordArt in an ordinary control decorates that control; the header's watermark stands on its own.
+    [Fact]
+    public void SaveAsPdf_DecorationInAControlDoesNotReplaceTheWatermark() {
+        static string WordArt(string text) => "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"_x0000_s1026\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;width:300pt;height:100pt;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Arial&quot;;font-size:1pt\" string=\"" + text + "\"/></v:shape></w:pict></w:r>";
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:sdt><w:sdtContent><w:p>" + WordArt("ART") + "</w:p></w:sdtContent></w:sdt><w:p>" + WordArt("DRAFT") + "</w:p>");
+        Assert.Contains("DRAFT", pdf.GetPage(1).Text);
+    }
+
     [Fact]
     public void SaveAsPdf_PictureInTheTextOfACellGroupIsDrawnOnce() {
         string size = $"cx=\"{Emus(200D)}\" cy=\"{Emus(60D)}\"";
@@ -270,6 +292,7 @@ public sealed partial class WordPdfWordLayoutTests {
     public void SaveAsPdf_SmallTextBoxKeepsItsText(string size) {
         using PdfPigDocument pdf = Render(VmlCoverTextBox(size, "<w:p><w:r><w:t>IN</w:t></w:r></w:p>") + Exact("BODY", 20D));
         Assert.Contains("BODY", string.Concat(pdf.GetPages().Select(page => page.Text)));
+        Assert.Equal("IN", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace("BODY", ""));
     }
 
     [Theory]

@@ -30,8 +30,8 @@ internal static partial class PdfWriter {
             public int ParagraphLine { get; init; }
             public int ParagraphLines { get; init; }
             public BidiParagraphLine?[]? ParagraphBidiLevels { get; init; }
-            public int MinimumOrphanLines { get; init; } = 1;
-            public int MinimumWidowLines { get; init; } = 1;
+            public int MinimumOrphanLines { get; set; } = 1;
+            public int MinimumWidowLines { get; set; } = 1;
             public bool KeepParagraphTogether { get; init; }
             public FootnotePanel[] Panels { get; init; } = Array.Empty<FootnotePanel>();
             public List<FootnoteKeepRange> Keeps { get; } = new();

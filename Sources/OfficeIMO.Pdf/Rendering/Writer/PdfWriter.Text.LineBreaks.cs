@@ -247,23 +247,24 @@ internal static partial class PdfWriter {
     // them up to the end of the line, which text that is stretched reaches by itself.
     // Justification decides which lines are stretched, so it takes that part away again from those that are.
     private static void HangEndingWideSpaces(List<RichSeg> line, double availableWidth, bool stretched, PdfCreateOptions? options) {
+        var decorated = new Stack<(RichSeg Segment, double Hanging)>();
         for (int index = line.Count - 1; index >= 0; index--) {
             RichSeg segment = line[index];
             // The spaces before a tab stand inside the line.
-            if (segment.InlineElement != null || segment.Text.Length == 0 && segment.LeadingIsTab) return;
+            if (segment.InlineElement != null || segment.Text.Length == 0 && segment.LeadingIsTab) break;
             if (segment.Text.Length == 0) continue;
             string text = PdfTextLineBreakRules.WithoutEndingWideSpaces(segment.Text);
-            if (text.Length == segment.Text.Length) return;
+            if (text.Length == segment.Text.Length) break;
             segment.MeasuredWidth = Measure(text);
-            if (!stretched && (segment.Underline || segment.Strike || segment.BackgroundColor.HasValue)) {
-                segment.MeasuredWidth += Math.Min(Measure(segment.Text) - segment.MeasuredWidth, Math.Max(0D, availableWidth - MeasureRichLineWidth(line)));
-                return;
-            }
-            if (text.Length > 0 || segment.LeadingSpace) return;
+            if (!stretched && (segment.Underline || segment.Strike || segment.BackgroundColor.HasValue))
+                decorated.Push((segment, Measure(segment.Text) - segment.MeasuredWidth));
+            if (text.Length > 0 || segment.LeadingSpace) break;
 
             double Measure(string part) => MeasureRichText(part, segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline, options,
                 segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing, segment.TextDirection);
         }
+        foreach ((RichSeg segment, double hanging) in decorated)
+            segment.MeasuredWidth += Math.Min(hanging, Math.Max(0D, availableWidth - MeasureRichLineWidth(line)));
     }
 
     private static bool FollowsWordLines(PdfTextWhitespaceMode whitespaceMode, PdfCreateOptions? options) =>

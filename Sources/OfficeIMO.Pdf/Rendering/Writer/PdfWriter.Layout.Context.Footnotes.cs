@@ -194,18 +194,17 @@ internal static partial class PdfWriter {
             paintingFootnotes = true;
             try {
                 PaintFootnoteUnits(pageFootnoteSeparator, 0, pageFootnoteSeparator.Count, ref top);
-                foreach (FootnoteFragment fragment in pageFootnotes) {
-                    double start = top;
+                double contentTop = top;
+                foreach (FootnoteFragment fragment in pageFootnotes)
                     PaintFootnoteUnits(fragment.Note.Units, fragment.Start, fragment.Count, ref top, fragment.Height, fragment.Tables, fragment.StartTable != null);
-                    // A line or row taller than the page is accepted by itself and loses what the page doesn't show.
-                    if (start > currentOpts.PageHeight.ToPoints() + .001D || start - fragment.Height < -.001D)
-                        ReportAuthoredLayoutDiagnostic("footnote-page-bounds-clipped", "Footnote",
-                            "Footnote content extends outside the physical page and was clipped by the page bounds.",
-                            PdfLayoutDiagnosticKind.ClippedContent, currentOpts.MarginLeft.ToPoints(), start,
-                            currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints(), fragment.Height);
-                }
                 if (pageFootnotesContinue)
                     PaintFootnoteUnits(pageFootnoteContinuationNotice, 0, pageFootnoteContinuationNotice.Count, ref top);
+                // A line or row taller than the page is accepted by itself and loses what the page doesn't show, with what follows it.
+                if (contentTop > currentOpts.PageHeight.ToPoints() + .001D || top < -.001D)
+                    ReportAuthoredLayoutDiagnostic("footnote-page-bounds-clipped", "Footnote",
+                        "Footnote content extends outside the physical page and was clipped by the page bounds.",
+                        PdfLayoutDiagnosticKind.ClippedContent, currentOpts.MarginLeft.ToPoints(), contentTop,
+                        currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints(), contentTop - top);
             } finally {
                 paintingFootnotes = false;
                 currentOpts = savedOptions;

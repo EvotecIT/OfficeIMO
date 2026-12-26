@@ -192,9 +192,14 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Word names the shape of every text and picture watermark it writes. Other programs keep only what makes it
-        /// one: WordArt behind the text, centred between the margins.
+        /// one: WordArt behind the text, centred between the margins. In a control other than a watermark's it is a decoration.
         /// </summary>
-        internal static bool IsWatermarkPicture(OfficeXmlNode picture, bool includeUnnamed = true) {
+        internal static bool IsWatermarkPicture(OfficeXmlNode picture) {
+            List<OfficeXmlNode> controls = picture.Ancestors().Where(ancestor => ancestor.IsW("sdt")).ToList();
+            return IsWatermarkPicture(picture, includeUnnamed: controls.Count == 0 || controls.Any(IsBuildingBlock));
+        }
+
+        private static bool IsWatermarkPicture(OfficeXmlNode picture, bool includeUnnamed) {
             OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
                 .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
             bool wordArt = shape.Child(WordXml.V, "textpath").Exists;

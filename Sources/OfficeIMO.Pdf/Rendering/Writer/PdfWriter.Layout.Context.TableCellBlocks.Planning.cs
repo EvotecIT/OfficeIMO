@@ -53,13 +53,13 @@ internal static partial class PdfWriter {
             if (style.Position != null) style = WithoutFlowSpacing(style);
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             style = geometry.Style;
+            // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
+            if (!isRunningContent && GetTableRowPageBreakBefore(style, 0) &&
+                (y < GetCurrentFramePageStartY() - .001D || activeColumnFlow is { ColumnIndex: > 0 })) NewPage(forcePhysicalPage: true);
             if (style.Position is { } position) {
                 RenderFloatingContainedTable(geometry, position, frameWidth, GetPrecedingFlowBlock(blocks, index));
                 return;
             }
-            // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
-            if (!isRunningContent && GetTableRowPageBreakBefore(style, 0) &&
-                (y < GetCurrentFramePageStartY() - .001D || activeColumnFlow is { ColumnIndex: > 0 })) NewPage(forcePhysicalPage: true);
             if (!isRunningContent && style.KeepWithNext && nextBlock != null && !TableSplitsAtRowPageBreak(style, table.Rows.Count)) {
                 double tableHeight = style.SpacingBefore.ToPoints() + GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap) + style.SpacingAfter.ToPoints();
                 double next = MeasureKeepWithNextChainHeight(blocks, index + 1, currentOpts.MarginLeft.ToPoints(), frameWidth,
@@ -143,7 +143,7 @@ internal static partial class PdfWriter {
             bool moved = false;
             while (cursor == null || cursor.Row < table.Rows.Count) {
                 cancellationToken.ThrowIfCancellationRequested();
-                TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - Bottom(), fullHeight);
+                TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - Bottom(), fullHeight, honorsRowPageBreaks: !isRunningContent);
                 if (fragment == null && !moved && !staysOnPage) {
                     NewPage();
                     (flowTop, flowPage, moved) = (y, currentPage, true);
@@ -151,7 +151,8 @@ internal static partial class PdfWriter {
                     else left = Left();
                     continue;
                 }
-                fragment ??= PlanTableFragment(geometry, cursor, double.PositiveInfinity, fullHeight, minimumOnly: true);
+                fragment ??= PlanTableFragment(geometry, cursor, double.PositiveInfinity, fullHeight, minimumOnly: true,
+                    honorsRowPageBreaks: !isRunningContent);
                 if (fragment == null) throw new ArgumentException("The first legal nested-table row fragment exceeds the available page body height.");
                 double top = y;
                 PaintTableFragment(fragment, 0D, frameWidth, ref top, noteContext: false, tableLeft: left);
