@@ -35,6 +35,7 @@ $message | Save-OfficeEmail -Path .\message.eml
 - [Convert between EML and MSG](#convert-between-eml-and-msg)
 - [Open, search and export a mailbox](#open-search-and-export-a-mailbox)
 - [Create a message](#create-a-message)
+- [List a folder of messages](#list-a-folder-of-messages)
 - [Reply and forward](#reply-and-forward)
 - [Read contacts and calendars](#read-contacts-and-calendars)
 - [Explain a message](#explain-what-happened-to-a-message)
@@ -56,6 +57,28 @@ foreach (EmailAttachment attachment in message.Attachments)
 ```
 
 A file that holds no message throws `OfficeInvalidFileException`.
+
+### List a folder of messages
+
+Set `IncludeAttachmentContent = false` when you list, index or filter messages and don't need the attached files themselves:
+
+```csharp
+using OfficeIMO.Email;
+
+var options = new EmailLoadOptions { IncludeAttachmentContent = false };
+
+foreach (string path in Directory.EnumerateFiles("mail", "*.eml")) {
+    using EmailDocument message = EmailDocument.Load(path, options);
+    Console.WriteLine($"{message.Date:g} {message.From}: {message.Subject}");
+    foreach (EmailAttachment attachment in message.Attachments)
+        Console.WriteLine($"  {attachment.FileName}, {attachment.ContentType}, {attachment.Length} bytes");
+}
+```
+
+The name, type and size of each attachment stay available, as do the text, recipients, calendar and contact of the message.
+Only `Content` is null, so load the message again without the option before you save attachments or the message.
+Large attachments then take about half the memory, and less time.
+[Email performance](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-performance.md#listing-messages-without-attachment-content) has the numbers.
 
 ### Open a file of any kind
 
@@ -1824,9 +1847,9 @@ verify signatures, follow linked attachments or change the source.
 
 Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException` that names the limit and holds no message content.
 
-`EmailLoadOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
+`EmailLoadOptions` applies its limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
 
-Use `includeAttachmentContent: false` when only attachment metadata is needed. Parsing still validates the source
+Use `IncludeAttachmentContent = false` when only attachment metadata is needed. Parsing still validates the source
 structure, but ordinary decoded attachment payloads are not retained in the result model. Calendar and vCard parts
 that define the typed item are retained because they are semantic message content, not optional file payloads.
 
@@ -1864,7 +1887,7 @@ verified atomic rewrite mutation of an existing Unicode PST. ANSI PST mutation, 
 in-place NDB editing, append, in-place repair, and password/encryption authoring remain outside the contract. Store
 also owns distinct-destination verified compaction and query/size-based split; neither operation edits the open source.
 
-For exact pass-through of an ordinary unprotected artifact, read with `preserveRawSource: true` and write with
+For exact pass-through of an ordinary unprotected artifact, read with `PreserveRawSource = true` and write with
 `PreserveRawSource = true`. Protected artifacts use safe unchanged pass-through automatically.
 
 ## Dependency footprint

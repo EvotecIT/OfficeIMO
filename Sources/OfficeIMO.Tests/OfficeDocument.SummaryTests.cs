@@ -85,6 +85,25 @@ public sealed class OfficeDocumentSummaryTests {
     }
 
     [Fact]
+    public void MailSummaryDoesNotDecodeAttachments() {
+        const int size = 8 * 1024 * 1024;
+        byte[] mail = System.Text.Encoding.ASCII.GetBytes("From: ann@example.com\r\nSubject: Report\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n" +
+            "--b\r\nContent-Type: text/plain\r\n\r\nText\r\n--b\r\nContent-Type: text/plain; name=notes.txt\r\nContent-Disposition: attachment; filename=notes.txt\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\n" + Convert.ToBase64String(new byte[size], Base64FormattingOptions.InsertLineBreaks) + "\r\n--b--\r\n");
+        using var input = new MemoryStream(mail, writable: false);
+        OfficeDocument.Inspect(input, "warm.eml", Summary(detailed: false));
+        input.Position = 0;
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        OfficeDocumentInfo info = OfficeDocument.Inspect(input, "report.eml", Summary(detailed: false));
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(ReaderInputKind.Email, info.Format);
+        // Decoding the attachment and reading it as a document of its own takes about three times this.
+        Assert.InRange(allocated, 0, 6L * mail.Length);
+    }
+
+    [Fact]
     public void EncryptedOfficeInventoryDoesNotDemandAPasswordOrPretendToKnowCounts() {
         string root = Directory.CreateTempSubdirectory("officeimo-encrypted-summary-").FullName;
         try {

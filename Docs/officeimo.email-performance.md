@@ -43,7 +43,39 @@ whole-artifact buffer, reopened as file-backed content, and held under an allowa
 1 MiB of additional retained managed memory (about 9 MiB for this fixture).
 All EML, MSG/OFT, and TNEF streaming tests also reject whole-payload source reads and destination writes.
 
-For realistic deployments, measure representative `.msg`, `.eml`, TNEF, and mbox corpora with the same reader options used by the application. In particular, `includeAttachmentContent: false` changes retained memory materially when callers only need metadata.
+For realistic deployments, measure representative `.msg`, `.eml`, TNEF, and mbox corpora with the same reader options used by the application. In particular, `IncludeAttachmentContent = false` changes retained memory materially when callers only need metadata.
+
+## Listing messages without attachment content
+
+`new EmailLoadOptions { IncludeAttachmentContent = false }` keeps the name, type and size of each attachment and leaves
+`Content` null. Use it for lists, search indexes and filters:
+
+```csharp
+var options = new EmailLoadOptions { IncludeAttachmentContent = false };
+using EmailDocument message = EmailDocument.Load("message.msg", options);
+```
+
+Memory allocated to load one file from a path, measured in December 2026 on Windows 11 with .NET 10:
+
+| File | Size | With content | Without content |
+| --- | ---: | ---: | ---: |
+| EML, 4 KB attachment | 9 KB | 50 KB | 46 KB |
+| EML, two attachments of 60 KB | 164 KB | 323 KB | 206 KB |
+| EML, large attachments | 5.9 MB | 10.2 MB | 5.9 MB |
+| MSG, 4 KB attachment | 18 KB | 87 KB | 79 KB |
+| MSG, two attachments of 60 KB | 135 KB | 554 KB | 319 KB |
+| MSG, large attachments | 4.3 MB | 17.5 MB | 8.9 MB |
+| `winmail.dat`, two attachments of 60 KB | 121 KB | 281 KB | 164 KB |
+| `winmail.dat`, large attachments | 4.3 MB | 8.6 MB | 4.3 MB |
+
+A folder of 300 EML files, of which 30 have an attachment of 1 MB, took 62 ms and 107 MB with content, and 40 ms and
+67 MB without. The memory is the same on every run; the times depend on the computer.
+
+Without content, an EML or `winmail.dat` file needs little more than the bytes of the file. MSG with content is higher because
+the attachment and the Outlook property that holds it are separate arrays, so changing one never changes the other.
+
+In PowerShell, pass the option with `Open-OfficeEmail -LoadOptions @{ IncludeAttachmentContent = $false }`. Mailbox
+readers (PST, OST, OLM, mbox and others) decode attachments only when the parts you ask for include their content.
 
 ## PST and OST large-store evidence
 
