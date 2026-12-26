@@ -66,7 +66,7 @@ namespace OfficeIMO.Word.Pdf {
 
             if (symbols > 0) {
                 AddNativeExportWarning(options, "content-omitted", "symbols",
-                    Count(symbols) + " symbol character(s) from symbol fonts such as Wingdings have no Unicode equivalent and are not drawn.");
+                    Count(symbols) + " symbol character(s) from symbol fonts such as Wingdings 2 or Wingdings 3 have no known Unicode character and are not drawn.");
             }
             if (ink > 0) {
                 AddNativeExportWarning(options, "native-body-element-unsupported", "ink",

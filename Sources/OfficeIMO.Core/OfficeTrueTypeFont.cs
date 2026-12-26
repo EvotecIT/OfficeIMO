@@ -740,9 +740,30 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             }
         }
 
-        if (best == 0) return 0;
-        ushort glyph = MapCmapSubtable(best, cmapEnd, scalar);
-        return glyph != 0 ? glyph : MapFallbackCmapSubtable(best, cmapEnd, scalar, subtableCount);
+        if (best != 0) {
+            ushort glyph = MapCmapSubtable(best, cmapEnd, scalar);
+            if (glyph == 0) glyph = MapFallbackCmapSubtable(best, cmapEnd, scalar, subtableCount);
+            if (glyph != 0) return glyph;
+        }
+        return MapSymbolCmapSubtable(cmapEnd, scalar, subtableCount);
+    }
+
+    // Symbol and Wingdings list their glyphs by character code in a (3,0) table, usually at U+F000 plus the code.
+    // Documents store that text either as the plain code or as the private-use character, except that U+00A0 is the
+    // space it is in every other font.
+    private ushort MapSymbolCmapSubtable(int cmapEnd, int scalar, int subtableCount) {
+        if (scalar < 0x20 || scalar > 0xFF && (scalar < 0xF020 || scalar > 0xF0FF)) return 0;
+        for (int index = 0; index < subtableCount; index++) {
+            int record = _cmap + 4 + index * 8;
+            if (ReadUInt16(_data, record) != 3 || ReadUInt16(_data, record + 2) != 0) continue;
+            uint offsetValue = ReadUInt32(_data, record + 4);
+            if (offsetValue > (uint)(_cmapLength - 2)) continue;
+            int table = _cmap + checked((int)offsetValue);
+            if (!_validFormat4Subtables.Contains(table)) continue;
+            ushort glyph = MapFormat4(table, cmapEnd, scalar);
+            return glyph != 0 || scalar > 0xFF || scalar == 0xA0 ? glyph : MapFormat4(table, cmapEnd, 0xF000 | scalar);
+        }
+        return 0;
     }
 
     private ushort MapCmapSubtable(int table, int cmapEnd, int scalar) =>
@@ -1165,8 +1186,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             } else if ((flags & haveTwoByTwo) != 0) {
                 if (p + 8 > _data.Length) return;
                 a = ReadF2Dot14(_data, p);
-                b = ReadF2Dot14(_data, p + 2);
-                c = ReadF2Dot14(_data, p + 4);
+                // Stored as xscale, scale01, scale10, yscale: scale01 adds x to y, scale10 adds y to x.
+                c = ReadF2Dot14(_data, p + 2);
+                b = ReadF2Dot14(_data, p + 4);
                 d = ReadF2Dot14(_data, p + 6);
                 p += 8;
             }

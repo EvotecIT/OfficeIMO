@@ -84,6 +84,9 @@ namespace OfficeIMO.Word.Pdf {
                 _eastAsianSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
                     ? substitutes.Count > 0 && !PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _) : null;
 
+            /// <summary>The characters that text in symbol fonts stands for.</summary>
+            public HashSet<string> SymbolText { get; } = new(StringComparer.Ordinal);
+
             /// <summary>Whether a run holds Arabic or Hebrew letters.</summary>
             /// <summary>The Arabic and Hebrew characters of the text.</summary>
             public HashSet<int> RightToLeftText { get; } = new();
