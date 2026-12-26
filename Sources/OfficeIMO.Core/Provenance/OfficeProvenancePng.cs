@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Provenance;
@@ -60,7 +61,8 @@ internal static class OfficeProvenancePng {
         List<OfficeProvenanceChange>? changes,
         bool? inspectedStructureValid) {
         bool reserialized = false;
-        int c2paCount = CountC2paChunks(data, options, context, out int xmpCount, out int generatorCount, out bool validChunkStructure);
+        int c2paCount = CountC2paChunks(data, options, context, out int xmpCount, out int generatorCount,
+            out Dictionary<int, KeyValuePair<string, string>> generatorTexts, out bool validChunkStructure);
         // Decoding only establishes carrier validity, so carrier-free images are never decoded.
         bool validStructure = inspectedStructureValid ?? (
             (c2paCount != 0 || xmpCount != 0 || generatorCount != 0) && validChunkStructure && ValidateDecodedPayload(data, options, context!));
@@ -129,16 +131,16 @@ internal static class OfficeProvenancePng {
                 } else {
                     output?.Write(data, offset, total);
                 }
-            } else if (TryGetAiGeneratorKeyword(data, offset + 4, offset + 8, payloadLength, out string? keyword)) {
+            } else if (generatorTexts.TryGetValue(offset, out KeyValuePair<string, string> generatorText)) {
                 // Text chunks are ancillary and position-independent, so dropping one leaves the image and every other chunk intact.
                 bool valid = validStructure && foundHeader && HasValidCrc(data, offset, payloadLength);
-                string location = $"PNG/{type}-{keyword}@{offset}";
+                string location = $"PNG/{type}-{generatorText.Key}@{offset}";
                 context?.Add(new OfficeProvenanceEvidence(
                     OfficeProvenanceCarrierKind.AiGeneratorMetadata,
                     location,
                     valid,
                     payloadLength,
-                    keyword,
+                    generatorText.Value,
                     OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia));
                 bool remove = output != null && removalOptions != null && changes != null && removalOptions.RemoveAiSourceMetadata &&
                     (valid || !removalOptions.RequireStructurallyValidCarrier);
@@ -165,12 +167,15 @@ internal static class OfficeProvenancePng {
         OfficeProvenanceContext? context,
         out int xmpCount,
         out int generatorCount,
+        out Dictionary<int, KeyValuePair<string, string>> generatorTexts,
         out bool validStructure) {
         int offset = SignatureLength;
         int chunkCount = 0;
         int c2paCount = 0;
         xmpCount = 0;
         generatorCount = 0;
+        generatorTexts = new Dictionary<int, KeyValuePair<string, string>>();
+        long inflatedTextBytes = 0;
         int headerCount = 0;
         bool validLeadingHeader = false;
         bool validEnd = false;
@@ -202,8 +207,14 @@ internal static class OfficeProvenancePng {
             if (OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "caBX")) c2paCount++;
             if (OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "iTXt") &&
                 HasXmpKeyword(data, offset + 8, payloadLength)) xmpCount++;
-            if (TryGetAiGeneratorKeyword(data, offset + 4, offset + 8, payloadLength, out _) ||
-                OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "eXIf") && HasExifGeneratorFields(data, offset + 8, payloadLength, options, context)) {
+            if (TryGetAiGeneratorKeyword(data, offset + 4, offset + 8, payloadLength, out string? settings)) {
+                generatorTexts.Add(offset, new KeyValuePair<string, string>(settings!, settings!));
+                generatorCount++;
+            } else if (TryGetAiGeneratorLabel(
+                data, offset + 4, offset + 8, payloadLength, options, context, ref inflatedTextBytes, out KeyValuePair<string, string> label)) {
+                generatorTexts.Add(offset, label);
+                generatorCount++;
+            } else if (OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "eXIf") && HasExifGeneratorFields(data, offset + 8, payloadLength, options, context)) {
                 generatorCount++;
             }
             if (OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "IHDR")) {
@@ -332,6 +343,86 @@ internal static class OfficeProvenancePng {
             }
         }
         return false;
+    }
+
+    /// <summary>Predefined PNG keywords, other than <c>Software</c>, whose text can be nothing but an AI label.</summary>
+    private static readonly string[] LabelKeywords = { "Software", "Comment", "Description", "Source", "Author" };
+
+    /// <summary>
+    /// Reads the <c>Software</c>, <c>Comment</c>, <c>Description</c>, <c>Source</c> and <c>Author</c> text chunks for an AI product
+    /// or generation settings. <paramref name="label"/> holds the keyword and what the text declares.
+    /// </summary>
+    private static bool TryGetAiGeneratorLabel(
+        byte[] data,
+        int typeOffset,
+        int payloadOffset,
+        int payloadLength,
+        OfficeProvenanceOptions options,
+        OfficeProvenanceContext? context,
+        ref long inflatedBytes,
+        out KeyValuePair<string, string> label) {
+        label = default;
+        bool compressed = OfficeProvenanceBinary.MatchesAscii(data, typeOffset, "zTXt");
+        bool international = OfficeProvenanceBinary.MatchesAscii(data, typeOffset, "iTXt");
+        if (!compressed && !international && !OfficeProvenanceBinary.MatchesAscii(data, typeOffset, "tEXt")) return false;
+        string? keyword = Array.Find(LabelKeywords, candidate => payloadLength > candidate.Length &&
+            OfficeProvenanceBinary.MatchesAscii(data, payloadOffset, candidate) && data[payloadOffset + candidate.Length] == 0);
+        if (keyword == null) return false;
+        int end = payloadOffset + payloadLength;
+        int cursor = payloadOffset + keyword.Length + 1;
+        if (compressed) {
+            if (cursor >= end || data[cursor++] != 0) return false;
+        } else if (international) {
+            if (end - cursor < 2 || data[cursor] > 1 || data[cursor + 1] != 0) return false;
+            compressed = data[cursor] == 1;
+            cursor += 2;
+            for (int field = 0; field < 2; field++) {
+                int terminator = Array.IndexOf(data, (byte)0, cursor, end - cursor);
+                if (terminator < 0) return false;
+                cursor = terminator + 1;
+            }
+        }
+        string? text;
+        if (compressed) {
+            byte[]? inflated = InflateText(data, cursor, end - cursor, options, context, ref inflatedBytes);
+            if (inflated == null) return false;
+            text = OfficeProvenanceAiGenerators.DecodeText(inflated, 0, inflated.Length);
+        } else {
+            // Removal always follows an inspection with the same limits, so its rereads are covered by this charge.
+            context?.ReserveExpandedBytes(end - cursor, "PNG text exceeds the configured expanded-byte limit.");
+            text = OfficeProvenanceAiGenerators.DecodeText(data, cursor, end - cursor);
+        }
+        string? value = keyword != "Software" ? OfficeProvenanceAiGenerators.DescribeLabel(text, keyword)
+            : OfficeProvenanceAiGenerators.TryMatch(text, out string product) ? product : null;
+        if (value == null) return false;
+        label = new KeyValuePair<string, string>(keyword, value);
+        return true;
+    }
+
+    /// <summary>
+    /// Inflates one text chunk within the expanded-byte budget. Text over the size the PNG reader accepts, and damaged streams,
+    /// return null; both are charged at the limit because the decoder does not report how far it got.
+    /// </summary>
+    private static byte[]? InflateText(
+        byte[] data, int offset, int length, OfficeProvenanceOptions options, OfficeProvenanceContext? context, ref long inflatedBytes) {
+        const string limitMessage = "PNG text exceeds the configured expanded-byte limit.";
+        long remaining = Math.Max(0, options.MaxExpandedContainerBytes - (context?.ExpandedInspectionBytes ?? inflatedBytes));
+        int maximum = (int)Math.Min(OfficePngContainerValidator.MaximumPngTextBytes, Math.Max(1L, remaining));
+        byte[]? text = null;
+        long charge = maximum;
+        try {
+            var compressed = new byte[length];
+            Buffer.BlockCopy(data, offset, compressed, 0, length);
+            text = OfficeZlibCodec.Decompress(compressed, maximum, cancellationToken: options.CancellationToken);
+            charge = text.Length;
+        } catch (OfficeDecompressionSizeLimitException) {
+            if (maximum < OfficePngContainerValidator.MaximumPngTextBytes) charge = remaining + 1L;
+        } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidDataException or NotSupportedException or OverflowException) {
+        }
+        if (charge > remaining) throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, limitMessage);
+        context?.ReserveExpandedBytes(charge, limitMessage);
+        inflatedBytes += charge;
+        return text;
     }
 
     private static bool HasXmpKeyword(byte[] data, int payloadOffset, int payloadLength) {

@@ -2,13 +2,16 @@ namespace OfficeIMO.Provenance;
 
 /// <summary>
 /// AI generator fields in a TIFF structure: a TIFF file itself, or the EXIF block of a JPEG, WebP or PNG image. Reports the
-/// primary-IFD <c>Software</c> tag when it names an AI product and the Exif-IFD <c>UserComment</c> when it holds AI generation
+/// primary-IFD <c>Software</c> tag when it names an AI product, <c>ImageDescription</c> and <c>Artist</c> when they are nothing but an
+/// AI label, and the Exif-IFD <c>UserComment</c> when it holds AI generation
 /// settings. Removal deletes the entry from its IFD in place and clears its value bytes, so every other offset in the
 /// structure stays valid and the containing segment or chunk keeps its size.
 /// </summary>
 internal static partial class OfficeProvenanceTiff {
     private const ushort AsciiType = 2;
+    private const ushort ImageDescriptionTag = 270;
     private const ushort SoftwareTag = 305;
+    private const ushort ArtistTag = 315;
     private const ushort ExifIfdTag = 34665;
     private const ushort GpsIfdTag = 34853;
     private const ushort InteroperabilityIfdTag = 40965;
@@ -109,13 +112,18 @@ internal static partial class OfficeProvenanceTiff {
             ? ifds.FirstOrDefault(ifd => (ulong)ifd.Offset == exifOffset)
             : null;
         // Every distinct value is decoded once and drawn from the expanded-byte budget first: the inspection's cumulative budget
-        // when there is one, otherwise a budget for this call. Entries that share a value reuse its decoded text.
+        // when there is one, otherwise a budget for this call. Entries that share a value reuse its decoded text, but plain text
+        // and comments are decoded differently, so each keeps its own result.
         long decodedBytes = 0;
-        var decoded = new Dictionary<long, string?>();
+        var texts = new Dictionary<long, string?>();
+        var comments = new Dictionary<long, string?>();
         bool TryDecode(int offset, int length, bool comment, out string? text) {
             long key = ((long)offset << 32) | (uint)length;
+            Dictionary<long, string?> decoded = comment ? comments : texts;
             if (decoded.TryGetValue(key, out text)) return true;
-            if (context != null) {
+            if ((comment ? texts : comments).ContainsKey(key)) {
+                // Already charged.
+            } else if (context != null) {
                 context.ReserveExpandedBytes(length, "TIFF generator fields exceed the configured expanded-byte limit.");
             } else {
                 decodedBytes += length;
@@ -130,11 +138,17 @@ internal static partial class OfficeProvenanceTiff {
             return true;
         }
         foreach (TiffEntry entry in primary.Entries) {
-            if (entry.Tag != SoftwareTag || entry.Type != AsciiType || !TryGetValueStorageRange(tiff, entry, out int offset, out int length)) continue;
+            string? name = entry.Tag switch {
+                ImageDescriptionTag => "ImageDescription",
+                SoftwareTag => "Software",
+                ArtistTag => "Artist",
+                _ => null
+            };
+            if (name == null || entry.Type != AsciiType || !TryGetValueStorageRange(tiff, entry, out int offset, out int length)) continue;
             TryDecode(offset, length, comment: false, out string? value);
-            if (OfficeProvenanceAiGenerators.TryMatch(value, out string product)) {
-                fields.Add(new GeneratorField(primary, entry, "IFD0/Software", product, offset, length));
-            }
+            string? product = entry.Tag != SoftwareTag ? OfficeProvenanceAiGenerators.DescribeLabel(value, name)
+                : OfficeProvenanceAiGenerators.TryMatch(value, out string tool) ? tool : null;
+            if (product != null) fields.Add(new GeneratorField(primary, entry, "IFD0/" + name, product, offset, length));
         }
         if (exif != null) {
             foreach (TiffEntry entry in exif.Entries) {

@@ -10,6 +10,17 @@ internal static class OfficeProvenanceXmp {
     private const string VocabularyPrefix = "http://cv.iptc.org/newscodes/digitalsourcetype/";
     private const string XmpBasicNamespace = "http://ns.adobe.com/xap/1.0/";
     private const string TiffNamespace = "http://ns.adobe.com/tiff/1.0/";
+    private const string ExifNamespace = "http://ns.adobe.com/exif/1.0/";
+    private const string PhotoshopNamespace = "http://ns.adobe.com/photoshop/1.0/";
+    private const string DublinCoreNamespace = "http://purl.org/dc/elements/1.1/";
+    private static readonly KeyValuePair<string, string>[] GeneratorNamespaces = {
+        new KeyValuePair<string, string>("xmp", XmpBasicNamespace),
+        new KeyValuePair<string, string>("tiff", TiffNamespace),
+        new KeyValuePair<string, string>("exif", ExifNamespace),
+        new KeyValuePair<string, string>("photoshop", PhotoshopNamespace),
+        new KeyValuePair<string, string>("dc", DublinCoreNamespace),
+        new KeyValuePair<string, string>("Iptc4xmpExt", IptcNamespace)
+    };
 
     internal static void Inspect(byte[] packet, OfficeProvenanceOptions options, OfficeProvenanceContext context, string location,
         bool carrierIsStructurallyValid = true,
@@ -30,7 +41,7 @@ internal static class OfficeProvenanceXmp {
                 OfficeProvenanceCarrierKind.AiGeneratorMetadata,
                 $"{location}/{GeneratorFieldName(field)}[{index++}]",
                 isStructurallyValid: carrierIsStructurallyValid && field.IsStructurallyValid,
-                value: OfficeProvenanceAiGenerators.TryMatch(field.Value, out string product) ? product : field.Value,
+                value: DescribeGeneratorField(field.Name, field.Value),
                 digitalSourceKind: OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia));
         }
     }
@@ -93,17 +104,24 @@ internal static class OfficeProvenanceXmp {
 
     /// <summary>
     /// Builds a minimal XMP packet that keeps only the AI source declarations in <paramref name="packet"/>: digital source types and
-    /// generator fields that name an AI product. Returns null when it declares none.
+    /// generator fields that name an AI product. Returns null when nothing is kept. With <paramref name="keepAuxiliaryValues"/> the
+    /// numbers of auxiliary pictures such as HDR gain maps stay too.
     /// </summary>
-    internal static byte[]? CreateDigitalSourceTypePacket(byte[] packet, OfficeProvenanceOptions options) {
+    internal static byte[]? CreateDigitalSourceTypePacket(byte[] packet, OfficeProvenanceOptions options, bool keepDeclarations = true, bool keepAuxiliaryValues = false) {
         if (!TryLoad(packet, options, out XDocument? document) || document == null) return null;
-        string[] values = FindValues(document).Where(value => value.IsStructurallyValid && value.Value.Length > 0)
+        string[] values = FindValues(document).Where(value => keepDeclarations && value.IsStructurallyValid && value.Value.Length > 0)
             .Select(value => value.Value).Distinct(StringComparer.Ordinal).ToArray();
         // Only the named product is kept; the rest of the field can hold unrelated or private text such as a path.
-        XElement[] generators = FindGeneratorFields(document).Where(field => field.IsStructurallyValid)
-            .Select(field => new XElement(field.Name, OfficeProvenanceAiGenerators.TryMatch(field.Value, out string product) ? product : field.Value))
-            .ToArray();
-        if (values.Length == 0 && generators.Length == 0) return null;
+        // A settings record is the declaration itself, so it stays whole.
+        // Every distinct declaration stays. A property can appear only once in a description, so further values get their own.
+        XElement[][] generators = FindGeneratorFields(document).Where(field => keepDeclarations && field.IsStructurallyValid && !NamesAPerson(field.Name))
+            .SelectMany(field => (field.Element != null && TryReadPlainText(field.Element, out string[] texts) ? texts : new[] { field.Value })
+                .Select(text => new KeyValuePair<XName, string>(field.Name, KeptGeneratorText(field.Name, text).Trim())))
+            .Distinct().GroupBy(field => field.Key)
+            .SelectMany(group => group.Select((field, index) => new KeyValuePair<int, XElement>(index, CreateGeneratorField(field.Key, field.Value))))
+            .GroupBy(field => field.Key, field => field.Value).Select(group => group.ToArray()).ToArray();
+        XElement[] auxiliary = keepAuxiliaryValues ? CopyAuxiliaryValues(document).ToArray() : Array.Empty<XElement>();
+        if (values.Length == 0 && generators.Length == 0 && auxiliary.Length == 0) return null;
         XNamespace meta = "adobe:ns:meta/";
         XNamespace iptc = IptcNamespace;
         var root = new XElement(meta + "xmpmeta",
@@ -114,11 +132,12 @@ internal static class OfficeProvenanceXmp {
                 values.Select(value => new XElement(RdfNamespace + "Description",
                     new XAttribute(RdfNamespace + "about", string.Empty),
                     new XElement(iptc + "DigitalSourceType", new XAttribute(RdfNamespace + "resource", value)))),
-                generators.Length == 0 ? null : new XElement(RdfNamespace + "Description",
+                generators.Select(fields => new XElement(RdfNamespace + "Description",
                     new XAttribute(RdfNamespace + "about", string.Empty),
-                    new XAttribute(XNamespace.Xmlns + "xmp", XmpBasicNamespace),
-                    new XAttribute(XNamespace.Xmlns + "tiff", TiffNamespace),
-                    generators)));
+                    GeneratorNamespaces.Where(item => fields.Any(field => field.Name.NamespaceName == item.Value))
+                        .Select(item => new XAttribute(XNamespace.Xmlns + item.Key, item.Value)),
+                    fields)),
+                auxiliary));
         string text = "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>" +
             root.ToString(SaveOptions.DisableFormatting) + "<?xpacket end=\"w\"?>";
         return new UTF8Encoding(false).GetBytes(text);
@@ -126,63 +145,176 @@ internal static class OfficeProvenanceXmp {
 
     /// <summary>
     /// Whether a packet carries nothing but AI source declarations (digital source types and AI generator fields), including a packet
-    /// emptied by provenance removal.
+    /// emptied by provenance removal. With <paramref name="allowAuxiliaryValues"/> the numbers of auxiliary pictures are fine too.
     /// </summary>
-    internal static bool HasOnlyDigitalSourceTypes(byte[] packet, OfficeProvenanceOptions options) {
+    internal static bool HasOnlyDigitalSourceTypes(byte[] packet, OfficeProvenanceOptions options, bool allowAuxiliaryValues = false) {
         if (!TryLoad(packet, options, out XDocument? document) || document == null) return false;
         XElement[] graphs = document.Descendants(RdfNamespace + "RDF").ToArray();
         if (graphs.Length == 0) return false;
+        // Comments, and text that belongs to no property, can hold anything.
+        if (document.DescendantNodes().Any(node => node is XComment || node is XText && !IsWhitespace(node) &&
+            (node.Parent == null || node.Parent.Name == RdfNamespace + "RDF" || node.Parent.Name == RdfNamespace + "Description" ||
+                !node.Ancestors(RdfNamespace + "RDF").Any()))) return false;
         foreach (XElement graph in graphs) {
             foreach (XElement description in graph.Elements()) {
                 if (description.Name != RdfNamespace + "Description") return false;
                 foreach (XAttribute attribute in description.Attributes()) {
-                    if (attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about") continue;
+                    if (attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about" && attribute.Value.Length == 0) continue;
+                    if (allowAuxiliaryValues && IsAuxiliaryValue(attribute.Name, attribute.Value)) continue;
                     if (!IsDigitalSourceType(attribute.Name) && !IsBareAiGeneratorField(attribute.Name, attribute.Value)) return false;
                 }
                 foreach (XElement property in description.Elements()) {
-                    if (property.HasElements) return false;
-                    if (IsDigitalSourceType(property.Name)) continue;
-                    // A generator property counts only as a plain scalar; extra attributes can carry private data of their own.
-                    if (!IsBareAiGeneratorField(property.Name, property.Value) || IsInsideXmlLiteral(property) ||
-                        !IsScalarRdfProperty(property, null)) return false;
+                    if (!property.DescendantsAndSelf().Attributes().All(HasNoPrivateText)) return false;
+                    if (IsDigitalSourceType(property.Name) && !property.HasElements) continue;
+                    if (allowAuxiliaryValues && !IsInsideXmlLiteral(property) && IsAuxiliaryProperty(property)) continue;
+                    // A generator property counts only as plain text; extra attributes can carry private data of their own.
+                    if (IsInsideXmlLiteral(property) || !TryReadPlainText(property, out string[] texts) ||
+                        texts.Any(text => !IsBareAiGeneratorField(property.Name, text))) return false;
                 }
             }
         }
         return true;
     }
 
+    private static readonly KeyValuePair<string, string>[] AuxiliaryNamespaces = {
+        new KeyValuePair<string, string>("HDRGainMap", "http://ns.apple.com/HDRGainMap/1.0/"),
+        new KeyValuePair<string, string>("apdi", "http://ns.apple.com/pixeldatainfo/1.0/"),
+        new KeyValuePair<string, string>("hdrgm", "http://ns.adobe.com/hdr-gain-map/1.0/")
+    };
+
+    /// <summary>
+    /// A number or switch that phones store for an auxiliary picture such as an HDR gain map, or Apple's name for the kind of
+    /// auxiliary picture. Without it the picture displays differently. Any other text in these namespaces is private.
+    /// </summary>
+    private static bool IsAuxiliaryValue(XName name, string value) {
+        value = value.Trim();
+        return value.Length <= 64 && AuxiliaryNamespaces.Any(item => item.Value == name.NamespaceName) &&
+            (value is "True" or "False" or "true" or "false" ||
+                double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _) ||
+                name.LocalName == "AuxiliaryImageType" && value.StartsWith("urn:com:apple:photo:", StringComparison.Ordinal) &&
+                    value.All(static character => character == ':' || character < 128 && char.IsLetterOrDigit(character)));
+    }
+
+    /// <summary>A property holding only such values. Attributes such as a data type can carry text of their own, so none are accepted.</summary>
+    private static bool IsAuxiliaryProperty(XElement property) =>
+        property.DescendantsAndSelf().Attributes().All(static attribute => attribute.IsNamespaceDeclaration) &&
+        TryReadPlainText(property, out string[] texts) && texts.All(text => IsAuxiliaryValue(property.Name, text));
+
+    /// <summary>Copies the auxiliary-picture values of each description, without namespaces declared for anything else.</summary>
+    private static IEnumerable<XElement> CopyAuxiliaryValues(XDocument document) {
+        foreach (XElement description in document.Descendants(RdfNamespace + "RDF").Elements(RdfNamespace + "Description")) {
+            XAttribute[] attributes = description.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration && IsAuxiliaryValue(attribute.Name, attribute.Value)).ToArray();
+            XElement[] properties = description.Elements().Where(IsAuxiliaryProperty).Select(property => new XElement(property)).ToArray();
+            if (attributes.Length == 0 && properties.Length == 0) continue;
+            foreach (XElement element in properties.SelectMany(property => property.DescendantsAndSelf())) {
+                element.Attributes().Where(attribute => attribute.IsNamespaceDeclaration).Remove();
+            }
+            yield return new XElement(RdfNamespace + "Description",
+                new XAttribute(RdfNamespace + "about", string.Empty),
+                AuxiliaryNamespaces.Select(item => new XAttribute(XNamespace.Xmlns + item.Key, item.Value)),
+                attributes.Select(attribute => new XAttribute(attribute)), properties);
+        }
+    }
+
     private static bool IsDigitalSourceType(XName name) =>
         name.NamespaceName == IptcNamespace && name.LocalName == "DigitalSourceType";
 
-    private static bool IsGeneratorFieldName(XName name) =>
-        name.NamespaceName == XmpBasicNamespace && name.LocalName == "CreatorTool" ||
-        name.NamespaceName == TiffNamespace && name.LocalName == "Software";
+    /// <summary>
+    /// What a field declares about an AI generator: the named product, or the field's own name for generation settings and for the
+    /// AI properties of the IPTC Photo Metadata Standard 2025.1, whose text can be private. Null when it declares nothing.
+    /// </summary>
+    private static string? DescribeGeneratorField(XName name, string value) {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        switch (name.NamespaceName) {
+            case XmpBasicNamespace when name.LocalName == "CreatorTool":
+            case TiffNamespace when name.LocalName == "Software":
+                return OfficeProvenanceAiGenerators.TryMatch(value, out string tool) ? tool : null;
+            case IptcNamespace when name.LocalName == "AISystemUsed":
+                return OfficeProvenanceAiGenerators.TryMatch(value, out string system) ? system : name.LocalName;
+            case IptcNamespace when name.LocalName is "AISystemVersionUsed" or "AIPromptInformation" or "AIPromptWriterName":
+                return name.LocalName;
+            case PhotoshopNamespace when name.LocalName == "Credit":
+            case DublinCoreNamespace when name.LocalName is "description" or "creator":
+            case TiffNamespace when name.LocalName is "ImageDescription" or "Artist":
+            case ExifNamespace when name.LocalName == "UserComment":
+                return OfficeProvenanceAiGenerators.DescribeLabel(value, name.LocalName);
+            default:
+                return null;
+        }
+    }
 
-    private static bool IsAiGeneratorField(XName name, string value) =>
-        IsGeneratorFieldName(name) && OfficeProvenanceAiGenerators.IsAiGenerator(value);
+    /// <summary>The prompt writer's name is personal data, so a cleanup of private metadata does not keep it as a declaration.</summary>
+    private static bool NamesAPerson(XName name) => name.NamespaceName == IptcNamespace && name.LocalName == "AIPromptWriterName";
 
-    /// <summary>A generator field holding exactly the named product; more text than that is private metadata to reduce.</summary>
+    /// <summary>The text that keeps a declaration when private metadata goes: the product alone, or a whole settings value.</summary>
+    private static string KeptGeneratorText(XName name, string value) {
+        string? description = DescribeGeneratorField(name, value);
+        return description == null || description == name.LocalName ? value : description;
+    }
+
+    private static XElement CreateGeneratorField(XName name, string text) => new XElement(name,
+        name.NamespaceName != DublinCoreNamespace ? text
+        : name.LocalName == "creator" ? new XElement(RdfNamespace + "Seq", new XElement(RdfNamespace + "li", text))
+        : new XElement(RdfNamespace + "Alt", new XElement(RdfNamespace + "li", new XAttribute(XNamespace.Xml + "lang", "x-default"), text)));
+
+    /// <summary>A generator field holding only its declaration; more text than that is private metadata to reduce.</summary>
     private static bool IsBareAiGeneratorField(XName name, string value) =>
-        IsGeneratorFieldName(name) && OfficeProvenanceAiGenerators.TryMatch(value, out string product) && value.Trim() == product;
+        !NamesAPerson(name) && DescribeGeneratorField(name, value) != null && value.Trim() == KeptGeneratorText(name, value).Trim();
 
     private static string GeneratorFieldName(XmpValue field) =>
-        field.Name.NamespaceName == TiffNamespace ? "tiff:Software" : "xmp:CreatorTool";
+        GeneratorNamespaces.First(item => item.Value == field.Name.NamespaceName).Key + ":" + field.Name.LocalName;
 
-    /// <summary>Generator fields (<c>xmp:CreatorTool</c>, <c>tiff:Software</c>) whose value names a generative AI product.</summary>
+    /// <summary>
+    /// Whether an attribute inside a declaration is only structure: a namespace, the resource of a digital source type, or a plain
+    /// language tag. A data type can be any text, so it is not.
+    /// </summary>
+    private static bool HasNoPrivateText(XAttribute attribute) =>
+        attribute.IsNamespaceDeclaration ||
+        attribute.Name == RdfNamespace + "resource" && IsDigitalSourceType(attribute.Parent!.Name) ||
+        attribute.Name == XNamespace.Xml + "lang" && (attribute.Value == "x-default" || IsLanguageTag(attribute.Value));
+
+    /// <summary>A two- or three-letter language with up to three short subtags, such as <c>en-US</c> or <c>zh-Hant-TW</c>.</summary>
+    private static bool IsLanguageTag(string value) {
+        string[] parts = value.Split('-');
+        return parts.Length <= 4 && parts[0].Length is 2 or 3 && parts[0].All(char.IsLetter) &&
+            parts.Skip(1).All(static part => part.Length is >= 2 and <= 8 && part.All(char.IsLetterOrDigit));
+    }
+
+    private static bool IsWhitespace(XNode node) => node is XText text && string.IsNullOrWhiteSpace(text.Value);
+
+    /// <summary>Reads a scalar property, or the items of the language alternative or list that XMP uses for descriptions and creators.</summary>
+    private static bool TryReadPlainText(XElement property, out string[] texts) {
+        texts = new[] { property.Value };
+        if (IsScalarRdfProperty(property, null)) return true;
+        XElement[] children = property.Elements().ToArray();
+        if (children.Length != 1 || property.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) ||
+            children[0].Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) ||
+            children[0].Name != RdfNamespace + "Alt" && children[0].Name != RdfNamespace + "Seq" && children[0].Name != RdfNamespace + "Bag") return false;
+        // Text beside the list or its items is not part of the value, so it must not go unnoticed.
+        if (property.Nodes().Concat(children[0].Nodes()).Any(node => node is not XElement && !IsWhitespace(node))) return false;
+        XElement[] items = children[0].Elements().ToArray();
+        if (items.Length == 0 || items.Any(item => item.Name != RdfNamespace + "li" || !IsScalarRdfProperty(item, null))) return false;
+        texts = items.Select(item => item.Value).ToArray();
+        return true;
+    }
+
+    /// <summary>Fields that name a generative AI product or hold its settings. A list counts only when every item does.</summary>
     private static IEnumerable<XmpValue> FindGeneratorFields(XDocument document) {
         foreach (XElement description in document.Descendants(RdfNamespace + "Description")
             .Where(candidate => candidate.Ancestors().Any(ancestor => ancestor.Name == RdfNamespace + "RDF"))) {
             if (IsInsideXmlLiteral(description)) continue;
             foreach (XAttribute attribute in description.Attributes()) {
-                if (IsAiGeneratorField(attribute.Name, attribute.Value)) {
+                if (DescribeGeneratorField(attribute.Name, attribute.Value) != null) {
                     yield return new XmpValue(attribute.Value, OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, attribute, null,
                         isStructurallyValid: true, attribute.Name);
                 }
             }
             foreach (XElement element in description.Elements()) {
-                if (IsInsideXmlLiteral(element) || !IsAiGeneratorField(element.Name, element.Value)) continue;
-                yield return new XmpValue(element.Value, OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, null, element,
-                    IsScalarRdfProperty(element, null), element.Name);
+                if (IsInsideXmlLiteral(element)) continue;
+                bool plain = TryReadPlainText(element, out string[] texts);
+                if (texts.Any(text => DescribeGeneratorField(element.Name, text) == null)) continue;
+                yield return new XmpValue(texts[0], OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, null, element,
+                    plain, element.Name);
             }
         }
     }

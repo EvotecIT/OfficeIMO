@@ -154,7 +154,10 @@ public static partial class OfficeProvenanceWorkflowCatalog {
             Capability("html", "HTML", OfficeProvenanceWorkflowAdapter.ProvenanceOwner.Html, Formats([".htm", ".html"], OfficeProvenanceAssetFormat.Html), "External resources are not fetched during inspection."),
             Capability("markdown", "Markdown", OfficeProvenanceWorkflowAdapter.ProvenanceOwner.Markdown, StructuredTextFormats([".markdown", ".md"]), "Original BOM-aware UTF encoding is preserved by file mutation."),
             Capability("core-images", "Image provenance", OfficeProvenanceWorkflowAdapter.ProvenanceOwner.Core, [
+                Format(".avif", OfficeProvenanceAssetFormat.Avif, memoryOnly: true, browser: true),
                 Format(".gif", OfficeProvenanceAssetFormat.Gif),
+                Format(".heic", OfficeProvenanceAssetFormat.Heic, memoryOnly: true, browser: true),
+                new OfficeProvenanceWorkflowFormat(".heif", [OfficeProvenanceAssetFormat.Heic, OfficeProvenanceAssetFormat.Avif], memoryOnlyAvailable: true, browserAvailable: true),
                 Format(".jpeg", OfficeProvenanceAssetFormat.Jpeg, memoryOnly: true, browser: true),
                 Format(".jpg", OfficeProvenanceAssetFormat.Jpeg, memoryOnly: true, browser: true),
                 Format(".png", OfficeProvenanceAssetFormat.Png, memoryOnly: true, browser: true),
@@ -162,7 +165,7 @@ public static partial class OfficeProvenanceWorkflowCatalog {
                 Format(".tif", OfficeProvenanceAssetFormat.Tiff),
                 Format(".tiff", OfficeProvenanceAssetFormat.Tiff),
                 Format(".webp", OfficeProvenanceAssetFormat.Webp, memoryOnly: true, browser: true)
-            ], "File contents must match the registered image format; unrelated media containers are not inferred from signatures.", "JPEG / PNG / WebP", 0),
+            ], "File contents must match the registered image format; unrelated media containers are not inferred from signatures.", "JPEG / PNG / WebP / AVIF / HEIC", 0),
             Capability("core-text", "Structured text", OfficeProvenanceWorkflowAdapter.ProvenanceOwner.Core, TextFormats([".adoc", ".asciidoc", ".bat", ".c", ".cjs", ".cmd", ".cpp", ".cs", ".css", ".go", ".h", ".hpp", ".ini", ".java", ".js", ".json", ".lua", ".mjs", ".ps1", ".py", ".rb", ".rs", ".sh", ".sql", ".tex", ".toml", ".ts", ".txt", ".vb", ".xml", ".yaml", ".yml"]), "Only standards-defined structured or wrapped text carriers are changed.")
         });
 

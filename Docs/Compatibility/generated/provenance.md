@@ -43,7 +43,10 @@ Only formats with a named OfficeIMO owner appear in this contract. Memory-only a
 | HTML | `.html` | Html | `OfficeIMO.Html` | Yes | Yes | Yes | No | No | External resources are not fetched during inspection. |
 | Markdown | `.markdown` | StructuredText | `OfficeIMO.Markdown` | Yes | Yes | Yes | No | No | Original BOM-aware UTF encoding is preserved by file mutation. |
 | Markdown | `.md` | StructuredText | `OfficeIMO.Markdown` | Yes | Yes | Yes | No | No | Original BOM-aware UTF encoding is preserved by file mutation. |
+| Image provenance | `.avif` | Avif | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
 | Image provenance | `.gif` | Gif | `OfficeIMO.Core` | Yes | Yes | Yes | No | No | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
+| Image provenance | `.heic` | Heic | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
+| Image provenance | `.heif` | Avif, Heic | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
 | Image provenance | `.jpeg` | Jpeg | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
 | Image provenance | `.jpg` | Jpeg | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |
 | Image provenance | `.png` | Png | `OfficeIMO.Core` | Yes | Yes | Yes | Yes | Yes | File contents must match the registered image format; unrelated media containers are not inferred from signatures. |

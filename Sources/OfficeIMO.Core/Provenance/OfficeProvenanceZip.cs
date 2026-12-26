@@ -1025,7 +1025,7 @@ internal static class OfficeProvenanceZip {
         out byte[]? asset) {
         asset = null;
         string extension = Path.GetExtension(entryName).ToLowerInvariant();
-        if (extension is ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".tif" or ".tiff" or ".svg") {
+        if (extension is ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".tif" or ".tiff" or ".svg" or ".avif" or ".heic" or ".heif") {
             return true;
         }
         if (entry.Length <= 0) return false;
@@ -1046,9 +1046,7 @@ internal static class OfficeProvenanceZip {
         }
         if (read != prefix.Length) Array.Resize(ref prefix, read);
         OfficeProvenanceAssetFormat format = OfficeProvenanceInspector.DetectFormat(prefix, entryName, options);
-        bool supported = format is OfficeProvenanceAssetFormat.Jpeg or OfficeProvenanceAssetFormat.Png or
-            OfficeProvenanceAssetFormat.Webp or OfficeProvenanceAssetFormat.Gif or
-            OfficeProvenanceAssetFormat.Tiff or OfficeProvenanceAssetFormat.Svg;
+        bool supported = OfficeProvenanceInspector.IsImage(format);
         if (supported && exceedsAssetLimit) {
             throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", null, message: "A supported embedded asset exceeds the configured asset limit.");
         }
@@ -1056,12 +1054,8 @@ internal static class OfficeProvenanceZip {
         return supported;
     }
 
-    private static bool IsSupportedEmbeddedImage(byte[] data, OfficeProvenanceOptions options) {
-        OfficeProvenanceAssetFormat format = OfficeProvenanceInspector.DetectFormat(data, fileName: null, options);
-        return format is OfficeProvenanceAssetFormat.Jpeg or OfficeProvenanceAssetFormat.Png or
-            OfficeProvenanceAssetFormat.Webp or OfficeProvenanceAssetFormat.Gif or
-            OfficeProvenanceAssetFormat.Tiff or OfficeProvenanceAssetFormat.Svg;
-    }
+    private static bool IsSupportedEmbeddedImage(byte[] data, OfficeProvenanceOptions options) =>
+        OfficeProvenanceInspector.IsImage(OfficeProvenanceInspector.DetectFormat(data, fileName: null, options));
 
     // Nested assets receive only the container's remaining budget; the container then charges what they used.
     // Option validation requires a positive limit, and the container's own reservation still rejects any overrun.
