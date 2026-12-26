@@ -608,6 +608,27 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Null(snapshot.Layout.DataLabelSeriesIndexes);
     }
 
+    [Fact]
+    public void BubblesKeepTheirLabelsAndColoursWhenAnEarlierRowIsHidden() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2", "3" }, new[] {
+            OfficeSeries.CreateBubble("Bubbles", new[] { 1D, 2D, 3D }, new[] { 3D, 4D, 5D }, new[] { 5D, 6D, 7D })
+        }));
+        C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries series = space.Descendants<C.BubbleChartSeries>().Single();
+        series.RemoveAllChildren<C.DataLabels>();
+        series.AddChild(new C.DataPoint(new C.Index { Val = 1U }, new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))), true);
+        series.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 1U }, new C.Delete { Val = true }), new C.ShowValue { Val = true }), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, space);
+        EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.Elements(x + "row").ElementAt(1).SetAttributeValue("hidden", "1"));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        OfficeSeries drawn = Assert.Single(snapshot.Data.Series);
+        Assert.Equal(new[] { 4D, 5D }, drawn.Values);
+        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(255, 0, 0), null }, drawn.PointColors);
+        Assert.Equal(new[] { 0 }, snapshot.Layout.HiddenDataLabelPointIndexes![0]);
+    }
+
     private static void EditWorksheet(PowerPointChart chart, Action<XElement, XNamespace> edit) {
         IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;
         using Stream input = workbook.OpenRead();

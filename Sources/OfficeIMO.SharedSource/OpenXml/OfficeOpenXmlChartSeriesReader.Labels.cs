@@ -57,10 +57,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
     /// <summary>
     /// Reads the data labels of every chart group into one shared label layout. Series-level labels
     /// override their group's settings element by element; per-point labels that only delete or repeat
-    /// the series label are kept as point selections. Bubble series that are not among the
-    /// <paramref name="drawnSeries"/>, because their cells are hidden, have no say in the labels.
+    /// the series label are kept as point selections. Bubbles whose cells <paramref name="visibility"/> hides have no
+    /// say in the labels, and the labels of the others follow them to their drawn positions.
     /// </summary>
-    internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default, IReadOnlyCollection<uint>? drawnSeries = null) {
+    internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default, SourceVisibility? visibility = null) {
         LabelLayout? selected = null;
         var labeledSeries = new HashSet<uint>();
         var hiddenPoints = new Dictionary<uint, HashSet<int>>();
@@ -90,7 +90,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 if (series.LocalName != "ser") continue;
                 uint key = series.Child(NsC, "idx").UIntVal() ?? (uint)position;
                 position++;
-                if (bubble && drawnSeries?.Contains(key) == false) continue;
+                int[]? shown = bubble ? SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, "yVal")) : null;
+                if (shown?.Length == 0) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout effective = seriesLabels.IsNone ? group : ReadLabelSet(chart, seriesLabels, group, radial, scheme);
                 if (effective.Visible) {
@@ -109,7 +110,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 // Group point entries apply to every series; the series' own entries for a point replace them.
                 var points = new Dictionary<uint, OfficeXmlNode>();
                 foreach (OfficeXmlNode point in groupPoints.Concat(seriesLabels.Children(NsC, "dLbl").ToList()))
-                    if (point.Child(NsC, "idx").UIntVal() is uint pointIndex && pointIndex <= int.MaxValue) points[pointIndex] = point;
+                    if (point.Child(NsC, "idx").UIntVal() is uint pointIndex && pointIndex <= int.MaxValue &&
+                        (shown == null ? (int)pointIndex : Array.BinarySearch(shown, (int)pointIndex)) is int drawn && drawn >= 0) points[(uint)drawn] = point;
                 foreach (KeyValuePair<uint, OfficeXmlNode> entry in points) {
                     OfficeXmlNode point = entry.Value;
                     int pointIndex = (int)entry.Key;

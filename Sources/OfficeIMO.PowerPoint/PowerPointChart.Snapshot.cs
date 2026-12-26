@@ -423,11 +423,10 @@ namespace OfficeIMO.PowerPoint {
                     !hiddenLegendSeries.Contains(legendIndex);
             }
 
-            uint[] drawnSeries = data.Series.Select((series, index) => series.SourceIndex ?? (uint)index).ToArray();
             OfficeChartStyle style = ReadSharedTextStyle(chart) ?? OfficeChartStyle.Default;
             OfficeOpenXmlChartSeriesReader.LabelLayout? radialLabels =
                 !forDataUpdate
-                    ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme, drawnSeries)
+                    ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme, visibility)
                     : null;
             if (radialLabels?.TextColor is OfficeColor labelColor)
                 style = style with { DataLabelTextColor = labelColor };
@@ -436,7 +435,7 @@ namespace OfficeIMO.PowerPoint {
             // text and surfaces are outside the qualified 2-D style contract.
             if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(SharedChartPart, chart, OfficeChartType.Bubble,
-                    colorScheme, style, data.Categories.Count, presentation: true, drawnSeries: drawnSeries);
+                    colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility);
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
@@ -481,7 +480,7 @@ namespace OfficeIMO.PowerPoint {
                 bubbleSizeMode,
                 bubbleScalePercent,
                 ReadChartLayout(chart, kind, forDataUpdate, radialLabels,
-                    drawnSeries,
+                    data.Series.Select((series, index) => series.SourceIndex ?? (uint)index).ToArray(),
                     OfficeOpenXmlChartSeriesReader.SourceVisibility.Formats(visibility)),
                 style,
                 OfficeOpenXmlChartRadialLayout.Read(chart));
