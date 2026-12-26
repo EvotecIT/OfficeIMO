@@ -126,12 +126,18 @@ public sealed partial class EmailStore {
                     staged.Add(WriteAndVerifySplitPart(part, plan.Options, state, cancellationToken));
                 }
             }
+            // What the source could not list or read is missing from every part.
+            var sourceDiagnostics = new List<EmailDiagnostic>();
+            IncludeMigrationSourceDiagnostics(sourceDiagnostics);
+            if (plan.Options.LossPolicy == OfficeLossPolicy.Fail && sourceDiagnostics.Any(EmailStoreFidelityProjection.HasLoss)) {
+                throw new InvalidOperationException(EmailStoreFidelityProjection.BlockedMessage("PST split", sourceDiagnostics));
+            }
             state.Report(OfficeProgressStage.Saving, plan.OutputBasePath);
             CommitSplitSet(staged, plan.Options.FileConflict == OfficeFileConflictPolicy.Replace, cancellationToken);
             var reports = staged.Select(item => item.ToCommittedReport()).ToArray();
             state.Report(OfficeProgressStage.Completed, plan.OutputBasePath);
             return new EmailStorePstSplitReport(plan, reports,
-                plan.Diagnostics.Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
+                plan.Diagnostics.Concat(sourceDiagnostics).Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
         } finally {
             foreach (StagedSplitPart part in staged) {
                 OfficeFileCommit.DeleteIfExists(part.StagingPath);

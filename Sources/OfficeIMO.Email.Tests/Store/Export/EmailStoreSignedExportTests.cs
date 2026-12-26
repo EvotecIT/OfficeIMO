@@ -26,7 +26,6 @@ public sealed class EmailStoreSignedExportTests {
         }
     });
 
-#if NET8_0_OR_GREATER
     [Theory]
     [InlineData("mbox")]
     [InlineData("maildir")]
@@ -50,7 +49,6 @@ public sealed class EmailStoreSignedExportTests {
             Assert.True(document.Security.Verify(OfficeSecurityProvider.Default, EmailSmimeTests.TrustSelfSigned()).IsValid, output);
         }
     });
-#endif
 
     [Fact]
     public void AskingForBccKeepsEveryStoredByte() => WithFolder(root => {
