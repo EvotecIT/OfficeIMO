@@ -106,7 +106,7 @@ internal static partial class PdfWriter {
                     if (commit) DeferFootnotes(notes);
                     return true;
                 }
-                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, ref reservedHeight);
+                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, clearance, ref reservedHeight);
             }
             IReadOnlyList<FootnoteUnit> separator = pageFootnotes.Count == 0 ? notes[0].Separator : Array.Empty<FootnoteUnit>();
             double separatorHeight = MeasureFootnoteUnits(separator);
@@ -119,13 +119,13 @@ internal static partial class PdfWriter {
             double available = bodyBottom - clearance - currentOpts.MarginBottom.ToPoints() - (pageFootnoteHeight - oldNoticeHeight) - separatorHeight;
             bool noticeAlreadyReserved = pageFootnotesContinue || reserveFinalNotice;
             if (!TryPlanNewFootnoteFragments(notes, available - (noticeAlreadyReserved ? noticeHeight : 0D), out var fragments))
-                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, ref reservedHeight);
+                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, clearance, ref reservedHeight);
             bool continues = pageFootnotesContinue || fragments.Any(FootnoteFragmentContinues);
             // Ordinary notes reserve notice space only after finding continuation.
             // A captured final-page policy has already withheld the measured flow.
             if (continues && !noticeAlreadyReserved && noticeHeight > 0D &&
                 !TryPlanNewFootnoteFragments(notes, available - noticeHeight, out fragments))
-                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, ref reservedHeight);
+                return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, clearance, ref reservedHeight);
             reservedHeight = pageFootnoteHeight - oldNoticeHeight + separatorHeight +
                 fragments.Sum(fragment => fragment.Height) + (continues || reserveFinalNotice ? noticeHeight : 0D);
             if (commit) {
