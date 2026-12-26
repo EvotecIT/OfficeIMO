@@ -481,7 +481,7 @@ public static partial class WordPdfConverterExtensions {
                  WordXml.ParseBoolean(transform.Attr("flipV")) == true)))
             return false;
         OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
-        if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
+        if (!TryReadNativeDrawingLayout(box.Document, drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
             layout.Placement != WordDrawingPlacementKind.Anchored && (inline.IsNone || !bodyBox)) return false;
         OfficeXmlNode body = box.TextBodyPropertiesNode();
         double rotation = GetNativeDrawingRotation(properties);

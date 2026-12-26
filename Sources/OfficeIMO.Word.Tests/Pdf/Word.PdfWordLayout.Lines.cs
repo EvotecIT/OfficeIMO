@@ -239,11 +239,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
     }
 
-    /// <summary>The same drawing in the line of text.</summary>
-    private static string InText(string anchored) {
-        int start = anchored.IndexOf("<wp:extent ", StringComparison.Ordinal);
-        return "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
-            anchored.Substring(start).Replace("<wp:wrapNone/>", null).Replace("</wp:anchor>", "</wp:inline>");
+    // In a table cell Word measures from the edge of the cell what the document stores from the page, and from the edge of its
+    // content what it stores from the margins. The row does not grow for it.
+    [Theory]
+    [InlineData("page", 136D)]
+    [InlineData("margin", 146D)]
+    public void SaveAsPdf_CellMeasuresPagePositionsFromItself(string reference, double left) {
+        string shape = AnchoredShape("rect", 30D, 20D).Replace($"<wp:posOffset>{Emus(100D)}", $"<wp:posOffset>{Emus(0D)}")
+            .Replace("relativeFrom=\"page\"", $"relativeFrom=\"{reference}\"").Replace("layoutInCell=\"1\"", "layoutInCell=\"0\"");
+        string Cell(string content) => $"<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc>";
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Paragraph("LEAD", 240) + "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"200\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + Cell(Paragraph("LEFT", 240)) + Cell(Paragraph("CELL", 240, shape)) + "</w:tr></w:tbl>" + Paragraph("AFTER", 240));
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal(left, box.Left, 0.6D);
+        Assert.InRange(Baseline(pdf, "CELL") - box.Top, 130D, 145D);
+        Assert.InRange(Baseline(pdf, "CELL") - Baseline(pdf, "AFTER"), 10D, 20D);
     }
 
     // A shadow falls in the direction and at the distance that the shape stores, behind the shape.

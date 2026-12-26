@@ -101,7 +101,7 @@ namespace OfficeIMO.Word.Pdf {
                 : storedMargins ? GetNativeMargins(section, options, (0D, 0D)) : GetNativeMargins(section, options);
             OfficeXmlNode drawing = shape.DrawingNode();
             if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
-                !WordConverterNodes.TryReadDrawingLayout(drawing, out layout) ||
+                !TryReadNativeDrawingLayout(shape._document, drawing, out layout) ||
                 !TryReadNativeShapeExclusion(drawing, layout, out exclusion) || GetNativeShapeDimensions(shape) is not { } size) return false;
             nativeShape = CreateNativeShape(shape);
             return nativeShape != null && TryResolveNativeAnchoredImageGeometry(shape._document, drawing, layout, section, pageSize,

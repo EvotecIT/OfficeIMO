@@ -26,8 +26,9 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>Reads where a floating picture is placed, from its anchor or from its legacy style.</summary>
-    private static bool TryReadNativeFloatingPictureLayout(OfficeXmlNode source, out WordDrawingLayoutInfo layout) {
-        if (!source.Is(WordXml.V, "shape")) return WordConverterNodes.TryReadDrawingLayout(source, out layout);
+    private static bool TryReadNativeFloatingPictureLayout(OfficeXmlNode source, out WordDrawingLayoutInfo layout, WordDocument? document = null) {
+        if (!source.Is(WordXml.V, "shape"))
+            return document == null ? WordConverterNodes.TryReadDrawingLayout(source, out layout) : TryReadNativeDrawingLayout(document, source, out layout);
         layout = null!;
         Dictionary<string, string> style = ParseNativeVmlStyle(source.Attr("style"));
         string? Value(string name) => style.TryGetValue(name, out string? value) ? value.ToLowerInvariant() : null;

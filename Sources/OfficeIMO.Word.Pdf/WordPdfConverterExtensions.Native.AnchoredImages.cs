@@ -103,7 +103,7 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph? paragraph, WordPdfExportOptions? options, string source, WordSection? anchorSection = null,
         bool runningStory = false) {
         OfficeXmlNode drawing = GetNativeFloatingPictureNode(image);
-        if (drawing.IsNone || !TryReadNativeFloatingPictureLayout(drawing, out WordDrawingLayoutInfo layout))
+        if (drawing.IsNone || !TryReadNativeFloatingPictureLayout(drawing, out WordDrawingLayoutInfo layout, image.Document))
             return false;
 
         WordSection? section = paragraph?.GetBodySection() ?? anchorSection;
