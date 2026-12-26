@@ -90,8 +90,10 @@ namespace OfficeIMO.Word.Pdf {
             internal static bool IsEastAsianFont(string? family, NativeFontMap? fonts = null) => !string.IsNullOrWhiteSpace(family) &&
                 (fonts?.HasEastAsianCharset(family!) ?? (EastAsianFamilies.Contains(family!.Trim()) || ContainsEastAsianText(family)));
 
+            // The first surrogate tells a supplementary ideograph; planes 2 and 3 hold nothing else.
             private static bool ContainsEastAsianText(string text) =>
-                text.Any(character => character is >= '\u2E80' and <= '\uA4CF' or >= '\uAC00' and <= '\uD7A3' or >= '\uFF00' and <= '\uFFEF');
+                text.Any(character => character is >= '\u2E80' and <= '\uA4CF' or >= '\uAC00' and <= '\uD7A3' or >= '\uD840' and <= '\uD8BF' or
+                    >= '\uF900' and <= '\uFAFF' or >= '\uFE30' and <= '\uFE6F' or >= '\uFF00' and <= '\uFFEF');
         }
     }
 }

@@ -156,7 +156,7 @@ internal static partial class PdfWriter {
 
     /// <summary>Resolves an accepted negative plan for paint. A different frame or changed natural line must be rebound by layout.</summary>
     private static bool TryApplyWordCompressionPlan(List<RichSeg> segments, double availableWidth, PdfCreateOptions options,
-        bool expands, out RichLineJustification result) {
+        bool expands, bool hangsWideSpaces, out RichLineJustification result) {
         result = default;
         if (segments.Count == 0 || segments[0].CompressionPlan is not { HasCompression: true } plan ||
             plan.AvailableWidth != availableWidth || plan.LeadingDeltas.Count != segments.Count ||
@@ -166,7 +166,7 @@ internal static partial class PdfWriter {
         if (plan.Overhang > 0D) {
             // The rest of the line fills it up to the edge.
             result = expands && plan.Width < availableWidth
-                ? PlanRichCharacterDistribution(segments, plan.Width, availableWidth, options, true, firstSegment, eastAsian: true)
+                ? PlanRichCharacterDistribution(segments, plan.Width, availableWidth, options, true, firstSegment, eastAsian: true, hangsWideSpaces)
                 : new RichLineJustification(segments, 0D, plan.Width);
             return true;
         }
@@ -179,9 +179,9 @@ internal static partial class PdfWriter {
         result = plan.CharacterAdjustment < 0D
             ? PlanRichCharacterDistribution(adjusted, plan.WidthBeforeCharacters, plan.Width, options, useWordJustificationSpacing: false,
                 // The text after a final left tab starts at its tab stop, so only that text gives way.
-                firstSegment)
+                firstSegment, hangsWideSpaces: hangsWideSpaces)
             : plan.PunctuationAdjustment < 0D
-            ? PlanRichCharacterDistribution(adjusted, plan.WidthBeforeCharacters, plan.Width, options, true, firstSegment, eastAsian: true)
+            ? PlanRichCharacterDistribution(adjusted, plan.WidthBeforeCharacters, plan.Width, options, true, firstSegment, eastAsian: true, hangsWideSpaces)
             : new RichLineJustification(adjusted, 0D, plan.Width);
         return true;
     }
