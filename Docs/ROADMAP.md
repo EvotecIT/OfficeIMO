@@ -768,7 +768,7 @@ A workbook loaded from XLSX or XLS and saved as XLSB must keep everything the sh
 - [ ] Project and write the data validations stored in `BrtDVal14`.
 - [ ] Write slicers and timelines with their caches, and extend native pivot tables to OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot.
 - [ ] Encode `LAMBDA`, `LET`, names local to another worksheet, and rich values such as linked data types and pictures in cells.
-- [ ] Encode the edits that rewriting a loaded XLSB package still refuses: rich text runs, added cell styles, changed sheet views, page layout, protection and workbook properties, comment runs that need a new font, a new or resized AutoFilter, added, removed or reordered table columns, notes on a sheet whose VML drawing holds other objects, and removed or reordered sheets and names in an external link.
+- [ ] Encode the edits that rewriting a loaded XLSB package still refuses: added named cell styles, changed workbook properties, protection whose password is stored as a modern hash, moved cells on a sheet with scenarios, watched cells or other records that stay native, new printer settings, added, removed or reordered table columns, notes on a sheet whose VML drawing holds other objects, and removed or reordered sheets and names in an external link.
 
 ## Microsoft Project document library
 

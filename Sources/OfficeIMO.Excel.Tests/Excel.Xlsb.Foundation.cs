@@ -1173,15 +1173,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Xlsb_UnsupportedStructuralMutation_RejectsBeforeWriting() {
+        public void Xlsb_UnsupportedMutation_RejectsBeforeWriting() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            document.Sheets[0].Range("A1:B1").Merge();
+            document.Sheets[0].Cell(1, 1).Formula("LET(x,1,x+1)");
             using var destination = new MemoryStream();
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(destination, ExcelFileFormat.Xlsb));
 
-            Assert.Contains("merged ranges", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(exception.Report.Diagnostics, finding => finding.Code == "xlsb-write-formula");
             Assert.Equal(0, destination.Length);
         }
 

@@ -1,0 +1,261 @@
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.Xlsb.Biff12;
+using System.Text;
+using System.Xml.Linq;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Layout, protection, print, filter and structure edits to a loaded .xlsb workbook.</summary>
+public sealed class ExcelXlsbLoadedEditsTests {
+    private const string Workbook = "xl/workbook.bin";
+    private const string Worksheet = "xl/worksheets/sheet1.bin";
+
+    [Fact]
+    public void Layout_print_and_protection_edits_are_written_and_can_be_edited_again() {
+        using ExcelDocument document = Load(CreateSource());
+        ExcelSheet sheet = document["Data"];
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(33D));
+        sheet.ColumnHidden(4, true);
+        sheet.SetExactRowHeight(2, OfficeLength.Points(40D));
+        sheet.RowHidden(3, true);
+        sheet.GroupRows(8, 9);
+        sheet.View.Freeze(1, 1);
+        sheet.View.ZoomScale = 87U;
+        sheet.View.ShowGridlines = false;
+        sheet.Range("F2:G3").Merge();
+        sheet.TabColor(OfficeColor.Red);
+        sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
+        sheet.PageSetup.FitToWidth = 1U;
+        sheet.PageSetup.FitToHeight = 0U;
+        sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
+        sheet.PageSetup.Footer.Center.Text = "Page &P";
+        sheet.Protect();
+        document.ProtectWorkbook();
+        AssertSavesSameContent(document);
+
+        // The saved workbook is the source of the next save.
+        sheet.ColumnHidden(4, false);
+        sheet.RowHidden(3, false);
+        sheet.View.ZoomScale = 100U;
+        sheet.Range("F2:G3").Unmerge();
+        sheet.PageSetup.Orientation = OfficePageOrientation.Portrait;
+        sheet.Unprotect();
+        AssertSavesSameContent(document);
+    }
+
+    [Fact]
+    public void Hiding_a_column_leaves_the_columns_that_share_its_settings_alone() {
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").Cell(1, 1).Value("Text");
+        byte[] xlsx = PackageEntries.RewriteXml(created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }), "xl/worksheets/sheet1.xml", static root =>
+            root.Elements().First(static node => node.Name.LocalName == "sheetData").AddBeforeSelf(new XElement(root.Name.Namespace + "cols",
+                new XElement(root.Name.Namespace + "col", new XAttribute("min", 2), new XAttribute("max", 4), new XAttribute("width", 20), new XAttribute("customWidth", 1)))));
+        using ExcelDocument source = Load(xlsx);
+        using ExcelDocument document = Load(Save(source));
+        document["Data"].ColumnHidden(3, true);
+        document["Data"].ColumnHidden(1, true);
+        using ExcelDocument saved = Load(AssertSavesSameContent(document));
+        Assert.Equal(new[] { "1-1:1", "2-2:0", "3-3:1", "4-4:0" }, PackageEntries.ReadXml(ToXlsx(saved), "xl/worksheets/sheet1.xml").Descendants()
+            .Where(static node => node.Name.LocalName == "col").Select(static node => $"{(string?)node.Attribute("min")}-{(string?)node.Attribute("max")}:{(string?)node.Attribute("hidden") ?? "0"}"));
+    }
+
+    [Fact]
+    public void A_cell_that_changes_type_is_written_even_when_its_stored_value_looks_the_same() {
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
+        sheet.Cell(1, 1).Value(false);
+        sheet.Cell(2, 1).Value(0D);
+        using ExcelDocument document = Load(Save(created));
+        document["Data"].Cell(1, 1).Value(42.5D);
+        // The first shared string is stored as 0.
+        document["Data"].Cell(2, 1).Value("Text");
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Equal(42.5D, saved["Data"].Cell(1, 1).GetValue<double>());
+        Assert.Equal("Text", saved["Data"].Cell(2, 1).GetValue<string>());
+    }
+
+    [Fact]
+    public void Inserted_and_deleted_rows_and_columns_move_formatted_cells_and_formulas() {
+        using ExcelDocument document = Load(CreateSource());
+        ExcelSheet sheet = document["Data"];
+        sheet.InsertRows(2);
+        sheet.InsertColumns(1);
+        AssertSavesSameContent(document);
+        Assert.Equal("SUM(C3:C4)", Load(Save(document))["Data"].GetFormulaText(6, 3));
+        sheet.DeleteRows(2);
+        sheet.DeleteColumns(1);
+        AssertSavesSameContent(document);
+    }
+
+    [Fact]
+    public void Moved_cells_leave_no_stale_calculation_chain_or_row_index() {
+        const string Chain = "xl/calcChain.bin", Index = "xl/worksheets/binaryIndex1.bin";
+        byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", "basic-values-formula.xlsb"));
+        using ExcelDocument document = Load(source);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(33D));
+        byte[] resized = Save(document);
+        Assert.True(PackageEntries.Exists(resized, Chain) && PackageEntries.Exists(resized, Index));
+        sheet.InsertRows(1);
+        byte[] moved = Save(document);
+        Assert.False(PackageEntries.Exists(moved, Chain) || PackageEntries.Exists(moved, Index));
+        Assert.DoesNotContain("calcChain", PackageEntries.ReadText(moved, "[Content_Types].xml"));
+        Assert.DoesNotContain("calcChain", PackageEntries.ReadText(moved, "xl/_rels/workbook.bin.rels"));
+    }
+
+    [Fact]
+    public void Moving_cells_is_refused_while_the_sheet_holds_native_records_that_name_cells() {
+        // BrtBeginCellWatches, one watched cell and its end.
+        byte[] source = Rewrite(CreateSource(), Worksheet, static (record, write) => {
+            if (record.Type == 130) {
+                write(605, Array.Empty<byte>());
+                write(607, new byte[8]);
+                write(606, Array.Empty<byte>());
+            }
+            write(record.Type, record.Data);
+        });
+        using ExcelDocument document = Load(source);
+        document["Data"].ColumnWidth(2, ExcelColumnWidth.Characters(20D));
+        AssertSavesSameContent(document);
+        document["Data"].InsertRows(2);
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(document));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-layout" && finding.Message.Contains("watched cells"));
+    }
+
+    [Fact]
+    public void A_filter_added_resized_or_removed_keeps_its_hidden_name_in_step() {
+        using ExcelDocument document = Load(CreateSource());
+        ExcelSheet sheet = document["Data"];
+        sheet.Range("A1:B3").AutoFilter();
+        Assert.Contains("'Data'!$A$1:$B$3", FilterNames(AssertSavesSameContent(document)));
+        // The document doesn't show the hidden name, so a later save has to keep it.
+        sheet.Cell(12, 1).Value("later");
+        Assert.Contains("'Data'!$A$1:$B$3", FilterNames(AssertSavesSameContent(document)));
+        sheet.Range("A1:B4").AutoFilter();
+        Assert.Contains("'Data'!$A$1:$B$4", FilterNames(AssertSavesSameContent(document)));
+        Assert.True(sheet.Range("A1:B4").AutoFilter().Clear());
+        AssertSavesSameContent(document);
+
+        static string[] FilterNames(byte[] workbook) => PackageEntries.ReadXml(ToXlsx(Load(workbook)), "xl/workbook.xml").Descendants()
+            .Where(static node => node.Name.LocalName == "definedName" && ((string)node.Attribute("name")!).EndsWith("_FilterDatabase", StringComparison.Ordinal))
+            .Select(static node => node.Value.StartsWith("'", StringComparison.Ordinal) ? node.Value : "'" + node.Value.Replace("!", "'!")).ToArray();
+    }
+
+    [Fact]
+    public void Protection_with_a_hashed_password_can_be_removed_but_not_changed() {
+        using ExcelDocument created = Load(CreateSource());
+        created["Data"].Protect();
+        // BrtSheetProtectionIso precedes the classic record that older readers use.
+        byte[] source = Rewrite(Save(created), Worksheet, static (record, write) => {
+            if (record.Type == 535) write(678, new byte[80]);
+            write(record.Type, record.Data);
+        });
+        using ExcelDocument changed = Load(source);
+        changed["Data"].Protect(new ExcelSheetProtectionOptions { AllowSort = true });
+        Assert.Contains("password", Assert.Throws<OfficeConversionException>(() => Save(changed)).Message);
+
+        using ExcelDocument removed = Load(source);
+        removed["Data"].Unprotect();
+        Assert.DoesNotContain(Records(AssertSavesSameContent(removed), Worksheet), static record => record.Type is 535 or 678);
+    }
+
+    [Fact]
+    public void A_name_can_go_with_the_unreadable_formula_that_used_it() {
+        using ExcelDocument created = Load(CreateSource());
+        created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        created.SetNamedRange("Ratx", "'Data'!$A$2", created["Data"], save: false);
+        created["Data"].Cell(9, 1).Formula("Rate*2");
+        // The sheet's own name now hides the one that the formula uses, so the formula has no text.
+        byte[] source = PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate"));
+
+        using ExcelDocument kept = Load(source);
+        Assert.Null(kept["Data"].GetFormulaText(9, 1));
+        Assert.True(kept.RemoveNamedRange("Rate"));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(kept));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Rate"));
+
+        kept["Data"].Cell(9, 1).Value("done");
+        using ExcelDocument saved = Load(Save(kept));
+        Assert.Null(saved.GetNamedRange("Rate"));
+        Assert.Equal("done", saved["Data"].Cell(9, 1).GetValue<string>());
+    }
+
+    [Fact]
+    public void A_number_format_can_be_added_to_a_workbook_with_low_custom_format_ids() {
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").Cell(1, 1).Value(1.5D);
+        created["Data"].Cell(1, 1).NumberFormat = "0.000";
+        byte[] xlsx = PackageEntries.Rewrite(created.ToBytes(ExcelFileFormat.Xlsx), "xl/styles.xml", static text => text.Replace("numFmtId=\"164\"", "numFmtId=\"59\""));
+        using ExcelDocument converted = Load(xlsx);
+        using ExcelDocument document = Load(Save(converted));
+        document["Data"].Cell(2, 1).NumberFormat = "0.00000";
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Equal("0.000", saved["Data"].Cell(1, 1).NumberFormat);
+        Assert.Equal("0.00000", saved["Data"].Cell(2, 1).NumberFormat);
+    }
+
+    private static byte[] CreateSource() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" text"));
+        sheet.Cell(2, 2).Value(1D);
+        sheet.Cell(3, 1).Value("Second");
+        sheet.Cell(3, 2).Value(2D);
+        sheet.Cell(5, 2).Formula("SUM(B2:B3)");
+        sheet.Cell(6, 3).Bold = true;
+        sheet.SetExactRowHeight(3, OfficeLength.Points(25D));
+        return document.ToBytes(ExcelFileFormat.Xlsb);
+    }
+
+    /// <summary>Saves the workbook and checks that the file reads back as the content the document holds.</summary>
+    private static byte[] AssertSavesSameContent(ExcelDocument document) {
+        // A new file made from the same document shows what an unedited package would hold.
+        byte[] fresh;
+        using (ExcelDocument copy = Load(ToXlsx(document))) fresh = Save(copy);
+        using ExcelDocument expected = Load(fresh);
+        using var output = new MemoryStream();
+        document.Save(output, ExcelFileFormat.Xlsb);
+        using ExcelDocument saved = Load(output.ToArray());
+        Assert.Equal(Content(expected), Content(saved));
+        return output.ToArray();
+    }
+
+    private static string[] Content(ExcelDocument document) {
+        byte[] workbook = ToXlsx(document);
+        string[] strings = PackageEntries.ReadXml(workbook, "xl/sharedStrings.xml").Root!.Elements().Select(static item => item.ToString(SaveOptions.DisableFormatting)).ToArray();
+        XElement sheet = PackageEntries.ReadXml(workbook, "xl/worksheets/sheet1.xml").Root!;
+        sheet.Elements().Where(static node => node.Name.LocalName == "dimension").Remove();
+        foreach (XElement cell in sheet.Descendants().Where(static node => (string?)node.Attribute("t") == "s")) cell.SetValue(strings[(int)cell.Elements().Single()]);
+        sheet.Descendants().Attributes("spans").Remove();
+        return sheet.Elements().Concat(PackageEntries.ReadXml(workbook, "xl/workbook.xml").Descendants().Where(static node => node.Name.LocalName == "workbookProtection"))
+            .Select(static node => node.ToString()).ToArray();
+    }
+
+    private static byte[] Rewrite(byte[] workbook, string part, Action<XlsbRecord, Action<int, byte[]>> rewrite) {
+        using var output = new MemoryStream();
+        foreach (XlsbRecord record in Records(workbook, part)) rewrite(record, (type, payload) => XlsbRecordWriter.Write(output, type, payload));
+        return PackageEntries.Replace(workbook, part, output.ToArray());
+    }
+
+    private static IReadOnlyList<XlsbRecord> Records(byte[] workbook, string part) {
+        using var input = new MemoryStream(PackageEntries.ReadBytes(workbook, part), writable: false);
+        return XlsbRecordReader.ReadAll(input);
+    }
+
+    private static byte[] ReplaceName(byte[] part, string from, string to) {
+        byte[] search = Encoding.Unicode.GetBytes(from), replacement = Encoding.Unicode.GetBytes(to);
+        int index = Enumerable.Range(0, part.Length - search.Length).First(start => search.SequenceEqual(part.Skip(start).Take(search.Length)));
+        replacement.CopyTo(part, index);
+        return part;
+    }
+
+    // Records that only an .xlsb file can hold are left out.
+    private static byte[] ToXlsx(ExcelDocument document) => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx, LossPolicy = OfficeLossPolicy.Report });
+
+    private static ExcelDocument Load(byte[] workbook) => ExcelDocument.Load(new MemoryStream(workbook));
+
+    private static byte[] Save(ExcelDocument document) => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+}

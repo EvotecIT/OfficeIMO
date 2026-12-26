@@ -12,13 +12,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static void Apply(OfficeXmlNode worksheet, XlsbWorksheetProperties source) =>
             worksheet.InsertBefore(Create(worksheet, source), worksheet.FirstChild);
 
-        internal static void ValidateUnchanged(ExcelSheet sheet, XlsbWorksheetProperties? source) {
-            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
-            OfficeXmlNode expected = source == null ? default : Create(worksheet, source);
-            if (!XlsbWorksheetMarkup.MatchesChild(worksheet, ElementName, expected)) {
-                throw new NotSupportedException($"Native XLSB rewriting preserves but cannot modify worksheet properties on worksheet '{sheet.Name}'. Save as .xlsx to retain that change.");
-            }
-        }
+        internal static bool Matches(OfficeXmlNode worksheet, XlsbWorksheetProperties? source) =>
+            XlsbWorksheetMarkup.MatchesChild(worksheet, ElementName, source == null ? default : Create(worksheet, source));
 
         private static OfficeXmlNode Create(OfficeXmlNode worksheet, XlsbWorksheetProperties source) {
             OfficeXmlNode properties = XlsbWorksheetMarkup.Create(worksheet, ElementName);

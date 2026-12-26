@@ -21,6 +21,18 @@ namespace OfficeIMO.Excel {
 
         internal XlsbProjectionPreservationGuard NativeXlsbPreservation => _xlsbPreservationGuard
             ?? throw new InvalidOperationException("The XLSB source bindings are unavailable.");
+
+        private readonly HashSet<string> _sheetsWithMovedXlsbCells = new(StringComparer.Ordinal);
+
+        /// <summary>Notes that rows, columns or cells of a worksheet moved, so native records that name cells by position no longer fit.</summary>
+        internal void NoteMovedXlsbCells(ExcelSheet sheet) {
+            if (_xlsbAdvancedWorkbook != null) _sheetsWithMovedXlsbCells.Add(ExcelPartRef.WorksheetForMetadata(sheet).Name);
+        }
+
+        /// <summary>Whether cells moved since the source was read, in <paramref name="sheet"/> or, when it is null, in any worksheet.</summary>
+        internal bool HasMovedXlsbCells(ExcelSheet? sheet) => sheet == null ? _sheetsWithMovedXlsbCells.Count != 0
+            : _sheetsWithMovedXlsbCells.Contains(ExcelPartRef.WorksheetForMetadata(sheet).Name);
+
         internal void ValidateNativeXlsbProjection() =>
             _xlsbPreservationGuard?.Validate(this);
 
@@ -371,6 +383,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void RestoreNativeXlsbProjectionIdentity(XlsbWorkbook workbook) {
+            _sheetsWithMovedXlsbCells.Clear();
             XlsbDefinedNameProjector.SynchronizeExisting(XlsbWorkbookMarkup.Root(this), workbook.DefinedNames);
             if (workbook.VbaProjectPartName != null
                 && ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.VbaProject) is { Exists: true } vbaProject) {

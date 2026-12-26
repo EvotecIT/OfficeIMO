@@ -20,20 +20,13 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (headerFooter != null) worksheet.Append(Create(worksheet, headerFooter));
         }
 
-        internal static void ValidateUnchanged(ExcelSheet sheet, XlsbPrintOptions? options, XlsbPageMargins? margins,
-            XlsbPageSetup? pageSetup, XlsbHeaderFooter? headerFooter) {
-            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
-            Validate(Options, options == null ? default : Create(worksheet, options), "print options");
-            Validate(Margins, margins == null ? default : Create(worksheet, margins), "page margins");
-            Validate(Setup, pageSetup == null ? default : Create(worksheet, pageSetup), "page setup");
-            Validate(Headers, headerFooter == null ? default : Create(worksheet, headerFooter), "headers and footers");
-
-            void Validate(string elementName, OfficeXmlNode expected, string detail) {
-                if (!XlsbWorksheetMarkup.MatchesChild(worksheet, elementName, expected)) {
-                    throw new NotSupportedException($"Native XLSB rewriting preserves but cannot modify {detail} on worksheet '{sheet.Name}'. Save as .xlsx to retain that change.");
-                }
-            }
-        }
+        /// <summary>The element that the loaded worksheet projects for one kind of print setting, or none.</summary>
+        internal static OfficeXmlNode CreateLoaded(OfficeXmlNode worksheet, XlsbSheet source, string elementName) => elementName switch {
+            Options => source.PrintOptions == null ? default : Create(worksheet, source.PrintOptions),
+            Margins => source.PageMargins == null ? default : Create(worksheet, source.PageMargins),
+            Setup => source.PageSetup == null ? default : Create(worksheet, source.PageSetup),
+            _ => source.HeaderFooter == null ? default : Create(worksheet, source.HeaderFooter)
+        };
 
         private static OfficeXmlNode Create(OfficeXmlNode worksheet, XlsbPrintOptions source) {
             OfficeXmlNode result = XlsbWorksheetMarkup.Create(worksheet, Options);

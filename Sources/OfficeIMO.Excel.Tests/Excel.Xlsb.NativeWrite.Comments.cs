@@ -137,18 +137,18 @@ public sealed class ExcelXlsbCommentTests {
         Directory.CreateDirectory(directory);
         try {
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-            loaded["Data"].ColumnWidth(1, ExcelColumnWidth.Characters(42D));
+            loaded["Data"].Cell(2, 1).Formula("LET(x,1,x+1)");
 
             OfficeConversionReport first = Save(loaded, toPath, Path.Combine(directory, "first.xlsb"), OfficeLossPolicy.Report, out _);
-            Assert.Contains(first.Diagnostics, finding => finding.Code == "xlsb-write-layout");
+            Assert.Contains(first.Diagnostics, finding => finding.Code == "xlsb-write-formula");
 
             string secondPath = Path.Combine(directory, "second.xlsb");
             if (secondPolicy == OfficeLossPolicy.Fail) {
                 OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(loaded, toPath, secondPath, secondPolicy, out _));
-                Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-layout");
+                Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-formula");
             } else {
                 OfficeConversionReport second = Save(loaded, toPath, secondPath, secondPolicy, out byte[] written);
-                Assert.Contains(second.Diagnostics, finding => finding.Code == "xlsb-write-layout");
+                Assert.Contains(second.Diagnostics, finding => finding.Code == "xlsb-write-formula");
                 using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written));
                 Assert.Equal(1d, reloaded["Data"].Cell(1, 1).GetValue<double>());
             }

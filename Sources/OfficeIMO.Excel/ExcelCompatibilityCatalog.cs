@@ -89,7 +89,7 @@ internal static class ExcelCompatibilityCatalog {
             XlsbNative("Structure.Geometry", "Structure", "Dimensions, rows, columns, merges, panes, views, selections, and outline metadata."),
             XlsbNative("Navigation.Hyperlinks", "Navigation", "Internal and relationship-backed external hyperlinks.", editableRoundTrip: true),
             XlsbSubset("Data.AutoFilter", "Data", "Worksheet AutoFilter ranges, their criteria, and sort orders.",
-                "Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."),
+                "Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."),
             XlsbSubset("Data.Validation", "Data", "Worksheet data validation rules, messages, and ranges.",
                 "List, whole-number, decimal, date, time, text-length and custom rules project and are written natively; edited rules are re-encoded on rewrite. Office 2010 validations stored in extension records are preserved but not projected."),
             XlsbSubset("Data.Tables", "Data", "Tables, their columns, totals, styles, AutoFilters, and structured references.",
