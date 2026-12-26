@@ -579,7 +579,7 @@ public sealed partial class PdfCreateOptions {
         var familyKeys = new HashSet<string>(StringComparer.Ordinal);
         if (mode == OfficeRenderingProfileApplyMode.Overlay
             && _namedFontFamilies != null) {
-            familyKeys.UnionWith(_namedFontFamilies.Keys);
+            familyKeys.UnionWith(_namedFontFamilies.Where(entry => !PdfBlankSpaceFont.IsBlankFont(entry.Value)).Select(entry => entry.Key));
         }
         if (replacingAutomaticFallbacks && _automaticFallbackOwnedNamedFamilyKeys != null) {
             familyKeys.ExceptWith(_automaticFallbackOwnedNamedFamilyKeys);

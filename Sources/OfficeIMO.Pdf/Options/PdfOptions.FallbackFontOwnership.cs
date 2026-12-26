@@ -4,13 +4,15 @@ public sealed partial class PdfCreateOptions {
     private HashSet<PdfStandardFont>? _fallbackOwnedFontFamilies;
     private HashSet<string>? _automaticFallbackOwnedNamedFamilyKeys;
 
-    /// <summary>Whether the family was added only to cover characters that the document's fonts lack.</summary>
+    /// <summary>
+    /// Whether the family was added only to cover characters that the document's fonts lack, with line metrics of its own.
+    /// </summary>
     internal bool IsAutomaticFallbackFamily(string familyKey) {
-        if (_automaticFallbackOwnedNamedFamilyKeys?.Contains(familyKey) == true) return true;
-        if (_namedFallbackPlanBindings == null || _namedFontFamilies?.TryGetValue(familyKey, out PdfEmbeddedFontFamily? family) != true) return false;
+        bool owned = _automaticFallbackOwnedNamedFamilyKeys?.Contains(familyKey) == true;
+        if (_namedFallbackPlanBindings == null || _namedFontFamilies?.TryGetValue(familyKey, out PdfEmbeddedFontFamily? family) != true) return owned;
         foreach (PdfEmbeddedFontFallbackCandidate candidate in _namedFallbackPlanBindings.Values)
-            if (ReferenceEquals(candidate.FontFamilySnapshot, family)) return true;
-        return false;
+            if (ReferenceEquals(candidate.FontFamilySnapshot, family)) return !candidate.KeepsLineMetrics;
+        return owned;
     }
 
     internal bool IsAutomaticFallbackFamily(PdfStandardFont family) =>
