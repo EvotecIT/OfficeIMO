@@ -40,6 +40,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='transform:skewX(10deg)'>{0}</div>")]
     [InlineData("<div style='transform:translateY(15px)'>{0}</div>")]
     [InlineData("<div style='transform:skewX(1deg) translateY(50px);transform-origin:0 0'>{0}</div>")]
+    [InlineData("<div style='transform-style:preserve-3d;transform:translate3d(0,20%,0)'>{0}</div>")]
     [InlineData("<div style='transform:perspective(500px) rotateX(180deg)'>{0}</div>")]
     [InlineData("<div style='transform:rotate(180deg)'><div style='transform:scaleY(-1)'>{0}</div></div>")]
     [InlineData("<div style='display:flex'><div style='transform:rotate(180deg)'>{0}</div></div>")]

@@ -207,7 +207,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             transformedBox = transformedBox.Translate(0D, -start);
                             (transform, HtmlRenderGroup3D? plane) = transformedBox.Resolve(transformedBox.X, transformedBox.Y, transformedBox.Height);
                             // The children were chosen for the move of the whole box, which a percentage makes differ from that of its part.
-                            if (translated) transform = new OfficeTransform(transform.M11, transform.M12, transform.M21, transform.M22, transform.OffsetX, verticalTranslation);
+                            if (translated) {
+                                double correction = verticalTranslation - transform.OffsetY;
+                                transform = transform.Then(OfficeTransform.Translate(0D, correction));
+                                if (plane?.Transform is { } spatial) plane = plane with { Transform = HtmlMatrix3D.Translate(0D, correction, 0D).Multiply(spatial) };
+                            }
                             // The parts share the identity that their children use to find the plane.
                             if (plane != null && effects?.ThreeD is { } whole)
                                 effects = effects with { ThreeD = whole with { Transform = plane.Transform, Perspective = plane.Perspective } };
