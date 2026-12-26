@@ -81,11 +81,15 @@ internal sealed class PdfTextWatermark {
     /// </summary>
     internal double? BoxWidth { get; set; }
 
+    /// <summary>Whether the box is centered between the edges of the page instead of its margins, across and down.</summary>
+    internal (bool Across, bool Down) BoxOnPage { get; set; }
+
     /// <summary>Creates a deep copy of this watermark.</summary>
     internal PdfTextWatermark Clone() => new PdfTextWatermark(Text) {
         Font = Font,
         FontSize = FontSize,
         BoxWidth = BoxWidth,
+        BoxOnPage = BoxOnPage,
         Color = Color,
         Opacity = Opacity,
         RotationAngle = RotationAngle,

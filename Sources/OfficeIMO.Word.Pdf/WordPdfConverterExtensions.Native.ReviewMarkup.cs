@@ -697,7 +697,7 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            private bool IsInRevision(OfficeXmlNode run) {
+            internal bool IsInRevision(OfficeXmlNode run) {
                 for (OfficeXmlNode ancestor = run.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                     if (ancestor.IsW("p")) return IsInRevisedRow(ancestor);
                     if (ancestor.IsTrackedChangeContainer()) return true;

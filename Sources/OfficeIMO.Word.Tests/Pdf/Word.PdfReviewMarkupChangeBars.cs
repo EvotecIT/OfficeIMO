@@ -270,6 +270,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ChangeBarStandsBesideAnEquationOfATableWithChangedFormatting() {
+        static string Table(string change) => "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/>" + change + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p>" +
+            "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:r><m:t>a=b</m:t></m:r></m:oMath></m:oMathPara></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        int Bars(string change) {
+            using WordDocument document = LoadReviewMarkupDocument(Table(change));
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return ChangeBars(pdf.GetPage(1)).Count();
+        }
+        Assert.Equal(0, Bars(string.Empty));
+        Assert.Equal(1, Bars("<w:tblPrChange w:id=\"5\" " + ReviewMarkupRevision + "><w:tblPr/></w:tblPrChange>"));
+    }
+
+    [Fact]
     public void SaveAsPdf_TrackedEmptyParagraphOfATextBoxHasAChangeBar() {
         const string empty = "<w:p><w:pPr><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr></w:p>";
         string box = "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +

@@ -117,7 +117,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
             if (!runs.Any(run => run != null)) return false;
-            if (revision.Color.HasValue && CurrentNativeReviewMarkup is { } markup)
+            if (CurrentNativeReviewMarkup is { } markup && (revision.Color.HasValue || markup.IsInRevision(segment.EquationElement)))
                 for (int index = 0; index < runs.Count; index++) runs[index] = runs[index]?.WithLayoutAnchor(markup.GetRevisedLineAnchor(segment.EquationElement));
             nativeFontMap.DrawnEquations.Add(segment.EquationElement);
             return true;

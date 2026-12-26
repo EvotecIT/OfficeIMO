@@ -216,6 +216,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(degrees == 0 ? 0D : 45D, Math.Atan2(up, across) * 180D / Math.PI, 1);
     }
 
+    [Theory]
+    [InlineData("page", 306D)]
+    [InlineData("margin", 342D)]
+    public void SaveAsPdf_WatermarkIsCenteredOnWhatItsShapeRefersTo(string reference, double middle) {
+        using WordDocument document = Load(Exact("BODY", 20D), "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"PowerPlusWaterMarkObject1\" type=\"#_x0000_t136\" " +
+            $"style=\"position:absolute;width:300pt;height:100pt;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:{reference};mso-position-vertical:center;mso-position-vertical-relative:{reference}\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Arial&quot;;font-size:1pt\" string=\"DRAFT\"/></v:shape></w:pict></w:r></w:p>");
+        document.PageSetup.Margins.Left = OfficeLength.Points(144D);
+        document.PageSetup.Margins.Right = OfficeLength.Points(72D);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.PointSize > 50D).ToList();
+        Assert.Equal(middle + (pdf.GetPage(1).Width - 612D) / 2D, (letters[0].StartBaseLine.X + letters[4].EndBaseLine.X) / 2D, 0);
+    }
+
     // The spaces a line ends with don't take the size of the larger word that starts the next line.
     [Fact]
     public void SaveAsPdf_LargerWordOnTheNextLineLeavesTheLineAboveItsHeight() {

@@ -176,17 +176,33 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode content = block.WChild("sdtContent");
                     if (!TryGetNativeStructuredBlockPropertyValue(snapshot, block, out string? value) ||
                         string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
-                        content.Elements().Count() != 1 || !content.WChild("p").Exists) continue;
+                        !content.WChild("p").Exists || !content.Elements().All(child => child.IsW("p"))) continue;
                     List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any()).ToList();
-                    // The value must be drawn, and must not look like something a reviewer wrote. Without such a run it is drawn as plain text.
-                    OfficeXmlNode target = texts.FirstOrDefault(text => !IsNativeHiddenRunContent(snapshot, text) &&
+                    // The value must be drawn, and must not look like something a reviewer wrote. A field draws its own result.
+                    // Without such a run the value is drawn as plain text.
+                    HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content);
+                    OfficeXmlNode target = texts.FirstOrDefault(text => !results.Contains(text) && !IsNativeHiddenRunContent(snapshot, text) &&
                         !text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsTrackedChangeContainer()));
                     if (target.IsNone) continue;
                     foreach (OfficeXmlNode text in texts) text.SetInnerText(text == target ? value! : string.Empty);
                     // A placeholder's grey belongs to the prompt it stood for.
                     if (block.WChild("sdtPr").WChild("showingPlcHdr").Exists) target.Parent.WChild("rPr").RemoveChildren(WordXml.W, "rStyle");
+                    // The value takes one paragraph, however many the stored text had.
+                    foreach (OfficeXmlNode paragraph in content.WElements("p").ToList())
+                        if (paragraph != target.Ancestor(WordXml.W, "p") && !paragraph.DescendantElements().Any(node =>
+                                node.LocalName is "drawing" or "pict" or "object" or "fldSimple" or "fldChar" or "sectPr")) paragraph.Remove();
                 }
             }
+        }
+
+        private static HashSet<OfficeXmlNode> FindNativeFieldResultTexts(OfficeXmlNode content) {
+            var results = new HashSet<OfficeXmlNode>();
+            int depth = 0;
+            foreach (OfficeXmlNode node in content.DescendantElements()) {
+                if (node.IsW("fldChar")) depth = Math.Max(0, depth + (node.WAttr("fldCharType") switch { "begin" => 1, "end" => -1, _ => 0 }));
+                else if (node.IsW("t") && (depth > 0 || node.Ancestor(WordXml.W, "fldSimple").Exists)) results.Add(node);
+            }
+            return results;
         }
 
         private static bool HasSameNativeText(string left, string right) =>
@@ -402,6 +418,7 @@ namespace OfficeIMO.Word.Pdf {
                 pdfWatermark.Width = width;
                 pdfWatermark.Height = height;
                 pdfWatermark.FitTextToBox = true;
+                pdfWatermark.BoxOnPage = watermark.OnPage;
             } else if (watermark.NativeFontSizePoints is > 0D) {
                 pdfWatermark.FontSize = global::OfficeIMO.OfficeLength.Points(watermark.NativeFontSizePoints.Value);
             }

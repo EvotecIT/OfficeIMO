@@ -53,8 +53,8 @@ internal static partial class PdfWriter {
         double stretch = 1D;
         if (watermark.BoxWidth is double boxWidth && textWidth > 0D) {
             // The box is one em tall: the font's descent reaches its bottom edge and the internal leading leaves the top.
-            centerX = (options.MarginLeft.ToPoints() + options.PageWidth.ToPoints() - options.MarginRight.ToPoints()) / 2D;
-            centerY = (options.MarginBottom.ToPoints() + options.PageHeight.ToPoints() - options.MarginTop.ToPoints()) / 2D;
+            if (!watermark.BoxOnPage.Across) centerX = (options.MarginLeft.ToPoints() + options.PageWidth.ToPoints() - options.MarginRight.ToPoints()) / 2D;
+            if (!watermark.BoxOnPage.Down) centerY = (options.MarginBottom.ToPoints() + options.PageHeight.ToPoints() - options.MarginTop.ToPoints()) / 2D;
             baselineDrop -= watermark.FontSize.ToPoints() * (ResolveFontLineMetrics(GetTextWatermarkFont(watermark), null, options)?.LineBoxDescentRatio
                 ?? GetDescenderForOptions(GetTextWatermarkFont(watermark), null, 1D, options));
             stretch = boxWidth / textWidth;

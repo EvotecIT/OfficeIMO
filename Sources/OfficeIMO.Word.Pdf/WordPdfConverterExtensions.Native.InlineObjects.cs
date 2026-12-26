@@ -13,6 +13,8 @@ namespace OfficeIMO.Word.Pdf {
             Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
+            // Measuring reads every run of the paragraph.
+            var lines = new Lazy<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>(measureLines);
             foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (WordChart chart in run.EnumerateCharts()) {
@@ -31,7 +33,7 @@ namespace OfficeIMO.Word.Pdf {
                     var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
                         objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing,
-                            measureLines()?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
+                            lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);

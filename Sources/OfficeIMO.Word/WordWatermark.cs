@@ -86,6 +86,11 @@ namespace OfficeIMO.Word {
             set => NativeFontSizePoints = value?.ToPoints();
         }
 
+        /// <summary>Whether the shape is placed against the page instead of its margins, across and down.</summary>
+        internal (bool Across, bool Down) OnPage => (IsRelativeToPage("mso-position-horizontal-relative"), IsRelativeToPage("mso-position-vertical-relative"));
+
+        private bool IsRelativeToPage(string key) => GetStyleComponent(Shape.Attribute("style"), key)?.Trim() == "page";
+
         internal double? NativeFontSizePoints {
             get {
                 string? value = GetStyleComponent(TextPath.Attribute("style"), "font-size");

@@ -24,6 +24,19 @@ namespace OfficeIMO.Word {
             internal IReadOnlyDictionary<WordParagraph, (int Level, string Marker)>? RenderMarkers { get; }
         }
 
+        /// <summary>The markers of a document with those of a few copied paragraphs, without copying the rest.</summary>
+        private sealed class AliasedMarkers<T>(IReadOnlyDictionary<WordParagraph, T> source) : IReadOnlyDictionary<WordParagraph, T> {
+            internal Dictionary<WordParagraph, T> Aliases { get; } = new(ParagraphReferenceComparer.Instance);
+            public T this[WordParagraph key] => TryGetValue(key, out T? value) ? value! : throw new KeyNotFoundException();
+            public IEnumerable<WordParagraph> Keys => this.Select(pair => pair.Key);
+            public IEnumerable<T> Values => this.Select(pair => pair.Value);
+            public int Count => this.Count<KeyValuePair<WordParagraph, T>>();
+            public bool ContainsKey(WordParagraph key) => Aliases.ContainsKey(key) || source.ContainsKey(key);
+            public bool TryGetValue(WordParagraph key, out T value) => Aliases.TryGetValue(key, out value!) || source.TryGetValue(key, out value!);
+            public IEnumerator<KeyValuePair<WordParagraph, T>> GetEnumerator() => source.Where(pair => !Aliases.ContainsKey(pair.Key)).Concat(Aliases).GetEnumerator();
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+
         private sealed class ListInfoSnapshotScope : IDisposable {
             private readonly ListInfoSnapshot? _previous;
             internal ListInfoSnapshotScope(ListInfoSnapshot? previous) => _previous = previous;
@@ -98,19 +111,14 @@ namespace OfficeIMO.Word {
             ListInfoSnapshot? active = ActiveListInfoSnapshot.Value;
             if (active == null || !ReferenceEquals(active.Document, document) || copiesToSources.Count == 0)
                 return new ListInfoSnapshotScope(active);
-            var markers = new Dictionary<WordParagraph, ResolvedListMarker>(ParagraphReferenceComparer.Instance);
-            foreach (var pair in active.Markers) markers[pair.Key] = pair.Value;
-            Dictionary<WordParagraph, (int Level, string Marker)>? renderMarkers = null;
-            if (active.RenderMarkers != null) {
-                renderMarkers = new Dictionary<WordParagraph, (int Level, string Marker)>(ParagraphReferenceComparer.Instance);
-                foreach (var pair in active.RenderMarkers) renderMarkers[pair.Key] = pair.Value;
-            }
+            var markers = new AliasedMarkers<ResolvedListMarker>(active.Markers);
+            AliasedMarkers<(int Level, string Marker)>? renderMarkers = active.RenderMarkers == null ? null : new(active.RenderMarkers);
             foreach (var alias in copiesToSources) {
                 if (!alias.Key.Is(W, "p") || !alias.Value.Is(W, "p")) continue;
                 WordParagraph source = WordParagraph.Wrap(document, alias.Value);
                 WordParagraph copy = WordParagraph.Wrap(document, alias.Key);
-                if (active.Markers.TryGetValue(source, out ResolvedListMarker marker)) markers[copy] = marker;
-                if (active.RenderMarkers != null && active.RenderMarkers.TryGetValue(source, out var render)) renderMarkers![copy] = render;
+                if (active.Markers.TryGetValue(source, out ResolvedListMarker marker)) markers.Aliases[copy] = marker;
+                if (active.RenderMarkers != null && active.RenderMarkers.TryGetValue(source, out var render)) renderMarkers!.Aliases[copy] = render;
             }
             ActiveListInfoSnapshot.Value = new ListInfoSnapshot(document, markers, renderMarkers);
             return new ListInfoSnapshotScope(active);
