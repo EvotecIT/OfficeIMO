@@ -70,6 +70,19 @@ string rewrittenHtml = images.ToHtml();
 
 `Parse` accepts either an HTML fragment or a complete document. `Images` reports explicit `img[src]` attributes in document order, `SetImageSource` rewrites one stable index, and `ToHtml` preserves fragment-versus-document shape. This workflow does not open local files or download remote resources.
 
+The styles of a message apply to the whole page its HTML is placed in, so inserted directly it can restyle or cover your own content. Show it in a sandboxed `iframe` instead:
+
+```csharp
+using System.Net;
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
+string safeHtml = message.ProjectBody().Html;
+string frame = "<iframe sandbox=\"\" title=\"Message\" srcdoc=\"" + WebUtility.HtmlEncode(safeHtml) + "\"></iframe>";
+```
+
+An empty `sandbox` also blocks scripts, forms and links that open outside the frame. Add `allow-popups` if links should open in a new tab, and leave out `allow-scripts` and `allow-same-origin`.
+
 Remote resources are blocked by default. Selecting `AllowByConsumerResolver` only retains eligible HTTP(S) references; this package never downloads them. Attachment content remains operation-scoped and is opened only through bounded resource reads.
 
 Set `IncludeResourceReferences` to `false` to exclude resource URLs from projected markup through the shared URL policy. `MaxBodySourceCharacters` optionally checks the selected original body before HTML encoding, RTF reading or plain-text fallback; shared HTML limits separately bound the generated projection.

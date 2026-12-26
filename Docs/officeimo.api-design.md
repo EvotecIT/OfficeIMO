@@ -338,7 +338,7 @@ Every library package carries `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.t
 
 ### Command names
 
-- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence` and `Archive`.
+- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence`, `Archive` and `Browser`.
 - `Verb-OfficeDocument{Noun}` for commands that work on any supported format.
 - Every command keeps the `Office` prefix, so PSWriteOffice never collides with another module's `Word` or `Excel` commands.
 - A `Test-` command never changes a file. Changes go through `Repair-`, `Set-` or `Update-`. A `Get-` command never writes a file; extraction to disk is `Export-` or `Expand-`.

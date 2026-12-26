@@ -65,6 +65,7 @@ OfficeIMO.BrowserData.BrowserBookmarkFormat.SafariPropertyList = 4 -> OfficeIMO.
 OfficeIMO.BrowserData.BrowserBookmarkNode
 OfficeIMO.BrowserData.BrowserBookmarkNode.Added.get -> System.DateTimeOffset?
 OfficeIMO.BrowserData.BrowserBookmarkNode.Added.set -> void
+OfficeIMO.BrowserData.BrowserBookmarkNode.FolderPath.get -> string!
 OfficeIMO.BrowserData.BrowserBookmarkNode.Modified.get -> System.DateTimeOffset?
 OfficeIMO.BrowserData.BrowserBookmarkNode.Modified.set -> void
 OfficeIMO.BrowserData.BrowserBookmarkNode.Parent.get -> OfficeIMO.BrowserData.BrowserBookmarkFolder?
@@ -139,6 +140,7 @@ OfficeIMO.BrowserData.BrowserDownloadState.InProgress = 1 -> OfficeIMO.BrowserDa
 OfficeIMO.BrowserData.BrowserDownloadState.Unknown = 0 -> OfficeIMO.BrowserData.BrowserDownloadState
 OfficeIMO.BrowserData.BrowserHistory
 OfficeIMO.BrowserData.BrowserHistory.Browser.get -> OfficeIMO.BrowserData.BrowserKind
+OfficeIMO.BrowserData.BrowserHistory.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.BrowserData.BrowserHistory.Dispose() -> void
 OfficeIMO.BrowserData.BrowserHistory.GetDailyVisits(System.TimeZoneInfo? timeZone = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.BrowserData.BrowserDailyVisits!>!
 OfficeIMO.BrowserData.BrowserHistory.GetDownloads(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.BrowserData.BrowserDownload!>!
@@ -178,7 +180,9 @@ OfficeIMO.BrowserData.BrowserKind.Chrome = 1 -> OfficeIMO.BrowserData.BrowserKin
 OfficeIMO.BrowserData.BrowserKind.Chromium = 0 -> OfficeIMO.BrowserData.BrowserKind
 OfficeIMO.BrowserData.BrowserKind.Edge = 2 -> OfficeIMO.BrowserData.BrowserKind
 OfficeIMO.BrowserData.BrowserKind.Firefox = 4 -> OfficeIMO.BrowserData.BrowserKind
+OfficeIMO.BrowserData.BrowserKind.Opera = 6 -> OfficeIMO.BrowserData.BrowserKind
 OfficeIMO.BrowserData.BrowserKind.Safari = 5 -> OfficeIMO.BrowserData.BrowserKind
+OfficeIMO.BrowserData.BrowserKind.Vivaldi = 7 -> OfficeIMO.BrowserData.BrowserKind
 OfficeIMO.BrowserData.BrowserProfile
 OfficeIMO.BrowserData.BrowserProfile.Browser.get -> OfficeIMO.BrowserData.BrowserKind
 OfficeIMO.BrowserData.BrowserProfile.BrowserVersion.get -> string?

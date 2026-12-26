@@ -81,7 +81,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             try {
                 HashSet<string>? keptIds = null;
                 if (source != null) {
-                    XlsbWorksheetTableWriter.Rewrite(context, XlsbWorksheetTableProjector.Pair(sheet, source), new Dictionary<string, byte[]>(), new HashSet<string>());
+                    XlsbWorksheetTableWriter.Rewrite(context, XlsbWorksheetTableProjector.Pair(sheet, source), workbook, formulas, new Dictionary<string, byte[]>(), new HashSet<string>());
                     if (!ChangesTableList(document, sheet, source, workbook, formulas, out keptIds, out _)) return null;
                 }
                 XlsbWorksheetTableWriter.Create(context, keptIds);
@@ -117,7 +117,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Table, _sheet, () => {
                 _formulas.Kept.EnsureReplaced(_sheet, XlsbWriteLoss.Codes.Table);
                 XlsbWorksheetTableWriter.Rewrite(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, parts: null),
-                    XlsbWorksheetTableProjector.Pair(_sheet, _source), tableParts, tablePartNames);
+                    XlsbWorksheetTableProjector.Pair(_sheet, _source), _workbook, _formulas, tableParts, tablePartNames);
                 if (!ChangesTableList(_document, _sheet, _source, _workbook, _formulas, out HashSet<string> keptIds, out removed)) return;
                 XlsbWorksheetPackageParts opened = _package.Open(_source.PartName!, _usedIds, removed);
                 list = XlsbWorksheetTableWriter.Create(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, opened), keptIds);

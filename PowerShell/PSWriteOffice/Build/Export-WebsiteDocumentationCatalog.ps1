@@ -81,6 +81,12 @@ $familyDefinitions = @(
         nouns = @('OfficeArchive', 'OfficeCompressedData', 'OfficeZstandardDictionary')
     }
     [ordered]@{
+        id = 'browser-data'; title = 'Browser data'; description = 'Move bookmarks between browsers and PCs, export bookmarks and history, and back up browser profiles. Passwords and cookies are never read.'
+        docs = 'browser-data'; examples = "$examplesRoot/Workflows"
+        samples = @('Get-OfficeBrowserProfile', 'Backup-OfficeBrowserProfile', 'Restore-OfficeBrowserBookmark', 'Export-OfficeBrowserBookmark')
+        nouns = @('OfficeBrowser')
+    }
+    [ordered]@{
         id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, and check Content Credentials and AI labels before a file leaves your team.'
         docs = 'before-sharing'; examples = "$examplesRoot/Workflows"
         samples = @('Remove-OfficeHiddenData', 'New-OfficeHiddenDataOptions', 'Get-OfficeDocumentProvenance')
@@ -204,11 +210,11 @@ $familyDefinitions = @(
 # New-*Options and New-*Filter commands only build settings for other commands.
 # A verb that is in no group stops the build, so it is placed deliberately.
 $groupDefinitions = @(
-    [ordered]@{ id = 'create'; title = 'Create, open and save'; verbs = @('New', 'Open', 'Save', 'Close', 'Compress') }
+    [ordered]@{ id = 'create'; title = 'Create, open and save'; verbs = @('New', 'Open', 'Save', 'Close', 'Compress', 'Backup') }
     [ordered]@{ id = 'add'; title = 'Add content'; verbs = @('Add') }
     [ordered]@{ id = 'read'; title = 'Read and inspect'; verbs = @('Get', 'Find', 'Search', 'Read', 'Import', 'ConvertFrom') }
     [ordered]@{ id = 'extract'; title = 'Extract files'; verbs = @('Expand') }
-    [ordered]@{ id = 'edit'; title = 'Edit and organize'; verbs = @('Set', 'Update', 'Remove', 'Clear', 'Copy', 'Move', 'Rename', 'Edit', 'Invoke', 'Merge', 'Split', 'Resolve', 'Optimize', 'Stop') }
+    [ordered]@{ id = 'edit'; title = 'Edit and organize'; verbs = @('Set', 'Update', 'Remove', 'Clear', 'Copy', 'Move', 'Rename', 'Edit', 'Invoke', 'Merge', 'Split', 'Resolve', 'Optimize', 'Stop', 'Restore') }
     [ordered]@{ id = 'convert'; title = 'Convert, export and publish'; verbs = @('Convert', 'ConvertTo', 'Export', 'Publish', 'Send') }
     [ordered]@{ id = 'check'; title = 'Validate, protect and compare'; verbs = @('Test', 'Compare', 'Repair', 'Protect', 'Unprotect') }
     [ordered]@{ id = 'options'; title = 'Settings for other commands'; verbs = @() }

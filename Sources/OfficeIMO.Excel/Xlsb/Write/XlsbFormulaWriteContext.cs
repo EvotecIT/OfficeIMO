@@ -40,7 +40,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
             var global = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             var local = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < _source.DefinedNames.Count; index++) {
-                var name = _source.DefinedNames[index]; uint? mapped = _structure.NameIndexes[checked((uint)index + 1)];
+                var name = _source.DefinedNames[index]; uint? mapped = _structure.References.Names[checked((uint)index + 1)];
                 if (!mapped.HasValue) continue; uint id = mapped.Value;
                 if (name.LocalSheetIndex == uint.MaxValue) global[name.Name] = id;
                 else {
@@ -81,7 +81,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     /// <summary>Edited content that stays as it was loaded.</summary>
     internal XlsbKeptContent Kept => _structure.Kept;
 
-    private uint KeptNames => (uint)_structure.NameIndexes.Count(static item => item.Value.HasValue);
+    private uint KeptNames => (uint)_structure.References.Names.Count(static item => item.Value.HasValue);
 
     /// <summary>Forgets the positions of names, which change when an added name is left out.</summary>
     internal void ResetNames() {
@@ -95,7 +95,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
             XlsbDefinedName definedName = _source.DefinedNames[index];
             if (XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens)
                 && string.Equals(definedName.Name, name, StringComparison.OrdinalIgnoreCase)
-                && _structure.NameIndexes.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
+                && _structure.References.Names.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
         }
         int added = _addedFutureFunctions.IndexOf(name);
         if (added < 0) {
@@ -108,13 +108,13 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     public bool MatchesSource(string? source, string? current) => SourceFormulas.Matches(source, current);
 
     public XlsbWriteCell RebindSourceCell(XlsbWriteCell cell) {
-        if (cell.SourceRecordType == null || cell.SourceRecordData == null || !_structure.NameIndexes.Any(item => item.Value != item.Key)) return cell;
-        byte[] data = XlsbFormulaRecordRebinder.Rebind(cell.SourceRecordType.Value, cell.SourceRecordData, _structure.NameIndexes);
+        if (cell.SourceRecordType == null || cell.SourceRecordData == null || !_structure.References.HasMoves) return cell;
+        byte[] data = XlsbFormulaRecordRebinder.Rebind(cell.SourceRecordType.Value, cell.SourceRecordData, _structure.References);
         return new XlsbWriteCell(cell.Row, cell.Column, cell.StyleIndex, cell.Kind, cell.Value, cell.FormulaPayload, cell.SourceRecordType, data) { KeepsSourceMetadata = cell.KeepsSourceMetadata };
     }
 
-    public byte[] RebindSourceFormula(byte[] payload) => _structure.NameIndexes.Any(item => item.Value != item.Key)
-        ? XlsbFormulaRecordRebinder.RebindCellFormulaPayload(payload, _structure.NameIndexes) : payload;
+    public byte[] RebindSourceFormula(byte[] payload) => _structure.References.HasMoves
+        ? XlsbFormulaRecordRebinder.RebindCellFormulaPayload(payload, _structure.References) : payload;
 
     private ushort MapReference(ushort generated) {
         if (_mapped.TryGetValue(generated, out ushort mapped)) return mapped;
@@ -174,7 +174,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         // Names follow the external references, or the sheets of a workbook without any.
         int after = records.Select(static (record, index) => record.Type is BrtName or BrtEndBundleShs or BrtEndExternals ? index : -1).Max();
         if (after < 0) throw new InvalidDataException("The native XLSB workbook has no insertion point for defined names.");
-        int[] kept = _structure.NameIndexes.Where(static item => item.Value.HasValue).OrderBy(static item => item.Value).Select(static item => (int)item.Key - 1).ToArray();
+        int[] kept = _structure.References.Names.Where(static item => item.Value.HasValue).OrderBy(static item => item.Value).Select(static item => (int)item.Key - 1).ToArray();
         using var output = new ExcelMemoryLimitStream(maximumBytes);
         int name = 0;
         for (int index = 0; index < records.Count; index++) {

@@ -5334,7 +5334,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:modern-to-legacy",
@@ -7840,7 +7840,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:new-legacy-write",
@@ -8260,7 +8260,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-import",
@@ -8680,7 +8680,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-edit",
@@ -9100,7 +9100,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-preserve",
@@ -9520,7 +9520,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-to-modern",

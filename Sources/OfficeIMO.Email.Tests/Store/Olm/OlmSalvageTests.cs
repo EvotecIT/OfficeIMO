@@ -552,6 +552,38 @@ public sealed class OlmSalvageTests {
         });
     }
 
+    [Fact]
+    public void StopsReadingEntriesThatAllClaimTheRestOfTheFile() {
+        // Each header claims everything after it: a stored block with the next header, and then blocks without content.
+        const int entries = 60, tail = 2 * 1024 * 1024;
+        byte[] emptyBlock = { 0, 0, 0, 0xFF, 0xFF };
+        using var output = new MemoryStream();
+        for (int index = 0; index < entries; index++) {
+            byte[] name = Encoding.ASCII.GetBytes("Local/a" + index.ToString("D2", CultureInfo.InvariantCulture) + ".xml");
+            int length = 30 + name.Length;
+            var header = new byte[length + emptyBlock.Length];
+            BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(0), 0x04034b50);
+            BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(4), 20);
+            BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(8), 8);
+            int covered = index < entries - 1 ? length : 0;
+            BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(length + 1), (ushort)covered);
+            BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(length + 3), (ushort)~covered);
+            BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(18), tail - 1);
+            BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(22), entries * 100);
+            BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(26), (ushort)name.Length);
+            name.CopyTo(header, 30);
+            output.Write(header, 0, header.Length);
+        }
+        for (int written = 0; written < tail; written += emptyBlock.Length) output.Write(emptyBlock, 0, emptyBlock.Length);
+        DbxStoreReaderTests.WithDestination(destination => {
+            using var input = new MemoryStream(output.ToArray(), writable: false);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination);
+
+            Assert.Single(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_SALVAGE_READ_LIMIT");
+            Assert.True(report.StoppedAtLimit);
+        });
+    }
+
 #if NET8_0_OR_GREATER
     [Fact]
     public void CreatesSalvageSpillsOnlyTheCurrentUserCanOpen() {

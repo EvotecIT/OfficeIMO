@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.Xlsb {
             var workbook = new XlsbWorkbook(
                 (byte[])packageBytes.Clone(),
                 resolved.MaxPartBytes,
-                resolved.MaxPackageBytes);
+                resolved.MaxPackageBytes, resolved.MaxRecordCount);
             using var packageStream = new MemoryStream(packageBytes, writable: false);
             using var archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
             var parts = new XlsbPackagePartReader(archive, resolved);
@@ -936,7 +936,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 }
             }
 
-            if (inSheetData || inColumnInfos || inMergeCells || currentAutoFilter != null || currentFilterColumn != null || inFilterValues || inHeaderFooter) {
+            if (inSheetData || futureDepth != 0 || inColumnInfos || inMergeCells || currentAutoFilter != null || currentFilterColumn != null || inFilterValues || inHeaderFooter) {
                 throw new InvalidDataException($"The XLSB worksheet part '{partName}' contains an unterminated record collection.");
             }
             features.Complete();

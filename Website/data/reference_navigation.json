@@ -1470,6 +1470,24 @@
       ]
     },
     {
+      "id": "browser-data",
+      "title": "Browser data",
+      "summary": "Move bookmarks between browsers and PCs, export bookmarks and history, and back up browser profiles.",
+      "guide": "/docs/pswriteoffice/browser-data/",
+      "commandFamilies": [
+        "browser-data"
+      ],
+      "packages": [
+        "OfficeIMO.BrowserData"
+      ],
+      "entryTypes": [
+        "OfficeIMO.BrowserData.BrowserProfile",
+        "OfficeIMO.BrowserData.BrowserBookmarks",
+        "OfficeIMO.BrowserData.BrowserHistory",
+        "OfficeIMO.BrowserData.BrowserBackup"
+      ]
+    },
+    {
       "id": "reader",
       "title": "Extraction and OCR",
       "summary": "Read text, tables and assets from every supported format into one model, with OCR for scanned pages.",

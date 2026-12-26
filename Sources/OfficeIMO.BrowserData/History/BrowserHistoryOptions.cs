@@ -17,7 +17,7 @@ public sealed class BrowserHistoryLoadOptions {
 
     /// <summary>
     /// Removes the query string, the fragment, and a user name and password from every address. These often hold search terms
-    /// and private access tokens. A token inside the path stays. Defaults to false.
+    /// and private access tokens. Paths and page titles stay, and can hold them too. Defaults to false.
     /// </summary>
     public bool RemoveQueryStrings { get; set; }
 

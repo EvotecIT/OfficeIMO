@@ -8,14 +8,14 @@ public static class HtmlUrlPolicyEvaluator {
     /// Returns <see langword="true"/> when the raw URL value is allowed by the supplied policy.
     /// </summary>
     public static bool IsAllowed(string? rawUrl, HtmlUrlPolicy? policy, bool allowEmptyFragment = true) =>
-        Evaluate(rawUrl, policy, allowEmptyFragment).IsAllowed;
+        Evaluate(rawUrl, null, policy, allowEmptyFragment).IsAllowed;
 
     /// <summary>
     /// Resolves a raw URL against an optional base URI and returns an empty string when policy rejects it.
     /// </summary>
     public static string ResolveUrl(string? rawUrl, Uri? baseUri, HtmlUrlPolicy? policy, bool allowEmptyFragment = true) {
         var effectivePolicy = policy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
-        var evaluation = Evaluate(rawUrl, effectivePolicy, allowEmptyFragment);
+        var evaluation = Evaluate(rawUrl, baseUri, effectivePolicy, allowEmptyFragment);
         if (!evaluation.IsAllowed) {
             return string.Empty;
         }
@@ -46,7 +46,7 @@ public static class HtmlUrlPolicyEvaluator {
         if (value.Length == 0 || policy.ResolvedUrlTransform == null) return value;
         string? transformed = policy.ResolvedUrlTransform(value);
         if (string.IsNullOrWhiteSpace(transformed)) return string.Empty;
-        HtmlUrlEvaluation evaluation = Evaluate(transformed, policy, allowEmptyFragment);
+        HtmlUrlEvaluation evaluation = Evaluate(transformed, null, policy, allowEmptyFragment);
         return evaluation.IsAllowed ? evaluation.NormalizedUrl : string.Empty;
     }
 
@@ -58,7 +58,7 @@ public static class HtmlUrlPolicyEvaluator {
             : Uri.UriSchemeHttps;
 
         if (!Uri.TryCreate(scheme + ":" + candidate, UriKind.Absolute, out var resolved)) {
-            return candidate;
+            return IsAllowedScheme(scheme, policy) ? candidate : string.Empty;
         }
 
         return IsAllowedResolvedUri(resolved, policy)
@@ -66,14 +66,15 @@ public static class HtmlUrlPolicyEvaluator {
             : string.Empty;
     }
 
-    private static HtmlUrlEvaluation Evaluate(string? rawUrl, HtmlUrlPolicy? policy, bool allowEmptyFragment) {
+    private static HtmlUrlEvaluation Evaluate(string? rawUrl, Uri? baseUri, HtmlUrlPolicy? policy, bool allowEmptyFragment) {
         if (string.IsNullOrWhiteSpace(rawUrl)) {
             return HtmlUrlEvaluation.Rejected;
         }
 
         var effectivePolicy = policy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
-        string candidate = rawUrl!.Trim();
-        if (ContainsUrlControlCharacter(candidate)) {
+        // The policy judges the address that a browser would use, and that address is what callers write.
+        string candidate = HtmlWebAddress.Read(rawUrl!, baseUri);
+        if (candidate.Length == 0 || ContainsUrlControlCharacter(candidate)) {
             return HtmlUrlEvaluation.Rejected;
         }
 
@@ -99,14 +100,15 @@ public static class HtmlUrlPolicyEvaluator {
                 : HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: true);
         }
 
-        if (LooksLikeUncPath(candidate)) {
-            return effectivePolicy.DisallowFileUrls
+        if (HtmlWebAddress.IsUncPath(candidate)) {
+            // On a web page the same text is a protocol-relative address.
+            return effectivePolicy.DisallowFileUrls || !effectivePolicy.AllowProtocolRelativeUrls
                 ? HtmlUrlEvaluation.Rejected
                 : HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: false);
         }
 
-        if (Uri.TryCreate(candidate, UriKind.Absolute, out var absoluteUri)) {
-            return IsAllowedResolvedUri(absoluteUri, effectivePolicy)
+        if (HtmlWebAddress.GetScheme(candidate) is { } scheme) {
+            return IsAllowedScheme(scheme, effectivePolicy)
                 ? HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: false)
                 : HtmlUrlEvaluation.Rejected;
         }
@@ -114,12 +116,9 @@ public static class HtmlUrlPolicyEvaluator {
         return HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: true);
     }
 
-    private static bool IsAllowedResolvedUri(Uri uri, HtmlUrlPolicy policy) {
-        string scheme = uri.Scheme ?? string.Empty;
-        if (scheme.Length == 0) {
-            return true;
-        }
+    private static bool IsAllowedResolvedUri(Uri uri, HtmlUrlPolicy policy) => IsAllowedScheme(uri.Scheme, policy);
 
+    private static bool IsAllowedScheme(string scheme, HtmlUrlPolicy policy) {
         if (policy.DisallowScriptUrls
             && (scheme.Equals("javascript", StringComparison.OrdinalIgnoreCase)
                 || scheme.Equals("vbscript", StringComparison.OrdinalIgnoreCase))) {
@@ -160,12 +159,6 @@ public static class HtmlUrlPolicyEvaluator {
         return value.Length >= 2
                && char.IsLetter(value[0])
                && value[1] == ':';
-    }
-
-    private static bool LooksLikeUncPath(string value) {
-        return value.Length >= 2
-               && value[0] == '\\'
-               && value[1] == '\\';
     }
 
     private readonly struct HtmlUrlEvaluation {

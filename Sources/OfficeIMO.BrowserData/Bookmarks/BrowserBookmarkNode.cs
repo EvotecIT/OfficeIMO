@@ -31,8 +31,11 @@ public abstract class BrowserBookmarkNode {
         return copy;
     }
 
-    /// <summary>The folder names above this item, starting with the root folder, joined with "/".</summary>
-    internal string FolderPath {
+    /// <summary>
+    /// The folder names above this item, starting with the top folder, joined with "/". A "/" inside a name is written as "\/".
+    /// Empty for a top folder and a removed item.
+    /// </summary>
+    public string FolderPath {
         get {
             var names = new List<string>();
             for (BrowserBookmarkFolder? folder = Parent; folder != null; folder = folder.Parent) names.Add(BookmarkText.PathSegment(folder.Title));
@@ -54,6 +57,9 @@ public sealed class BrowserBookmark : BrowserBookmarkNode {
     private string _url;
 
     internal BrowserBookmark(string url) => _url = BookmarkText.Valid(url ?? throw new ArgumentNullException(nameof(url)));
+
+    /// <summary>A bookmark whose address went through <see cref="BookmarkText.Valid"/> before.</summary>
+    internal static BrowserBookmark FromValidAddress(string title, string url) => new(string.Empty) { Title = title, _url = url };
 
     /// <summary>The address as text. It can use any scheme, <c>javascript:</c> and <c>data:</c> included, and is never opened.</summary>
     public string Url {
