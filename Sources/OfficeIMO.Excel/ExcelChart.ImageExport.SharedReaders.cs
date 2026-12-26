@@ -20,10 +20,10 @@ namespace OfficeIMO.Excel {
 
         private static OfficeChartLayout ImageExportWithCategoryGeometry(OfficeChartLayout layout, OfficeXmlNode plotArea,
             OfficeXmlNode scheme, SourceFormatReader cells) =>
-            layout.WithCategoryGeometry(plotArea, scheme, cells.Read);
+            layout.WithCategoryGeometry(plotArea, scheme, cells.Cells);
 
         private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, SourceFormatReader cells) =>
-            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Read, axis => HasUnresolvedSourceFormats(plotArea, axis, cells));
+            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Cells, axis => HasUnresolvedSourceFormats(plotArea, axis, cells, withoutCache: true));
 
         private static OfficeChartPointStyle? ImageExportReadSeriesStyle(OfficeXmlNode series, OfficeXmlNode scheme) =>
             OfficeOpenXmlChartPointStyles.ReadSeriesStyle(series, scheme);

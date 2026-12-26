@@ -12,7 +12,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     internal static OfficeChartPlotDetails WithCategories(OfficeChartPlotDetails details, OfficeXmlNode plot, OfficeXmlNode scheme,
         OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         OfficeXmlNode axis = PrimaryCategoryAxis(plot);
-        OfficeXmlNode categories = FirstCategories(plot);
+        OfficeXmlNode categories = FirstCategories(plot, cells);
         if (HasUnsupportedDateAxes(plot, cells))
             OfficeOpenXmlChartFidelityScope.Record("All points are placed on the primary category axis, although the secondary one places them differently.");
         if (IsDateAxis(axis, plot, cells)) details = details with { DateAxis = ReadDateAxis(axis, cells) };
@@ -47,7 +47,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     // Whether the category axes place the same points differently. All points are drawn on the primary one.
     private static bool HasUnsupportedDateAxes(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         List<OfficeXmlNode> axes = CategoryAxes(plot);
-        OfficeXmlNode categories = FirstCategories(plot);
+        OfficeXmlNode categories = FirstCategories(plot, cells);
         if (axes.Count < 2) return false;
         List<OfficeXmlNode> dateAxes = axes.Where(axis => IsDateAxis(axis, plot, cells)).ToList();
         if (dateAxes.Count == 0) return false;
@@ -66,7 +66,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     /// automatic does with any numbers. Radar charts have no date axis.
     /// </summary>
     private static bool IsDateAxis(OfficeXmlNode axis, OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells) {
-        OfficeXmlNode categories = FirstSeries(plot).Child(NsC, "cat");
+        OfficeXmlNode categories = FirstSeries(plot, cells).Child(NsC, "cat");
         if (axis.IsNone || plot.Child(NsC, "radarChart").Exists || !HasNumericCategories(categories)) return false;
         bool automatic = axis.Child(NsC, "auto") is not { IsNone: false } setting || setting.BoolVal() != false;
         return automatic
@@ -83,7 +83,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     private static OfficeChartDateAxis ReadDateAxis(OfficeXmlNode axis, OfficeOpenXmlChartSourceFormats.CellReader? cells) => new(ReadUnit(axis, "baseTimeUnit"),
         axis.Child(NsC, "majorUnit").DoubleVal() ?? axis.Child(NsC, "tickLblSkip").UIntVal(), ReadUnit(axis, "majorTimeUnit"),
         ReadNumberFormat(axis, cells) ?? (OfficeOpenXmlChartSourceFormats.FollowsCells(axis)
-            ? OfficeOpenXmlChartSourceFormats.Read(FirstCategories(axis.Parent), cells)?.Shared : null)) {
+            ? OfficeOpenXmlChartSourceFormats.Read(FirstCategories(axis.Parent, cells), cells)?.Shared : null)) {
         MinorUnit = axis.Child(NsC, "minorUnit").DoubleVal(),
         MinorTimeUnit = ReadUnit(axis, "minorTimeUnit"),
         Minimum = axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(),
@@ -96,9 +96,9 @@ internal static class OfficeOpenXmlChartCategoryDetails {
     /// </summary>
     internal static string? ReadNumberFormat(OfficeXmlNode axis, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         if (!axis.IsChart("catAx") && !axis.IsChart("dateAx")) return null;
-        OfficeChartSourceFormats? formats = OfficeOpenXmlChartSourceFormats.Read(FirstCategories(axis.Parent), cells);
+        OfficeChartSourceFormats? formats = OfficeOpenXmlChartSourceFormats.Read(FirstCategories(axis.Parent, cells), cells);
         // Text does not change with a number format, except for numbers stored as text.
-        if (formats == null && HasOnlyWords(FirstCategories(axis.Parent))) return null;
+        if (formats == null && HasOnlyWords(FirstCategories(axis.Parent, cells))) return null;
         bool follows = OfficeOpenXmlChartSourceFormats.FollowsCells(axis);
         string? format = follows ? formats?.Shared : axis.Child(NsC, "numFmt").Attribute("formatCode");
         if (follows && formats?.Points != null) {
@@ -124,13 +124,14 @@ internal static class OfficeOpenXmlChartCategoryDetails {
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double _));
     }
 
-    private static OfficeXmlNode FirstSeries(OfficeXmlNode plot) => plot.Children().ToList()
+    // Office leaves out series whose cells are all hidden, and their categories with them.
+    private static OfficeXmlNode FirstSeries(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells) => plot.Children().ToList()
         .Where(group => group.LocalName.EndsWith("Chart", StringComparison.Ordinal))
-        .Select(group => group.Child(NsC, "ser")).FirstOrDefault(series => series.Exists);
+        .SelectMany(group => group.Children(NsC, "ser").ToList()).FirstOrDefault(series => cells?.Plots(series) != false);
 
-    private static OfficeXmlNode FirstCategories(OfficeXmlNode plot) => plot.Children().ToList()
+    private static OfficeXmlNode FirstCategories(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) => plot.Children().ToList()
         .Where(group => group.LocalName.EndsWith("Chart", StringComparison.Ordinal))
-        .SelectMany(group => group.Children(NsC, "ser").ToList()).Select(series => series.Child(NsC, "cat")).FirstOrDefault(item => item.Exists);
+        .SelectMany(group => group.Children(NsC, "ser").ToList()).Where(series => cells?.Plots(series) != false).Select(series => series.Child(NsC, "cat")).FirstOrDefault(item => item.Exists);
 
     private static bool HasNumericCategories(OfficeXmlNode categories) =>
         categories.Child(NsC, "numRef").Child(NsC, "numCache").Exists || categories.Child(NsC, "numLit").Exists;

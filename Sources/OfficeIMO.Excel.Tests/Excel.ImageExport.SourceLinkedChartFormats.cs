@@ -200,6 +200,37 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(Draw(missing).Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
 
+    [Fact]
+    public void ChartAxis_TakesFormatsFromTheFirstSeriesThatIsNotHidden() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Hidden");
+        for (int row = 1; row <= 2; row++)
+            for (int column = 1; column <= 4; column++) {
+                sheet.Cell(row, column).Value(row * .25);
+                sheet.Cell(row, column).NumberFormat(column <= 2 ? "0%" : column == 3 ? "0.000" : "0.0000");
+            }
+        sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("First", "A1:A2", "B1:B2"), new ExcelChartSeriesRange("Second", "A1:A2", "D1:D2") }),
+            new ExcelChartOptions { Row = 6, Column = 6 });
+        sheet.ColumnHidden(2, true);
+        using ExcelDocument numeric = SdkPackageSnapshot.EditAndLoad(document, package => {
+            foreach (var series in package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<DocumentFormat.OpenXml.Drawing.Charts.BarChartSeries>()) {
+                var values = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Values>()!;
+                var categories = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.CategoryAxisData>()!;
+                string column = values.NumberReference!.Formula!.Text.Contains("$B$") ? "A" : "C";
+                var reference = (DocumentFormat.OpenXml.Drawing.Charts.NumberReference)values.NumberReference.CloneNode(true);
+                reference.Formula!.Text = "Hidden!$" + column + "$1:$" + column + "$2";
+                categories.RemoveAllChildren();
+                categories.Append(reference);
+            }
+        });
+
+        string svg = System.Text.Encoding.UTF8.GetString(numeric["Hidden"].Range("F1:P28").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Contains(">0.500<", svg);
+        Assert.Contains(">0.5000<", svg);
+        Assert.DoesNotContain("50%", svg);
+    }
+
     private static ExcelDocument EditStylesheet(ExcelDocument document, Action<DocumentFormat.OpenXml.Spreadsheet.Stylesheet> edit) =>
         SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!));
 }

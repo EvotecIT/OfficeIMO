@@ -28,7 +28,8 @@ system's region (`1 250,00`). It shows that:
 
 **Number formats**
 
-- `sourceLinked="1"` and an absent `c:numFmt` both follow the cells. The code stored beside `sourceLinked="1"` is ignored.
+- `sourceLinked="1"` and an absent `c:numFmt` both follow the cells. The code stored beside `sourceLinked="1"` is ignored,
+  also when the cache has no format, which counts as `General`.
 - A value axis takes the format of the first point of its first series, in the order of the file. An axis of 100% stacks
   shows `0%`.
 - Each data label, category name and data table cell takes the format of its own point. Category names in labels

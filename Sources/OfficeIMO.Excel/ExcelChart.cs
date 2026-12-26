@@ -231,7 +231,7 @@ namespace OfficeIMO.Excel {
                 }
                 chartData = ApplyImageExportSeriesStyles(chartPart, chartData, ExcelPartRef.Workbook(_document),
                     selectVisibleAmountsFrom == null ? null : ExcelChartUtils.CreateVisibleNodeAmountSelector(selectVisibleAmountsFrom),
-                    cells == null ? null : cells.Read);
+                    cells?.Cells);
                 chartData = ExcelChartUtils.RemoveSeries(chartData, hiddenSeries);
                 // With every series hidden Excel plots nothing, which no snapshot can stand for.
                 if (chartData.Series.Count == 0) {

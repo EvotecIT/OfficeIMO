@@ -27,9 +27,12 @@ namespace OfficeIMO.Excel {
         // The export's own diagnostics name formats that are not drawn, so the shared reader's note is taken back.
         private static string? GetImageExportCategoryAxisNumberFormat(OfficeXmlNode categoryAxis, SourceFormatReader cells, out bool unsupported) {
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
-            string? format = OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(categoryAxis, cells.Read);
+            string? format = OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(categoryAxis, cells.Cells);
             unsupported = OfficeOpenXmlChartFidelityScope.Checkpoint > checkpoint;
             OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+            if (format == null && !unsupported && OfficeOpenXmlChartSourceFormats.FollowsCells(categoryAxis) &&
+                HasUnresolvedSourceFormats(categoryAxis.Parent, categoryAxis, cells, withoutCache: true))
+                return ReadStoredAxisFormat(categoryAxis);
             return format;
         }
 
@@ -125,11 +128,14 @@ namespace OfficeIMO.Excel {
         private static string? GetImageExportAxisNumberFormat(OfficeXmlNode axis, SourceFormatReader cells) {
             string? stored = axis.Child(C, "numFmt").Attribute("formatCode");
             string? value = !axis.Is(C, "valAx") || !OfficeOpenXmlChartSourceFormats.FollowsCells(axis) ? stored
-                : OfficeOpenXmlChartSourceFormats.ReadValueAxis(axis, cells.Read) ??
-                // Excel stores the format of the cells with the axis, which stands in for cells that cannot be read.
-                    (!string.IsNullOrWhiteSpace(stored) && HasUnresolvedSourceFormats(axis.Parent, axis, cells) ? stored : "General");
+                : OfficeOpenXmlChartSourceFormats.ReadValueAxis(axis, cells.Cells) ??
+                    (HasUnresolvedSourceFormats(axis.Parent, axis, cells, withoutCache: true) ? ReadStoredAxisFormat(axis) : null) ?? "General";
             return string.IsNullOrWhiteSpace(value) ? null : value!.Trim();
         }
+
+        // Excel stores the format of the cells with the axis, which stands in for cells and points without a known one.
+        private static string? ReadStoredAxisFormat(OfficeXmlNode axis) =>
+            axis.Child(C, "numFmt").Attribute("formatCode") is string stored && !OfficeOpenXmlChartSourceFormats.IsGeneral(stored) ? stored.Trim() : null;
 
         private static OfficeChartAxisTickMark GetImageExportAxisTickMark(OfficeXmlNode axis, bool major) {
             string? value = axis.Child(C, major ? "majorTickMark" : "minorTickMark").Val();

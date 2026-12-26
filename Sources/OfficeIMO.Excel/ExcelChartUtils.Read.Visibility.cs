@@ -105,19 +105,19 @@ namespace OfficeIMO.Excel {
         /// <see cref="SelectVisiblePoints(ExcelPartRef, ExcelSheet, ExcelChartData, out bool[])"/> keeps their values.</summary>
         internal static Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>> CreateVisibleNodeAmountSelector(
             ExcelSheet contextSheet) {
-            Func<OfficeXmlNode, int, int[]?> offsets = CreateVisibleOffsetReader(contextSheet);
+            Func<OfficeXmlNode, int?, int[]?> offsets = CreateVisibleOffsetReader(contextSheet);
             return (source, amounts) => Select(amounts, offsets(source, amounts.Count));
         }
 
-        /// <summary>Finds the visible cells of a source range with the given number of cells; null when none is hidden.</summary>
-        internal static Func<OfficeXmlNode, int, int[]?> CreateVisibleOffsetReader(ExcelSheet contextSheet) {
+        /// <summary>Finds the visible cells of a source range, which holds the given number of cells when there is one; null when none is hidden.</summary>
+        internal static Func<OfficeXmlNode, int?, int[]?> CreateVisibleOffsetReader(ExcelSheet contextSheet) {
             var hiddenCellsBySheet = new Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells>();
             return (source, count) => GetVisibleOffsets(source, count, contextSheet, hiddenCellsBySheet);
         }
 
         // The visible cells of a source range, as offsets into its cached points; null when the range does not map one
         // cell to each cached point or nothing in it is hidden.
-        private static int[]? GetVisibleOffsets(OfficeXmlNode source, int count, ExcelSheet contextSheet,
+        private static int[]? GetVisibleOffsets(OfficeXmlNode source, int? count, ExcelSheet contextSheet,
             Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells> hiddenCellsBySheet) =>
             TryGetHiddenCells(source, count, contextSheet, hiddenCellsBySheet, out OfficeOpenXmlChartHiddenCells hidden, out var range)
                 ? hidden.GetVisibleOffsets(range.FirstRow, range.LastRow, range.FirstColumn, range.LastColumn) : null;

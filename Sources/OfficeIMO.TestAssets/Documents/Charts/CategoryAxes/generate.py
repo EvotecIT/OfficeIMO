@@ -1,6 +1,7 @@
 """Reproduce the date-axis, multi-level category and data-table cohort using the existing chart package writer."""
 import datetime
 import importlib.util
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -232,7 +233,7 @@ def mark_dates(cells):
     def read(chart):
         result = cells(chart)
         for match in g.CELL_REFERENCE.finditer(chart):
-            if '<c:formatCode>m/d/yyyy</c:formatCode>' in match.group(6):
+            if re.search('<c:formatCode>[^<]*y', match.group(6)):
                 for (row, column), (kind, value) in list(result.items()):
                     if column == match.group(1) and int(match.group(2)) <= row <= int(match.group(4) or match.group(2)):
                         result[(row, column)] = ('date', value)

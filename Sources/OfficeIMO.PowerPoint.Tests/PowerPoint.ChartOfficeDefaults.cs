@@ -86,6 +86,22 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("primary category axis"));
     }
 
+    // PowerPoint takes the format of point 0 wherever it is stored, and General when the points have none, whatever the axis stores.
+    [Theory]
+    [InlineData("<c:formatCode>0.00</c:formatCode>", " formatCode=\"0%\"", "20%")]
+    [InlineData("", "", "0.2")]
+    public void LinkedValueAxesFollowTheFirstPoint(string common, string first, string expected) {
+        string source = "<c:val><c:numRef><c:f>Sheet1!$B$2:$B$3</c:f><c:numCache>" + common + "<c:ptCount val=\"2\"/><c:pt idx=\"1\"><c:v>0.4</c:v></c:pt><c:pt idx=\"0\"" + first +
+            "><c:v>0.3</c:v></c:pt></c:numCache></c:numRef></c:val>";
+        string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", string.Empty).Replace(Values(), source);
+        int axis = chart.IndexOf("<c:valAx>", StringComparison.Ordinal);
+        chart = chart.Substring(0, axis) + System.Text.RegularExpressions.Regex.Replace(chart.Substring(axis), "<c:numFmt [^>]*/>", "<c:numFmt formatCode=\"0.000\" sourceLinked=\"1\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+    }
+
     // Titles that name the heading font of the theme for only some of their text were always drawn in it.
     [Fact]
     public void ScatterTitlesThatPartlyNameTheHeadingFontAreDrawnInStrictMode() {

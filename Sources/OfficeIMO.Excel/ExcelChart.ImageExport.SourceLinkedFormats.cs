@@ -18,22 +18,27 @@ public sealed partial class ExcelChart {
         private string?[]? _numberFormats;
         private bool _hasNumberFormats;
 
-        internal SourceFormatReader(ExcelChart chart) => _chart = chart;
+        internal SourceFormatReader(ExcelChart chart) {
+            _chart = chart;
+            Cells = new OfficeOpenXmlChartSourceFormats.CellReader(Read, source => source.Exists && VisibleOffsets?.Invoke(source, null) is { Length: 0 });
+        }
 
         /// <summary>Finds the visible cells of a chart that leaves out hidden ones.</summary>
-        internal Func<OfficeXmlNode, int, int[]?>? VisibleOffsets { get; set; }
+        internal Func<OfficeXmlNode, int?, int[]?>? VisibleOffsets { get; set; }
+
+        /// <summary>The cells as the shared chart readers use them.</summary>
+        internal OfficeOpenXmlChartSourceFormats.CellReader Cells { get; }
 
         /// <summary>Whether formats stored with the chart stood in for cells that could not be read.</summary>
         internal bool UsedStoredFormats { get; private set; }
 
-        internal OfficeChartSourceFormats? Read(OfficeXmlNode source) {
+        private OfficeChartSourceFormats? Read(OfficeXmlNode source) {
             OfficeChartSourceFormats? formats = ReadCells(source);
             if (formats == null) {
                 formats = OfficeOpenXmlChartSourceFormats.Read(source);
                 UsedStoredFormats |= source.Child(C, "numRef").Exists;
             }
-            return formats != null && VisibleOffsets != null && GetCellCount(source) is int count && VisibleOffsets(source, count) is { } visible
-                ? formats.Select(visible) : formats;
+            return formats?.Points != null && VisibleOffsets?.Invoke(source, null) is { } visible ? formats.Select(visible) : formats;
         }
 
         internal bool Resolves(OfficeXmlNode source) => ReadCells(source) != null;
@@ -51,9 +56,6 @@ public sealed partial class ExcelChart {
                 (long)(address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1) > 100_000L) return null;
             return address;
         }
-
-        private static int? GetCellCount(OfficeXmlNode source) => GetAddress(source, out _) is { } address
-            ? (address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1) : null;
 
         private OfficeChartSourceFormats? Resolve(OfficeXmlNode source) {
             if (GetAddress(source, out string sheetName) is not { } address) return null;
@@ -87,7 +89,8 @@ public sealed partial class ExcelChart {
         }
     }
 
-    private static bool HasUnresolvedSourceFormats(OfficeXmlNode plot, OfficeXmlNode axis, SourceFormatReader cells) {
+    // Whether cells of an axis cannot be read; with withoutCache, only when the chart stores nothing but General for them.
+    private static bool HasUnresolvedSourceFormats(OfficeXmlNode plot, OfficeXmlNode axis, SourceFormatReader cells, bool withoutCache = false) {
         uint? id = axis.Child(C, "axId").UInt32Val();
         if (!id.HasValue) return false;
         foreach (OfficeXmlNode layer in plot.Children()) {
@@ -97,7 +100,8 @@ public sealed partial class ExcelChart {
             foreach (OfficeXmlNode series in layer.Children()) {
                 if (series.LocalName != "ser") continue;
                 OfficeXmlNode source = GetSourceLinkedAxisSource(series, axis, horizontal);
-                if (source.Child(C, "numRef").Exists && !cells.Resolves(source)) return true;
+                if (source.Child(C, "numRef").Exists && !cells.Resolves(source) &&
+                    (!withoutCache || !OfficeOpenXmlChartSourceFormats.HasCachedFormat(source))) return true;
             }
         }
         return false;
