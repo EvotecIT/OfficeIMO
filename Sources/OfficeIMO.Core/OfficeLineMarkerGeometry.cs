@@ -35,9 +35,11 @@ internal static class OfficeLineMarkerGeometry {
         var commands = shape.PathCommands.ToList();
         // A path of several contours carries its markers on the first and the last one, which this does not shorten.
         if (commands.Count < 2 || commands.Skip(1).Any(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close)) return shape;
+        int lastIndex = commands.Count - 1;
+        commands[lastIndex] = ToCubic(commands[lastIndex - 1].Point, commands[lastIndex]);
+        commands[1] = ToCubic(commands[0].Point, commands[1]);
         commands[0] = OfficePathCommand.MoveTo(Move(commands[0].Point, start));
         commands[1] = MoveCommand(commands[1], start, default);
-        int lastIndex = commands.Count - 1;
         commands[lastIndex] = MoveCommand(commands[lastIndex], default, end);
         return shape.WithPathCommands(commands);
 
@@ -46,6 +48,11 @@ internal static class OfficeLineMarkerGeometry {
             return length > 0D && distance > 0D ? new OfficePoint(-outward.X / length * distance, -outward.Y / length * distance) : default;
         }
         static OfficePoint Move(OfficePoint point, OfficePoint offset) => new OfficePoint(point.X + offset.X, point.Y + offset.Y);
+        // Both ends of a quadratic curve share one control point, which cannot move with one of them alone.
+        static OfficePathCommand ToCubic(OfficePoint from, OfficePathCommand command) => command.Kind != OfficePathCommandKind.QuadraticBezierTo ? command
+            : OfficePathCommand.CubicBezierTo(TowardsControl(from, command.ControlPoint1), TowardsControl(command.Point, command.ControlPoint1), command.Point);
+        static OfficePoint TowardsControl(OfficePoint point, OfficePoint control) =>
+            new OfficePoint(point.X + (control.X - point.X) * 2D / 3D, point.Y + (control.Y - point.Y) * 2D / 3D);
         static OfficePathCommand MoveCommand(OfficePathCommand command, OfficePoint first, OfficePoint last) => command.Kind switch {
             OfficePathCommandKind.CubicBezierTo => OfficePathCommand.CubicBezierTo(Move(command.ControlPoint1, first), Move(command.ControlPoint2, last), Move(command.Point, last)),
             OfficePathCommandKind.LineTo => OfficePathCommand.LineTo(Move(command.Point, last)),

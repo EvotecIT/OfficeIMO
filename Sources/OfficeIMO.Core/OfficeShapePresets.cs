@@ -28,7 +28,7 @@ internal static partial class OfficeShapePresets {
                 shape = OfficeShape.Rectangle(width, height);
                 return true;
             case "round2samerect":
-                shape = RoundedPairs(width, height, horizontalFlip, verticalFlip, 0.16667D, 0D);
+                shape = RoundedPairs(width, height, horizontalFlip, verticalFlip, 0.16667D, 0D, width, height);
                 return shape != null;
             case "roundrect":
             case "roundrectangle":
@@ -455,15 +455,15 @@ internal static partial class OfficeShapePresets {
             shape.PathLeavesFrame = m < 0D || m > 1D;
             return true;
         }
-        if (adjustments != null && normalized == "round2samerect") {
-            shape = RoundedPairs(width, height, horizontalFlip, verticalFlip,
-                Fraction(adjustments.TryGetValue("adj1", out long upper) ? upper : 16667L, 0.5D), Fraction(adjustments.TryGetValue("adj2", out long lower) ? lower : 0L, 0.5D));
-            return shape != null;
-        }
         if (adjustments != null && HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)
             && scaleX > 0D && scaleY > 0D && !double.IsInfinity(scaleX) && !double.IsInfinity(scaleY)) {
             double w = width / scaleX, h = height / scaleY, shortSide = Math.Min(w, h);
             OfficePoint P(double x, double y) => new OfficePoint((horizontalFlip ? w - x : x) * scaleX, (verticalFlip ? h - y : y) * scaleY);
+            if (normalized == "round2samerect") {
+                shape = RoundedPairs(width, height, horizontalFlip, verticalFlip,
+                    Fraction(adjustments.TryGetValue("adj1", out long upper) ? upper : 16667L, 0.5D), Fraction(adjustments.TryGetValue("adj2", out long lower) ? lower : 0L, 0.5D), w, h);
+                return shape != null;
+            }
             if (normalized == "chevron") {
                 // The tip may exceed the shorter side when the shape is wider than it is tall; it stops at the width.
                 double tip = Math.Min(w, shortSide * Fraction(adjustments.TryGetValue("adj", out long tipValue) ? tipValue : 50000L, double.MaxValue));
@@ -488,11 +488,11 @@ internal static partial class OfficeShapePresets {
         return TryCreate(presetName, width, height, horizontalFlip, verticalFlip, out shape);
     }
 
-    /// <summary>A rectangle whose two upper and two lower corners have a radius each, as a share of the shorter side.</summary>
-    private static OfficeShape? RoundedPairs(double width, double height, bool horizontalFlip, bool verticalFlip, double upper, double lower) {
+    /// <summary>A rectangle whose two upper and two lower corners have a radius each, as a share of the shorter side of the size it was drawn in.</summary>
+    private static OfficeShape? RoundedPairs(double width, double height, bool horizontalFlip, bool verticalFlip, double upper, double lower, double ownWidth, double ownHeight) {
         if (!HasArea(width, height)) return null;
         const double k = 0.4477152501692064D;
-        double side = Math.Min(width, height), ux = upper * side / width, uy = upper * side / height, lx = lower * side / width, ly = lower * side / height;
+        double side = Math.Min(ownWidth, ownHeight), ux = upper * side / ownWidth, uy = upper * side / ownHeight, lx = lower * side / ownWidth, ly = lower * side / ownHeight;
         return Path(width, height, horizontalFlip, verticalFlip,
             OfficePathCommand.MoveTo(ux, 0D), OfficePathCommand.LineTo(1D - ux, 0D),
             OfficePathCommand.CubicBezierTo(1D - ux * k, 0D, 1D, uy * k, 1D, uy), OfficePathCommand.LineTo(1D, 1D - ly),

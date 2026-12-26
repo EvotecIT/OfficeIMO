@@ -2538,6 +2538,10 @@ public partial class DrawingTests {
         Assert.Equal(new OfficePoint(180, 0), plain!.Points[1]);
         Assert.True(OfficeShapePresets.TryCreate("leftArrow", 200, 40, new Dictionary<string, long>(), out OfficeShape? left));
         Assert.Equal(new[] { new OfficePoint(200, 10), new OfficePoint(20, 30), new OfficePoint(0, 20) }, new[] { left!.Points[0], left.Points[2], left.Points[4] });
+        // A group stretching a square twice as wide stretches its corners too.
+        Assert.True(OfficeShapePresets.TryCreate("round2SameRect", 200, 100, new Dictionary<string, long>(), out OfficeShape? rounded, scaleX: 2, scaleY: 1));
+        Assert.Equal(33.334, rounded!.PathCommands[0].Point.X, 6);
+        Assert.Equal(16.667, rounded.PathCommands[2].Point.Y, 6);
         // A group stretching a square chevron twice as wide stretches its tip too.
         Assert.True(OfficeShapePresets.TryCreate("chevron", 200, 100, new Dictionary<string, long> { ["adj"] = 28000 }, out OfficeShape? stretched, scaleX: 2, scaleY: 1));
         Assert.Equal(200 - 56, stretched!.Points[1].X, 6);
