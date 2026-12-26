@@ -263,6 +263,42 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(middle + (pdf.GetPage(1).Width - 612D) / 2D, (letters[0].StartBaseLine.X + letters[4].EndBaseLine.X) / 2D, 0);
     }
 
+    // The default distances around the text of a VML text box take up more than the box has.
+    [Theory]
+    [InlineData("width:10pt;height:200pt")]
+    [InlineData("width:200pt;height:6pt")]
+    public void SaveAsPdf_SmallTextBoxKeepsItsText(string size) {
+        using PdfPigDocument pdf = Render(VmlCoverTextBox(size, "<w:p><w:r><w:t>IN</w:t></w:r></w:p>") + Exact("BODY", 20D));
+        Assert.Contains("BODY", string.Concat(pdf.GetPages().Select(page => page.Text)));
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("<w:pPr><w:bidi/></w:pPr>", true)]
+    public void SaveAsPdf_TextBoxParagraphKeepsItsDirection(string properties, bool rightToLeft) {
+        using PdfPigDocument pdf = Render(VmlCoverTextBox("width:300pt;height:60pt",
+            "<w:p>" + properties + "<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">12 </w:t></w:r><w:r><w:t>ABC</w:t></w:r></w:p>"));
+        double X(string text) => pdf.GetPage(1).Letters.First(letter => letter.Value == text).StartBaseLine.X;
+        Assert.Equal(rightToLeft, X("1") > X("A"));
+    }
+
+    private static string VmlCoverTextBox(string size, string content) =>
+        "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:r><w:pict>" +
+        $"<v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;margin-left:72pt;margin-top:72pt;{size}\" stroked=\"f\"><v:textbox><w:txbxContent>{content}</w:txbxContent></v:textbox></v:rect>" +
+        "</w:pict></w:r></w:p></w:sdtContent></w:sdt>";
+
+    // The markup shows a moved watermark at both ends; the final document has it only where it went.
+    [Theory]
+    [InlineData(WordPdfMarkupView.Inline, true)]
+    [InlineData(WordPdfMarkupView.Final, false)]
+    public void SaveAsPdf_WatermarkMovedAwayIsLeftOutOfTheFinalDocument(WordPdfMarkupView view, bool drawn) {
+        using WordDocument document = Load(Exact("BODY", 20D), "<w:p><w:moveFrom w:id=\"7\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"PowerPlusWaterMarkObject1\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;width:300pt;height:100pt;z-index:-251658752;mso-position-horizontal:center;mso-position-vertical:center\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Arial&quot;;font-size:1pt\" string=\"DRAFT\"/></v:shape></w:pict></w:r></w:moveFrom></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = view }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(drawn, pdf.GetPage(1).Letters.Any(letter => letter.PointSize > 50D));
+    }
+
     // The spaces a line ends with don't take the size of the larger word that starts the next line.
     [Fact]
     public void SaveAsPdf_LargerWordOnTheNextLineLeavesTheLineAboveItsHeight() {

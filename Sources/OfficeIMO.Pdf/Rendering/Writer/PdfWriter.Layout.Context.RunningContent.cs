@@ -285,16 +285,17 @@ internal static partial class PdfWriter {
             int count = LargestFitting(all.Count - 1, limit, kept => all.Take(kept).ToList());
             blocks = all.Take(count).ToList();
             var framed = all[count] as ContainerBlock;
-            if ((framed == null ? all[count] as TableBlock : framed.FramedTable) is { Style: var style } table) {
+            if ((framed == null ? all[count] as TableBlock : framed.FramedTable) is { } table) {
+                PdfTableStyle style = table.GetLayoutStyle(source);
                 IReadOnlyList<IPdfBlock> WithRows(int rows) {
                     if (rows == table.Rows.Count) return all.Take(count + 1).ToList();
                     var part = new TableBlock(table.Cells.Take(rows).Select(row => row.ToArray()), table.Alignment,
-                        style == null ? null : DeferredTableBlock.CreateRowsStyle(style, Enumerable.Range(0, rows).ToArray()));
+                        DeferredTableBlock.CreateRowsStyle(style, Enumerable.Range(0, rows).ToArray()));
                     return all.Take(count).Append(framed == null ? part : new ContainerBlock(part)).ToList();
                 }
                 // The first row of a table stays, however tall it is, and so does a table that cannot end after any row.
-                int first = (style?.FooterRowCount ?? 0) > 0 || table.Cells.Any(row => row.Any(cell => cell.RowSpan > 1))
-                    ? table.Rows.Count : Math.Max(1, style?.HeaderRowCount ?? 0);
+                int first = style.FooterRowCount > 0 || table.Cells.Any(row => row.Any(cell => cell.RowSpan > 1))
+                    ? table.Rows.Count : Math.Max(1, style.HeaderRowCount);
                 int kept = Math.Max(first, LargestFitting(table.Rows.Count, limit, rows => WithRows(Math.Max(first, rows))));
                 if (Measure(WithRows(kept)) <= most) blocks = WithRows(kept);
             }

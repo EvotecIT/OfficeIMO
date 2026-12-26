@@ -3218,6 +3218,7 @@ OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.set -> void
 abstract OfficeIMO.Drawing.OfficeImageEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 abstract OfficeIMO.OfficeOutputOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 abstract OfficeIMO.OfficeOutputOptions.ValidateCore() -> void
+const OfficeIMO.OfficeDiagnosticCodes.FootnotePageBoundsClipped = "footnote-page-bounds-clipped" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 const OfficeIMO.OfficeImageSourceCrop.MinimumVisibleRatio = 0.001 -> double
 const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!

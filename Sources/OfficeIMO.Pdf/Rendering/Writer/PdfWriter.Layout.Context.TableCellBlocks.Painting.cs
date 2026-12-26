@@ -11,12 +11,13 @@ internal static partial class PdfWriter {
             slice.CellFragments!.TryGetValue(cell.Column, out NoteFlowFragment? fragment);
             PreparedCellFlow prepared = geometry.CellFlows[slice.Row].First(flow => flow.Cell.Column == cell.Column);
             PaintOrderedCellFragment(geometry.Style, slice.Row, cell, prepared, fragment, left, top, width, height,
-                slice.StartLine == 0 && slice.CompletesCellRow, slice.StartLine == 0, rowStructure, header, 1);
+                slice.StartLine == 0 && slice.CompletesCellRow, slice.StartLine == 0, rowStructure, header, 1,
+                cut: GetTableRowFixedHeight(geometry.Style, slice.Row).HasValue);
         }
 
         private void PaintOrderedCellFragment(PdfTableStyle style, int row, TableCellLayout cell, PreparedCellFlow prepared,
             NoteFlowFragment? fragment, double left, double top, double width, double height, bool whole, bool first,
-            int? rowStructure, bool header, int rowSpan) {
+            int? rowStructure, bool header, int rowSpan, bool cut) {
             double padLeft = GetTableCellPaddingLeft(style, row, cell.Column);
             double padTop = GetTableCellPaddingTop(style, row, cell.Column);
             double padBottom = GetTableCellPaddingBottom(style, row, cell.Column);
@@ -39,13 +40,12 @@ internal static partial class PdfWriter {
                 headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(cell.Column));
             TableCellContentFrame clip = GetTableCellInkClipFrame(style, row, cell.Column, left, top, width, height);
             int annotationStart = currentPage!.Annotations.Count, imageStart = currentPage.Images.Count, fieldStart = currentPage.FormFields.Count;
-            // A row of exact height holds more than it shows.
-            bool cut = GetTableRowFixedHeight(style, row).HasValue;
             var canvases = orderedCellCanvases;
             var ownCanvases = orderedCellCanvases = new();
             BeginRoundedClip(sb, clip.Left, clip.Top - clip.Height, clip.Width, clip.Height, 0D, false, false, false, false);
             PaintFootnoteUnits(prepared.Units, fragment.Start, fragment.Count, ref contentTop, fragment.Height,
                 fragment.Tables, fragment.StartTable != null, left + padLeft, structure, "P");
+            // A row of exact height holds more than it shows.
             if (cut) CutImagesAndFields(clip, imageStart, fieldStart);
             EndRoundedClip(sb);
             orderedCellCanvases = canvases;

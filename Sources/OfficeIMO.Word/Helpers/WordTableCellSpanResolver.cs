@@ -55,11 +55,15 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode PreviousRow(OfficeXmlNode row) {
-            if (row.PreviousSibling is { } sibling && sibling.Is(W, "tr") && sibling.IsModelElement()) return sibling;
-            OfficeXmlNode previous = default;
-            foreach (OfficeXmlNode candidate in WordTableXml.Rows(row.Parent.AncestorOrSelf(W, "tbl"))) {
-                if (candidate == row) return previous;
-                previous = candidate;
+            // Content controls can hold single rows, so the search goes back from the row instead of through the table.
+            for (OfficeXmlNode node = row; node.Exists && !node.Is(W, "tbl"); node = node.Parent) {
+                for (OfficeXmlNode sibling = node.PreviousSibling; sibling.Exists; sibling = sibling.PreviousSibling) {
+                    if (!sibling.IsModelElement()) continue;
+                    if (sibling.Is(W, "tr")) return sibling;
+                    OfficeXmlNode container = sibling.Is(W, "sdt") ? sibling.WChild("sdtContent") : sibling.Is(W, "customXml") ? sibling : default;
+                    OfficeXmlNode last = container.IsNone ? default : WordTableXml.Rows(container).LastOrDefault();
+                    if (last.Exists) return last;
+                }
             }
             return default;
         }

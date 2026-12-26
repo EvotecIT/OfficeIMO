@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
                     Before = index == 0 ? GetParagraphSpacingBefore(style) : 0D,
                     After = index == wrapped.Lines.Count - 1 ? GetParagraphSpacingAfter(style, leading) : 0D,
                     Size = size, Leading = leading, X = index == 0 ? frame.FirstLineX : frame.X,
-                    Width = index == 0 ? frame.FirstLineWidth : frame.Width,
+                    Width = index == 0 ? frame.FirstLineWidth : frame.Width, BodyX = frame.X, BodyWidth = frame.Width,
                     ParagraphLine = index, ParagraphLines = wrapped.Lines.Count, ParagraphBidiLevels = bidiLevels,
                     MinimumOrphanLines = style == null ? 1 : Math.Max(1, ResolveMinimumOrphanLines(style)),
                     MinimumWidowLines = style == null ? 1 : Math.Max(1, ResolveMinimumWidowLines(style)),
@@ -62,11 +62,10 @@ internal static partial class PdfWriter {
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
-            bool firstLineFrame = first.ParagraphLine == 0 && count > 1;
-            FootnoteUnit normalFrame = firstLineFrame ? units[start + 1] : first;
+            bool firstLineFrame = first.ParagraphLine == 0;
             WriteRichParagraph(sb, paragraph, lines, heights, currentOpts,
                 FirstTextBaselineFromTop(ChooseNormal(currentOpts.DefaultFont), first.Size, top), first.Size, first.Leading,
-                currentPage!.Annotations, (originX ?? currentOpts.MarginLeft.ToPoints()) + normalFrame.X, normalFrame.Width,
+                currentPage!.Annotations, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.BodyX, first.BodyWidth,
                 firstLineXOverride: firstLineFrame ? (originX ?? currentOpts.MarginLeft.ToPoints()) + first.X : null,
                 firstLineWidthOverride: firstLineFrame ? first.Width : null,
                 structureType: structureType, markedContentId: markedContentId, structurePage: currentPage,

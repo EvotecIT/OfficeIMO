@@ -64,7 +64,7 @@ internal static partial class PdfWriter {
             leadingTabAlignment: alignment, horizontalTextScaling: style.HorizontalTextScaling,
             characterSpacing: style.CharacterSpacing, fontMetricScale: style.FontMetricScale,
             leadingSpaceCount: 0, contributesLineBoxDescent: style.ContributesLineBoxDescent, formField: style.FormField, layoutAnchor: style.LayoutAnchor,
-            footnoteReference: style.TakeFootnoteReference(), baselineShift: style.BaselineShift, scriptLineBox: style.ScriptLineBox).WithFootnoteReferenceOrigin(style).WithSourceTabRun(style.SourceTabRun).WithEffects(style.Effects);
+            footnoteReference: style.TakeFootnoteReference(), baselineShift: style.BaselineShift, scriptLineBox: style.ScriptLineBox) { Embedding = style.Embedding }.WithFootnoteReferenceOrigin(style).WithSourceTabRun(style.SourceTabRun).WithEffects(style.Effects);
 
     private static void AppendPreservedSpaceRuns(List<PdfTextRun> runs, RichSeg segment) {
         // Links remain on their visible text. A whitespace-only public run

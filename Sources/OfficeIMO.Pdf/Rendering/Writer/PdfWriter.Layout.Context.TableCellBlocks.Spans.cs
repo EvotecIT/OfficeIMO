@@ -31,11 +31,13 @@ internal static partial class PdfWriter {
             if (!content.HasRemaining) return null;
             double padding = GetTableCellPaddingTop(style, span.Row, span.Cell.Column) + GetTableCellPaddingBottom(style, span.Row, span.Cell.Column);
             foreach (FootnoteUnit unit in content.Flow.Units) unit.MaximumKeepHeight = Math.Max(0D, fullHeight - padding);
-            double available = completesRows && GetTableRowFixedHeight(style, span.EndRow - 1).HasValue
+            double available = completesRows && EndsInExactHeight(style, span)
                 ? double.PositiveInfinity : Math.Max(0D, height - padding);
             return FitNoteFlowUnits(content.Flow.Units, content.Cursor.Unit, content.Cursor.Table, available,
                 clipTrailingSpacing: false, relaxOversizedParagraphKeeps: true);
         }
+
+        private static bool EndsInExactHeight(PdfTableStyle style, TableSpanCellFlow span) => GetTableRowFixedHeight(style, span.EndRow - 1).HasValue;
 
         /// <summary>Moves a merged cell past the blocks this frame holds and returns whether none are left.</summary>
         private bool AdvanceTableSpanContent(TableSpanCellFlow span, NoteFlowFragment? fragment) {
@@ -60,8 +62,8 @@ internal static partial class PdfWriter {
                 if (index >= 0) rowStructure = index;
             }
             PaintOrderedCellFragment(style, span.Row, span.Cell, content.Flow, fragment, left, span.Top, width, span.Height,
-                starts && ends && completedRow >= 0, !span.DestinationEmitted, rowStructure, header: false,
-                span.LastFragmentRow - span.FirstFragmentRow + 1);
+                starts && ends && completedRow >= 0, !span.DestinationEmitted, rowStructure, header: span.Row < style.HeaderRowCount,
+                span.LastFragmentRow - span.FirstFragmentRow + 1, cut: completedRow >= 0 && EndsInExactHeight(style, span));
             return ends ? 1 : 0;
         }
     }

@@ -61,9 +61,18 @@ internal static partial class PdfWriter {
             if (currentOpts.KeepsLinesOfDeferredFootnotes && HasPageFootnotes) {
                 if (!mayLeaveNotes) return false;
                 // The notes that do fit stay with the line; the first that does not takes the rest along.
-                if (notes.Count > 1) TryReservePreparedFootnotes(notes.Take(notes.Count - 1).ToList(), bodyBottom, commit, out reservedHeight);
+                int fits = 0;
+                for (int last = notes.Count - 1; fits < last;) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int middle = (fits + last + 1) / 2;
+                    if (TryReservePreparedFootnotes(notes.Take(middle).ToList(), bodyBottom, commit: false, out double height, mayLeaveNotes: false)) {
+                        fits = middle;
+                        reservedHeight = height;
+                    } else last = middle - 1;
+                }
                 if (commit) {
-                    DeferFootnotes(notes.Skip(notes.Count - 1));
+                    if (fits > 0) TryReservePreparedFootnotes(notes.Take(fits).ToList(), bodyBottom, commit: true, out reservedHeight, mayLeaveNotes: false);
+                    DeferFootnotes(notes.Skip(fits));
                     deferredFootnoteBodyBottom = bodyBottom;
                 }
                 return true;
