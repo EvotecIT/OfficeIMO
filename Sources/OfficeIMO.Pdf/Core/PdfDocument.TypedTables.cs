@@ -20,7 +20,7 @@ public sealed partial class PdfDocument {
             throw new NotSupportedException("PDF tables have no native name. Use OfficeTableOptions.Caption for visible caption text.");
         var pdfOptions = options as PdfTableOptions;
         OfficeAlignment alignment = pdfOptions?.Alignment ?? OfficeAlignment.Start;
-        alignment = Guard.LeftCenterRightAlign(alignment, nameof(options), "Table");
+        alignment = Guard.LeftCenterRightAlign(Directed(alignment), nameof(options), "Table");
         var projectionOptions = pdfOptions?.Projection?.CreateProjectionSnapshot() ?? new ObjectFlattenerOptions();
         ObjectDataHelpers.ConfigureTableProjection(projectionOptions, options);
         bool headers = options?.IncludeHeaderRow ?? true;
@@ -60,7 +60,7 @@ public sealed partial class PdfDocument {
             }
             effectiveStyle.Alignments = alignments;
         }
-        return AddTableBlock(new TableBlock(output, Directed(alignment), effectiveStyle));
+        return AddTableBlock(new TableBlock(output, alignment, effectiveStyle));
 
         void AddRow(Dictionary<string, object?> row, string? expandedPath, object? expandedValue) {
             if (dataRows >= projectionOptions.MaxRows)

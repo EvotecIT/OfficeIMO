@@ -344,7 +344,7 @@ internal static partial class PdfWriter {
             double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
             TableCellContentFrame contentFrame = GetTableCellContentFrame(cell, cellX, cellTop, cellWidth, cellHeight);
             if (cell.TextRotation != 0) {
-                OfficeAlignment orientedAlign = GetTableCellAlignment(style, rowIndex, columnIndex, cell.Text);
+                OfficeAlignment orientedAlign = GetTableCellAlignment(style, rowIndex, columnIndex, cell.ColumnSpan, cell.Text);
                 global::OfficeIMO.OfficeColor? orientedColor = rowIsHeader ? style.HeaderTextColor : rowIsFooter ? style.FooterTextColor : style.TextColor;
                 var orientedParagraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, cell.LinkUri, cell.LinkDestinationName), MapTableCellAlignment(orientedAlign), orientedColor);
                 string orientedRole = cellIsHeader ? "TH" : "TD";
@@ -382,7 +382,7 @@ internal static partial class PdfWriter {
             }
 
             double verticalOffset = 0D;
-            OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex);
+            OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex, cell.ColumnSpan);
             if (verticalAlign == OfficeTextVerticalAlignment.Center) {
                 verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight,
                     GetTrailingLineSpacing(style, cell, lines, 0, lineCount, leading));
@@ -407,7 +407,7 @@ internal static partial class PdfWriter {
                 visibleLines = StripRichLineLinksWhenCellLinked(visibleLines, linkUri, linkDestinationName);
             }
 
-            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, columnIndex, cell.Text);
+            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, columnIndex, cell.ColumnSpan, cell.Text);
             global::OfficeIMO.OfficeColor? textColor = rowIsHeader ? style.HeaderTextColor : rowIsFooter ? style.FooterTextColor : style.TextColor;
             var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor);
             TableCellContentFrame inkClip = GetTableCellInkClipFrame(style, rowIndex, columnIndex, cellX, cellTop, cellWidth, cellHeight);

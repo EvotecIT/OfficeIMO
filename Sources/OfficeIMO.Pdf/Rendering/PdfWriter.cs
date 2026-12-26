@@ -1200,15 +1200,16 @@ internal static partial class PdfWriter {
                                     throw new ArgumentException("Canvas radio button options must be unique within one field name.");
                                 }
                                 RadioButtonWidgetAnnotation widgetFrame = field.RadioWidgets[optionIndex];
-                                double widgetWidth = (field.IsSideways ? widgetFrame.Y2 - widgetFrame.Y1 : widgetFrame.X2 - widgetFrame.X1) / field.AppearanceScale;
-                                double widgetHeight = (field.IsSideways ? widgetFrame.X2 - widgetFrame.X1 : widgetFrame.Y2 - widgetFrame.Y1) / field.AppearanceScale;
+                                bool sideways = widgetFrame.Rotation is 90 or 270;
+                                double widgetWidth = (sideways ? widgetFrame.Y2 - widgetFrame.Y1 : widgetFrame.X2 - widgetFrame.X1) / widgetFrame.AppearanceScale;
+                                double widgetHeight = (sideways ? widgetFrame.X2 - widgetFrame.X1 : widgetFrame.Y2 - widgetFrame.Y1) / widgetFrame.AppearanceScale;
                                 string positionedOffAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(widgetWidth, widgetHeight, selected: false, widgetFrame.Style);
                                 byte[] positionedOffBytes = PdfEncoding.Latin1GetBytes(positionedOffAppearance);
-                                string positionedOffDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedOffBytes.Length, field.WidgetRotation);
+                                string positionedOffDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedOffBytes.Length, widgetFrame.Rotation);
                                 int positionedOffAppearanceId = AddStreamObject(objects, positionedOffDictionary, positionedOffBytes);
                                 string positionedSelectedAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(widgetWidth, widgetHeight, selected: true, widgetFrame.Style);
                                 byte[] positionedSelectedBytes = PdfEncoding.Latin1GetBytes(positionedSelectedAppearance);
-                                string positionedSelectedDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedSelectedBytes.Length, field.WidgetRotation);
+                                string positionedSelectedDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedSelectedBytes.Length, widgetFrame.Rotation);
                                 int positionedSelectedAppearanceId = AddStreamObject(objects, positionedSelectedDictionary, positionedSelectedBytes);
                                 AnnotationStructureReference? widgetStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Form", widgetFrame.StructureParentElementIndex, widgetFrame.StructureParentElement, logicalOrder: widgetFrame.Style.LogicalOrder, reservedElement: widgetFrame.NavigationTarget);
                                 string widget = PdfAnnotationDictionaryBuilder.BuildRadioButtonWidgetAnnotation(
@@ -1221,7 +1222,7 @@ internal static partial class PdfWriter {
                                     selectedValue,
                                     positionedOffAppearanceId,
                                     positionedSelectedAppearanceId,
-                                    ScaleFormWidgetStyle(widgetFrame.Style, field.AppearanceScale, field.WidgetRotation),
+                                    ScaleFormWidgetStyle(widgetFrame.Style, widgetFrame.AppearanceScale, widgetFrame.Rotation),
                                     widgetStructureReference?.StructParentIndex);
                                 int widgetObjectId = AddObject(objects, widget);
                                 CompleteAnnotationStructureReference(page, widgetStructureReference, widgetObjectId);

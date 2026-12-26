@@ -74,6 +74,10 @@ internal static partial class PdfWriter {
             if (TryGetQuarterTurn(transform, out double scale, out int rotation)) {
                 annotation.AppearanceScale *= scale;
                 annotation.WidgetRotation = (annotation.WidgetRotation + rotation) % 360;
+                foreach (RadioButtonWidgetAnnotation widget in annotation.RadioWidgets) {
+                    widget.AppearanceScale *= scale;
+                    widget.Rotation = (widget.Rotation + rotation) % 360;
+                }
             }
             (annotation.X1, annotation.Y1, annotation.X2, annotation.Y2) = TransformRectangle(annotation.X1, annotation.Y1, annotation.X2, annotation.Y2, transform);
             for (int index = 0; index < annotation.RadioWidgets.Count; index++) {

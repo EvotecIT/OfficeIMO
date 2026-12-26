@@ -72,7 +72,7 @@ internal static partial class PdfWriter {
             double before = ResolveColumnSpacingBefore((group.Style?.SpacingBefore.ToPoints()) ?? 0D, consumed);
             double firstHeight = MeasureColumnGroupFirstVisualHeight(group);
             double fullHeight = MeasureColumnGroupHeight(group, consumed);
-            double fullPageHeight = GetFullPageContentHeight() - activeGroups.Sum(active => active.Style?.FullFragmentPaddingReservation ?? 0D);
+            double fullPageHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
             double fullPageConsumed = activeGroups.Sum(active => active.Style?.GetFragmentTopPadding(isContinuation: true) ?? 0D);
             bool importedPictureOverflow = ColumnGroupContainsImportedPictureParagraph(group) &&
                 MeasureColumnGroupHeight(group, fullPageConsumed) > fullPageHeight + .001D;

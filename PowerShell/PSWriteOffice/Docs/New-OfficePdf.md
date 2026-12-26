@@ -43,6 +43,7 @@ Save-OfficePdf -Document $pdf -Path ./Review.pdf
 
 ### EXAMPLE 3
 ```powershell
+$rows = [pscustomobject]@{ Name = 'Report'; Status = 'Ready' }
 New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
     PdfTable -InputObject $rows
 }
@@ -132,7 +133,7 @@ Accept wildcard characters: False
 ```
 
 ### -ContentDirection
-Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right.
+Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.
 
 ```yaml
 Type: OfficeTextDirection

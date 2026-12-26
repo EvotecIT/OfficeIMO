@@ -50,14 +50,18 @@ internal static partial class PdfWriter {
             // Rotated text has no page edge to fill, so it takes its own width.
             if (sin > 0D && block.MaxWidth == null)
                 contentWidth = Math.Min(contentWidth, block.Blocks.Max(child => MeasureBlockPreferredWidth(child, widest)) + .01D);
-            for (int step = 0; step < TransformSearchSteps && contentWidth > 1D && contentWidth >= narrowest - .001D; step++, contentWidth *= .85D) {
-                if (MeasureTransformContent(block, contentWidth, tallest) is not { } height) continue;
-                double boxWidth = (contentWidth * cos + height * sin) * scale;
-                double boxHeight = (contentWidth * sin + height * cos) * scale;
-                if (boxWidth <= availableWidth + .001D && boxHeight <= availableHeight + .001D)
-                    return new TransformPlan(scale, contentWidth, tallest, height, boxWidth, boxHeight);
-                // A narrower frame only helps when width and height trade against each other.
-                if (sin == 0D || cos == 0D && boxHeight > availableHeight + .001D) return null;
+            for (int step = 1; step <= TransformSearchSteps && contentWidth > 1D && contentWidth >= narrowest - .001D; step++) {
+                if (MeasureTransformContent(block, contentWidth, tallest) is { } height) {
+                    double boxWidth = (contentWidth * cos + height * sin) * scale;
+                    double boxHeight = (contentWidth * sin + height * cos) * scale;
+                    if (boxWidth <= availableWidth + .001D && boxHeight <= availableHeight + .001D)
+                        return new TransformPlan(scale, contentWidth, tallest, height, boxWidth, boxHeight);
+                    // A narrower frame only helps when width and height trade against each other.
+                    if (sin == 0D || cos == 0D && boxHeight > availableHeight + .001D) return null;
+                }
+                if (contentWidth <= narrowest + .001D) return null;
+                // The narrowest frame is always tried: it can be the only one that fits.
+                contentWidth = narrowest > 1D && step == TransformSearchSteps - 1 ? narrowest : Math.Max(contentWidth * .85D, narrowest);
             }
             return null;
         }
@@ -75,7 +79,7 @@ internal static partial class PdfWriter {
             return height ?? throw new NotSupportedException("Rotated, scaled and shrink-to-fit elements require content whose height can be determined before rendering. Move page breaks, page-dependent content, deferred tables and multi-column content outside the element.");
         }
 
-        private static double MeasureFixedContentWidth(IEnumerable<IPdfBlock> blocks) {
+        private double MeasureFixedContentWidth(IEnumerable<IPdfBlock> blocks) {
             double widest = 0D;
             foreach (IPdfBlock block in blocks) {
                 widest = Math.Max(widest, block switch {
@@ -84,9 +88,9 @@ internal static partial class PdfWriter {
                     LayerBlock layer => MeasureFixedContentWidth(layer.Blocks),
                     FlowBlock { StaticBlocks: { } children } => MeasureFixedContentWidth(children),
                     ShapeBlock shape => shape.Shape.Width,
-                    TextFieldBlock field => field.Width,
-                    ChoiceFieldBlock field => field.Width,
-                    CheckBoxBlock field => field.Size,
+                    DrawingBlock drawing => ResolveDrawingStyle(drawing, currentOpts).ConstrainToContentWidth ? 0D : drawing.Drawing.Width,
+                    ImageBlock image => ResolveImageStyle(image, currentOpts).ScaleDownToFit ? 0D : image.Width,
+                    TextFieldBlock or ChoiceFieldBlock or CheckBoxBlock or RadioButtonGroupBlock => GetFormFieldWidth(block),
                     TextAnnotationBlock annotation => annotation.Width,
                     FreeTextAnnotationBlock annotation => annotation.Width,
                     HighlightAnnotationBlock annotation => annotation.Width,
@@ -118,12 +122,13 @@ internal static partial class PdfWriter {
                     activeColumnFlow is { } columns && moves < columns.Widths.Length);
                 // One move reaches a full frame, except in columns, where the rest of a partly filled page comes first.
                 bool waitForFullWidth = canMove && moves < (activeColumnFlow?.Widths.Length ?? 1);
-                plan = PlanTransform(block, width, available, waitForFullWidth ? GetRequiredTransformWidth(block, width, full) : 0D);
+                double requiredWidth = waitForFullWidth ? GetRequiredTransformWidth(block, width, full) : 0D;
+                plan = PlanTransform(block, width, available, requiredWidth);
                 if (plan != null && block.KeepWithNext && nextBlock != null && moves == 0) {
                     double next = MeasureCurrentFrameKeepNextHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
                         currentOpts.DefaultFontSize.ToPoints(), before + plan.BoxHeight + after);
                     if (next > .001D && plan.BoxHeight + next > available + .001D && plan.BoxHeight + after + next <= GetMaximumBlockContinuationHeight() + .001D)
-                        plan = PlanTransform(block, width, available - next);
+                        plan = PlanTransform(block, width, available - next, requiredWidth) ?? (canMove ? null : plan);
                 }
                 if (plan != null) break;
                 if (!canMove) throw TransformDoesNotFit(block);
@@ -151,7 +156,7 @@ internal static partial class PdfWriter {
             TransformBlock block = item.Block;
             double before = ResolveColumnSpacingBefore(block.SpacingBefore, consumed);
             double after = block.SpacingAfter + closingPadding;
-            double full = GetFullPageContentHeight() - activeGroups.Sum(group => group.Style?.FullFragmentPaddingReservation ?? 0D) - after;
+            double full = GetFullPageContentHeight() - GetColumnReservation(activeGroups) - after;
             bool canMove = isolatedFrameDepth == 0 && (consumed > .001D || y < GetCurrentFramePageStartY() - .001D);
             TransformPlan? plan = PlanTransform(block, item.ColumnWidth, remaining - before - after,
                 canMove ? GetRequiredTransformWidth(block, item.ColumnWidth, full) : 0D);

@@ -10,6 +10,12 @@ public partial class PdfTableStyle {
     /// <summary>Position of a drawn cell in reading order.</summary>
     internal int GetReadingOrder(int column) => IsRightToLeft ? -column : column;
 
+    /// <summary>The drawn column whose settings a cell uses: its first column in reading order.</summary>
+    internal int GetSettingsColumn(int column, int columnSpan) => IsRightToLeft ? column + columnSpan - 1 : column;
+
+    /// <summary>The cell alignments as authored, with Start and End.</summary>
+    internal IReadOnlyDictionary<(int Row, int Column), OfficeAlignment>? LogicalCellAlignments => _logicalCellAlignments;
+
     /// <summary>The column alignment as authored; Start when the column has none.</summary>
     internal OfficeAlignment GetLogicalAlignment(int column) =>
         _logicalAlignments != null && column < _logicalAlignments.Count ? _logicalAlignments[column] : OfficeAlignment.Start;
@@ -21,6 +27,9 @@ public partial class PdfTableStyle {
     internal PdfTableStyle ToRightToLeft(int columns, IReadOnlyDictionary<(int Row, int Column), int> columnSpans) {
         PdfTableStyle style = Clone();
         style.IsRightToLeft = true;
+        // Settings inside a merged cell have no effect; only those of its first column count.
+        var covered = new HashSet<(int Row, int Column)>(columnSpans.SelectMany(item =>
+            Enumerable.Range(item.Key.Column + 1, item.Value - 1).Select(column => (item.Key.Row, column))));
         style.CaptionAlignment = PdfDocument.MirrorLogical(_captionAlign);
         // Columns without an alignment start at the right edge of their cells. A list longer than the table keeps failing validation.
         style.Alignments = Enumerable.Range(0, Math.Max(columns, _logicalAlignments?.Count ?? 0))
@@ -63,11 +72,9 @@ public partial class PdfTableStyle {
         Dictionary<(int Row, int Column), T>? MirrorCells<T>(IReadOnlyDictionary<(int Row, int Column), T>? cells) {
             if (cells == null) return null;
             var mirrored = new Dictionary<(int Row, int Column), T>(cells.Count);
-            // The setting of a merged cell belongs to its first column; settings inside the merged area never replace it.
-            foreach (var cell in cells.OrderBy(item => columnSpans.ContainsKey(item.Key) ? 1 : 0)) {
-                int span = columnSpans.TryGetValue(cell.Key, out int merged) ? merged : 1;
-                mirrored[(cell.Key.Row, MirrorColumn(cell.Key.Column, span))] = cell.Value;
-            }
+            foreach (var cell in cells)
+                if (!covered.Contains(cell.Key))
+                    mirrored[(cell.Key.Row, MirrorColumn(cell.Key.Column, columnSpans.TryGetValue(cell.Key, out int span) ? span : 1))] = cell.Value;
             return mirrored;
         }
     }

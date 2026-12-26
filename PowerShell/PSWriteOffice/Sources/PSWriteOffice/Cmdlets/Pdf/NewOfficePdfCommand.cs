@@ -20,7 +20,8 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Add-OfficePdfParagraph -Document $pdf -Text 'Reviewed and approved'
 /// Save-OfficePdf -Document $pdf -Path ./Review.pdf</code></example>
 /// <example><summary>Create a right-to-left report.</summary>
-/// <code>New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
+/// <code>$rows = [pscustomobject]@{ Name = 'Report'; Status = 'Ready' }
+/// New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
 ///     PdfTable -InputObject $rows
 /// }</code></example>
 [Cmdlet(VerbsCommon.New, "OfficePdf", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
@@ -42,7 +43,7 @@ public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> 
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
 
-    /// <summary>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right.</summary>
+    /// <summary>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.</summary>
     [Parameter]
     public OfficeTextDirection ContentDirection { get; set; }
 

@@ -66,13 +66,14 @@ internal static partial class PdfWriter {
                 NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: splitKeptItemAcrossPages);
                 if (activeColumnFlow != null && Math.Abs(wrappedWidth - width) > 0.001D) {
                     textWidth = width - textOffset - rightInset;
-                    if (prepared.Block.IsRightToLeft) markerOffset += width - wrappedWidth;
                     var remainingRuns = firstSegment ? runs : BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);
                     (lines, lineHeights) = WrapRichRunsWithSpacing(remainingRuns, textWidth, size, listFont, leading, null,
                         DefaultParagraphTabStopWidth, currentOpts, lineSpacing, GetListWordJustificationMode(prepared.Style, textAlign),
                         cancellationToken: cancellationToken);
                     lineIndex = 0;
                     wrappedWidth = width;
+                    if (firstSegment) markerOffset = GetListMarkerPlacement(prepared, preparedItem,
+                        GetListFirstLineOffset(prepared.Block, lines, textWidth), width).X;
                 }
             }
             PageStructElement? listItemElement = null;

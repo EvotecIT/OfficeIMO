@@ -90,7 +90,10 @@ internal static partial class PdfWriter {
             bool hidden = IsHiddenOccurrence(flow);
             if (paintsRowItems) RecordOccurrence(flow);
             if (hidden) {
-                if (paintsRowItems) flow.Capture?.MarkSkipped();
+                if (paintsRowItems && flow.Capture is { } hiddenCapture) {
+                    if (initializedPositionCaptures.Add(hiddenCapture)) hiddenCapture.BeginLayoutPass();
+                    hiddenCapture.MarkSkipped();
+                }
                 return true;
             }
             if (flow.Options.Occurrence != PdfFlowOccurrence.Repeat) return false;
@@ -125,6 +128,7 @@ internal static partial class PdfWriter {
             if (!TracksRepeatedContent) return true;
             ColumnGroup? element = activeGroups.LastOrDefault(group => group.Container != null);
             if (element == null) {
+                item.Repeated.Height = item.Height;
                 columnRepeats.Add(item.Repeated);
             } else {
                 (element.Repeated ??= new List<RepeatedFlow>()).Add(item.Repeated);
@@ -137,6 +141,15 @@ internal static partial class PdfWriter {
         private void PrepareColumnGroupRepeats(ColumnGroup group, double columnX) =>
             group.Style!.RepeatedContentHeight = PrepareRepeatedCopies(group.Repeated!, columnX + group.XOffset + group.Style.LeftPadding,
                 group.OuterWidth - group.Style.HorizontalPadding);
+
+        // Content repeated at the top of the row column that is being laid out.
+        private List<RepeatedFlow>? activeColumnRepeats;
+
+        private double ActiveColumnRepeatHeight => activeColumnRepeats?.Sum(item => item.Height) ?? 0D;
+
+        /// <summary>Height that open elements and repeated content take from every full column.</summary>
+        private double GetColumnReservation(List<ColumnGroup> activeGroups) =>
+            activeGroups.Sum(group => group.Style?.FullFragmentPaddingReservation ?? 0D) + ActiveColumnRepeatHeight;
 
         private void EnsureRepeatedContentFits(double height, double available) {
             // At least one line of text has to fit below the repeated content, or the element would never end.

@@ -15,7 +15,7 @@ internal static partial class PdfWriter {
             // Continuing stories start at the top of each new physical fragment;
             // vertical alignment applies only when the complete source cell fits.
             OfficeTextVerticalAlignment align = slice.StartLine == 0 && slice.CompletesCellRow
-                ? GetTableCellVerticalAlignment(geometry.Style, slice.Row, cell.Column) : OfficeTextVerticalAlignment.Top;
+                ? GetTableCellVerticalAlignment(geometry.Style, slice.Row, cell.Column, cell.ColumnSpan) : OfficeTextVerticalAlignment.Top;
             double offset = align == OfficeTextVerticalAlignment.Center ? unused / 2D : align == OfficeTextVerticalAlignment.Bottom ? unused : 0D;
             double contentTop = top - padTop - offset + geometry.Style.RowBaselineOffset.ToPoints();
             if (slice.StartLine == 0) AddTableCellNamedDestinationName(cell.NamedDestinationName, top);

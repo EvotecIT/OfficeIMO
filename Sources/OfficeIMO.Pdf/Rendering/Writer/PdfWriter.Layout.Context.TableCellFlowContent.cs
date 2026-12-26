@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
             TableCellContentFrame contentFrame = textFrame.Content;
             double innerW = textFrame.InnerWidth;
             double cellBottom = cellTop - cellHeight;
-            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.Text);
+            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.ColumnSpan, cell.Text);
             var cellFont = GetTableRowFont(currentOpts, rowUsesBold);
             // A neighboring horizontal cell can continue the row after the
             // turned cell's content has already been painted on its first fragment.

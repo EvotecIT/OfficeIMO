@@ -139,15 +139,7 @@ internal static partial class PdfWriter {
                     style?.LayoutLineSpacing,
                     wordJustificationMode,
                     cancellationToken);
-                double firstLineWidth = textLayout.Lines.Count > 0
-                    ? MeasureRichLineWidth(textLayout.Lines[0], currentOpts)
-                    : 0D;
-                // The marker stays beside the first line, wherever its alignment places it.
-                OfficeAlignment farEdge = block.IsRightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right;
-                double firstLineOffset = block.Alignment == farEdge ? System.Math.Max(0D, alignmentWidth - firstLineWidth) : block.Alignment switch {
-                    OfficeAlignment.Center => System.Math.Max(0D, (alignmentWidth - firstLineWidth) / 2D),
-                    _ => 0D
-                };
+                double firstLineOffset = GetListFirstLineOffset(block, textLayout.Lines, alignmentWidth);
                 items.Add(new PreparedListItem(item, markers[itemIndex], textLayout, firstLineOffset, markerFallbacks[itemIndex]));
             }
 
@@ -175,16 +167,26 @@ internal static partial class PdfWriter {
                 CreateListTextStyle(style, currentOpts)) { FrameWidth = frameWidth };
         }
 
+        /// <summary>The marker stays beside the first line, wherever its alignment places it.</summary>
+        private double GetListFirstLineOffset(PdfListBlock block, IReadOnlyList<System.Collections.Generic.List<RichSeg>> lines, double alignmentWidth) {
+            double unused = System.Math.Max(0D, alignmentWidth - (lines.Count > 0 ? MeasureRichLineWidth(lines[0], currentOpts) : 0D));
+            OfficeAlignment farEdge = block.IsRightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right;
+            return block.Alignment == farEdge ? unused : block.Alignment == OfficeAlignment.Center ? unused / 2D : 0D;
+        }
+
+        private (double X, double Width, OfficeAlignment Align) GetListMarkerPlacement(PreparedListLayout prepared, PreparedListItem item) =>
+            GetListMarkerPlacement(prepared, item, item.FirstLineOffset, prepared.FrameWidth);
+
         private (double X, double Width, OfficeAlignment Align) GetListMarkerPlacement(
-            PreparedListLayout prepared, PreparedListItem item) {
-            var placement = GetLeftToRightMarkerPlacement(prepared, item);
-            if (prepared.Block.IsRightToLeft) placement.X = prepared.FrameWidth - placement.X - placement.Width;
+            PreparedListLayout prepared, PreparedListItem item, double firstLineOffset, double frameWidth) {
+            var placement = GetLeftToRightMarkerPlacement(prepared, item, firstLineOffset);
+            if (prepared.Block.IsRightToLeft) placement.X = frameWidth - placement.X - placement.Width;
             return placement;
         }
 
         private (double X, double Width, OfficeAlignment Align) GetLeftToRightMarkerPlacement(
-            PreparedListLayout prepared, PreparedListItem item) {
-            double x = prepared.ListLeftIndent + item.FirstLineOffset;
+            PreparedListLayout prepared, PreparedListItem item, double firstLineOffset) {
+            double x = prepared.ListLeftIndent + firstLineOffset;
             OfficeAlignment alignment = prepared.Block.GetMarkerAlign(prepared.Style);
             if (prepared.Style?.MarkerAlignsAtIndent != true)
                 return (x, prepared.MarkerWidth, alignment);

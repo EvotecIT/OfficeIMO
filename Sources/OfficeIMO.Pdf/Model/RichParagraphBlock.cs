@@ -14,8 +14,27 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
     private int? _explicitBidiLevel;
-    /// <summary>Whether the paragraph belongs to right-to-left content, where tab stops also count from the right edge.</summary>
-    internal bool InheritsRightToLeft { get; private set; }
+    private bool _inRightToLeftContent;
+    /// <summary>
+    /// Whether the paragraph takes the direction of right-to-left content, where indents and tab stops count from the right edge.
+    /// A base direction of left to right, which can still be set on the live paragraph, opts out.
+    /// </summary>
+    internal bool InheritsRightToLeft => _inRightToLeftContent && Source?.BaseDirection != OfficeTextDirection.LeftToRight;
+
+    private PdfParagraphStyle? _layoutStyleSource;
+    private PdfParagraphStyle? _layoutStyle;
+
+    /// <summary>The paragraph's own or default style as laid out in the paragraph's direction.</summary>
+    internal PdfParagraphStyle? GetLayoutStyle(PdfParagraphStyle? defaultStyle) {
+        PdfParagraphStyle? style = Style ?? defaultStyle;
+        if (style == null || style.IndentsFromRight || !InheritsRightToLeft) return style;
+        if (!ReferenceEquals(_layoutStyleSource, style)) {
+            _layoutStyle = style.Clone();
+            _layoutStyle.IndentsFromRight = true;
+            _layoutStyleSource = style;
+        }
+        return _layoutStyle;
+    }
 
     internal int? ExplicitBidiLevel => Source == null ? _explicitBidiLevel ?? InheritedBidiLevel : Source.BaseDirection switch {
         OfficeTextDirection.LeftToRight => 0,
@@ -28,7 +47,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
 
     /// <summary>Lays the paragraph out as part of right-to-left content unless it has a direction of its own.</summary>
     internal RichParagraphBlock InheritRightToLeft(bool value = true) {
-        InheritsRightToLeft = value;
+        _inRightToLeftContent = value;
         return this;
     }
 
@@ -63,7 +82,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
         PdfParagraphStyle? style, global::OfficeIMO.OfficeColor? inheritedColor = null)
         : this(runs, source.Alignment, source.DefaultColor ?? inheritedColor, style, source.LogicalAlign) {
         _explicitBidiLevel = source.ExplicitBidiLevel;
-        InheritsRightToLeft = source.InheritsRightToLeft;
+        _inRightToLeftContent = source.InheritsRightToLeft;
     }
 
     private RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment alignment, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style, OfficeAlignment? logicalAlign) {
@@ -101,7 +120,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     private RichParagraphBlock(RichParagraphBlock source, PdfParagraphStyle? style) {
         Source = source.Source;
         _explicitBidiLevel = source._explicitBidiLevel;
-        InheritsRightToLeft = source.InheritsRightToLeft;
+        _inRightToLeftContent = source._inRightToLeftContent;
         Alignment = source.Alignment; LogicalAlign = source.LogicalAlign; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
         StructureType = source.StructureType;
     }

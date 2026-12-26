@@ -52,7 +52,7 @@ public sealed partial class PdfHeaderBuilder {
         Guard.NotNull(build, nameof(build));
         Guard.NonNegative(distance, nameof(distance)); Guard.NonNegative(gap, nameof(gap));
         var occurrenceOwner = new object();
-        _opts.SetRunningContent(new PdfRunningContent(context => _doc.BuildReplayedBlocks(occurrenceOwner, build(context)
+        _opts.SetRunningContent(new PdfRunningContent(context => _doc.BuildReplayedBlocks(occurrenceOwner, _opts, build(context)
             ?? throw new InvalidOperationException("Running PDF content factory returned null."), _opts.ContentDirection), distance, gap, usesPageContext: true), true, variant);
         return this;
     }

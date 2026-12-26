@@ -155185,7 +155185,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ContentDirection</maml:name>
           <maml:description>
-            <maml:para>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right.</maml:para>
+            <maml:para>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeTextDirection</command:parameterValue>
           <command:parameterValueGroup>
@@ -155645,7 +155645,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ContentDirection</maml:name>
           <maml:description>
-            <maml:para>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right.</maml:para>
+            <maml:para>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeTextDirection</command:parameterValue>
           <command:parameterValueGroup>
@@ -156129,7 +156129,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ContentDirection</maml:name>
         <maml:description>
-          <maml:para>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right.</maml:para>
+          <maml:para>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeTextDirection</command:parameterValue>
         <command:parameterValueGroup>
@@ -156572,7 +156572,8 @@ $notebook | Close-OfficeJupyter</dev:code>
       </command:example>
       <command:example>
         <maml:title>Create a right-to-left report.</maml:title>
-        <dev:code>New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
+        <dev:code>$rows = [pscustomobject]@{ Name = 'Report'; Status = 'Ready' }
+            New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
                 PdfTable -InputObject $rows
             }</dev:code>
         <dev:remarks>

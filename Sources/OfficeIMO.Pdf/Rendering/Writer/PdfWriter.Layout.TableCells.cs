@@ -93,15 +93,16 @@ internal static partial class PdfWriter {
         return spacing;
     }
 
-    private static OfficeAlignment GetTableCellAlignment(PdfTableStyle style, int rowIndex, int columnIndex, string cellText) {
+    private static OfficeAlignment GetTableCellAlignment(PdfTableStyle style, int rowIndex, int columnIndex, int columnSpan, string cellText) {
         if (style.CellAlignments != null &&
             style.CellAlignments.TryGetValue((rowIndex, columnIndex), out OfficeAlignment cellAlignment)) {
             return cellAlignment;
         }
 
         var alignment = OfficeAlignment.Left;
-        if (style.Alignments != null && columnIndex < style.Alignments.Count) {
-            alignment = style.Alignments[columnIndex];
+        int settingsColumn = style.GetSettingsColumn(columnIndex, columnSpan);
+        if (style.Alignments != null && settingsColumn < style.Alignments.Count) {
+            alignment = style.Alignments[settingsColumn];
         }
 
         if (style.RightAlignNumeric && LooksNumeric(cellText)) {
@@ -146,14 +147,15 @@ internal static partial class PdfWriter {
         return copy;
     }
 
-    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex) {
+    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex, int columnSpan) {
         if (style.CellVerticalAlignments != null &&
             style.CellVerticalAlignments.TryGetValue((rowIndex, columnIndex), out OfficeTextVerticalAlignment cellAlignment)) {
             return cellAlignment;
         }
 
-        if (style.VerticalAlignments != null && columnIndex < style.VerticalAlignments.Count) {
-            return style.VerticalAlignments[columnIndex];
+        int settingsColumn = style.GetSettingsColumn(columnIndex, columnSpan);
+        if (style.VerticalAlignments != null && settingsColumn < style.VerticalAlignments.Count) {
+            return style.VerticalAlignments[settingsColumn];
         }
 
         return OfficeTextVerticalAlignment.Top;

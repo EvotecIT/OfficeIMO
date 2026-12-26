@@ -348,6 +348,9 @@ internal static partial class PdfWriter {
         public double Y1 { get; set; }
         public double X2 { get; set; }
         public double Y2 { get; set; }
+        /// <summary>Scale and clockwise turn of this button; buttons of one field can be transformed separately.</summary>
+        public double AppearanceScale { get; set; } = 1D;
+        public int Rotation { get; set; }
         public string Option { get; set; } = string.Empty;
         public PdfFormFieldStyle Style { get; set; } = new PdfFormFieldStyle();
         public int? StructureParentElementIndex { get; set; }
@@ -398,14 +401,12 @@ internal static partial class PdfWriter {
             }
 
             ValidateCompatibleRadioFieldStyle(group.Style, candidate.Style, candidate.Name);
-            RadioButtonWidgetAnnotation next = candidate.RadioWidgets[0];
-            string option = candidate.Options[0];
-            if (group.Options.Contains(option, StringComparer.Ordinal)) {
+            if (group.Options.Intersect(candidate.Options, StringComparer.Ordinal).Any()) {
                 throw new ArgumentException("Canvas radio button options must be unique within one field name.");
             }
             group.Options = group.Options.Concat(candidate.Options).ToArray();
             group.ExportValues = group.ExportValues.Concat(candidate.ExportValues).ToArray();
-            group.RadioWidgets.Add(next);
+            group.RadioWidgets.AddRange(candidate.RadioWidgets);
             if (candidate.Style.IsRequired) group.Style.IsRequired = true;
             if (!string.Equals(candidate.Value, "Off", StringComparison.Ordinal)) group.Value = candidate.Value;
             group.X1 = Math.Min(group.X1, candidate.X1);

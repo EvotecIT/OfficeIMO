@@ -89,7 +89,7 @@ internal static partial class PdfWriter {
             }
         }
 
-        private PdfParagraphStyle? EffectiveParagraphStyle(RichParagraphBlock paragraph) => paragraph.Style ?? currentOpts.DefaultParagraphStyleSnapshot;
+        private PdfParagraphStyle? EffectiveParagraphStyle(RichParagraphBlock paragraph) => paragraph.GetLayoutStyle(currentOpts.DefaultParagraphStyleSnapshot);
 
         private static double MeasureParagraphFirstLinesFrameFitHeight(
             IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, double leading, int count,

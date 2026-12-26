@@ -169,6 +169,141 @@ public class PdfLayoutControlTests {
     }
 
     [Fact]
+    public void ConditionalRunningContentKeepsItsOccurrencesWhenOtherGroupsComeAndGo() {
+        byte[] bytes = PdfDocument.Create(document => document.Page(page => page
+            .Header(header => header.Content(context => content => {
+                if (context.PageNumber > 1) content.Flow(flow => flow.Paragraph("Continued"), Occurs(PdfFlowOccurrence.ShowOnce));
+                content.Flow(flow => flow.Paragraph("Letterhead"), Occurs(PdfFlowOccurrence.ShowOnce));
+            }, Points(4), Points(4)))
+            // Nothing else is in the footer, so its first page has no height at all.
+            .Footer(footer => footer.Content(content => content
+                .Flow(flow => flow.Paragraph("Running title"), Occurs(PdfFlowOccurrence.SkipOnce)), Points(4), Points(4)))
+            .Content(content => content.Paragraph(LongText))), Options()).ToBytes();
+
+        string[] pages = PageTexts(bytes);
+        Assert.True(pages.Length > 2);
+        int[] PagesWith(string text) => Enumerable.Range(1, pages.Length).Where(page => pages[page - 1].Contains(text, StringComparison.Ordinal)).ToArray();
+        Assert.Equal(new[] { 1 }, PagesWith("Letterhead"));
+        Assert.Equal(new[] { 2 }, PagesWith("Continued"));
+        Assert.Equal(Enumerable.Range(2, pages.Length - 1), PagesWith("Running title"));
+    }
+
+    [Fact]
+    public void RepeatedRowContentLeavesRoomForKeptContentAndEndsWithItsColumn() {
+        byte[] bytes = Create(content => content.Row(row => row
+            .RelativeColumn(column => column
+                .Flow(flow => flow.Paragraph("Heading").Spacer(Points(60)), Occurs(PdfFlowOccurrence.Repeat))
+                .Rectangle(Points(20), Points(60), OfficeColor.Black, style: new PdfDrawingStyle { KeepWithNext = true })
+                .Rectangle(Points(20), Points(50), OfficeColor.Black)
+                .Paragraph("End"))
+            .RelativeColumn(column => column.Paragraph(LongText))));
+
+        string[] pages = PageTexts(bytes);
+        int last = Array.FindIndex(pages, text => text.Contains("End", StringComparison.Ordinal));
+        Assert.InRange(last, 1, pages.Length - 2);
+        Assert.Equal(Enumerable.Range(0, last + 1), Enumerable.Range(0, pages.Length).Where(page => pages[page].Contains("Heading", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TurnedContentOfFixedWidthUsesTheOnlyFrameThatFits(bool drawing) {
+        // A 160 x 64 box on its corner is 158 points wide and high; the page has 160.
+        var capture = new PdfLayoutPositionCapture();
+        CreateDocument(content => content.Flow(flow => flow.Element(element => element.Rotate(45).MaxWidth(Points(200)).Content(box => {
+            if (drawing) box.Drawing(new OfficeDrawing(160, 64).AddShape(OfficeShape.Rectangle(160, 64), 0, 0), style: new PdfDrawingStyle { ConstrainToContentWidth = false });
+            else box.Rectangle(Points(160), Points(64), OfficeColor.Black);
+        })), capture: capture)).ToBytes();
+
+        Assert.Equal(1, capture.Last!.PageNumber);
+        Assert.Equal(224D * Math.Sqrt(0.5D), capture.Last.Height.ToPoints(), 1);
+    }
+
+    [Fact]
+    public void RadioButtonsOfOneFieldKeepTheirOwnTurn() {
+        byte[] bytes = PdfDocument.Create(document => document.Page(page => page
+            .Canvas(canvas => canvas.RadioButton("choice", "Upright", true, Points(120), Points(120), Points(30), Points(14)))
+            .Content(content => content.Element(element => element.Rotate(90).Content(box => box.RadioButtonGroup("choice", new[] { "First", "Second" }))))), Options()).ToBytes();
+
+        IReadOnlyList<PdfFormWidget> widgets = Assert.Single(PdfInspector.Inspect(bytes).FormFields).Widgets;
+        Assert.Equal(new[] { 14D, 14D, 30D }, widgets.Select(widget => widget.Width).OrderBy(width => width));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.Latin1.GetString(bytes), @"/R (90|270)\b").Count);
+    }
+
+    [Fact]
+    public void RightToLeftMergedCellsUseTheirFirstColumnAndIgnoreSettingsInsideThem() {
+        var style = new PdfTableStyle {
+            HeaderRowCount = 0,
+            ColumnWidths = new List<OfficeLength?> { Points(80), Points(80) },
+            Alignments = new[] { OfficeAlignment.End, OfficeAlignment.Start }
+        };
+        byte[] Render(OfficeAlignment? covered) {
+            PdfTableStyle table = style.Clone();
+            if (covered is { } alignment) table.CellAlignments = new Dictionary<(int Row, int Column), OfficeAlignment> { [(0, 1)] = alignment };
+            return CreateRightToLeft(content => content.Table(new[] { new[] { new PdfTableCell("Merged", columnSpan: 2) }, new[] { new PdfTableCell("A"), new PdfTableCell("B") } },
+                new PdfTableOptions { Style = table }));
+        }
+
+        Assert.InRange(FindText(Render(null), 1, "Merged").X, 20D, 40D);
+        Assert.InRange(FindText(Render(OfficeAlignment.Center), 1, "Merged").X, 20D, 40D);
+
+        Assert.ThrowsAny<ArgumentException>(() => style.Alignments = new[] { OfficeAlignment.Start, OfficeAlignment.Justify });
+        Assert.InRange(FindText(Render(null), 1, "Merged").X, 20D, 40D);
+    }
+
+    [Fact]
+    public void RightToLeftBoxesAndTypedTablesStartAtTheRightEdge() {
+        byte[] bytes = CreateRightToLeft(content => content
+            .Element(element => element.Scale(0.5).Content(box => box.Rectangle(Points(20), Points(20), OfficeColor.Black)
+                .Element(inner => inner.MaxWidth(Points(60)).Content(text => text.Paragraph("Scaled")))))
+            .Table(new[] { new { Name = "Typed" } }, new PdfTableOptions { Style = new PdfTableStyle { ColumnWidths = new List<OfficeLength?> { Points(40) } } }));
+
+        Assert.InRange(FindText(bytes, 1, "Scaled").X, 140D, 180D);
+        Assert.InRange(FindText(bytes, 1, "Typed").X, 140D, 180D);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ParagraphDirectionAndPageDefaultsDecideTheIndentWheneverTheyAreSet(bool insideCallback) {
+        byte[] bytes = PdfDocument.Create(document => document.Page(page => {
+            page.Header(header => header.Content(_ => content => content.Paragraph("Top"), Points(4), Points(4)));
+            page.Content(content => {
+                content.Paragraph("Body");
+                PdfParagraph live = null!;
+                content.Paragraph(paragraph => {
+                    paragraph.AddText("Latin");
+                    if (insideCallback) paragraph.BaseDirection = OfficeTextDirection.LeftToRight;
+                    live = paragraph;
+                });
+                live.BaseDirection = OfficeTextDirection.LeftToRight;
+            });
+            page.DefaultParagraphStyle(new PdfParagraphStyle { IndentStart = Points(30) });
+        }), Options(OfficeTextDirection.RightToLeft)).ToBytes();
+
+        foreach (string text in new[] { "Top", "Body" }) {
+            PdfTextSpan span = PdfReadDocument.Open(bytes).Pages[0].GetTextSpans(includeArtifactText: true).First(item => item.Text.Contains(text, StringComparison.Ordinal));
+            Assert.Equal(150D, span.X + span.Advance, 1);
+        }
+        Assert.Equal(50D, FindText(bytes, 1, "Latin").X, 1);
+    }
+
+    [Fact]
+    public void RightToLeftListMarkerFollowsItsCenteredItemIntoANarrowerColumn() {
+        byte[] bytes = CreateRightToLeft(content => content.Columns(columns => columns
+                .Rectangle(Points(20), Points(150), OfficeColor.Black)
+                .NumberedList(new[] { "It" }, OfficeAlignment.Center),
+            new PdfMultiColumnOptions {
+                BalanceLastPage = false,
+                ColumnDefinitions = new[] { new PdfFlowColumn(PdfColumnWidth.Relative(2)), new PdfFlowColumn(PdfColumnWidth.Relative(1)) }
+            }));
+
+        PdfTextSpan item = FindText(bytes, 1, "It");
+        Assert.True(item.X < 70D, "The item continues in the second column.");
+        Assert.InRange(FindText(bytes, 1, "1").X - item.X - item.Advance, 0D, 12D);
+    }
+
+    [Fact]
     public void TransformsAndDirectionRejectValuesTheyCannotLayOut() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { ContentDirection = OfficeTextDirection.TopToBottom });
         Assert.Throws<ArgumentOutOfRangeException>(() => Create(content => content.Element(element => element.Rotate(double.NaN))));

@@ -30,8 +30,8 @@ public sealed partial class PdfDocument {
         OfficeTextDirection? contentDirection = null) {
         Guard.NotNull(compose, nameof(compose));
         System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks = WithContentDirection(contentDirection, () => BuildFlowBlocks(compose));
-        style = Directed(style);
         bool transformed = rotation != 0D || scale != 1D || minimumFitScale.HasValue;
+        style = Directed(transformed ? style ?? PdfElementBuilder.CreatePlainStyle() : style);
         // Repeated content needs a fragment that knows where the element continues, even without decoration.
         if (style == null && !transformed && blocks.Any(ContainsOwnRepeat)) style = PdfElementBuilder.CreatePlainStyle();
 
@@ -44,7 +44,7 @@ public sealed partial class PdfDocument {
             return;
         }
 
-        IPdfBlock element = transformed ? CreateTransform(blocks, style, rotation, scale, minimumFitScale)
+        IPdfBlock element = transformed ? CreateTransform(blocks, style!, rotation, scale, minimumFitScale)
             : style == null ? new FlowBlock(blocks, options: null, capture: null)
             : new ContainerBlock(blocks, style);
         if (semanticRole.HasValue) {
@@ -55,9 +55,8 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Decoration and padding turn with the content; outer spacing, alignment and keeps apply to the transformed box.</summary>
-    private TransformBlock CreateTransform(System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks, PdfPanelStyle? style,
+    private TransformBlock CreateTransform(System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks, PdfPanelStyle outer,
         double rotation, double scale, double? minimumFitScale) {
-        PdfPanelStyle outer = style ?? PdfElementBuilder.CreatePlainStyle();
         PdfPanelStyle inner = outer.Clone();
         inner.MaxWidth = null;
         inner.Alignment = OfficeAlignment.Left;

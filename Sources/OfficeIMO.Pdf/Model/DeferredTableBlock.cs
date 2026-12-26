@@ -190,7 +190,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         style.CellIcons = RemapDictionary(source.CellIcons, sourceIndexes);
         style.CellBorders = RemapDictionary(source.CellBorders, sourceIndexes);
         style.CellPaddings = RemapDictionary(source.CellPaddings, sourceIndexes);
-        style.CellAlignments = RemapDictionary(source.CellAlignments, sourceIndexes);
+        style.CellAlignments = RemapDictionary(source.LogicalCellAlignments, sourceIndexes);
         style.CellVerticalAlignments = RemapDictionary(source.CellVerticalAlignments, sourceIndexes);
         return style;
     }

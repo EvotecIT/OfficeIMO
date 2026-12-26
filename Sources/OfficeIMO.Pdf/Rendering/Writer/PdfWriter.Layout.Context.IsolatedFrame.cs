@@ -28,6 +28,7 @@ internal static partial class PdfWriter {
             PdfCreateOptions? savedKeepPage = measuredKeepPageOptions;
             ColumnFlowScope? savedColumns = activeColumnFlow, savedBalance = columnBalanceMeasurementScope;
             bool savedFootnotes = paintingFootnotes;
+            List<RepeatedFlow>? savedRepeats = activeColumnRepeats;
             var savedScopes = activeContainerScopes.ToArray();
             var savedSequences = activeBlockSequences.ToArray();
             var savedFloats = floatingTables.ToArray();
@@ -43,6 +44,7 @@ internal static partial class PdfWriter {
                 activeColumnFlow = columnBalanceMeasurementScope = null;
                 // The enclosing page's footnote area is already outside this frame.
                 paintingFootnotes = true;
+                activeColumnRepeats = null;
                 activeContainerScopes.Clear();
                 activeBlockSequences.Clear();
                 floatingTables.Clear();
@@ -65,6 +67,7 @@ internal static partial class PdfWriter {
                 activeColumnFlow = savedColumns;
                 columnBalanceMeasurementScope = savedBalance;
                 paintingFootnotes = savedFootnotes;
+                activeColumnRepeats = savedRepeats;
                 activeContainerScopes.Clear(); activeContainerScopes.AddRange(savedScopes);
                 activeBlockSequences.Clear(); activeBlockSequences.AddRange(savedSequences);
                 floatingTables.Clear(); floatingTables.AddRange(savedFloats);

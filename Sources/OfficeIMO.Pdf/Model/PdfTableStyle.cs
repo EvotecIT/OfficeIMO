@@ -643,8 +643,9 @@ public sealed partial class PdfTableStyle {
     public System.Collections.Generic.IReadOnlyList<OfficeAlignment>? Alignments {
         get => _alignments;
         set {
-            _logicalAlignments = value == null ? null : new System.Collections.Generic.List<OfficeAlignment>(value);
-            _alignments = value == null ? null : System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(value, alignment => Guard.TableColumnAlign(alignment, nameof(Alignments))));
+            var logical = value == null ? null : new System.Collections.Generic.List<OfficeAlignment>(value);
+            _alignments = logical?.ConvertAll(alignment => Guard.TableColumnAlign(alignment, nameof(Alignments)));
+            _logicalAlignments = logical;
         }
     }
     /// <summary>Optional per-column vertical alignment; defaults to Top.</summary>

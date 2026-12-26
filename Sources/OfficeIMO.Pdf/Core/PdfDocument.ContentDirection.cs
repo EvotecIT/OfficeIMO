@@ -42,7 +42,7 @@ public sealed partial class PdfDocument {
         if (!FlowsRightToLeft) return block;
         switch (block) {
             case RichParagraphBlock paragraph:
-                return DirectParagraph(paragraph);
+                return paragraph.InheritRightToLeft();
             case HeadingBlock heading:
                 heading.IsRightToLeft = true;
                 return heading;
@@ -70,15 +70,5 @@ public sealed partial class PdfDocument {
             default:
                 return block;
         }
-    }
-
-    private RichParagraphBlock DirectParagraph(RichParagraphBlock paragraph) {
-        if (paragraph.Source?.BaseDirection == OfficeTextDirection.LeftToRight) return paragraph;
-        PdfParagraphStyle? style = paragraph.Style ?? CompositionOptions.DefaultParagraphStyleSnapshot;
-        if (style != null) {
-            style = style.Clone();
-            style.IndentsFromRight = true;
-        }
-        return paragraph.WithStyle(style).InheritRightToLeft();
     }
 }
