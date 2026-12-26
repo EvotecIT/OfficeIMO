@@ -266,6 +266,7 @@ internal static partial class PdfWriter {
             foreach (TableRowSlice slice in plan.Slices) {
                 cancellationToken.ThrowIfCancellationRequested();
                 TableSpanFlow spans = slice.IsRepeatedHeader ? headerSpans! : bodySpans;
+                int formFields = currentPage!.FormFields.Count;
                 PaintPreparedTableRow(geometry, spans, slice, left, top, structure, ref paired, collapsedBorders: collapsedBorders, admitsSpans: true);
                 int completedRow = slice.IsRepeatedHeader ? GetCompletedHeaderRow(spans, slice.Row, GetTableRepeatHeaderRowCount(style)) : slice.Row;
                 if (slice.CompletedSpans != null)
@@ -273,6 +274,10 @@ internal static partial class PdfWriter {
                         left, structure, ref paired, completedRow, geometry.CornerRadius,
                         slice.IsRepeatedHeader ? plan.HeaderFullHeight : plan.FullHeight,
                         acceptedLineCounts: slice.CompletedSpans, collapsedBorders: collapsedBorders);
+                // Repeated header rows keep their pictures, but a check box or form field of a cell exists once.
+                if (slice.IsRepeatedHeader)
+                    for (int index = currentPage.FormFields.Count - 1; index >= formFields; index--)
+                        if (currentPage.FormFields[index].InlineField == null) currentPage.FormFields.RemoveAt(index);
                 top -= slice.Height + slice.GapAfter;
             }
             FlushTableSpanFragments(table, style, bodySpans, geometry.Rows, geometry.Widths, geometry.Gap, geometry.Gap,

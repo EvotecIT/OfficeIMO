@@ -267,6 +267,40 @@ public class PdfNestedTableCellFlowTests {
             Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), word => word.Text == token);
     }
 
+    // A check box or form field of a header cell exists once, as in a cell without ordered content.
+    [Theory]
+    [InlineData("ordered")]
+    [InlineData("beside")]
+    [InlineData("merged")]
+    [InlineData("nested")]
+    public void RepeatedOrderedHeaderKeepsOneCheckBoxAndFormFieldAndRepeatsItsPicture(string place) {
+        var style = Style();
+        style.RepeatHeaderRowCount = style.HeaderRowCount = place == "merged" ? 2 : 1;
+        var picture = new[] { new PdfTableCellImage(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(8D), OfficeLength.Points(8D)) };
+        var boxes = new[] { new PdfTableCellCheckBox("Box") };
+        var fields = new[] { PdfTableCellFormField.TextField("Field", width: OfficeLength.Points(40D), height: OfficeLength.Points(10D)) };
+        PdfTableCell Control(IPdfBlock[]? blocks, int rowSpan = 1) => new(Array.Empty<PdfTextRun>(), null, rowSpan: rowSpan,
+            images: picture, checkBoxes: boxes, formFields: fields, blocks: blocks);
+        PdfTableCell control = place switch {
+            "beside" => Control(null),
+            "nested" => Cell(new TableBlock(new[] { new[] { Control(null) } }, OfficeAlignment.Left, Style())),
+            _ => Control(new IPdfBlock[] { Paragraph("CONTROL") }, place == "merged" ? 2 : 1)
+        };
+        var rows = new List<PdfTableCell[]> { new[] { control, Cell(Paragraph("HEAD")) } };
+        if (place == "merged") rows.Add(new[] { Cell(Paragraph("SUB")) });
+        rows.AddRange(Enumerable.Range(0, 30).Select(index => new[] { new PdfTableCell("L" + index), new PdfTableCell("R" + index) }));
+
+        byte[] bytes = PdfDocument.Create(Options(190D)).Table(rows, style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.True(pdf.NumberOfPages > 1);
+        Assert.All(pdf.GetPages(), page => {
+            Assert.Contains("HEAD", page.Text);
+            Assert.Single(page.GetImages());
+        });
+        Assert.Equal(new[] { "Box", "Field" }, PdfInspector.Inspect(bytes).FormFields.Select(field => field.Name).OrderBy(name => name));
+        Assert.Equal(2, pdf.GetPages().Sum(page => page.GetAnnotations().Count()));
+    }
+
     // The header rows are 40 and 90 points tall in a text area of 150 points.
     [Theory]
     [InlineData(2, 0D, true, false, 0)]

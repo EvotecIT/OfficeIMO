@@ -272,7 +272,7 @@ internal static partial class PdfWriter {
             if (source.MaximumRunningContentShare is not { } share || height == null) return height;
             double page = source.PageHeight.ToPoints();
             double most = page - definition.DistanceFromEdge - source.DefaultFontSize.ToPoints() * RunningContentLineRoom;
-            double limit = Math.Min(most, page * share);
+            double limit = Math.Max(0D, Math.Min(most, page * share));
             if (height <= limit + .001D) return height;
             // Content for which even the page has no room is cut to half of it.
             limit = Math.Min(limit, page / 2D);

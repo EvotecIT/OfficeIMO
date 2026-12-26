@@ -85,6 +85,25 @@ public sealed class PdfAnchoredCanvasFlowTests {
     }
 
     [Theory]
+    [InlineData(10D, false)]
+    [InlineData(40D, true)]
+    public void BottomBorderOfACutLineStaysInsideItsFixedRow(double rowHeight, bool visible) {
+        PdfTextRun[] text = { new("TALL") };
+        var cell = new PdfTableCell(text, new[] { new PdfTableCellParagraph(text) {
+            BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) } });
+        var style = new PdfTableStyle {
+            HeaderRowCount = 0, FontSize = OfficeLength.Points(24D), PreservePartialFixedRowLines = true,
+            FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(rowHeight), null }
+        };
+        byte[] bytes = PdfDocument.Create().Table(new[] { new[] { cell }, new[] { new PdfTableCell("NEXT") } }, style: style)
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes, new UglyToad.PdfPig.ParsingOptions { ClipPaths = true });
+        Assert.Equal(visible, pdf.GetPage(1).Paths.Any(path => path.IsStroked && !path.IsClipping &&
+            path.StrokeColor!.ToRGBValues() is { r: 1, g: 0, b: 0 }));
+    }
+
+    [Theory]
     [InlineData(1U, 2L, true)]
     [InlineData(3U, 2L, false)]
     public void ForegroundImagePaintsInZOrderWithAnInFrontOfTextCanvas(uint imageZOrder, long shapeZOrder, bool imageFirst) {

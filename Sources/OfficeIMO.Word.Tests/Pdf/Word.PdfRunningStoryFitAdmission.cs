@@ -79,6 +79,27 @@ namespace OfficeIMO.Tests {
             Assert.Contains(start.ToString(), pdf.GetPage(1).Text);
         }
 
+        // The second section goes on in Roman numerals. No numbering style writes zero, so that label is plain text.
+        [Theory]
+        [InlineData(0, "0||A-0|", "1|D|A-|1", "2|r|A-|2")]
+        [InlineData(5, "0|D|A-|5", "2|r|A-|7")]
+        public void SaveAsPdf_PageLabelsMatchTheNumbersInTheFooter(int start, params string[] expected) {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].AddPageNumbering(start);
+            document.AddParagraph("FIRST").AddBreak(WordBreakType.Page);
+            document.AddParagraph("SECOND");
+            WordSection section = document.AddSection();
+            section.AddPageNumbering(null, WordNumberFormat.LowerRoman);
+            section.AddParagraph("THIRD");
+
+            byte[] bytes = document.ToPdf(new WordPdfExportOptions {
+                PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { IncludePageLabels = true, PageLabelPrefix = "A-" }
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+
+            Assert.Equal(expected, OfficeIMO.Pdf.PdfInspector.Inspect(bytes).PageLabels
+                .Select(label => label.StartPageIndex + "|" + label.Style + "|" + label.Prefix + "|" + label.StartNumber));
+        }
+
         [Theory]
         [InlineData(false, 13000, 40)]
         [InlineData(true, 13000, 40)]

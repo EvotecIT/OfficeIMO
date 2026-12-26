@@ -17,14 +17,18 @@ internal static partial class PdfWriter {
         /// Paints the bottom borders of the cell paragraphs that end in these lines, and the drawings anchored to those that
         /// start in them. Like Word, the drawings are placed from the paragraph's top and the edge of the cell's content, and take no room in the row.
         /// </summary>
-        private void RenderTableCellParagraphDrawings(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top) {
+        private void RenderTableCellParagraphDrawings(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top,
+            TableCellContentFrame? ruleClip) {
             if (lines.ParagraphRanges is not { } ranges) return;
             double LineTop(int line) => top - (startLine == 0 ? lines.TopSpacing : 0D) - (lines.LineHeightPrefix[line] - lines.LineHeightPrefix[startLine]);
             foreach (TableCellParagraphRange range in ranges) {
                 int lastLine = range.StartLine + range.LineCount - 1;
-                if (range.Paragraph.BottomRule is { } rule && lastLine >= startLine && lastLine < startLine + Math.Max(1, lineCount))
+                if (range.Paragraph.BottomRule is { } rule && lastLine >= startLine && lastLine < startLine + Math.Max(1, lineCount)) {
+                    if (ruleClip is { } clip) BeginRoundedClip(sb, clip.Left, clip.Top - clip.Height, clip.Width, clip.Height, 0D, false, false, false, false);
                     RenderTableCellParagraphRule(rule, left, width, range.Paragraph.LeftIndent, range.Paragraph.FirstLineIndent, range.Paragraph.RightIndent,
                         range.Paragraph.IndentsFromRight, LineTop(lastLine) - lines.LineBoxHeights[lastLine]);
+                    if (ruleClip.HasValue) EndRoundedClip(sb);
+                }
                 if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
                 double? previous = paragraphCanvasLeft;
                 paragraphCanvasLeft = left;

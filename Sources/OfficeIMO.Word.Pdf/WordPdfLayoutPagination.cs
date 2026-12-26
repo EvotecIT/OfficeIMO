@@ -175,6 +175,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int number = (label.StartNumber ?? 1) + (physicalPage - 1 - label.StartPageIndex);
             if (label.Prefix == PdfCore.PdfCreateOptions.UnsupportedLayoutPageNumberPrefix) return (number, null);
+            if (label.Prefix == PdfCore.PdfCreateOptions.UnsupportedZeroLayoutPageNumberPrefix) return (0, null);
             if (label.Prefix == PdfCore.PdfCreateOptions.ZeroLayoutPageNumberPrefix) return (0, "0");
             PdfCore.PdfPageNumberStyle style = label.Style switch {
                 "r" => PdfCore.PdfPageNumberStyle.LowerRoman,
