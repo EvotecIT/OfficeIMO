@@ -1090,6 +1090,32 @@ namespace OfficeIMO.Tests {
             Assert.Empty(mainPart!.ImageParts);
         }
 
+        [Theory]
+        [InlineData("file:///C:/pages/page.html", false, true)]
+        [InlineData("file:///C:/pages/page.html", true, false)]
+        [InlineData("https://pages.example/page.html", false, false)]
+        [InlineData(null, false, false)]
+        public void HtmlToWord_ImageProcessing_LinkExternal_KeepsNetworkPathsBesideAFile(string? page, bool disallowFiles, bool linked) {
+            var policy = new HtmlUrlPolicy { DisallowFileUrls = disallowFiles, AllowProtocolRelativeUrls = false, RestrictUrlSchemes = true };
+            policy.AllowedUrlSchemes.Clear();
+            policy.AllowedUrlSchemes.Add("file");
+            policy.AllowedUrlSchemes.Add("data");
+            HtmlLoadOptions load = HtmlLoadOptions.CreateTrustedProfile();
+            load.BaseUri = page == null ? null : new Uri(page);
+            load.ResourceUrlPolicy = policy;
+            var options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
+            options.ImageProcessing = WordHtmlImageProcessingMode.LinkExternal;
+            options.ResourceUrlPolicy = policy;
+
+            // A linked image is not read, so nothing looks for this server.
+            using var doc = OfficeIMO.Html.HtmlConversionDocument
+                .Parse(@"<img src=""\\server.example\share\logo.png"" width=""64"" height=""64"" alt=""Logo"">", load)
+                .ConvertToWordWithEvidence(options).Value;
+
+            if (linked) Assert.Equal(new Uri(@"\\server.example\share\logo.png"), Assert.Single(doc.Images).ExternalUri);
+            else Assert.Empty(doc.Images);
+        }
+
         [Fact]
         public void HtmlToWord_ImageProcessing_LinkExternal_RejectsDisallowedHost() {
             string html = "<img src=\"https://blocked.example.test/logo.png\" width=\"64\" height=\"64\" alt=\"Blocked link\" />";

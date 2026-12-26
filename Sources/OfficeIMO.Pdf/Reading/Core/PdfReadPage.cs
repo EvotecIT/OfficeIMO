@@ -1121,11 +1121,14 @@ public sealed partial class PdfReadPage {
     // Differences give; ToUnicode does not select what is painted. Symbolic fonts use built-in encodings
     // except where an explicit Difference replaces a code's glyph. The program checks come last: they can decode it.
     private static bool PaintsSubstitutedEncodingGlyphs(PdfFontResource font) {
-        if (!font.HasToUnicode || font.Type3 != null || string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) ||
-            font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null || font.DrawingFontFamily != null) return false;
+        if (!font.HasToUnicode || !PaintsWithSubstituteFace(font)) return false;
         if (font.IsSymbolicSubstitute) return font.Differences is { Count: > 0 };
         return true;
     }
+
+    private static bool PaintsWithSubstituteFace(PdfFontResource font) =>
+        font.Type3 == null && !string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
+        !font.HasDeferredDrawing && font.EmbeddedTrueTypeFont == null && font.DrawingFontFamily == null;
 
     private void CollectTextAndForms(
         PdfContentSource content,
@@ -1257,8 +1260,13 @@ public sealed partial class PdfReadPage {
             TryGetFont(fontRes, out PdfFontResource? font) ? font : null;
         Dictionary<string, Func<byte, string>>? substitutedGlyphDecoders = null;
         string? DecodeSubstitutedGlyph(string fontRes, byte[] code) {
-            if (code.Length != 1 || !TryGetFont(fontRes, out PdfFontResource? font) ||
-                !PaintsSubstitutedEncodingGlyphs(font)) return null;
+            if (code.Length != 1 || !TryGetFont(fontRes, out PdfFontResource? font)) return null;
+            if (PdfSymbolicFontEncoding.IsSymbolicEncoding(font.Encoding) && PaintsWithSubstituteFace(font)) {
+                string? replacement = null;
+                font.Differences?.TryGetValue(code[0], out replacement);
+                if (PdfSymbolicFontEncoding.GetInstalledFaceCharacter(font.Encoding, code[0], replacement) is string character) return character;
+            }
+            if (!PaintsSubstitutedEncodingGlyphs(font)) return null;
             if (font.IsSymbolicSubstitute &&
                 font.Differences?.ContainsKey(code[0]) != true) return null;
             substitutedGlyphDecoders ??= new Dictionary<string, Func<byte, string>>(StringComparer.Ordinal);

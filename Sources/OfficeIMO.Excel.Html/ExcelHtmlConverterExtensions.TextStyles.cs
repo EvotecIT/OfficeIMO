@@ -46,15 +46,14 @@ public static partial class ExcelHtmlConverterExtensions {
     private static bool AppendExcelTextStyleAttributes(
         StringBuilder body,
         ExcelRichTextRun run,
-        ExcelCellStyleInfo cellStyle,
-        ExcelDocument workbook) {
+        ExcelCellStyleInfo cellStyle) {
         var css = new StringBuilder();
         AppendCss(css, "font-weight", run.BoldSpecified ? (run.Bold ? "700" : "normal") : null);
         AppendCss(css, "font-style", run.ItalicSpecified ? (run.Italic ? "italic" : "normal") : null);
         AppendCss(css, "font-family", !string.IsNullOrWhiteSpace(run.FontFamily) ? OfficeHtmlText.CssFontFamily(run.FontFamily!) : null);
         AppendCss(css, "font-size", run.FontSize.HasValue
             ? run.FontSize.Value.ToPoints().ToString("0.###", CultureInfo.InvariantCulture) + "pt" : null);
-        AppendCss(css, "color", run.Color.HasValue ? ResolveRichTextColor(run.Color.Value, workbook).ToCssColor() : null);
+        AppendCss(css, "color", run.Color.HasValue ? run.Color.Value.ToCssColor() : null);
         OfficeTextDecorationStyle underlineStyle = run.UnderlineSpecified
             ? run.UnderlineStyle ?? (run.Underline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None)
             : cellStyle.Underline ? cellStyle.UnderlineStyle ?? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
@@ -76,16 +75,6 @@ public static partial class ExcelHtmlConverterExtensions {
         }
         if (splitDecorations) body.Append(" data-officeimo-excel-strikethrough=\"true\"");
         return splitDecorations;
-    }
-
-    /// <summary>Resolves native slots through the live workbook scheme and status roles through its creation theme.</summary>
-    private static OfficeColor ResolveRichTextColor(OfficeColor color, ExcelDocument workbook) {
-        if (!color.IsThemeRole) return color;
-        uint? index = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
-        if (index.HasValue && workbook.ResolveColor(color) is OfficeColor resolved) {
-            return resolved;
-        }
-        return color.Resolve(workbook.EffectiveCreationTheme);
     }
 
     private static void AppendExcelDecorations(

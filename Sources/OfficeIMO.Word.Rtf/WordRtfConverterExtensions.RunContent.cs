@@ -41,7 +41,7 @@ public static partial class WordRtfConverterExtensions {
 
             hasContent |= AppendWordRunTextSpan(wordRun, textChildren, paragraph, ref previousRun, rtfDocument, revisionKind, revisionAuthorIndex);
             foreach (WordImage wordImage in images) {
-                RtfImage? image = CreateRtfImage(wordImage, out _, out _);
+                RtfImage? image = CreateRtfImage(wordImage, out _, out _, out _);
                 if (image == null) continue;
                 CopyImage(image, paragraph.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format }));
                 hasContent = true;

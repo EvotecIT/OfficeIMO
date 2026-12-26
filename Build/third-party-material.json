@@ -27,6 +27,7 @@
         "Sources/OfficeIMO.Core/TextAnalysis/UnicodeSegmentationData.Generated.cs",
         "Sources/OfficeIMO.Core/TextAnalysis/UnicodeTextSegmenter.cs",
         "Sources/OfficeIMO.Core/OfficeBidiMirroring.cs",
+        "Sources/OfficeIMO.Core/OfficeSymbolFontEncoding.cs",
         "Sources/OfficeIMO.Core/OfficeOpenTypeSubstitution.LatinScript.cs"
       ],
       "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt": "Licenses/Unicode-LICENSE.txt"}

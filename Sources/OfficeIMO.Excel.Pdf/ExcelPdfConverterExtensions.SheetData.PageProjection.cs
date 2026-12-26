@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel.Pdf {
             ConditionalFillData? conditional = source.ConditionalFills == null ? null : new ConditionalFillData(
                 conditionalFills!, dataBars!, icons!);
             var selected = new SheetExportData(values, styles, hyperlinks, references, merged, widths, heights,
-                chunk.HeaderRowCount, source.FirstBodyRowNumber, source.StructuredTables, conditional);
+                chunk.HeaderRowCount, source.FirstBodyRowNumber, source.StructuredTables, conditional) { RichText = source.RichText };
             return plan.RightToLeft ? ReverseWorksheetPageColumns(selected) : selected;
         }
 

@@ -37,6 +37,8 @@ namespace OfficeIMO.Excel {
                         : XlsbWorkbookReader.Load(nativeBytes, new XlsbImportOptions {
                             MaxPackageBytes = _xlsbAdvancedWorkbook.MaxPackageBytes,
                             MaxPartBytes = _xlsbAdvancedWorkbook.MaxPartBytes,
+                            // The edits may add records, so a lower limit of the caller does not stop the save.
+                            MaxRecordCount = Math.Max(new XlsbImportOptions().MaxRecordCount, _xlsbAdvancedWorkbook.MaxRecordCount),
                             CancellationToken = cancellationToken
                         });
                     byte[] projection;
@@ -55,6 +57,7 @@ namespace OfficeIMO.Excel {
                     _xlsbDeferredBaseline = projection;
                     _xlsbOriginalPackageBytes = nativeBytes;
                     if (!ReferenceEquals(native, _xlsbAdvancedWorkbook)) {
+                        native.MaxRecordCount = _xlsbAdvancedWorkbook.MaxRecordCount;
                         foreach (var mapping in _xlsbAdvancedWorkbook.ProjectionPartUris) {
                             native.ProjectionPartUris[mapping.Key] = mapping.Value;
                         }

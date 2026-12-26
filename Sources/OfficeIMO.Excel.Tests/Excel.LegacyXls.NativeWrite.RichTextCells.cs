@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
                 IReadOnlyList<ExcelRichTextRun> projectedRuns = result.Document.Sheets[0].Cell(1, 1).GetRichText();
                 Assert.Equal(2, projectedRuns.Count);
                 AssertRichTextRun(projectedRuns[0], "Shared ", bold: false, italic: true, underline: false, "FF654321", "Calibri", 12D);
-                AssertRichTextRun(projectedRuns[1], "cell", bold: true, italic: false, underline: false, null, "Calibri", 11D);
+                AssertRichTextRun(projectedRuns[1], "cell", bold: true, italic: false, underline: false, null, "Aptos", 11D);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);

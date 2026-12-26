@@ -48,7 +48,7 @@ internal static partial class OfficeRasterImageDecoder {
         if (count > 1 && (info.Format == OfficeImageFormat.Gif || info.Format == OfficeImageFormat.Webp)) {
             return TryDecodeAnimation(bytes!, effective, count, ref info, out frames);
         }
-        bool normalized = info.OrientationNormalized;
+        bool normalized = info.OrientationNormalized, toneMapped = info.HdrToneMapped;
         decoded[0] = new OfficeRasterFrame(first, GetDuration(info, 0));
         long retainedBytes = pixels * 4L + count * 64L;
         for (int index = 1; index < count; index++) {
@@ -62,6 +62,7 @@ internal static partial class OfficeRasterImageDecoder {
                 return false;
             }
             normalized |= next.OrientationNormalized;
+            toneMapped |= next.HdrToneMapped;
             pixels += (long)image.Width * image.Height;
             if (pixels > effective.MaxDecodedPixels) {
                 info = FramesFailure(info, OfficeRasterDecodeFailure.DecodedLimit, "The sequence exceeds the requested aggregate decoded-pixel limit.");
@@ -72,8 +73,9 @@ internal static partial class OfficeRasterImageDecoder {
         }
         effective.CancellationToken.ThrowIfCancellationRequested();
         frames = new OfficeRasterFrames(decoded, info.Container?.PlayCount ?? 1);
-        info = new OfficeRasterDecodeInfo(info.Format, count, 0, true, null, info.Container) {
-            DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation
+        info = new OfficeRasterDecodeInfo(info.Format, count, 0, true,
+            toneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : null, info.Container) {
+            DecodedAllFrames = true, OrientationNormalized = normalized, SourceOrientation = info.SourceOrientation, HdrToneMapped = toneMapped
         };
         return true;
     }

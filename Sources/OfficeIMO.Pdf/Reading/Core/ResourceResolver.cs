@@ -132,6 +132,8 @@ internal static partial class ResourceResolver {
                     if (PdfWriter.TryGetStandardFontByBaseFontName(fontResource.BaseFont, out var standardFont)) {
                         var decoder = BuildDecoderForFont(fontResource, PdfReadLimits.DefaultMaxDecodedTextCharacters);
                         map[kv.Key] = bytes => PdfWriter.EstimateSimpleTextWidth1000(decoder(bytes), standardFont);
+                    } else if (PdfSymbolicFontEncoding.ForFontName(StripSubsetPrefix(fontResource.BaseFont)) is string symbolic) {
+                        map[kv.Key] = bytes => PdfSymbolicFontEncoding.SumWidths1000(symbolic, bytes);
                     } else {
                         map[kv.Key] = bytes => (bytes?.Length ?? 0) * 500.0;
                     }
@@ -474,10 +476,15 @@ internal static partial class ResourceResolver {
         IReadOnlyDictionary<int, string>? differences = null;
         if (fontVal.Items.TryGetValue("Encoding", out var encodingObj)) {
             PdfObject? resolvedEncoding = ResolveObject(encodingObj, objects);
+            // Wingdings and Webdings have no letters, so a Latin encoding declared for them says nothing about their glyphs.
+            bool ignoresLatinEncoding = PdfSymbolicFontEncoding.IsCodeOnly(encoding) &&
+                !string.Equals(fontVal.Get<PdfName>("Subtype")?.Name, "Type0", System.StringComparison.Ordinal);
             if (resolvedEncoding is PdfName encodingName) {
-                hasDeclaredEncoding = true;
-                encoding = encodingName.Name;
-                isVerticalWriting = IsVerticalCMapName(encoding);
+                if (!ignoresLatinEncoding) {
+                    hasDeclaredEncoding = true;
+                    encoding = encodingName.Name;
+                    isVerticalWriting = IsVerticalCMapName(encoding);
+                }
             } else if (resolvedEncoding is PdfStream encodingStream) {
                 hasDeclaredEncoding = true;
                 encoding = encodingStream.Dictionary.Get<PdfName>("CMapName")?.Name ?? "CustomCMap";
@@ -489,8 +496,9 @@ internal static partial class ResourceResolver {
                     objects) is PdfNumber { Value: 1D } ||
                     encodingData != null && DeclaresVerticalWritingMode(encodingData);
             } else if (resolvedEncoding is PdfDictionary encodingDict) {
-                hasDeclaredEncoding = encodingDict.Get<PdfName>("BaseEncoding") is not null;
-                encoding = encodingDict.Get<PdfName>("BaseEncoding")?.Name ?? encoding;
+                PdfName? baseEncoding = ignoresLatinEncoding ? null : encodingDict.Get<PdfName>("BaseEncoding");
+                hasDeclaredEncoding = baseEncoding is not null;
+                encoding = baseEncoding?.Name ?? encoding;
                 differences = BuildDifferencesMap(encodingDict.Items.TryGetValue("Differences", out var diffObj) ? diffObj : null, objects, encoding, preserveUnmappedGlyphs: cffStream != null);
             }
         }
@@ -902,11 +910,8 @@ internal static partial class ResourceResolver {
 
     private static string GetDefaultEncodingForBaseFont(string baseFont) {
         string fontName = StripSubsetPrefix(baseFont);
+        if (PdfSymbolicFontEncoding.ForFontName(fontName) is string symbolic) return symbolic;
         switch (fontName) {
-            case "Symbol":
-                return "SymbolEncoding";
-            case "ZapfDingbats":
-                return "ZapfDingbatsEncoding";
             case "Courier":
             case "Courier-Bold":
             case "Courier-Oblique":

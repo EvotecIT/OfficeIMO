@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Epub"
+  ],
+  "description": "`EpubReference` treats an address that names a host with backslashes, such as `/\\host/a.mp3`, as external instead of as a file in the book."
+}

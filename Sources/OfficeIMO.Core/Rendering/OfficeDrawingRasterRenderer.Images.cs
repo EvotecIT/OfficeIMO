@@ -159,7 +159,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 if (!decoded && reservedPixels > 0L) transformedTextBudget.ReleaseIntermediateSurfacePixels(reservedPixels);
             }
             if (decoded && image != null && decodeInfo != null && !decodeInfo.UsedCallerCodec &&
-                !decodeInfo.AnimationDiscarded && !decodeInfo.FramesOrPagesDiscarded)
+                !decodeInfo.AnimationDiscarded && !decodeInfo.FramesOrPagesDiscarded && !decodeInfo.HdrToneMapped)
                 imageCache?.AddDecoded(bytes, image);
         }
         if (decoded && image != null) {
@@ -172,6 +172,8 @@ internal static partial class OfficeDrawingRasterRenderer {
                     decodeInfo.Diagnostic ?? "The selected static image does not retain animation or other frames/pages.",
                     diagnosticSource, OfficeConversionLossKind.Omission));
             }
+            if (decodeInfo != null && decodeInfo.HdrToneMapped)
+                diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(diagnosticSource));
             if (reservedPixels == 0L) {
                 transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
             } else if ((long)image.Width * image.Height != reservedPixels) {

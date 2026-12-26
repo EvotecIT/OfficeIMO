@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel.Pdf {
                     EnumerateWorksheetFallbackText(
                         exportPlans,
                         options.EmptyCellText,
-                        options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)));
+                        options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters), options.Culture));
             }
             if (fallbackFeatures == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
@@ -68,13 +68,14 @@ namespace OfficeIMO.Excel.Pdf {
                 scriptText: EnumerateWorksheetFallbackText(
                     exportPlans,
                     options.EmptyCellText,
-                    options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)));
+                    options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters), options.Culture));
         }
 
         private static IEnumerable<string?> EnumerateWorksheetFallbackText(
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans,
             string emptyCellText,
-            bool includeHeaderFooterText) {
+            bool includeHeaderFooterText,
+            CultureInfo? culture) {
             yield return emptyCellText;
             foreach (WorksheetPdfExportPlan plan in exportPlans) {
                 yield return plan.SheetName;
@@ -90,6 +91,13 @@ namespace OfficeIMO.Excel.Pdf {
                             row < styles.GetLength(0) &&
                             column < styles.GetLength(1)) {
                             yield return styles[row, column]?.NumberFormatCode;
+                            // Without the Symbol or Wingdings font, the characters its codes stand for need a font.
+                            // A number format can write such codes too.
+                            if (styles[row, column] is { FontFamily: string family } style && PdfCore.PdfSymbolicFontEncoding.ForFamily(family) != null &&
+                                PdfCore.PdfCharacterFallback.TryMapSymbolCodes(family,
+                                    FormatCellValue(values[row, column], style, emptyCellText, ExcelDateSystem.NineteenHundred, culture), out string? symbols)) {
+                                yield return symbols;
+                            }
                         }
                     }
                 }
@@ -181,6 +189,12 @@ namespace OfficeIMO.Excel.Pdf {
                                 plan.SheetName,
                                 reportSubstitution: style?.IsFontFamilyExplicit == true || !preserveConfiguredFontSlots);
                         }
+                    }
+                }
+
+                foreach (WorksheetPdfExportPlan plan in exportPlans) {
+                    foreach (string? family in plan.ExportData.RichText?.Values.SelectMany(runs => runs).Select(run => run.FontFamily).Distinct() ?? []) {
+                        RegisterWorksheetFontCandidate(family, pdfOptions, registeredFamilies, registeredFontSlots, options, plan.SheetName);
                     }
                 }
             }
@@ -350,6 +364,7 @@ namespace OfficeIMO.Excel.Pdf {
             // Every plan retains its drawing payload until the entire document is rendered.
             var imageBudget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
             long materializedCells = 0;
+            var sharedStringsMayHaveRuns = new Lazy<bool>(document.SharedStringsMayHaveRuns);
             if (!hasExplicitSheetSelection) {
                 foreach (ExcelChartSheet chartSheet in document.ChartSheets) {
                     if (chartSheet.Hidden && options.Uses(ExcelPdfWorksheetFeatures.SheetVisibility)) continue;
@@ -389,6 +404,7 @@ namespace OfficeIMO.Excel.Pdf {
                         throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
                     materializedCells += rangeCells;
                     SheetExportData exportData = ReadSheetExportData(document, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
+                    exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualRowPageBreaks()
                         : Array.Empty<int>();

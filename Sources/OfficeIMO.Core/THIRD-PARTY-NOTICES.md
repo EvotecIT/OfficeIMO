@@ -13,7 +13,8 @@ The generated tables in `OfficeUnicodeTextData.Generated.cs`,
 `TextAnalysis/UnicodeSegmentationData.Generated.cs`, and the script and mirroring data in
 `OfficeBidiMirroring.cs` and `OfficeOpenTypeSubstitution.LatinScript.cs`, are derived from
 the [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/).
-Each generated file records its source files.
+Each generated file records its source files. The Wingdings and Webdings tables in
+`OfficeSymbolFontEncoding.cs` were chosen with its character names and versions.
 
 Copyright © 1991-2026 Unicode, Inc. Distributed under the Unicode License V3, retained in
 `Licenses/Unicode-LICENSE.txt`.

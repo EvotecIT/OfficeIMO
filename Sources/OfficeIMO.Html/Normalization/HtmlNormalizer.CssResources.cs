@@ -161,7 +161,7 @@ internal static partial class HtmlNormalizer {
 
         private int ReadUrl(int nameStart, int open, bool isImport) {
             int cursor = open + 1;
-            while (cursor < _css.Length && char.IsWhiteSpace(_css[cursor])) cursor++;
+            while (cursor < _css.Length && IsCssSpace(_css[cursor])) cursor++;
             if (cursor < _css.Length && (_css[cursor] == '"' || _css[cursor] == '\'')) {
                 CssString text = FindStringEnd(cursor);
                 if (text.IsBroken) {
@@ -201,7 +201,9 @@ internal static partial class HtmlNormalizer {
 
             end = Math.Min(end, _css.Length);
             int after = Math.Min(end + 1, _css.Length);
-            string source = _css.Substring(cursor, end - cursor).Trim();
+            int sourceEnd = end;
+            while (sourceEnd > cursor && IsCssSpace(_css[sourceEnd - 1])) sourceEnd--;
+            string source = _css.Substring(cursor, sourceEnd - cursor);
             if (!isAddress && isImport) return DropImportAddress(nameStart);
             if (!isAddress || source.Length == 0) return after;
             string resolved = Resolve(source);
@@ -215,9 +217,18 @@ internal static partial class HtmlNormalizer {
         }
 
         private void ReplaceUrl(int start, int end, string source, string resolved) {
-            if (_keepFragments && DecodeCssEscapes(source).TrimStart().StartsWith("#", StringComparison.Ordinal)) return;
+            if (_keepFragments && IsLocalFragment(DecodeCssEscapes(source))) return;
             Replace(start, end, "url(\"" + EscapeCssString(resolved) + "\")");
         }
+
+        // Browsers skip these before an address. Other spaces, such as a no-break space, start a relative address.
+        private static bool IsLocalFragment(string address) {
+            int index = 0;
+            while (index < address.Length && address[index] <= ' ') index++;
+            return index < address.Length && address[index] == '#';
+        }
+
+        private static bool IsCssSpace(char value) => value is ' ' or '\t' or '\r' or '\n' or '\f';
 
         private void ReplaceString(CssString text, string resolved) =>
             // A string that runs to the end of the text gets the quote that a browser would assume.
@@ -237,7 +248,7 @@ internal static partial class HtmlNormalizer {
         }
 
         private string Resolve(string source) {
-            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source.Trim()), _baseUri, _policy);
+            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source), _baseUri, _policy);
             _cancellationToken.ThrowIfCancellationRequested();
             return resolved;
         }

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF sanitization also removes links whose unsafe scheme is broken up by a line break or starts with a control character, and network paths that .NET can't parse."
+}

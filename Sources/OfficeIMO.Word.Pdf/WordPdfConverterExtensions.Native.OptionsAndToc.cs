@@ -102,7 +102,7 @@ namespace OfficeIMO.Word.Pdf {
             // Fonts or fallbacks the caller chose keep covering the characters the document's fonts lack.
             nativeFontMap.UsesInstalledFonts = !hasConfiguredPdfOptions && pdfOptions.EmbeddedFontFallbacks == null;
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots = RegisterNativeDocumentFonts(document, pdfOptions, preserveConfiguredFontSlots, allowDocumentFontEmbedding, nativeFontMap);
-            ApplyNativeTextFallbacks(document, options, pdfOptions, registeredFontSlots, allowSystemFontEmbedding, listMarkers);
+            ApplyNativeTextFallbacks(document, options, pdfOptions, registeredFontSlots, allowSystemFontEmbedding, listMarkers, nativeFontMap.SymbolText);
             pdfOptions.BackgroundColor = document.Background?.Color;
             pdfOptions.CreateOutlineFromHeadings = true;
             ApplyNativeBiDiViewerPreferences(document, pdfOptions);
@@ -236,7 +236,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions,
             HashSet<PdfCore.PdfStandardFont> reservedFontSlots,
             bool allowSystemFontEmbedding,
-            IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
+            IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers,
+            IReadOnlyCollection<string> symbolText) {
             if (options == null ||
                 !allowSystemFontEmbedding ||
                 pdfOptions.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
@@ -247,7 +248,7 @@ namespace OfficeIMO.Word.Pdf {
             if (document.Charts.Count == 0 && document.SmartArts.Count == 0) {
                 fallbackFeatures = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(
                     fallbackFeatures,
-                    EnumerateNativeDocumentFallbackText(document, listMarkers));
+                    EnumerateNativeDocumentFallbackText(document, listMarkers).Concat(symbolText));
             }
             if (fallbackFeatures == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
@@ -266,7 +267,7 @@ namespace OfficeIMO.Word.Pdf {
                     reservedFontSlots,
                     allowSystemFontEmbedding,
                     preserveCallerFontSlots,
-                    requiredText: string.Join("\n", EnumerateNativeDocumentFallbackText(document, listMarkers)));
+                    requiredText: string.Join("\n", EnumerateNativeDocumentFallbackText(document, listMarkers).Concat(symbolText)));
                 foreach (PdfCore.PdfStandardFont slot in pdfOptions.EmbeddedFontFallbacks?.FontSlots ?? Array.Empty<PdfCore.PdfStandardFont>()) {
                     PdfCore.PdfCreateOptions.AddRegisteredFontFamilySlot(reservedFontSlots, slot);
                 }
@@ -584,9 +585,12 @@ namespace OfficeIMO.Word.Pdf {
                 registeredFontSlots,
                 allowSystemFontEmbedding,
                 nativeFontMap);
+            NativeRunFontFamilies families = ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults,
+                paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
+            if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(GetNativeSymbolFontFamilies(paragraph, families).HighAnsi, paragraph.Text, out string? symbols))
+                nativeFontMap.SymbolText.UnionWith(OfficeTextElements.Enumerate(symbols!));
             if (HasNativeNonAsciiText(paragraph.Text))
-                RegisterNativeScriptFonts(paragraph, ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults,
-                    paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document)),
+                RegisterNativeScriptFonts(paragraph, families,
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
         }
 

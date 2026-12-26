@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Pdf;
@@ -321,6 +322,22 @@ public class RtfFormattingConversionTests {
             RtfImage picture = returned.ListDefinitions.SelectMany(definition => definition.Levels).Single(level => level.Picture != null).Picture!;
             Assert.Equal((12D, 6D, -3D), (Math.Round(picture.DesiredWidth!.Value.ToPoints(), 1), Math.Round(picture.CropLeft!.Value.ToPoints(), 1), Math.Round(picture.CropRight!.Value.ToPoints(), 1)));
         }
+
+        byte[] hdr = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Avif);
+        int nclx = 0;
+        while (hdr[nclx] != 'n' || hdr[nclx + 1] != 'c' || hdr[nclx + 2] != 'l' || hdr[nclx + 3] != 'x') nclx++;
+        hdr[nclx + 7] = 16;
+        string relationship;
+        using (var stream = new MemoryStream(hdr)) relationship = word.AddNumberingPicture(stream, OfficeImageFormat.Avif);
+        string? original = null;
+        WordPartXml.EditNumbering(word, numbering => {
+            var data = numbering.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Single();
+            original = data.RelationshipId;
+            data.RelationshipId = relationship;
+        });
+        Assert.Contains(word.ConvertToRtfWithEvidence().Report.NativeDiagnostics, item =>
+            item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated && item.Feature == "list-picture" && item.Count == 1);
+        WordPartXml.EditNumbering(word, numbering => numbering.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Single().RelationshipId = original);
 
         // A damaged crop that leaves next to nothing would ask for an endless picture.
         WordPartXml.EditNumbering(word, numbering => {

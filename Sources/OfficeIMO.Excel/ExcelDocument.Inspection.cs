@@ -240,7 +240,7 @@ namespace OfficeIMO.Excel {
                                     Hyperlink = hyperlinkMap.TryGetValue(cellReference, out var hyperlink) ? hyperlink : null,
                                     Comment = commentMap.TryGetValue(cellReference, out var comment) ? comment : null,
                                     ThreadedComment = threadedCommentMap.TryGetValue(cellReference, out var threadedComments) ? threadedComments[0] : null,
-                                    RichTextRuns = includeCellPresentation ? BuildRichTextRuns(cell, cellValue, inlineString, sharedStringItems) : Array.Empty<ExcelRichTextRun>(),
+                                    RichTextRuns = includeCellPresentation ? BuildRichTextRuns(cell, cellValue, inlineString, sharedStringItems, ExcelPartRef.Workbook(this)) : Array.Empty<ExcelRichTextRun>(),
                                 });
                             }
                         }
@@ -318,7 +318,7 @@ namespace OfficeIMO.Excel {
             sharedStrings.Root.Children(OfficeXmlNamespaces.SpreadsheetML, "si").ToList();
 
         /// <summary>Resolves a SpreadsheetML color element against the workbook's theme and indexed palette.</summary>
-        private static string? ResolveInspectedColor(OfficeXmlNode color, ExcelPartRef workbook) {
+        internal static string? ResolveInspectedColor(OfficeXmlNode color, ExcelPartRef workbook) {
             if (color.IsNone) return null;
             OfficeXmlNode palette = color.HasAttribute("indexed")
                 ? ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(ReadWorkbookStyles(workbook), "colors"), "indexedColors")
@@ -330,11 +330,12 @@ namespace OfficeIMO.Excel {
             ExcelGridCell cell,
             string? cellValue,
             OfficeXmlNode inlineString,
-            IReadOnlyList<OfficeXmlNode>? sharedStringItems) {
+            IReadOnlyList<OfficeXmlNode>? sharedStringItems,
+            ExcelPartRef workbook) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode item;
             if (inlineString.Exists) {
-                return ExcelSheet.ReadInlineRichText(inlineString, decode: false);
+                return ExcelSheet.ReadInlineRichText(inlineString, workbook, decode: false);
             } else if (cell.ValueType == ExcelCellValueType.SharedString
                 && int.TryParse(cellValue, out int sharedStringIndex)
                 && sharedStringIndex >= 0
@@ -346,11 +347,23 @@ namespace OfficeIMO.Excel {
 
             var result = new List<ExcelRichTextRun>();
             foreach (OfficeXmlNode run in item.Children(spreadsheet, "r")) {
-                result.Add(ExcelRichTextRun.FromMarkup(run.ChildText(spreadsheet, "t") ?? string.Empty, run.Child(spreadsheet, "rPr")));
+                result.Add(ExcelRichTextRun.FromMarkup(run.ChildText(spreadsheet, "t") ?? string.Empty, run.Child(spreadsheet, "rPr"), workbook));
             }
 
             return result;
         }
+
+        /// <summary>Whether a shared string can have rich text, found without parsing a table that isn't loaded yet.</summary>
+        internal bool SharedStringsMayHaveRuns() {
+            ExcelPartRef part = ExcelPartRef.Workbook(this).WorkbookSharedStrings;
+            return part.Exists && SharedStringTableMayHaveRuns(part);
+        }
+
+        /// <summary>Resolves a theme role through the workbook's own theme, and a status role through its creation theme.</summary>
+        internal OfficeColor ResolveThemeRole(OfficeColor color) =>
+            OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot).HasValue && ResolveColor(color) is OfficeColor resolved
+                ? resolved
+                : color.Resolve(EffectiveCreationTheme);
 
         /// <summary>
         /// Without runs in the table, no cell has shared-string rich text, so its DOM is not needed. A streamed scan
