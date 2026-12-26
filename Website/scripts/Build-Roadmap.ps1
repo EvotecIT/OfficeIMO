@@ -94,14 +94,28 @@ function ConvertTo-Html([string] $Markdown, [object] $Area) {
     ((ConvertFrom-Markdown -InputObject $Markdown).Html.Trim()) -replace '^<p>(.*)</p>$', '$1'
 }
 
-# The page shows every area, so a link text such as "support matrix" must always lead to the same page.
+# The page shows every area next to the site menu, and the site audit rejects a link text that leads to two pages.
 $linkTargets = @{}
+function Add-MenuLinks([object] $Node) {
+    foreach ($entry in @($Node)) {
+        if ($entry -isnot [pscustomobject]) { continue }
+        $names = @($entry.PSObject.Properties.Name)
+        if ('Title' -in $names -and 'Url' -in $names -and $entry.Url) { $linkTargets[[string] $entry.Title] = [pscustomobject]@{ Target = [string] $entry.Url; Source = 'the site menu' } }
+        foreach ($property in $entry.PSObject.Properties) { Add-MenuLinks $property.Value }
+    }
+}
+Add-MenuLinks (Get-Content -LiteralPath (Join-Path $repository 'Website/site.json') -Raw | ConvertFrom-Json).Navigation
 foreach ($file in $areas.Keys) {
     foreach ($link in [regex]::Matches((Get-Content -LiteralPath (Join-Path $areaDirectory $file) -Raw), '\[([^\]]+)\]\(([^)#\s]+)')) {
-        $text = $link.Groups[1].Value
+        $text = $link.Groups[1].Value -replace '[`*]', ''
         $target = $link.Groups[2].Value
-        if (-not $linkTargets.ContainsKey($text)) { $linkTargets[$text] = $target }
-        elseif ($linkTargets[$text] -ne $target) { $problems.Add("$file links '$text' to '$target', but another link with that text goes to '$($linkTargets[$text])'.") }
+        # Links between areas stay on the page, so the audit skips them.
+        if ($target -match '^[^/:]+\.md$') { continue }
+        $known = $linkTargets[$text]
+        if (-not $known) { $linkTargets[$text] = [pscustomobject]@{ Target = $target; Source = $file } }
+        elseif ($known.Target -ne $target) {
+            $problems.Add("The link text '$text' leads to '$target' in $file and to '$($known.Target)' in $($known.Source). Name the page in the text, for example 'PDF support matrix' instead of 'support matrix'.")
+        }
     }
 }
 
