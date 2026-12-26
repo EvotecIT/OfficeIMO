@@ -90,15 +90,18 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // Word's single line of an East Asian font is 1.3 times its ascent and descent, with the extra split above and
-    // below. That replaces the external leading the font asks for.
-    [Fact]
-    public void SaveAsPdf_EastAsianFontHasATallerSingleLine() {
-        static (double First, double Step) Measure(bool eastAsian) {
+    // below. That replaces the external leading the font asks for. Each half is a whole number of the font's thousandths:
+    // 150 for an ascent and descent of 1003, not 150.45.
+    [Theory]
+    [InlineData(800, 20D, 26D)]
+    [InlineData(803, 20.06D, 26.06D)]
+    public void SaveAsPdf_EastAsianFontHasATallerSingleLine(short ascender, double latinStep, double eastAsianStep) {
+        (double First, double Step) Measure(bool eastAsian) {
             int[] letters = Enumerable.Range(32, 95).ToArray();
             var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", eastAsian
-                ? ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 150, 200, letters)
-                : ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, letters)));
+                ? ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(ascender, -200, 150, 200, letters)
+                : ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(ascender, -200, 0, 200, letters)));
             string body = string.Concat(new[] { "FIRST", "SECOND" }.Select(text =>
                 "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
                 $"<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r></w:p>"));
@@ -108,8 +111,8 @@ public sealed partial class WordPdfWordLayoutTests {
         }
         var latin = Measure(false);
         var eastAsian = Measure(true);
-        Assert.Equal(20D, latin.Step, 2);
-        Assert.Equal(26D, eastAsian.Step, 2);
+        Assert.Equal(latinStep, latin.Step, 2);
+        Assert.Equal(eastAsianStep, eastAsian.Step, 2);
         Assert.Equal(3D, latin.First - eastAsian.First, 2);
     }
 }
