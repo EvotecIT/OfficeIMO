@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using OfficeIMO.Drawing;
 using OfficeIMO.Provenance;
@@ -74,6 +75,7 @@ try {
         }
     }
     CompareSignedFormats();
+    CompareOwnSignatures();
     string json = JsonSerializer.Serialize(new {
         schema = "officeimo.provenance.interop.evidence.v1", utc = DateTimeOffset.UtcNow,
         corpusRevision = corpus.RootElement.GetProperty("revision").GetString(),
@@ -112,31 +114,83 @@ void CompareSignedFormats() {
                 signing.WaitForExit();
                 if (signing.ExitCode != 0) throw new InvalidOperationException("c2patool could not sign the file.");
             }
-            Compare("signed." + extension, signed, OfficeProvenanceVerificationStatus.Untrusted);
-
-            byte[] changed = File.ReadAllBytes(signed);
-            int position = changed.AsSpan().IndexOf(content.AsSpan(content.Length / 2, 16));
-            if (position < 0) throw new InvalidDataException("The signed file does not contain the source content.");
-            changed[position] ^= 1;
-            string changedPath = Path.Combine(scratch, "changed." + extension);
-            File.WriteAllBytes(changedPath, changed);
-            Compare("changed." + extension, changedPath, OfficeProvenanceVerificationStatus.Invalid);
+            CompareWithChanged(extension, content, signed);
         } catch (Exception exception) {
             failures++;
             results.Add(new { file = "signed." + extension, passed = false, error = exception.ToString() });
             Console.Error.WriteLine(extension + ": " + exception.Message);
         }
     }
+}
 
-    void Compare(string name, string path, OfficeProvenanceVerificationStatus expected) {
-        var tool = verifier.Verify(path);
-        var own = builtIn.Verify(path);
-        bool passed = tool.Status == expected && own.Status == expected;
-        if (!passed) failures++;
-        results.Add(new { file = name, verification = tool.Status.ToString(), verificationFindings = tool.Findings,
-            builtInVerification = own.Status.ToString(), builtInFindings = own.Findings, passed });
-        Console.WriteLine($"{name}: c2patool={tool.Status}; built-in={own.Status}; pass={passed}");
+// Signs one file per format without c2patool, once as a new file and once with the credential c2patool wrote as its parent.
+void CompareOwnSignatures() {
+    using var root = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    using X509Certificate2 authority = CreateAuthority(root);
+    using X509Certificate2 certificate = CreateCertificate(authority, key);
+    var signer = new OfficeC2paSigner(certificate, privateKey: key);
+    var created = new OfficeProvenanceClaim("OfficeIMO interop",
+        [new OfficeProvenanceAction(OfficeProvenanceActionKind.Created, OfficeProvenanceDigitalSourceKind.DigitalCapture)]);
+    var derived = new OfficeProvenanceClaim("OfficeIMO interop",
+        [new OfficeProvenanceAction(OfficeProvenanceActionKind.Opened), new OfficeProvenanceAction(OfficeProvenanceActionKind.Edited)]);
+    foreach (string extension in new[] { "jpg", "png", "webp", "tif", "gif", "svg", "avif", "mp4" }) {
+        string source = Path.Combine(scratch, "source." + extension), parent = Path.Combine(scratch, "signed." + extension);
+        Sign("own." + extension, new OfficeProvenanceSigningRequest(source, Path.Combine(scratch, "own." + extension), created));
+        Sign("own-derived." + extension, new OfficeProvenanceSigningRequest(parent, Path.Combine(scratch, "own-derived." + extension), derived, parent));
+
+        void Sign(string name, OfficeProvenanceSigningRequest request) {
+            try {
+                OfficeProvenanceSigningResult result = signer.Sign(request);
+                if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Findings));
+                CompareWithChanged(name, File.ReadAllBytes(source), request.OutputPath);
+            } catch (Exception exception) {
+                failures++;
+                results.Add(new { file = name, passed = false, error = exception.ToString() });
+                Console.Error.WriteLine(name + ": " + exception.Message);
+            }
+        }
     }
+}
+
+// Compares both verdicts for a signed file and for a copy with changed content.
+void CompareWithChanged(string name, byte[] content, string signed) {
+    Compare("signed." + name, signed, OfficeProvenanceVerificationStatus.Untrusted);
+    byte[] changed = File.ReadAllBytes(signed);
+    int position = changed.AsSpan().IndexOf(content.AsSpan(content.Length / 2, 16));
+    if (position < 0) throw new InvalidDataException("The signed file does not contain the source content.");
+    changed[position] ^= 1;
+    string changedPath = Path.Combine(scratch, "changed." + name);
+    File.WriteAllBytes(changedPath, changed);
+    Compare("changed." + name, changedPath, OfficeProvenanceVerificationStatus.Invalid);
+}
+
+void Compare(string name, string path, OfficeProvenanceVerificationStatus expected) {
+    var tool = verifier.Verify(path);
+    var own = builtIn.Verify(path);
+    bool passed = tool.Status == expected && own.Status == expected;
+    if (!passed) failures++;
+    results.Add(new { file = name, verification = tool.Status.ToString(), verificationFindings = tool.Findings,
+        builtInVerification = own.Status.ToString(), builtInFindings = own.Findings, passed });
+    Console.WriteLine($"{name}: c2patool={tool.Status}; built-in={own.Status}; pass={passed}");
+}
+
+// The certificates only exist while the check runs.
+static X509Certificate2 CreateAuthority(ECDsa key) {
+    var request = new CertificateRequest("CN=OfficeIMO interop root", key, HashAlgorithmName.SHA256);
+    request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+    request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));
+    request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
+    return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(2));
+}
+
+static X509Certificate2 CreateCertificate(X509Certificate2 authority, ECDsa key) {
+    var request = new CertificateRequest("CN=OfficeIMO interop signer, O=OfficeIMO", key, HashAlgorithmName.SHA256);
+    request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+    request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+    request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.4")], false));
+    request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(authority, true, false));
+    return request.Create(authority, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), [1, 2, 3, 4]);
 }
 
 static byte[] CreateContent(string extension) {
