@@ -565,21 +565,22 @@ public static partial class ExcelOdsConverterExtensions {
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
             if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value));
-            // The last row with content, and the columns that content, painted cells and print ranges take. Few sheets need them.
-            (long LastRow, long Columns)? usedArea = null;
-            (long LastRow, long Columns) GetUsedArea() {
-                long lastRow = -1L, columns = GetPrintRangeColumnExtent(odsSheet, effective);
+            // The rows and columns that content, painted cells and print ranges take. Blank padding that runs to a sheet edge
+            // does not count. Few sheets need to know.
+            (long Rows, long Columns)? usedArea = null;
+            (long Rows, long Columns) GetUsedArea() {
+                (long rows, long columns) = GetPrintRangeExtent(odsSheet, effective);
                 foreach (OdsRowRun run in rowRuns) {
                     IReadOnlyList<OdsCellRun> runs = run.CellRuns;
-                    if (!runs.All(IsBlankCellRun)) lastRow = run.StartRow;
-                    for (int index = runs.Count - 1; index >= 0; index--) {
-                        if (runs[index].IsCovered || IsStyledBlankTail(runs, index) || IsBlankCellRun(runs[index]) &&
-                                !PaintsBlankCell(source, runs[index].StyleName, paintedBlankStyleCache)) continue;
-                        columns = Math.Max(columns, SaturatingAdd(runs[index].StartColumn, runs[index].RepeatCount));
-                        break;
-                    }
+                    if (RunsToSheetEnd(run) && runs.All(IsBlankCellRun)) continue;
+                    int last = runs.Count - 1;
+                    while (last >= 0 && (IsStyledBlankTail(runs, last) || IsBlankCellRun(runs[last]) &&
+                        !PaintsBlankCell(source, runs[last].StyleName, paintedBlankStyleCache))) last--;
+                    if (last < 0) continue;
+                    rows = Math.Max(rows, SaturatingAdd(run.StartRow, run.RepeatCount));
+                    columns = Math.Max(columns, SaturatingAdd(runs[last].StartColumn, Math.Max(runs[last].RepeatCount, runs[last].ColumnSpan)));
                 }
-                return (lastRow, columns);
+                return (rows, columns);
             }
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
@@ -599,12 +600,13 @@ public static partial class ExcelOdsConverterExtensions {
                 if (paintedTail != null) usedArea ??= GetUsedArea();
                 long firstRowFormatColumn = paintedTail == null ? 0L : Math.Max(paintedTail.StartColumn, usedArea!.Value.Columns);
                 // The same padding below the data covers every remaining row, and nothing prints there.
-                if (paintedTail != null && !hiddenRowRun && rowRun.StartRow > usedArea!.Value.LastRow &&
-                    rowRun.RepeatCount > 1 && SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) >= MinimumProducerSheetRows) {
-                    long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows) - rowRun.StartRow;
+                long paddingStart = paintedTail != null && !hiddenRowRun && RunsToSheetEnd(rowRun)
+                    ? Math.Max(rowRun.StartRow, usedArea!.Value.Rows) : long.MaxValue;
+                if (paddingStart < SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount)) {
+                    long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows) - paddingStart;
                     if (count > 0) paintedBlankTailRows = (int)Math.Min(int.MaxValue, paintedBlankTailRows + count);
                     if (SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) > effective.MaxRows) truncated = true;
-                    continue;
+                    if (paddingStart == rowRun.StartRow) continue;
                 }
                 bool emptyRun = !hiddenRowRun
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
@@ -626,7 +628,7 @@ public static partial class ExcelOdsConverterExtensions {
                     continue;
                 }
                 long rowEnd = SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount);
-                long lastRowExclusive = Math.Min(rowEnd, effective.MaxRows);
+                long lastRowExclusive = Math.Min(Math.Min(rowEnd, effective.MaxRows), paddingStart);
                 if (rowEnd > effective.MaxRows) truncated = true;
                 bool emptyLayoutRun = (hiddenRowRun || rowHeight.HasValue) &&
                     cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
@@ -1048,13 +1050,21 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool RunsToSheetEdge(OdsCellRun run) => run.RepeatCount > 1 &&
         SaturatingAdd(run.StartColumn, run.RepeatCount) is MinimumProducerSheetColumns or >= 16_384;
 
-    private static long GetPrintRangeColumnExtent(OdsSheet source, OdsExcelExportOptions options) {
-        long extent = 0;
+    private static bool RunsToSheetEnd(OdsRowRun run) => run.RepeatCount > 1 &&
+        SaturatingAdd(run.StartRow, run.RepeatCount) >= MinimumProducerSheetRows;
+
+    private static (long Rows, long Columns) GetPrintRangeExtent(OdsSheet source, OdsExcelExportOptions options) {
+        long rows = 0, columns = 0;
         foreach (string token in SplitOdfAddressList(source.PrintRanges ?? string.Empty)) {
-            if (SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) &&
-                range != null && TryGetPrintCell(range.End ?? range.Start, options, out _, out int column)) extent = Math.Max(extent, column);
+            if (!SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) ||
+                range == null) continue;
+            foreach (SpreadsheetCellReference corner in new[] { range.Start, range.End ?? range.Start }) {
+                if (!TryGetPrintCell(corner, options, out int row, out int column)) continue;
+                rows = Math.Max(rows, row);
+                columns = Math.Max(columns, column);
+            }
         }
-        return extent;
+        return (rows, columns);
     }
 
     private static long GetDataPilotColumnExtent(OdsDocument source, string sheetName) {

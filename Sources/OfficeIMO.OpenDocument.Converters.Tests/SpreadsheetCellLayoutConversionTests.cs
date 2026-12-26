@@ -72,14 +72,20 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
     }
 
-    [Fact]
-    public void PaintedPaddingKeepsItsCellsAcrossTheUsedColumns() {
+    [Theory]
+    [InlineData("text")]
+    [InlineData("merge")]
+    [InlineData("print range")]
+    public void PaintedPaddingKeepsItsCellsAcrossTheUsedColumns(string user) {
         OdsDocument source = PaintedPaddingAfterUnstyledCells(1);
-        source.Sheets.Single().Cell(1, 3).Text("D2");
+        OdsSheet data = source.Sheets.Single();
+        if (user == "text") data.Cell(1, 3).Text("D2");
+        else if (user == "merge") { data.Cell(1, 0).Text("A2:D2"); data.MergeCells(1, 0, 1, 4); }
+        else data.PrintRanges = "Data.D1:Data.A1";
 
         using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
 
-        // The PDF of the workbook shows the fill of cells, so C1 and D1 above the text in D2 keep theirs.
+        // The PDF of the workbook shows the fill of cells, so C1 and D1 keep theirs when column D is used.
         Assert.Equal(new[] { 1, 2, 3, 4 }, output.Inspect().Worksheets.Single().Cells.Where(cell => cell.Row == 1).Select(cell => cell.Column));
         Assert.NotNull(output.Sheets.Single().GetCellStyle(1, 4).FillColorArgb);
     }
@@ -118,6 +124,23 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         // Rows 31,999 and 32,000 are followed by text in row 32,001. The two rows below that text are padding.
         Assert.Equal(new[] { 31_999, 32_000, 32_001 }, output.Sheets.Single().GetRowDefinitions().Where(row => row.CustomFormat).Select(row => row.Index));
         Assert.Equal(2, Assert.Single(result.Report.Mappings, mapping => mapping.Feature == "blank-row-tail-styles").Count);
+    }
+
+    [Fact]
+    public void PaintedBlankRowsInsideAPrintRangeKeepTheirCells() {
+        OdsDocument source = PaintedPaddingAfterUnstyledCells(2);
+        XElement padding = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").Last();
+        padding.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1_048_575);
+        padding.Elements().First().ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell"));
+        source.Package.MarkXmlDirty("content.xml");
+        source.Sheets.Single().PrintRanges = "Data.A1:Data.D3";
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        Assert.NotNull(output.Sheets.Single().GetCellStyle(3, 4).FillColorArgb);
+        Assert.Equal(3, output.Inspect().Worksheets.Single().Cells.Max(cell => cell.Row));
+        Assert.Equal(1_048_573, Assert.Single(result.Report.Mappings, mapping => mapping.Feature == "blank-row-tail-styles").Count);
     }
 
     // A1 has text, B1 is blank without a style, and a red fill runs from C1 to the sheet edge.
