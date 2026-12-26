@@ -13,7 +13,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     title.Child(NsC, "overlay") is { IsNone: false } overlay && overlay.BoolVal() != false))
                 OfficeOpenXmlChartFidelityScope.Approximate("Manual axis-title layouts and overlaid axis titles cannot be projected.",
                     "Manually placed or overlaid axis titles are drawn in their automatic positions.");
-            var labels = ReadLabels(chart, scheme);
+            var labels = ReadLabels(chart, scheme, source?.Series.Select(series => series.SourceIndex).ToArray());
             labels.ResolveSelection(source?.Series.Select(series => series.SourceIndex).ToArray() ??
                     Enumerable.Range(0, data.Series.Count).Select(index => (uint)index).ToArray(),
                 out int[]? labeledSeries, out var labeledPoints, out var hiddenLabelPoints);

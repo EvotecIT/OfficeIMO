@@ -402,21 +402,12 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "First", "Second" }, new[] { new OfficeSeries("Values", new[] { 2D, 4D }) }));
-        IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;
-        using Stream input = workbook.OpenRead();
-        using OfficeOpcEditablePackage edited = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
-        const string worksheetName = "/xl/worksheets/sheet1.xml";
-        XNamespace x = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(edited.ReadPartBytes(worksheetName)));
-        worksheet.Add(new XElement(x + "extLst", new XElement(x + "ext",
-            new XAttribute("uri", "{AAC0C1A8-CA2B-44C5-8AE8-3EA77D6FF202}"),
-            new XElement(x + "row", new XAttribute("r", "3"), new XAttribute("hidden", "1")))));
-        if (hideDataRow) worksheet.Element(x + "sheetData")!.Elements(x + "row").Last().SetAttributeValue("hidden", "1");
-        byte[] xml = Encoding.UTF8.GetBytes(worksheet.ToString(System.Xml.Linq.SaveOptions.DisableFormatting));
-        edited.ReplacePart(worksheetName, xml, xml.Length);
-        using var output = new MemoryStream();
-        edited.Save(output);
-        workbook.Replace(output.ToArray());
+        EditWorksheet(chart, (worksheet, x) => {
+            worksheet.Add(new XElement(x + "extLst", new XElement(x + "ext",
+                new XAttribute("uri", "{AAC0C1A8-CA2B-44C5-8AE8-3EA77D6FF202}"),
+                new XElement(x + "row", new XAttribute("r", "3"), new XAttribute("hidden", "1")))));
+            if (hideDataRow) worksheet.Element(x + "sheetData")!.Elements(x + "row").Last().SetAttributeValue("hidden", "1");
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(hideDataRow ? new[] { "First" } : new[] { "First", "Second" }, snapshot.Data.Categories);
@@ -589,6 +580,46 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         // The label may take several lines.
         Assert.Contains(expected, string.Join(" ", System.Text.RegularExpressions.Regex.Matches(svg, ">([^<>]+)</text>")
             .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HiddenBubbleSeriesDoNotDecideTheLabels() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2" }, new[] {
+            OfficeSeries.CreateBubble("Hidden", new[] { 1D, 2D }, new[] { 3D, 4D }, new[] { 5D, 6D }),
+            OfficeSeries.CreateBubble("Drawn", new[] { 1D, 2D }, new[] { 4D, 3D }, new[] { 6D, 5D })
+        }));
+        C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries[] series = space.Descendants<C.BubbleChartSeries>().ToArray();
+        foreach (C.BubbleChartSeries item in series) item.RemoveAllChildren<C.DataLabels>();
+        series[0].AddChild(new C.DataLabels(new C.ShowBubbleSize { Val = true }), true);
+        series[1].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, space);
+        Assert.False(chart.TryGetOfficeSnapshot(out _));
+
+        // Each series has three columns of its own.
+        EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.AddBeforeSelf(new XElement(x + "cols",
+            new XElement(x + "col", new XAttribute("min", "1"), new XAttribute("max", "3"), new XAttribute("width", "9"), new XAttribute("hidden", "1")))));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal("Drawn", Assert.Single(snapshot.Data.Series).Name);
+        Assert.True(snapshot.Layout.ShowDataLabelValues);
+        Assert.False(snapshot.Layout.ShowDataLabelBubbleSizes);
+        Assert.Null(snapshot.Layout.DataLabelSeriesIndexes);
+    }
+
+    private static void EditWorksheet(PowerPointChart chart, Action<XElement, XNamespace> edit) {
+        IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;
+        using Stream input = workbook.OpenRead();
+        using OfficeOpcEditablePackage edited = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+        const string worksheetName = "/xl/worksheets/sheet1.xml";
+        XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(edited.ReadPartBytes(worksheetName)));
+        edit(worksheet, "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+        byte[] xml = Encoding.UTF8.GetBytes(worksheet.ToString(System.Xml.Linq.SaveOptions.DisableFormatting));
+        edited.ReplacePart(worksheetName, xml, xml.Length);
+        using var output = new MemoryStream();
+        edited.Save(output);
+        workbook.Replace(output.ToArray());
     }
 
     [Fact]

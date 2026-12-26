@@ -57,9 +57,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
     /// <summary>
     /// Reads the data labels of every chart group into one shared label layout. Series-level labels
     /// override their group's settings element by element; per-point labels that only delete or repeat
-    /// the series label are kept as point selections.
+    /// the series label are kept as point selections. Bubble series that are not among the
+    /// <paramref name="drawnSeries"/>, because their cells are hidden, have no say in the labels.
     /// </summary>
-    internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default) {
+    internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default, IReadOnlyCollection<uint>? drawnSeries = null) {
         LabelLayout? selected = null;
         var labeledSeries = new HashSet<uint>();
         var hiddenPoints = new Dictionary<uint, HashSet<int>>();
@@ -89,6 +90,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 if (series.LocalName != "ser") continue;
                 uint key = series.Child(NsC, "idx").UIntVal() ?? (uint)position;
                 position++;
+                if (bubble && drawnSeries?.Contains(key) == false) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout effective = seriesLabels.IsNone ? group : ReadLabelSet(chart, seriesLabels, group, radial, scheme);
                 if (effective.Visible) {
