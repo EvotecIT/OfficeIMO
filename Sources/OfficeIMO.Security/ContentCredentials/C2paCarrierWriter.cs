@@ -13,9 +13,10 @@ internal static class C2paCarrierWriter {
     /// <summary>Returns the file with the store, and the range that the content binding has to leave out.</summary>
     internal static byte[] Embed(byte[] data, OfficeProvenanceAssetFormat format, byte[] store, out int offset, out int length) {
         switch (format) {
-            case OfficeProvenanceAssetFormat.Jpeg: 
-                byte[] picture = Insert(data, FindJpegPosition(data), CreateJpegSegments(store), out offset, out length);
-                OfficeProvenanceJpeg.UpdatePictureIndex(picture, int.MaxValue);
+            case OfficeProvenanceAssetFormat.Jpeg:
+                byte[] picture = Insert(data, FindJpegPosition(data), CreateJpegSegments(store), out int start, out int added);
+                OfficeProvenanceJpeg.UpdatePictureIndex(data, picture, position => position < start ? position : position + added, int.MaxValue);
+                (offset, length) = (start, added);
                 return picture;
             case OfficeProvenanceAssetFormat.Png: return Insert(data, 33, CreatePngChunk(store), out offset, out length); // Behind the signature and header.
             case OfficeProvenanceAssetFormat.Webp: return EmbedWebp(data, store, out offset, out length);

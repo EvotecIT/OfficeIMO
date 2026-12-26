@@ -167,16 +167,23 @@ public sealed class OfficeC2paSignerTests : IDisposable {
         const int indexLength = 90; // Marker and length, "MPF", a TIFF header, a directory with three entries, and two pictures.
         int end = first.Length + indexLength;
         byte[] Entry(int tag, int type, int count, byte[] value) => Join(BigEndian(tag << 16 | type), BigEndian(count), value);
-        byte[] index = Join(new byte[] { 0xFF, 0xE2, 0, indexLength - 2 }, Encoding.ASCII.GetBytes("MPF\0MM\0*"), BigEndian(8), new byte[] { 0, 3 },
+        byte[] Index(int firstEnd, int secondLength) => Join(new byte[] { 0xFF, 0xE2, 0, indexLength - 2 }, Encoding.ASCII.GetBytes("MPF\0MM\0*"), BigEndian(8), new byte[] { 0, 3 },
             Entry(0xB000, 7, 4, Encoding.ASCII.GetBytes("0100")), Entry(0xB001, 4, 1, BigEndian(2)), Entry(0xB002, 7, 32, BigEndian(50)), BigEndian(0),
-            BigEndian(0x20030000), BigEndian(end), BigEndian(0), BigEndian(0), BigEndian(0), BigEndian(second.Length), BigEndian(end - 10), BigEndian(0));
-        byte[] pictures = Join(first.Take(2).ToArray(), index, first.Skip(2).ToArray(), second);
+            BigEndian(0x20030000), BigEndian(firstEnd), BigEndian(0), BigEndian(0), BigEndian(0), BigEndian(secondLength), BigEndian(firstEnd - 10), BigEndian(0));
+        byte[] pictures = Join(first.Take(2).ToArray(), Index(end, second.Length), first.Skip(2).ToArray(), second);
         Assert.True(OfficeImageReader.TryValidateContent(pictures, "input.jpg", out _));
 
         string signed = Sign(Save("input.jpg", pictures)), again = Sign(signed, parent: signed), removed = Save("removed.jpg", OfficeProvenanceRemover.Remove(File.ReadAllBytes(again), "again.jpg").ToBytes());
         foreach (string path in new[] { signed, again }) AssertStatus(OfficeProvenanceVerificationStatus.Valid, path);
         foreach (string path in new[] { signed, again, removed }) Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(path), path, out _));
         Assert.Equal(pictures, File.ReadAllBytes(removed));
+
+        // Other producers also write the credential behind the index, and the second picture can have a label of its own.
+        byte[] signedFile = File.ReadAllBytes(signed), credential = signedFile.Skip(2).Take(signedFile.Length - pictures.Length).ToArray();
+        byte[] labelled = Join(second.Take(2).ToArray(), new byte[] { 0xFF, 0xFE, 0, 21 }, Encoding.ASCII.GetBytes("Made with Google AI"), second.Skip(2).ToArray());
+        byte[] behind = Join(first.Take(2).ToArray(), Index(end + credential.Length, labelled.Length), credential, first.Skip(2).ToArray(), labelled);
+        Assert.True(OfficeImageReader.TryValidateContent(behind, "input.jpg", out _));
+        Assert.Equal(pictures, OfficeProvenanceRemover.Remove(behind, "input.jpg").ToBytes());
     }
 
     [Fact]

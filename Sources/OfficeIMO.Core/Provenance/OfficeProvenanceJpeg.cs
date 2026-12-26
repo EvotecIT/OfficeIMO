@@ -14,44 +14,66 @@ internal static class OfficeProvenanceJpeg {
             return OfficeProvenanceBinary.CloneForOutput(data, options.EffectiveMaxOutputBytes);
         }
         using var output = new OfficeProvenanceBoundedMemoryStream(options.EffectiveMaxOutputBytes, data.Length);
-        reserialized = Walk(data, options.Limits, context: null, output, options, changes);
+        var starts = new List<int>();
+        var targets = new List<int>();
+        reserialized = Walk(data, options.Limits, context: null, output, options, changes, position => {
+            starts.Add(position);
+            targets.Add((int)output.Length);
+        });
         byte[] result = output.ToArray();
-        if (changes.Count > 0) UpdatePictureIndex(result, options.Limits.MaxContainerEntries);
+        if (changes.Count > 0) {
+            UpdatePictureIndex(data, result, position => {
+                int part = starts.BinarySearch(position);
+                if (part < 0) part = Math.Max(~part - 1, 0);
+                return targets[part] + position - starts[part];
+            }, options.Limits.MaxContainerEntries);
+        }
         return result;
     }
 
     /// <summary>
-    /// A file with several pictures, such as an HDR photo with its gain map, records the length of the first one in an index
-    /// (CIPA DC-007). The other positions count from the index itself, so a change in front of it leaves them right.
+    /// A file with several pictures, such as an HDR photo with its gain map, records where each one starts and how long it is in an
+    /// index (CIPA DC-007). Corrects the index after a change.
     /// </summary>
-    internal static void UpdatePictureIndex(byte[] data, int maximumMarkers) {
-        int index = -1;
-        int markers = 0;
-        int offset = 2;
-        int end = 0;
-        while (end == 0 && offset < data.Length) {
-            if (!TryReadMarker(data, offset, out byte marker, out int payload, out int length, out int next)) return;
-            ReserveMarker(ref markers, maximumMarkers);
-            if (index < 0 && marker == 0xE2 && length >= 14 && data[payload] == 'M' && data[payload + 1] == 'P' &&
-                data[payload + 2] == 'F' && data[payload + 3] == 0) index = payload + 4;
-            if (marker == 0xDA) {
-                if (index < 0) return;
-                end = FindEnd(data, offset, ref markers, maximumMarkers);
+    /// <param name="before">The file before the change.</param>
+    /// <param name="after">The changed file.</param>
+    /// <param name="move">Returns the new place of a position in the old file.</param>
+    /// <param name="maximumMarkers">Limit for the markers in front of the first picture's data.</param>
+    internal static void UpdatePictureIndex(byte[] before, byte[] after, Func<int, int> move, int maximumMarkers) {
+        int index = FindPictureIndex(before, maximumMarkers);
+        if (index < 0) return;
+        int moved = move(index);
+        bool littleEndian = before[index] == 'I';
+        uint Read(long offset) => OfficeProvenanceBinary.ReadUInt32(before, (int)offset, littleEndian);
+        long directory = index + (long)Read(index + 4);
+        if (directory + 2 > before.Length) return;
+        int count = OfficeProvenanceBinary.ReadUInt16(before, (int)directory, littleEndian);
+        for (int item = 0; item < count && directory + 14 + item * 12L <= before.Length; item++) {
+            long position = directory + 2 + item * 12L;
+            if (OfficeProvenanceBinary.ReadUInt16(before, (int)position, littleEndian) != 0xB002) continue;
+            long pictures = index + (long)Read(position + 8), end = Math.Min(pictures + Read(position + 4), before.Length);
+            for (long entry = pictures; entry + 16 <= end; entry += 16) {
+                // The first picture starts with the file. The others count from the index.
+                long offset = Read(entry + 8), start = offset == 0 ? 0 : index + offset, stop = start + Read(entry + 4), target = moved + entry - index;
+                if (stop > before.Length || target + 16 > after.Length) continue;
+                int newStart = move((int)start);
+                OfficeProvenanceBinary.WriteUInt32(after, (int)target + 4, (uint)(move((int)stop) - newStart), littleEndian);
+                if (offset != 0) OfficeProvenanceBinary.WriteUInt32(after, (int)target + 8, (uint)(newStart - moved), littleEndian);
             }
-            offset = next;
-        }
-        if (index < 0 || end == 0) return;
-        bool littleEndian = data[index] == 'I';
-        long directory = index + (long)OfficeProvenanceBinary.ReadUInt32(data, index + 4, littleEndian);
-        if (directory + 2 > data.Length) return;
-        int count = OfficeProvenanceBinary.ReadUInt16(data, (int)directory, littleEndian);
-        for (int entry = 0; entry < count && directory + 14 + entry * 12L <= data.Length; entry++) {
-            int position = (int)directory + 2 + entry * 12;
-            if (OfficeProvenanceBinary.ReadUInt16(data, position, littleEndian) != 0xB002) continue;
-            long pictures = index + (long)OfficeProvenanceBinary.ReadUInt32(data, position + 8, littleEndian);
-            if (pictures + 16 <= data.Length) OfficeProvenanceBinary.WriteUInt32(data, (int)pictures + 4, (uint)end, littleEndian);
             return;
         }
+    }
+
+    /// <summary>Position from which the index of the pictures counts, or a negative number without an index.</summary>
+    private static int FindPictureIndex(byte[] data, int maximumMarkers) {
+        int markers = 0;
+        for (int offset = 2; offset < data.Length;) {
+            if (!TryReadMarker(data, offset, out byte marker, out int payload, out int length, out int next) || marker is 0xDA or 0xD9) return -1;
+            ReserveMarker(ref markers, maximumMarkers);
+            if (marker == 0xE2 && length >= 12 && OfficeProvenanceBinary.MatchesAscii(data, payload, "MPF\0")) return payload + 4;
+            offset = next;
+        }
+        return -1;
     }
 
     private static bool Walk(
@@ -60,7 +82,10 @@ internal static class OfficeProvenanceJpeg {
         OfficeProvenanceContext? context,
         Stream? output,
         OfficeProvenanceRemovalOptions? removalOptions,
-        List<OfficeProvenanceChange>? changes) {
+        List<OfficeProvenanceChange>? changes,
+        Action<int>? reached = null) {
+        // Told about each position of the source, in order, from which the output continues.
+        void Reach(int position) => reached?.Invoke(position);
         bool reserialized = false;
         int searchOffset = 0;
         int imageIndex = 0;
@@ -76,6 +101,7 @@ internal static class OfficeProvenanceJpeg {
                 return reserialized;
             }
             if (output != null && searchOffset < imageStart) output.Write(data, searchOffset, imageStart - searchOffset);
+            Reach(imageStart);
             output?.Write(data, imageStart, 2);
             ReserveMarker(ref markerCount, options.MaxContainerEntries);
             int offset = imageStart + 2;
@@ -100,6 +126,7 @@ internal static class OfficeProvenanceJpeg {
             }
             while (offset < data.Length) {
                 int segmentStart = offset;
+                Reach(segmentStart);
                 if (!TryReadMarker(data, segmentStart, out byte marker, out int payloadOffset, out int payloadLength, out int segmentEnd)) {
                     throw new InvalidDataException("JPEG contains an invalid marker sequence.");
                 }
@@ -107,6 +134,7 @@ internal static class OfficeProvenanceJpeg {
                 if (marker == 0xD8) throw new InvalidDataException("JPEG contains a nested start-of-image marker.");
                 if (marker == 0xD9) {
                     output?.Write(data, segmentStart, segmentEnd - segmentStart);
+                    Reach(segmentEnd);
                     searchOffset = segmentEnd;
                     imageIndex++;
                     break;
@@ -122,6 +150,7 @@ internal static class OfficeProvenanceJpeg {
                         copied = end;
                     }
                     output?.Write(data, copied, imageEnd - copied);
+                    Reach(imageEnd);
                     searchOffset = imageEnd;
                     imageIndex++;
                     break;
