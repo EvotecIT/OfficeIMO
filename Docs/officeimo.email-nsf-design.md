@@ -1,6 +1,6 @@
 # Notes and Domino NSF reading design
 
-`OfficeIMO.Email` reads the mail of unencrypted HCL Notes and Domino databases (`.nsf`) through `EmailStore`, without Notes. This page explains where the format knowledge comes from, how the reader is built and what has been checked against databases made by Notes and Domino. The [support matrix](officeimo.email-support-matrix.md) has the user-facing contract, and open work lives in the [roadmap](Roadmap/email.md).
+`OfficeIMO.Email` reads the mail, calendar entries, tasks, contacts and groups of unencrypted HCL Notes and Domino databases (`.nsf`) through `EmailStore`, without Notes. This page explains where the format knowledge comes from, how the reader is built and what has been checked against databases made by Notes and Domino. The [support matrix](officeimo.email-support-matrix.md) has the user-facing contract, and open work lives in the [roadmap](Roadmap/email.md).
 
 The container layout has no vendor specification. HCL documents the values stored inside a note, not how notes are stored in the file. Everything below the note comes from published analyses, so a structure counts as confirmed only when it was read from a real database with contents that are known in another way.
 
@@ -12,6 +12,7 @@ The sources are references for behaviour only, and their code is not copied, por
 | --- | --- | --- | --- |
 | [ICU mapping files](https://github.com/unicode-org/icu/tree/main/icu4c/source/data/mappings) | Character groups of LMBCS text (`lmb-excp.ucm`) and code page 851 (`ibm-851_P100-1995.ucm`) | Unicode-3.0 | Published tables. The package includes data from them. IBM's registered table for code page 851 has the same characters |
 | [HCL C API reference](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-docs) | Item types, `FILEOBJECT`, `OBJECT_DESCRIPTOR`, `MIME_PART`, rich-text records, flags | Apache-2.0 | Vendor documentation. Does not describe the file layout, and says a `TIMEDATE` should not be parsed directly |
+| [HCL calendar and scheduling schema](https://ds-infolib.hcltechsw.com/ldd/ddwiki.nsf/dx/cs_schema_index) and the [calendar chapter](https://opensource.hcltechsw.com/domino-c-api-docs/howto/user_guide/Calendar_and_Scheduling) of the C API user guide | Fields of calendar entries, tasks and meeting notices | Published by HCL | Vendor documentation. Lists the fields and their values, with few complete examples |
 | [HCL on-disk structure pages](https://help.hcl-software.com/domino/14.5.0/admin/inst_dominoondiskstructure_t.html) | Default file version per release | Proprietary help | Vendor documentation |
 | [libnsfdb format document](https://github.com/libyal/libnsfdb) | Headers, superblock, bucket descriptor block, RRV buckets, notes | GFDL-1.3 (document), LGPL-3.0 (library) | Oldest analysis. Marks many fields as unknown; non-summary values, LZ1 and the identifier index are unfinished |
 | [nsf2pst format notes](https://github.com/rshi0212/nsf2pst/blob/main/docs/nsf-format-notes.md) | ODS 43 mail end to end, except LZ1 | MIT | Written from one real mail archive |
@@ -69,7 +70,7 @@ These databases have no folder contents, mail, LZ1 attachments, compressed items
 | Shared MIME objects and "retrieve information" parts | Open | Reported as unavailable content |
 | Rich-text records | Vendor, confirmed | Text, styles, lists, tables, sections, links and pictures |
 | LMBCS text | Confirmed for the languages of 26 templates and typographic characters | Greek and the remaining groups follow the ICU tables. A code that its group does not assign is replaced and reported |
-| `TIMEDATE` | Confirmed | Hundredths of a second since midnight UTC, and a Julian day number with zone bits |
+| `TIMEDATE` | Confirmed | Hundredths of a second since midnight UTC, and a Julian day number. The highest byte is the time zone: bit 7 says that the zone has daylight saving time, bit 6 that it is east of Greenwich, bits 5 and 4 count quarters of an hour and the others hours. The known dates of `datetime.nsf` agree with this, including those in Kathmandu and Chatham. All bits set in the first half mean a date without a time |
 | Deleted notes and trash | Described | The reader uses the flags in the note and reports when the superblock counts more trashed notes |
 | Folder membership | Confirmed | The design note of a folder names an object with the sorted note IDs in it, stored as runs of up to 256. In five databases of both versions the list equals the rows of the separately stored view index. It keeps the IDs of deleted documents. A folder that was never used has neither the object nor a view index |
 | Encrypted databases | Open | Detected and refused |
@@ -91,6 +92,36 @@ These databases have no folder contents, mail, LZ1 attachments, compressed items
 | Attachments | `$FILE` items; a MIME part can name the file that holds its content |
 | Text of a stored form | Not read. A message without a `Body` can show the text of a form that is stored in it as `$Body`. This text is mixed with fields, formulas and conditions that hide paragraphs. `EMAIL_STORE_NSF_STORED_FORM` names the form, and the message is marked as incomplete |
 
+## Reading calendar entries, tasks and contacts
+
+The fields below a note's items are those of the mail and address book templates. A note is read by its `Form`.
+
+| Item | Notes that make it | Fields |
+| --- | --- | --- |
+| Calendar entry | `Appointment` with `CalendarDateTime`, and a `Notice` that was accepted (`NoticeType` `A` or `P`) and is in the calendar | `AppointmentType`, `StartDateTime`, `EndDateTime`, `StartTimeZone`, `Subject`, `Location`, `Chair`, `RequiredAttendees`, `OptionalAttendees`, `FYIAttendees` with their `INet…` lists, `Room`, `RequiredResources`, `$Alarm…`, `OrgConfidential`, `$BusyPriority`, `BookFreeTime`, `Categories` |
+| Task | `Task` | `StartDateTime`, `DueDateTime`, `Importance`, `DueState`, `AssignedTo` and the other assignees |
+| Contact | `Person` | Names, company, addresses, telephone numbers, mail addresses, `Birthday`, `Comment`, the file `ContactPhoto` or the older rich text `Photograph` |
+| Group | `Group` | `ListName`, `ListDescription`, `Members` |
+| Meeting mail | `Notice` | `NoticeType`: invitation, update, cancellation, answer or counterproposal. Other notices stay plain messages, and `EMAIL_STORE_NSF_NOTICE_AS_MESSAGE` says so |
+
+Other documents, such as profiles, servers and connections, are counted in `EMAIL_STORE_NSF_OTHER_DOCUMENTS`. Journal and notebook entries are not read.
+
+### Calendar
+
+- `NsfCalendarProjection` writes an iCalendar object, and the projection that also reads calendar files and Zimbra exports turns it into the shared model. The calendar stays with the item, so an unchanged entry exports as it was read.
+- An entry without `CalendarDateTime` is not in the Notes calendar: it was declined, or is the parent of a repeating entry. `EMAIL_STORE_NSF_CALENDAR_HIDDEN` counts entries that are left out for this reason.
+- Notes stores the dates of a repeating entry and not a rule that has them. The notes with the same `ApptUNID` become one item. A rule is accepted only when its expansion has every stored date, and the other dates of the rule are excluded. Occurrences that moved or have other contents become changed occurrences. When a rule would have to leave out more than 1,000 dates, a calendar file gets the list of dates, and Outlook formats report that they cannot have it.
+- The occurrences of a repeating task are separate tasks, because each has its own state.
+- Times are stored in UTC. The time zone text, for example `Z=5$DO=1$DL=3 2 1 11 1 1$ZN=Eastern`, decides how they are shown. It has no time of day for the change to daylight saving time, so 2:00 is assumed. A time that the zone cannot show exactly stays in UTC.
+- An entry without times is stored from 4:00 to 20:00 of its time zone. When the start is not near 4:00, the entry keeps its times and `EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN` says so.
+- The state Rejected of a task has no counterpart and is reported. `Nsf:DueState` always has the stored number. The date on which a task was completed is not read, because no published description names its field.
+
+### Contacts
+
+- The first three different internet addresses become the addresses of the contact. Fields without a place in the shared model stay in item properties that begin with `Nsf:Contact:`, and `EMAIL_STORE_NSF_CONTACT_FIELDS_UNMAPPED` names them.
+- A group member that is a Notes name gets an internet address only from a contact with exactly this full name in the same database. `EMAIL_STORE_NSF_GROUP_MEMBER_UNRESOLVED` counts the others, which keep their name.
+- Attendees without an internet address are kept by name. A calendar file cannot have them, which the export reports.
+
 Many addresses are Notes names such as `CN=Jane Doe/O=Example`. Without the Domino directory there may be no internet address, so the reader keeps the name as the display name and never invents an address.
 
 ## Package design
@@ -109,12 +140,14 @@ A Notes message can be in several folders, or in none. The store lists it once, 
 - A message in several folders is listed in the trash or junk folder first, then in the first folder of the user by name, then in the inbox. The document property `Nsf:Folders` always has all folders of the message, and `EMAIL_STORE_NSF_SEVERAL_FOLDERS` counts such messages.
 - Sent mail and drafts have no stored list: `($Sent)` and `($Drafts)` are views. When a database has them, a message that is in no folder is placed by the conditions of these views in the Notes mail template, which use `PostedDate`, `DeliveredDate`, `$MessageType` and `ExcludeFromView`.
 - Messages without any place are listed in a folder with the name of the database.
+- Calendar entries, contacts with groups, and tasks have a folder for each kind. One in the trash folder stays there.
 - A folder whose list is missing or damaged stays visible, `EMAIL_STORE_NSF_FOLDER_UNREADABLE` names it, and its messages are listed elsewhere. A list is used only when its runs are sorted and their sum equals the stored count.
 
 ### Limits on untrusted input
 
 - Records are read through the seekable source with a bounded bucket cache. The database is never loaded as a whole, and opening it has a read budget in proportion to the file size.
 - Entries that refer to the same bytes cannot multiply them: bucket map pages and field names have to fit into the space they are stored in, all decoded values of a message share one limit, and a stored file belongs to one MIME part.
+- The notes of one repeating entry share the limit for decoded values. An entry can have 10,000 occurrences, and the text of its changed occurrences counts towards the message limit.
 - Offsets, counts and sizes are checked before anything is allocated. Decompression stops at the declared size, and a declared size that the compressed bytes cannot produce is refused.
 - The item, property, attachment and message limits of `EmailStoreReaderOptions` apply. MIME attachments, files and pictures count together.
 - A note or value object is accepted only when its identity and size match, and an attachment only when its size and, where there is one, its checksum match. Anything else is counted and reported, and an incomplete message is marked in its `ContentAvailability`.
@@ -133,13 +166,17 @@ A Notes message can be in several folders, or in none. The store lists it once, 
 | Languages | The titles and texts in HCL's database templates for 26 languages have no unmapped characters and are readable words of their language, including Arabic, Chinese, Czech, Hebrew, Japanese, Korean, Russian, Thai and Turkish |
 | Pictures | The declared size of all 1,592 pictures in the same three databases matches their stored segments. Older bitmap and metafile formats are not read and are reported |
 | Rich text | The words of 60 pages match the Markdown that HCL publishes for the same documents, in both directions, apart from headings the Notes form adds and typed list numbers |
+| Contacts and groups | Five contacts and three groups of an address book made by Notes, with names, companies, telephone numbers, addresses, a comment and members. The 11 server documents, profiles and other documents next to them are left out |
+| Field names | The mail template in `admin.nsf` uses the field names of tasks and contacts in its views and forms. It has the numbers for the state of a task and an example of a time zone text |
 | Damage | Truncated and altered copies end with an error or a diagnostic within the limits |
 
-Not yet checked against a real database: messages in a folder of the user, in several folders, in the sent, draft, junk or trash folder, rich-text mail with formatting, LZ1 data other than zero bytes, encrypted messages, large bucket maps, folders with more than 65,535 documents, and Greek text. Generated files cover the folders, formatting, LZ1 and encrypted messages, and the text conversions follow the published tables.
+No public database with calendar entries, tasks or meeting notices was found among 106 databases of HCL and OpenNTF, so these were tested only with generated databases that follow the published fields. The same is true for contact photos, birthdays, internet addresses, work addresses and categories of contacts.
+
+Also not yet checked against a real database: messages in a folder of the user, in several folders, in the sent, draft, junk or trash folder, rich-text mail with formatting, LZ1 data other than zero bytes, encrypted messages, large bucket maps, folders with more than 65,535 documents, and Greek text. Generated files cover the folders, formatting, LZ1 and encrypted messages, and the text conversions follow the published tables.
 
 ### Sample databases
 
-A repository licence does not prove that the messages inside a file may be redistributed, so the samples stay outside this repository. Put the nine files in one folder and set `OFFICEIMO_EMAIL_NSF_CORPUS` to it to run `NsfCorpusTests`, which check the SHA-256 of each file first.
+A repository licence does not prove that the messages inside a file may be redistributed, so the samples stay outside this repository. Put the ten files in one folder and set `OFFICEIMO_EMAIL_NSF_CORPUS` to it to run `NsfCorpusTests`, which check the SHA-256 of each file first.
 
 | File | Size in bytes | Repository licence | Contents |
 | --- | ---: | --- | --- |
@@ -148,9 +185,20 @@ A repository licence does not prove that the messages inside a file may be redis
 | [HCL `apiref.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-docs/blob/ff969e451bbf/apiref.nsf) | 37,486,592 | Apache-2.0 | ODS 52, C API reference with rich text, tables, links and pictures |
 | [HCL `admin.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/notedata/admin.nsf) | 15,466,496 | Apache-2.0 | ODS 52, one rich-text test message in the inbox with an LZ1 attachment |
 | [HCL `SignedMail.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/notedata/SignedMail.nsf) | 17,563,648 | Apache-2.0 | ODS 43, two test messages in the inbox, one of them with its text in a stored form, and two empty folders of the user |
+| [HCL `namelook.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/notedata/namelook.nsf) | 2,621,440 | Apache-2.0 | ODS 43, an address book with five contacts and three groups |
 | [HCL `sample.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-jnx/blob/ca4b418607e073ad7a1d2d46976ceab5041ebedb/test/it-domino-jnx/src/test/resources/nsf/sample.nsf), saved as `jnx-sample.nsf` | 1,290,240 | Apache-2.0 | ODS 52, an application with 18 documents, one of them in a folder |
 | [HCL `findKeyEx4.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/notedata/findKeyEx4.nsf) | 995,328 | Apache-2.0 | ODS 53, an application for a [sample program](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/samples/views/findbykeyextend4/readme.txt) |
 | [HCL `datetime.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-jnx/blob/ca4b418607e073ad7a1d2d46976ceab5041ebedb/test/it-domino-jnx/src/test/resources/nsf/datetime.nsf) | 393,216 | Apache-2.0 | ODS 55, 14 dates for a [test](https://github.com/HCL-TECH-SOFTWARE/domino-jnx/blob/ca4b418607e073ad7a1d2d46976ceab5041ebedb/test/it-domino-jnx/src/test/java/it/com/hcl/domino/test/data/TestDateTime.java) |
 | [HCL `vsid.ntf`](https://github.com/HCL-TECH-SOFTWARE/voltscript-interface-designer/blob/e347f313480909d4195531ed84b25e386d1696fb/release/vsid.ntf) | 6,029,312 | Apache-2.0 | ODS 55, a template with 51 attachments and an [export](https://github.com/HCL-TECH-SOFTWARE/voltscript-interface-designer/tree/e347f313480909d4195531ed84b25e386d1696fb/src/ODP) |
 
 The most useful addition would be a small ODS 52 or 55 mail database made in a Notes client, with formatted rich-text messages, folders that share messages and each attachment compression, together with the same messages exported by Notes.
+
+For the calendar and address book, it would need these entries, each also exported by Notes as an iCalendar file or vCard:
+
+- An appointment with an alarm, one marked as private and one as pencilled in, an all-day event over two days, an anniversary and a reminder.
+- A meeting with required, optional and informed attendees, a room and a resource, and the answers to it.
+- Entries that repeat daily, weekly on two days, monthly by date and by weekday, yearly and on custom dates. One occurrence of each is moved and one is deleted. Also a repeating all-day event.
+- Received invitations that were accepted, accepted as tentative, declined and answered with another time, a rescheduled and a cancelled meeting, and a cancelled one that was kept in the calendar.
+- An entry made in a time zone with a half hour, such as India.
+- Tasks for oneself and for others in each state, one of them completed and one repeating.
+- A contact with a photo, a birthday and every field filled in, and a group with members from inside and outside the address book.

@@ -1629,8 +1629,9 @@ export reports an omitted arrival time or loss of sub-second EMLX precision.
 
 ### HCL Notes and Domino NSF
 
-Read the mail of a local Notes or Domino database without Notes installed. The Notes folders are store folders, and the
-usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
+Read the mail, calendar, tasks and contacts of a local Notes or Domino database without Notes installed. The Notes
+folders are store folders, and the usual session operations apply: search, single-item reads, export to EML or MSG, and
+conversion to PST, Zimbra or mbox.
 
 ```csharp
 using OfficeIMO.Email;
@@ -1656,14 +1657,32 @@ folder, otherwise in the first folder of the user by name, otherwise in the inbo
 and drafts, so those are recognised by their fields, as the Notes views do. A message that is in no folder and is neither
 sent mail nor a draft is listed in a folder with the name of the database. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
 
+Calendar entries, tasks, contacts and groups are items of their own kind, in the folders Calendar, Tasks and Contacts.
+Check `Document.OutlookItemKind`, or search for one kind with `EmailStoreQuery.ItemKind`:
+
+```csharp
+foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
+    EmailDocument item = source.ReadItem(reference).Document;
+    if (item.OutlookItemKind == OutlookItemKind.Appointment) item.ToCalendar().Save($"{reference.Id.Value.Replace(':', '-')}.ics");
+    if (item.OutlookItemKind == OutlookItemKind.Contact) item.ToVCard().Save($"{reference.Id.Value.Replace(':', '-')}.vcf");
+}
+```
+
+A repeating entry is one item. Notes stores its dates, and the reader gives it a rule only when the rule has exactly
+these dates. Moved and changed occurrences and excluded dates are kept. Invitations, updates, cancellations and answers
+in the mail have their meeting. Group members get an address only from a contact in the same database. Meetings whose
+attendees only have Notes names keep the names, but a calendar file cannot hold them, so `ToCalendar()` stops at that
+loss unless `LossPolicy` is `Report`.
+
 The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
 14.5. It also reads the optional versions 53 and 55, which were checked only on application databases, not on mail;
-a diagnostic says so. Other versions and encrypted databases are refused with an error that says why. The read state,
-calendar entries and contacts are not read. Encrypted messages, attachments kept outside the database and messages
+a diagnostic says so. Other versions and encrypted databases are refused with an error that says why. The read
+state and journal entries are not read. Encrypted messages, attachments kept outside the database and messages
 whose text is only in a form stored with them are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's
 `ContentAvailability` shows that it is incomplete. See the [support
 matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for what has been
-verified. The inbox and one LZ1 attachment were checked on databases made by Notes and Domino. Messages in several
+verified. The inbox, one LZ1 attachment, contacts and groups were checked on databases made by Notes and Domino. No such
+database with calendar entries, tasks or meeting mail was available, so compare some of them before a migration. Messages in several
 folders, in folders of the user and in the sent, draft, junk and trash folders were checked only on generated
 databases.
 
