@@ -240,7 +240,8 @@ internal static class OfficeOpenTypeCmap {
         byte[] data,
         int cmapOffset,
         int cmapLength,
-        int maximumSubtables) {
+        int maximumSubtables,
+        bool allowOverlaps = false) {
         var valid = new HashSet<int>();
         if (data == null || cmapOffset < 0 || cmapLength < 4 || cmapOffset > data.Length - cmapLength) return valid;
         int cmapEnd = cmapOffset + cmapLength;
@@ -252,7 +253,7 @@ internal static class OfficeOpenTypeCmap {
             if (relativeValue > (uint)(cmapLength - 2)) continue;
             int table = cmapOffset + (int)relativeValue;
             if (table < cmapOffset || table > cmapEnd - 2 || ReadUInt16(data, table) != 4) continue;
-            if (IsValidFormat4Subtable(data, table, cmapOffset, cmapEnd)) valid.Add(table);
+            if (IsValidFormat4Subtable(data, table, cmapOffset, cmapEnd, allowOverlaps)) valid.Add(table);
         }
         return valid;
     }
@@ -261,7 +262,8 @@ internal static class OfficeOpenTypeCmap {
         byte[] data,
         int table,
         int cmapOffset,
-        int cmapEnd) {
+        int cmapEnd,
+        bool allowOverlaps) {
         if (table < cmapOffset || table > cmapEnd - 16) return false;
         int length = ReadUInt16(data, table + 2);
         int segmentCountX2 = ReadUInt16(data, table + 6);
@@ -279,7 +281,8 @@ internal static class OfficeOpenTypeCmap {
         for (int index = 0; index < segmentCount; index++) {
             int end = ReadUInt16(data, endCodes + index * 2);
             int start = ReadUInt16(data, startCodes + index * 2);
-            if (start > end || start <= previousEnd) return false;
+            // A lookup takes the first segment that ends at or after a character, so an overlap leaves one answer.
+            if (start > end || (allowOverlaps ? end < previousEnd : start <= previousEnd)) return false;
             int rangeOffset = ReadUInt16(data, rangeOffsets + index * 2);
             if (rangeOffset != 0) {
                 long firstGlyph = (long)rangeOffsets + index * 2 + rangeOffset;

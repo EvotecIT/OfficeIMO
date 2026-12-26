@@ -255,6 +255,10 @@ internal static partial class PdfSyntax {
 
             if (requireComplete && TryReadXrefToken(text, ref tokenPosition, lineEnd, out _, out _, cancellationToken)) return false;
             hasEmptySubsection |= count == 0;
+            // The entry of object 0 heads the table, so a section that starts at 1 with it is numbered one too high.
+            if (!requireComplete && firstObjectNumber == 1 && entryBuilder.Count == 0 &&
+                TryReadStandardXrefEntry(text, position, sectionEnd, out int headOffset, out int headGeneration, out bool headInUse) &&
+                headOffset == 0 && headGeneration == 65535 && !headInUse) firstObjectNumber = 0;
             for (int i = 0; i < count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (TryReadStandardXrefEntry(text, position, sectionEnd, out int standardOffset, out int standardGeneration, out bool inUse)) {
@@ -349,7 +353,7 @@ internal static partial class PdfSyntax {
         ReadOnlySpan<byte> entry = array.AsSpan(position, StandardXrefEntryLength);
         inUse = entry[17] == (byte)'n';
         if (!inUse && entry[17] != (byte)'f' || entry[10] != (byte)' ' || entry[16] != (byte)' ' ||
-            entry[19] != (byte)'\n' || entry[18] != (byte)' ' && entry[18] != (byte)'\r') return false;
+            !(entry[18] is (byte)' ' or (byte)'\r' && entry[19] == (byte)'\n' || entry[18] == (byte)' ' && entry[19] == (byte)'\r')) return false;
         long value = ReadDigits(entry.Slice(0, 10));
         generation = (int)ReadDigits(entry.Slice(11, 5));
         if (value < 0 || value > int.MaxValue || generation < 0 || generation > 65535) return false;

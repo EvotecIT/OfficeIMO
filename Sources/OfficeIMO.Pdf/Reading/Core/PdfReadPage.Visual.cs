@@ -3707,7 +3707,8 @@ public sealed partial class PdfReadPage {
     }
 
     private static void AddImagePlacement(OfficeDrawing drawing, double pageHeight, PdfImagePlacement placement, PdfExtractedImage image, CancellationToken cancellationToken = default) {
-        if (placement.Width <= 0D || placement.Height <= 0D || placement.AuthoredOpacity <= 0D) {
+        if (placement.Width <= 0D || placement.Height <= 0D || placement.AuthoredOpacity <= 0D ||
+            placement.ClipPath is { } activeClip && (activeClip.Width <= 0D || activeClip.Height <= 0D)) {
             return;
         }
 

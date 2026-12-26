@@ -2206,15 +2206,14 @@ public sealed partial class PdfReadPage {
 
     private string? FormatBoundingBoxClipPrefix(PdfDictionary? formDict) {
         if (formDict is null ||
-            !TryReadBox(formDict.Items.TryGetValue("BBox", out PdfObject? bboxObject) ? bboxObject : null, out (double X1, double Y1, double X2, double Y2) bbox)) {
+            !TryReadRectangle(formDict.Items.TryGetValue("BBox", out PdfObject? bboxObject) ? bboxObject : null,
+                out (double X1, double Y1, double X2, double Y2) bbox, allowEmpty: true)) {
             return null;
         }
 
+        // A box without an area clips everything away, as a clip with an empty path does.
         double width = bbox.X2 - bbox.X1;
         double height = bbox.Y2 - bbox.Y1;
-        if (width <= 0D || height <= 0D) {
-            return null;
-        }
 
         return string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
@@ -2705,7 +2704,7 @@ public sealed partial class PdfReadPage {
         return TryGetNormalAppearanceStream(annotation, out _);
     }
 
-    private bool TryReadRectangle(PdfObject? obj, out (double X1, double Y1, double X2, double Y2) rect) {
+    private bool TryReadRectangle(PdfObject? obj, out (double X1, double Y1, double X2, double Y2) rect, bool allowEmpty = false) {
         rect = default;
         var array = ResolveArray(obj);
         if (array is null || array.Items.Count < 4) {
@@ -2727,8 +2726,7 @@ public sealed partial class PdfReadPage {
             double.IsNaN(right) || double.IsInfinity(right) ||
             double.IsNaN(bottom) || double.IsInfinity(bottom) ||
             double.IsNaN(top) || double.IsInfinity(top) ||
-            right <= left ||
-            top <= bottom) {
+            !allowEmpty && (right <= left || top <= bottom)) {
             return false;
         }
 

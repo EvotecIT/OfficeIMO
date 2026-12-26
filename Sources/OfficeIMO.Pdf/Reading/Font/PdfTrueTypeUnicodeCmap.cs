@@ -217,6 +217,11 @@ internal static partial class PdfTrueTypeUnicodeCmap {
 
     private static int ResolveGlyph(byte[] data, byte code, int? symbolic, int? macintosh, int? unicode, bool isSymbolic,
         Func<byte, string> decodeEncoding) {
+        // ISO 32000-1, 9.6.6.4: the character that the encoding names selects through the Unicode subtable first.
+        if (!isSymbolic && unicode.HasValue && TryGetLookupScalar(decodeEncoding(code), out int scalar)) {
+            int glyph = LookupSubtable(data, unicode.Value, scalar);
+            if (glyph > 0) return glyph;
+        }
         if (!isSymbolic && macintosh.HasValue) {
             // A nonsymbolic font selects its PDF-encoded name through Mac Roman before any
             // symbolic table, even when the same program also carries a (3,0) subtable.
@@ -234,10 +239,6 @@ internal static partial class PdfTrueTypeUnicodeCmap {
                 int glyph = LookupSubtable(data, symbolic.Value, prefix | code);
                 if (glyph > 0) return glyph;
             }
-        }
-        if (!isSymbolic && unicode.HasValue && TryGetLookupScalar(decodeEncoding(code), out int scalar)) {
-            int glyph = LookupSubtable(data, unicode.Value, scalar);
-            if (glyph > 0) return glyph;
         }
         if (!macintosh.HasValue) return 0;
         return LookupSubtable(data, macintosh.Value, code);
@@ -304,7 +305,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         int count = ReadUInt16(data, cmap + 2);
         if (count > OfficeOpenTypeCmap.MaximumSubtables || 4 + count * 8 > length) return false;
         HashSet<int> validFormat4 = OfficeOpenTypeCmap.CollectValidFormat4Subtables(
-            data, cmap, length, OfficeOpenTypeCmap.MaximumSubtables);
+            data, cmap, length, OfficeOpenTypeCmap.MaximumSubtables, allowOverlaps: true);
         HashSet<int> validFormat12 = OfficeOpenTypeCmap.CollectValidFormat12Subtables(
             data, cmap, length, OfficeOpenTypeCmap.MaximumSubtables, OfficeOpenTypeCmap.MaximumFormat12Groups);
         for (int index = 0; index < count; index++) {

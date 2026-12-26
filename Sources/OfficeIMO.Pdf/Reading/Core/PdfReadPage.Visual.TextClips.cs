@@ -28,7 +28,7 @@ public sealed partial class PdfReadPage {
                 result.AddRange(shown);
                 continue;
             }
-            List<PdfTextSpan> runs = shown.Where(static element => element.TextSpan is { IsVisible: true, IsType3Font: false, TextRenderingMode: 0 or 4 })
+            List<PdfTextSpan> runs = shown.Where(static element => element.TextSpan is { IsVisible: true, IsType3Font: false, TextRenderingMode: 0 or 2 or 4 or 6 })
                 .Select(static element => element.TextSpan!).ToList();
             var replaceable = new HashSet<PdfTextSpan>(runs);
             bool replaced = false;
