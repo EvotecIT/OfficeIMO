@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 4886,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word", "OfficeIMO.Word.Html", "OfficeIMO.Core"],
-  "description": "Word to PDF export breaks more pages where Word does, around footnotes, wrapped pictures, headers and footers. A footnote taller than a page, headers and footers too tall for their page, and more than 256 paragraphs kept together no longer stop the conversion. A footnote line taller than the page is reported as `footnote-page-bounds-clipped`."
+  "description": "Word to PDF export breaks more pages where Word does, around footnotes, wrapped pictures, headers and footers. A footnote taller than a page, headers and footers too tall for their page, and more than 256 paragraphs kept together no longer stop the conversion; a footnote line taller than the page is reported as `footnote-page-bounds-clipped`."
 }

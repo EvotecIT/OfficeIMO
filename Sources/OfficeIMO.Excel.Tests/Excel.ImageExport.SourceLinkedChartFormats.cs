@@ -200,6 +200,96 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(Draw(missing).Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // A hidden series before the labelled one moves it to the front of the drawn data.
+    public void BubbleLabels_ShowEachPartInTheFormatOfItsCellOnLabelledSeriesOnly(bool hiddenFirst) {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Bubbles");
+        double[,] rows = { { 2, .3, 4 }, { 6, .6, 9 }, { 3, .8, 5 }, { 7, .2, 8 } };
+        for (int row = 0; row < 4; row++)
+            for (int column = 0; column < 3; column++) {
+                sheet.Cell(row + 1, column + 1).Value(rows[row, column]);
+                sheet.Cell(row + 1, column + 1).NumberFormat(new[] { "0.0", "0%", "0.000" }[column]);
+            }
+        var ranges = new List<ExcelChartSeriesRange> {
+            new("First", "A1:A2", "B1:B2", "C1:C2"),
+            new("Second", "A3:A4", "B3:B4", "C3:C4")
+        };
+        if (hiddenFirst) {
+            for (int column = 0; column < 3; column++) sheet.Cell(5, column + 1).Value(rows[0, column]);
+            ranges.Insert(0, new ExcelChartSeriesRange("Hidden", "A5:A5", "B5:B5", "C5:C5"));
+        }
+        sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(ranges), new ExcelChartOptions { Row = 6, Column = 1 });
+        if (hiddenFirst) sheet.RowHidden(5, true);
+        using ExcelDocument labelled = SdkPackageSnapshot.EditAndLoad(document, package => {
+            var series = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>().ElementAt(hiddenFirst ? 1 : 0);
+            series.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+            series.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowValue { Val = true },
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowCategoryName { Val = true },
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowBubbleSize { Val = true }), true);
+            if (hiddenFirst) {
+                var hidden = series.Parent!.Elements<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>().First();
+                hidden.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+                hidden.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(
+                    new DocumentFormat.OpenXml.Drawing.Charts.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
+                        new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.ParagraphProperties(
+                            new DocumentFormat.OpenXml.Drawing.DefaultRunProperties(new DocumentFormat.OpenXml.Drawing.SolidFill(
+                                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF00FF" })) { FontSize = 2300 }))),
+                    new DocumentFormat.OpenXml.Drawing.Charts.ShowSeriesName { Val = true }), true);
+            }
+            // Excel stores the plotted numbers, which stand in for those of the hidden series.
+            var numbers = series.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.XValues>()!.NumberReference!;
+            numbers.NumberingCache = new DocumentFormat.OpenXml.Drawing.Charts.NumberingCache(
+                new DocumentFormat.OpenXml.Drawing.Charts.FormatCode("0.0"), new DocumentFormat.OpenXml.Drawing.Charts.PointCount { Val = 2 },
+                new DocumentFormat.OpenXml.Drawing.Charts.NumericPoint(new DocumentFormat.OpenXml.Drawing.Charts.NumericValue("2")) { Index = 0 },
+                new DocumentFormat.OpenXml.Drawing.Charts.NumericPoint(new DocumentFormat.OpenXml.Drawing.Charts.NumericValue("6")) { Index = 1 });
+        });
+
+        string svg = System.Text.Encoding.UTF8.GetString(labelled["Bubbles"].Range("A1:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Contains(">2.0; 30%; 4.000<", svg);
+        Assert.Contains(">6.0; 60%; 9.000<", svg);
+        Assert.DoesNotContain("3.0; 80%", svg);
+        Assert.DoesNotContain("FF00FF", svg, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("deleted", false, false)]
+    [InlineData("inherited", true, false)]
+    [InlineData("different", true, true)]
+    public void BubbleLabels_OfTheChartFollowTheSettingsOfEachSeries(string kind, bool drawn, bool reported) {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Bubbles");
+        double[,] rows = { { 2, 31.5, 4 }, { 6, 62.5, 9 }, { 3, 83.5, 5 }, { 7, 24.5, 8 } };
+        for (int row = 0; row < 4; row++)
+            for (int column = 0; column < 3; column++) sheet.Cell(row + 1, column + 1).Value(rows[row, column]);
+        sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("First", "A1:A2", "B1:B2", "C1:C2"),
+            new ExcelChartSeriesRange("Second", "A3:A4", "B3:B4", "C3:C4") }), new ExcelChartOptions { Row = 6, Column = 1 });
+        using ExcelDocument labelled = SdkPackageSnapshot.EditAndLoad(document, package => {
+            var chart = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.BubbleChart>().Single();
+            chart.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+            chart.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowValue { Val = true },
+                new DocumentFormat.OpenXml.Drawing.Charts.ShowCategoryName { Val = true }), true);
+            foreach (var series in chart.Elements<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>()) {
+                series.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+                if (kind == "deleted") series.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(new DocumentFormat.OpenXml.Drawing.Charts.Delete { Val = true }), true);
+            }
+            if (kind == "different") chart.Elements<DocumentFormat.OpenXml.Drawing.Charts.BubbleChartSeries>().Last().AddChild(
+                new DocumentFormat.OpenXml.Drawing.Charts.DataLabels(new DocumentFormat.OpenXml.Drawing.Charts.ShowValue { Val = false }), true);
+        });
+
+        var image = labelled["Bubbles"].Range("A1:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
+        Assert.Equal(drawn, System.Text.Encoding.UTF8.GetString(image.Bytes).Contains("; 31.5<", StringComparison.Ordinal));
+        Assert.Equal(reported, image.Diagnostics.Any(item => item.Code == OfficeDiagnosticCodes.ChartApproximation));
+        // Strict refuses what only an approximation can draw, as for pies.
+        Assert.Equal(!reported, labelled["Bubbles"].Charts.Single().TryGetSnapshot(out _));
+    }
+
     [Fact]
     public void ChartAxis_TakesFormatsFromTheFirstSeriesThatIsNotHidden() {
         using var document = ExcelDocument.Create(new MemoryStream());

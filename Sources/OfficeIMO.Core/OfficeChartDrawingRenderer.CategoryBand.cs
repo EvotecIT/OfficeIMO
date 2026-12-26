@@ -87,23 +87,26 @@ public static partial class OfficeChartDrawingRenderer {
         return stride == 1 ? result : result.Where((_, index) => index % stride == 0).ToList();
     }
 
-    private static IReadOnlyList<string> WrapLabel(string text, double width, OfficeChartLayout layout, bool breakWords) {
-        if (MeasureAxisLabelWidth(text, layout) <= width) return new[] { text };
-        // A word that is broken may come closer to the borders of its cell.
-        double breakWidth = width + 0.3D * layout.AxisLabelFontSize.ToPoints();
+    // A word that is broken may come closer to the borders of its cell.
+    private static IReadOnlyList<string> WrapLabel(string text, double width, OfficeChartLayout layout, bool breakWords) =>
+        WrapLabel(text, width, breakWords ? width + 0.3D * layout.AxisLabelFontSize.ToPoints() : null, line => MeasureAxisLabelWidth(line, layout));
+
+    // Breaks a text at its spaces, and inside words that are longer than breakWidth when there is one.
+    private static IReadOnlyList<string> WrapLabel(string text, double width, double? breakWidth, Func<string, double> measure) {
+        if (measure(text) <= width) return new[] { text };
         var lines = new List<string>();
         string line = string.Empty;
         foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
             string joined = line.Length == 0 ? word : line + " " + word;
-            if (MeasureAxisLabelWidth(joined, layout) <= width) { line = joined; continue; }
+            if (measure(joined) <= width) { line = joined; continue; }
             if (line.Length > 0) lines.Add(line);
             line = word;
-            while (breakWords && line.Length > 1 && lines.Count < 64 && MeasureAxisLabelWidth(line, layout) > breakWidth) {
+            while (breakWidth.HasValue && line.Length > 1 && lines.Count < 64 && measure(line) > breakWidth) {
                 // The longest beginning that fits, but at least one character.
                 int length = 1;
                 for (int upper = line.Length - 1; length < upper;) {
                     int middle = (length + upper + 1) / 2;
-                    if (MeasureAxisLabelWidth(line.Substring(0, middle), layout) <= breakWidth) length = middle; else upper = middle - 1;
+                    if (measure(line.Substring(0, middle)) <= breakWidth) length = middle; else upper = middle - 1;
                 }
                 lines.Add(line.Substring(0, length));
                 line = line.Substring(length);

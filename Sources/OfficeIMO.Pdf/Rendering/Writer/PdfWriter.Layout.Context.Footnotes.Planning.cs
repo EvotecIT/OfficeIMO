@@ -28,9 +28,9 @@ internal static partial class PdfWriter {
                 }
             }
             if (minimum > available + .001D) return false;
+            double laterMinimum = minimumHeights.Sum();
             for (int index = 0; index < notes.Count; index++) {
-                double laterMinimum = 0D;
-                for (int next = index + 1; next < notes.Count; next++) laterMinimum += minimumHeights[next];
+                laterMinimum -= minimumHeights[index];
                 FootnoteFragment? fragment = FitFootnoteUnits(notes[index], 0, null, available - laterMinimum,
                     clipTrailingSpacing: index == notes.Count - 1);
                 if (fragment == null) return false;
@@ -90,13 +90,23 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// The part of a note for a page that is all its own: a paragraph kept together splits after all, and a line
-        /// or row that is taller than the page takes the page by itself.
+        /// The part of a note for a page that is all its own: a paragraph kept together splits after all, then also where
+        /// it leaves a single line, and a line or row that is taller than the page takes the page by itself.
         /// </summary>
-        private FootnoteFragment? FitOversizedFootnoteUnits(FootnoteCursor cursor, double available) =>
-            FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, available, clipTrailingSpacing: true, relaxOversizedParagraphKeeps: true) ??
-            FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, double.PositiveInfinity, clipTrailingSpacing: true,
-                minimumOnly: true, relaxOversizedParagraphKeeps: true);
+        private FootnoteFragment? FitOversizedFootnoteUnits(FootnoteCursor cursor, double available) {
+            if (Fit(available, minimumOnly: false) is { } fragment) return fragment;
+            IReadOnlyList<FootnoteUnit> units = cursor.Note.Units;
+            int line = cursor.Start;
+            while (line < units.Count && !units[line].IsVisual) line++;
+            for (; line < units.Count && units[line].Line != null; line++) {
+                units[line].MinimumOrphanLines = units[line].MinimumWidowLines = 1;
+                if (units[line].ParagraphLine == units[line].ParagraphLines - 1) break;
+            }
+            return Fit(available, minimumOnly: false) ?? Fit(double.PositiveInfinity, minimumOnly: true);
+
+            FootnoteFragment? Fit(double height, bool minimumOnly) => FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, height,
+                clipTrailingSpacing: true, minimumOnly, relaxOversizedParagraphKeeps: true);
+        }
 
         private FootnoteFragment? FitFootnoteUnits(PreparedFootnote note, int start, TableFlowCursor? tableCursor,
             double available, bool clipTrailingSpacing, bool minimumOnly = false, bool relaxOversizedParagraphKeeps = false) {

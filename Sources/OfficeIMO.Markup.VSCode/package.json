@@ -7,7 +7,7 @@
   "author": "Evotec Services sp. z o.o.",
   "license": "MIT",
   "icon": "assets/icon.png",
-  "homepage": "https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Markup.VSCode",
+  "homepage": "https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Markup.VSCode",
   "bugs": {
     "url": "https://github.com/EvotecIT/OfficeIMO/issues"
   },

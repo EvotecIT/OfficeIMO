@@ -10,11 +10,13 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         internal bool Values, Categories, SeriesNames, Percentages, LeaderLines;
         /// <summary>Label parts the renderer leaves out; checked once every override has applied.</summary>
         internal bool LegendKeys, BubbleSizes, RangeText;
+        /// <summary>Sizes in the labels of a bubble chart, which are drawn.</summary>
+        internal bool Sizes;
         internal double? FontSize;
         internal string? FontFamily;
         internal OfficeFontStyle? FontStyle;
         internal OfficeColor? TextColor;
-        internal bool Visible => Values || Categories || SeriesNames || Percentages;
+        internal bool Visible => Values || Categories || SeriesNames || Percentages || Sizes;
         internal string? Separator;
         /// <summary>The number format of the values or percentages; null follows the plotted cells.</summary>
         internal string? NumberFormat;
@@ -26,7 +28,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         /// <summary>Points (by native series <c>c:idx</c>) labelled although their series is not.</summary>
         internal Dictionary<uint, HashSet<int>>? LabeledPoints;
         internal bool SameAs(LabelLayout other) => Values == other.Values && Categories == other.Categories &&
-            SeriesNames == other.SeriesNames && Percentages == other.Percentages && Separator == other.Separator &&
+            SeriesNames == other.SeriesNames && Percentages == other.Percentages && Sizes == other.Sizes && Separator == other.Separator &&
             NumberFormat == other.NumberFormat && Position == other.Position &&
             LeaderLines == other.LeaderLines && FontSize == other.FontSize &&
             string.Equals(FontFamily, other.FontFamily, StringComparison.OrdinalIgnoreCase) &&
@@ -55,9 +57,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
     /// <summary>
     /// Reads the data labels of every chart group into one shared label layout. Series-level labels
     /// override their group's settings element by element; per-point labels that only delete or repeat
-    /// the series label are kept as point selections.
+    /// the series label are kept as point selections. Bubbles whose cells <paramref name="visibility"/> hides have no
+    /// say in the labels, and the labels of the others follow them to their drawn positions.
     /// </summary>
-    internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default) {
+    internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default, SourceVisibility? visibility = null) {
         LabelLayout? selected = null;
         var labeledSeries = new HashSet<uint>();
         var hiddenPoints = new Dictionary<uint, HashSet<int>>();
@@ -73,6 +76,12 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         foreach (OfficeXmlNode layer in chart.Child(NsC, "plotArea").Children()) {
             if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
             bool radial = IsPieSeriesGroup(layer);
+            bool bubble = layer.IsChart("bubbleChart");
+            if (bubble && !HasEnabledBubbleDataLabels(layer)) {
+                if (layer.ContentDescendants(NsC, "dLbls").Any(labels => ReadRangeTextFlag(labels) == true))
+                    OfficeOpenXmlChartFidelityScope.Record(RangeTextLeftOut);
+                continue;
+            }
             OfficeXmlNode groupLabels = layer.Child(NsC, "dLbls");
             LabelLayout group = ReadLabelSet(chart, groupLabels, null, radial, scheme);
             List<OfficeXmlNode> groupPoints = groupLabels.Children(NsC, "dLbl").ToList();
@@ -81,6 +90,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 if (series.LocalName != "ser") continue;
                 uint key = series.Child(NsC, "idx").UIntVal() ?? (uint)position;
                 position++;
+                int[]? shown = bubble ? SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, "yVal")) : null;
+                if (shown?.Length == 0) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout effective = seriesLabels.IsNone ? group : ReadLabelSet(chart, seriesLabels, group, radial, scheme);
                 if (effective.Visible) {
@@ -88,13 +99,19 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                     labeledSeries.Add(key);
                 } else {
                     everySeriesLabeled = false;
-                    // Office still shows labels whose only content is a cell range, a legend key or a bubble size.
+                    // Office still shows labels whose only content is a cell range, a legend key or a bubble size, but
+                    // it draws no legend key alone in a bubble chart.
+                    bool keys = effective.LegendKeys;
+                    if (bubble) effective.LegendKeys = false;
                     QualifyLeftOutParts(effective);
+                    // Labels of single points still take the setting over.
+                    effective.LegendKeys = keys;
                 }
                 // Group point entries apply to every series; the series' own entries for a point replace them.
                 var points = new Dictionary<uint, OfficeXmlNode>();
                 foreach (OfficeXmlNode point in groupPoints.Concat(seriesLabels.Children(NsC, "dLbl").ToList()))
-                    if (point.Child(NsC, "idx").UIntVal() is uint pointIndex && pointIndex <= int.MaxValue) points[pointIndex] = point;
+                    if (point.Child(NsC, "idx").UIntVal() is uint pointIndex && pointIndex <= int.MaxValue &&
+                        (shown == null ? (int)pointIndex : Array.BinarySearch(shown, (int)pointIndex)) is int drawn && drawn >= 0) points[(uint)drawn] = point;
                 foreach (KeyValuePair<uint, OfficeXmlNode> entry in points) {
                     OfficeXmlNode point = entry.Value;
                     int pointIndex = (int)entry.Key;
@@ -137,9 +154,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         points.Add(point);
     }
 
+    private const string RangeTextLeftOut = "Data labels taken from cell ranges are left out of the label text.";
+
     private static void ApproximateRangeText() =>
-        OfficeOpenXmlChartFidelityScope.Approximate("Data labels taken from cell ranges cannot be projected.",
-            "Data labels taken from cell ranges are left out of the label text.");
+        OfficeOpenXmlChartFidelityScope.Approximate("Data labels taken from cell ranges cannot be projected.", RangeTextLeftOut);
 
     /// <summary>Checks a visible label set once every override has applied.</summary>
     private static void Qualify(LabelLayout layout, bool radial) {
@@ -182,6 +200,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 "A data label separator longer than the rendered-text limit is drawn as the default separator.");
             separatorText = null;
         }
+        bool bubble = labels.Ancestor(NsC, "bubbleChart").Exists;
+        bool sizes = Flag(labels, "showBubbleSize", bubble ? inherited?.Sizes : inherited?.BubbleSizes);
         var current = new LabelLayout {
             Values = Flag(labels, "showVal", inherited?.Values),
             Categories = Flag(labels, "showCatName", inherited?.Categories),
@@ -190,7 +210,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             // Leader lines connect radial labels to their slices; Office ignores them elsewhere.
             LeaderLines = radial && Flag(labels, "showLeaderLines", inherited?.LeaderLines),
             LegendKeys = Flag(labels, "showLegendKey", inherited?.LegendKeys),
-            BubbleSizes = Flag(labels, "showBubbleSize", inherited?.BubbleSizes),
+            BubbleSizes = !bubble && sizes,
+            Sizes = bubble && sizes,
             RangeText = ReadRangeTextFlag(labels) ?? inherited?.RangeText ?? false,
             Separator = separatorText,
             NumberFormat = inherited?.NumberFormat,

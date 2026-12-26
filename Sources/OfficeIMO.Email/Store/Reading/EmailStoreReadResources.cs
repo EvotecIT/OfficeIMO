@@ -25,7 +25,8 @@ internal sealed class EmailStoreReadResources : IDisposable {
     /// <summary>Keeps the files of one item until the session is disposed, or until the operation that reads it releases it.</summary>
     /// <param name="result">Item whose document lists all attachments.</param>
     /// <param name="additional">Owner of further files that attachments of the same document use.</param>
-    internal void Adopt(EmailReadResult result, EmailReadResult? additional = null) {
+    /// <param name="document">Document that lists all attachments, when it is not the one of the result.</param>
+    internal void Adopt(EmailReadResult result, EmailReadResult? additional = null, EmailDocument? document = null) {
         if (_disposed) throw new ObjectDisposedException(nameof(EmailStore));
         if (!result.UsesFileBackedContent && additional?.UsesFileBackedContent != true) return;
         ItemStream? stream = _reading;
@@ -33,7 +34,7 @@ internal sealed class EmailStoreReadResources : IDisposable {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
                 _items + 1L, _options.MaxItems);
         }
-        long itemBytes = EmailStoreAttachmentBudget.Measure(result.Document, _options.MaxTotalAttachmentBytes);
+        long itemBytes = EmailStoreAttachmentBudget.Measure(document ?? result.Document, _options.MaxTotalAttachmentBytes);
         long maximum = Math.Max(_options.MaxTotalAttachmentBytes, SourceBytes);
         // All files that exist now share the limit, whoever deletes them.
         long keptBytes = _attachmentBytes + _streams.Sum(static open => open.AttachmentBytes);

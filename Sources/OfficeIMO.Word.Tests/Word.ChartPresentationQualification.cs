@@ -247,25 +247,26 @@ public sealed class WordChartPresentationQualificationTests {
         Assert.Equal("m/d/yyyy", snapshot.Layout.CategoryAxisNumberFormat);
     }
 
-    [Theory]
-    [InlineData("legendKey")]
-    [InlineData("bubbleSize")]
-    public void Snapshot_RejectsVisibleLabelsWithoutGlobalValueFlags(string label) {
+    [Fact]
+    public void Snapshot_RejectsLabelsWithOnlyALegendKey() {
         using var document = WordDocument.Create();
-        var chart = label == "bubbleSize"
-            ? document.AddChart(OfficeChartType.Bubble,new OfficeChartData(new[] { "A", "B" }, new[] {
-                OfficeSeries.CreateBubble("Values", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 6d }) }))
-            : Create(document, OfficeChartType.Pie);
-        WordChartXml.Edit(document, chart, space => {
-            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
-            C.DataLabels labels = label switch {
-                "legendKey" => new C.DataLabels(new C.ShowLegendKey { Val = true }),
-                _ => new C.DataLabels(new C.ShowBubbleSize { Val = true })
-            };
-            if (label == "bubbleSize") plot.GetFirstChild<C.BubbleChart>()!.AddChild(labels, true);
-            else plot.GetFirstChild<C.PieChart>()!.AddChild(labels, true);
-        });
+        var chart = Create(document, OfficeChartType.Pie);
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.PieChart>().Single()
+            .AddChild(new C.DataLabels(new C.ShowLegendKey { Val = true }), true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
+    }
+
+    [Fact]
+    public void Images_DrawBubbleSizesAsLabels() {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "A", "B" }, new[] {
+            OfficeSeries.CreateBubble("Values", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 512.5d, 610d }) }));
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.BubbleChart>().Single()
+            .AddChild(new C.DataLabels(new C.ShowBubbleSize { Val = true }), true));
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        string svg = OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot));
+        Assert.Contains(">512.5<", svg);
+        Assert.Contains(">610<", svg);
     }
 
     [Fact]

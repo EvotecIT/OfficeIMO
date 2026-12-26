@@ -1,13 +1,21 @@
+<#
+.SYNOPSIS
+Builds the signed Windows packages of Studio, or drafts their GitHub release with -Publish.
+.DESCRIPTION
+Without -ReleaseVersion, PowerForge picks the version after the last one reserved by a
+studio-msi/officeimo-studio/<version> tag. An actual build reserves its version with such a tag on the remote,
+even when nothing is published. -Validate and -Plan change nothing.
+Publish-StudioRelease.ps1 runs this script as part of a library release.
+#>
 param(
     [switch] $Validate,
     [switch] $Plan,
-    [switch] $Publish
+    [switch] $Publish,
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string] $ReleaseVersion
 )
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $previousNuGetPackages = $env:NUGET_PACKAGES
-$releaseVersion = (Select-Xml -Path (Join-Path $repositoryRoot 'Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj') -XPath '/Project/PropertyGroup/Version').Node.InnerText
-if ([string]::IsNullOrWhiteSpace($releaseVersion)) { throw 'The Studio project must declare its release version.' }
 $env:NUGET_PACKAGES = Join-Path $repositoryRoot '.nuget/packages'
 
 $parameters = @{
@@ -15,13 +23,10 @@ $parameters = @{
     ToolsOnly = $true
     Target = @('Studio.Windows')
     Runtimes = @('win-x64', 'win-arm64')
-    ReleaseVersion = $releaseVersion
     ExitCode = $true
     ErrorAction = 'Stop'
 }
-if ($Validate) { $parameters.Validate = $true }
-if ($Plan) { $parameters.Plan = $true }
-if ($Publish) { $parameters.PublishToolGitHub = $true }
+if ($ReleaseVersion) { $parameters.ReleaseVersion = $ReleaseVersion }
 
 try {
     if (-not $Validate -and -not $Plan) {
@@ -30,6 +35,18 @@ try {
     Import-Module PSPublishModule -MinimumVersion 3.0.146 -Force -ErrorAction Stop
     Push-Location $repositoryRoot -ErrorAction Stop
     try {
+        if ($Validate) {
+            Invoke-PowerForgeRelease @parameters -Validate
+            return
+        }
+        # The version is known only after PowerForge has read the reserved ones, so a plan always comes first.
+        $planned = Invoke-PowerForgeRelease @parameters -Plan
+        if ($Plan) { return $planned }
+
+        $versions = @($planned.DotNetToolPlan.MsiVersions.Values.Version | Sort-Object -Unique)
+        if ($versions.Count -ne 1) { throw "Expected one Studio version for both installers, found '$($versions -join ', ')'." }
+        $parameters.ReleaseVersion = $versions[0]
+        if ($Publish) { $parameters.PublishToolGitHub = $true }
         Invoke-PowerForgeRelease @parameters
     } finally {
         Pop-Location

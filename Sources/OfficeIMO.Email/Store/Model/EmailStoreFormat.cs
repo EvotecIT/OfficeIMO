@@ -20,6 +20,6 @@ public enum EmailStoreFormat {
     Dbx = 7,
     /// <summary>Zimbra mailbox export: a TGZ or TAR archive of items with their descriptions.</summary>
     ZimbraTgz = 8,
-    /// <summary>HCL Notes or Domino mail database.</summary>
+    /// <summary>HCL Notes or Domino mail file or address book.</summary>
     Nsf = 9
 }

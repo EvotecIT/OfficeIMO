@@ -33,6 +33,7 @@ internal sealed partial class PstStoreReader {
         MapiKnownProperties.PidTag.RenderingPosition, MapiKnownProperties.PidTag.AttachLongPathname,
         MapiKnownProperties.PidTag.AttachMimeTag, MapiKnownProperties.PidTag.AttachContentId,
         MapiKnownProperties.PidTag.AttachContentLocation, MapiKnownProperties.PidTag.AttachmentHidden,
+        MapiKnownProperties.PidTag.AttachmentContactPhoto,
         MapiKnownProperties.PidTag.InternetCodepage, MapiKnownProperties.PidTag.CodePageId,
         MapiKnownProperties.PidTag.MessageCodepage);
     private static readonly ISet<ushort> DeferredAttachmentPropertyIds =

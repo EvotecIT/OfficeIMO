@@ -79,6 +79,18 @@
     },
     {
       "task": "exec",
+      "id": "build-studio-downloads",
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Build-StudioDownloads.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
+      "task": "exec",
       "id": "build-roadmap",
       "command": "pwsh",
       "argsList": [
@@ -865,6 +877,7 @@
       "dependsOn": [
         "build-releases",
         "build-roadmap",
+        "build-studio-downloads",
         "test-documentation-contracts",
         "update-cli-catalog",
         "build-api-net10-0-optional",

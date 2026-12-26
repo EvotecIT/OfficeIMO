@@ -41,6 +41,7 @@ internal static class FuzzTargets {
         new("msg", "EmailDocument.Load on Outlook MSG compound files", [], LoadEmail, SeedGenerator.Msg),
         new("pst", "EmailStore.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
         new("zimbra", "EmailStore.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
+        new("nsf", "EmailStore.Open on Notes and Domino databases with a repeating meeting, contacts and a group, reading every item", [], bytes => OpenEmailStore(bytes, "fuzz.nsf"), SeedGenerator.Nsf),
         new("mbox", "EmailMailbox.Load on mbox files", [".mbox"], bytes => _ = EmailMailbox.Load(bytes).Messages.Count, SeedGenerator.Mbox),
         new("dbx-olm", "EmailStore.Open on DBX and OLM stores, reading every item", [".dbx", ".olm"], bytes => OpenEmailStore(bytes, "fuzz.olm"), MaxSeedBytes: 512 * 1024),
         new("msf", "ThunderbirdSummary.Load on Thunderbird folder summaries", [".msf"], bytes => _ = ThunderbirdSummary.Load(new MemoryStream(bytes)).Messages.Count),

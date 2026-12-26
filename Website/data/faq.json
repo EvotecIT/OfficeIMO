@@ -63,7 +63,7 @@
       "items": [
         {
           "question": "Where can I get OfficeIMO Studio?",
-          "answer": "<p>Studio for Windows 10 and 11 is in the <a href='https://apps.microsoft.com/detail/xp9m6j7hvm2hz0'>Microsoft Store</a>. Signed MSI installers and portable ZIPs for Windows, and Debian packages and portable ZIPs for Linux, are on the <a href='/downloads/#studio-downloads'>downloads page</a> for x64 and Arm64. The native app for Mac, iPad and iPhone is coming soon to the Mac App Store and App Store.</p>"
+          "answer": "<p>Studio for Windows 10 and 11 is in the <a href='https://apps.microsoft.com/detail/xp9m6j7hvm2hz0'>Microsoft Store</a> and in WinGet as <code>EvotecIT.OfficeIMO.Studio</code>. Signed MSI installers and portable ZIPs for Windows, and Debian packages and portable ZIPs for Linux, are on the <a href='/downloads/#studio-downloads'>downloads page</a> for x64 and Arm64. The native app for Mac, iPad and iPhone is coming soon to the Mac App Store and App Store.</p>"
         },
         {
           "question": "When will Studio be on the Mac App Store and App Store?",

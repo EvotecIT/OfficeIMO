@@ -7,7 +7,7 @@ namespace OfficeIMO.Email;
 /// <summary>Finds the link to join an online meeting and keeps it when the meeting changes.</summary>
 internal static partial class IcsCalendarCodec {
     private const string TeamsLinkProperty = "X-MICROSOFT-SKYPETEAMSMEETINGURL";
-    private const string OnlineMeetingLinkProperty = "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK";
+    internal const string OnlineMeetingLinkProperty = "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK";
 
     /// <summary>The properties services write the link to join into, the most specific first.</summary>
     private static readonly string[] JoinLinkProperties = {

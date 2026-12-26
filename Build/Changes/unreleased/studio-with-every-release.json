@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio for Windows and Linux is released together with every OfficeIMO release. Each release is installed, started, upgraded and removed on x64 and Arm64 before it is published.",
+  "pr": 4921
+}

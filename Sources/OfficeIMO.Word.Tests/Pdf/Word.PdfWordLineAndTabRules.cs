@@ -377,6 +377,20 @@ public partial class Word {
         Assert.All(letters.Zip(runs, (together, apart) => apart.StartBaseLine.X - together.StartBaseLine.X), shift => Assert.InRange(shift, -1D, 1D));
     }
 
+    // Word underlines only what fits of the spaces, whichever runs they are in.
+    [Fact]
+    public void SaveAsPdf_RightAlignedLineEndsBeforeAnUnderlinedWideSpaceInItsOwnRun() {
+        double End(string spaces) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:r><w:t xml:space=\"preserve\">" + new string('n', 60) + "</w:t></w:r>" + spaces + "<w:r><w:t>" + new string('n', 60) + "</w:t></w:r></w:p>",
+                string.Format(TextFlowDefaults, string.Empty));
+            var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "n").ToList();
+            return letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - letters[0].StartBaseLine.Y) < 1D).Max(letter => letter.EndBaseLine.X);
+        }
+        const string underlined = "<w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t>\u2003</w:t></w:r>";
+        string many = string.Concat(Enumerable.Repeat("\u2003", 20));
+        Assert.InRange(End("<w:r><w:t>" + many + "</w:t></w:r>" + underlined), 595.3D - 72D - 13D, 595.3D - 72D + 0.5D);
+    }
+
     // Word underlines the wide space that ends a line, but not past the edge of the text. Checked against Word.
     [Theory]
     [InlineData("Alpha ", false)]

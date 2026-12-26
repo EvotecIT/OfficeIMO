@@ -181,6 +181,9 @@ namespace OfficeIMO.Word.Pdf {
                     if (!TryGetNativeStructuredBlockPropertyValue(snapshot, block, out string? value) ||
                         string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
                         !content.WChild("p").Exists || !content.Elements().All(child => child.IsW("p"))) continue;
+                    // A control inside it would draw the value of its own property beside this one.
+                    if (content.DescendantElements(WordXml.W, "sdt").Any(control => !IsNativeTextBoxText(control, content) &&
+                            TryGetNativeSdtRunPropertyValue(snapshot, control, out _))) continue;
                     List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any() && !IsNativeTextBoxText(text, content)).ToList();
                     // The value must be drawn, and must not look like something a reviewer wrote. A field draws its own result.
                     // Without such a run the value is drawn as plain text.

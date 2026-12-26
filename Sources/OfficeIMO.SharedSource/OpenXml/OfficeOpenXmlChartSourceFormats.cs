@@ -103,7 +103,7 @@ internal static class OfficeOpenXmlChartSourceFormats {
     }
 
     /// <summary>Reports formats of plotted cells that the renderer cannot reproduce.</summary>
-    internal static void QualifyLabels(OfficeXmlNode plot, bool values, bool categories, CellReader? cells = null) {
+    internal static void QualifyLabels(OfficeXmlNode plot, bool values, bool categories, bool linked, bool sizes, CellReader? cells = null) {
         var reported = new HashSet<string>(StringComparer.Ordinal);
         foreach (OfficeXmlNode group in plot.Children()) {
             if (!group.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
@@ -111,7 +111,9 @@ internal static class OfficeOpenXmlChartSourceFormats {
                 if (values) Qualify(series.Child(NsC, "val"));
                 if (values) Qualify(series.Child(NsC, "yVal"));
                 if (categories) Qualify(series.Child(NsC, "cat"));
-                if (categories) Qualify(series.Child(NsC, "xVal"));
+                // A format of the labels themselves also applies to X values and bubble sizes.
+                if (categories && linked) Qualify(series.Child(NsC, "xVal"));
+                if (sizes && linked) Qualify(series.Child(NsC, "bubbleSize"));
             }
         }
 

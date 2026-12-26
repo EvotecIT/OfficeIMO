@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Rtf;
 
@@ -593,8 +595,9 @@ internal static class RtfToMarkdownConverter {
         int currentIndex = imageIndex++;
         string path = ResolveImagePath(image, currentIndex, context);
         string alt = string.IsNullOrWhiteSpace(image.AltText) ? "RTF image" : image.AltText!;
-        context.Report("RTFMD003", RtfMarkdownDiagnosticSeverity.Info, "RTF image payload represented by Markdown image reference.", path, RtfConversionAction.Flattened);
-        return new ImageBlock(path, alt, null);
+        (bool resolved, OfficeLength? width, OfficeLength? height) = GetShownSize(image);
+        ReportImage(image, path, "RTFMD003", !resolved || !context.WritesBlockImageSize && DiffersFromOwnSize(image, width, height), context);
+        return new ImageBlock(path, alt, null, width, height);
     }
 
     private static InlineSequence ConvertParagraphInlines(RtfParagraph paragraph, RtfToMarkdownConversionContext context, ref int imageIndex) {
@@ -754,8 +757,10 @@ internal static class RtfToMarkdownConverter {
         if (paragraph.Direction.HasValue || paragraph.StyleId.HasValue) features.Add("direction-or-style");
         if (paragraph.RightIndentTwips.HasValue || paragraph.FirstLineIndentTwips.HasValue ||
             (paragraph.ListKind == RtfListKind.None && paragraph.LeftIndentTwips.HasValue)) features.Add("indentation");
-        if (paragraph.SpaceBeforeTwips.HasValue || paragraph.SpaceAfterTwips.HasValue || paragraph.SpacingBeforeAuto.HasValue ||
-            paragraph.SpacingAfterAuto.HasValue || paragraph.LineSpacingTwips.HasValue || paragraph.LineSpacingMultiple.HasValue) features.Add("spacing");
+        // A paragraph read from RTF states no gaps and single spacing as its defaults. The sign means nothing for a multiple.
+        bool singleSpaced = paragraph.LineSpacingTwips is null or 0 || paragraph.LineSpacingTwips is 240 or -240 && paragraph.LineSpacingMultiple == true;
+        if ((paragraph.SpaceBeforeTwips ?? 0) != 0 || (paragraph.SpaceAfterTwips ?? 0) != 0 || paragraph.SpacingBeforeAuto == true ||
+            paragraph.SpacingAfterAuto == true || !singleSpaced) features.Add("spacing");
         if (paragraph.BackgroundColorIndex.HasValue || paragraph.ShadingForegroundColorIndex.HasValue ||
             paragraph.ShadingPatternPercent.HasValue || paragraph.ShadingPattern != RtfShadingPattern.None) features.Add("shading");
         if (paragraph.TopBorder.HasAnyValue || paragraph.LeftBorder.HasAnyValue || paragraph.BottomBorder.HasAnyValue ||
@@ -870,7 +875,65 @@ internal static class RtfToMarkdownConverter {
         string path = ResolveImagePath(image, currentIndex, context);
         string alt = string.IsNullOrWhiteSpace(image.AltText) ? "RTF image" : image.AltText!;
         sequence.AddRaw(new ImageInline(alt, path));
-        context.Report("RTFMD009", RtfMarkdownDiagnosticSeverity.Info, "Inline RTF image represented by Markdown image reference.", path, RtfConversionAction.Flattened);
+        (bool resolved, OfficeLength? width, OfficeLength? height) = GetShownSize(image);
+        ReportImage(image, path, "RTFMD009", !resolved || DiffersFromOwnSize(image, width, height), context);
+    }
+
+    /// <summary>Reports a picture that the Markdown leaves out or shows differently. A reference to the saved picture loses nothing.</summary>
+    private static void ReportImage(RtfImage image, string path, string code, bool losesSize, RtfToMarkdownConversionContext context) {
+        if (image.Length == 0) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "The RTF picture has no image data.", path, RtfConversionAction.Omitted);
+        } else if (context.ImageExporter == null && !path.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "The Markdown refers to an RTF picture that was not saved. Set ImageExporter to save it.", path, RtfConversionAction.Omitted);
+        } else if (IsCropped(image)) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "Markdown shows the whole picture instead of its cropped part.", path, RtfConversionAction.Flattened);
+        } else if (losesSize) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "Markdown shows the picture in its own size instead of the size the RTF gives it.", path, RtfConversionAction.Flattened);
+        }
+    }
+
+    private static bool IsCropped(RtfImage image) =>
+        new[] { image.CropLeft, image.CropTop, image.CropRight, image.CropBottom }.Any(crop => (crop ?? OfficeLength.Zero) != OfficeLength.Zero);
+
+    /// <summary>
+    /// The size the RTF states for a picture, or none when it states none. A cropped picture has none either: its size is that of
+    /// the visible part, which would distort the whole picture.
+    /// </summary>
+    private static (bool Resolved, OfficeLength? Width, OfficeLength? Height) GetShownSize(RtfImage image) {
+        bool scaled = (image.ScaleXPercent ?? 100) != 100 || (image.ScaleYPercent ?? 100) != 100;
+        if (!scaled && !image.DesiredWidth.HasValue && !image.DesiredHeight.HasValue || IsCropped(image)) return (true, null, null);
+        try {
+            // A scale without a size applies to the picture's own size.
+            OfficeImageInfo? own = scaled ? GetOwnSize(image) : null;
+            RtfImageLayout layout = image.ResolveLayout(own == null ? null : OfficeLength.Pixels(own.Width), own == null ? null : OfficeLength.Pixels(own.Height));
+            return (!scaled || layout.VisibleWidth != null && layout.VisibleHeight != null, layout.VisibleWidth, layout.VisibleHeight);
+        } catch (Exception exception) when (exception is InvalidDataException or OverflowException) {
+            return (false, null, null);
+        }
+    }
+
+    /// <summary>Whether a stated size differs from the picture's own size. An own size that can't be read counts as different.</summary>
+    private static bool DiffersFromOwnSize(RtfImage image, OfficeLength? width, OfficeLength? height) {
+        if (width == null && height == null) return false;
+        OfficeImageInfo? own = GetOwnSize(image);
+        return own == null || OfficePictureSize.Differs(own, width, height);
+    }
+
+    private static OfficeImageInfo? GetOwnSize(RtfImage image) {
+        byte[] data = image.Data;
+        if (image.Format == OfficeImageFormat.Dib && data.Length >= 40 && OfficeDibHeaderLayout.IsSupportedWindowsInfoHeaderSize(BitConverter.ToInt32(data, 0))) {
+            // A bitmap in RTF has no file header, so only its own header states the size. A negative height means top-down rows.
+            int width = BitConverter.ToInt32(data, 4), height = BitConverter.ToInt32(data, 8);
+            if (width > 0 && height != 0 && height != int.MinValue) return new OfficeImageInfo(image.Format, width, Math.Abs(height));
+        }
+
+        if (!OfficeImageReader.TryIdentifyByContent(data, null, out OfficeImageInfo? info) || info.Width <= 0 || info.Height <= 0) {
+            // A metafile states its size in hundredths of a millimeter, every other picture in pixels.
+            double dpi = image.Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf ? 2540D : 96D;
+            info = image.SourceWidth > 0 && image.SourceHeight > 0
+                ? new OfficeImageInfo(image.Format, image.SourceWidth.Value, image.SourceHeight.Value, dpi, dpi) : null;
+        }
+        return info;
     }
 
     private static void ReportFlattened(RtfToMarkdownConversionContext context, string code, string message, string source) =>

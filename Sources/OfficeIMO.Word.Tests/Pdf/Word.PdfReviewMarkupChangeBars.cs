@@ -241,6 +241,18 @@ public partial class Word {
         Assert.True(bar.Top < BalloonBaseline(pdf, "One") && bar.Bottom > BalloonBaseline(pdf, "Three"));
     }
 
+    // Paragraphs in custom XML belong to the cell like any other, so only the last of them ends it.
+    [Theory]
+    [InlineData("{0}<w:customXml w:element=\"part\">{1}</w:customXml>", true)]
+    [InlineData("{1}<w:customXml w:element=\"part\">{0}</w:customXml>", false)]
+    public void SaveAsPdf_ChangeBarOfAParagraphMarkBesideCustomXml(string cell, bool marked) {
+        string inserted = "<w:p><w:pPr><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr><w:r><w:t>Inserted</w:t></w:r></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" +
+            string.Format(cell, inserted, BalloonParagraph("", BalloonRun("Plain"))) + "</w:tc></w:tr></w:tbl>" + BalloonParagraph());
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        Assert.Equal(marked ? 1 : 0, ChangeBars(pdf.GetPage(1)).Count);
+    }
+
     [Fact]
     public void SaveAsPdf_TrackedEmptyParagraphKeepsItsPlaceBesideATable() {
         PdfPigDocument Render(bool tracked) {

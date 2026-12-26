@@ -47,7 +47,6 @@ Not drawn that way yet:
 - The value axis of columns whose values lie close together starts near the lowest value instead of at zero
   (charts 91 and 132).
 - `# ?/?` finds a nearer fraction than PowerPoint in one label (chart 95).
-- Bubble charts with data labels are refused (chart 118).
 
 Excel exports are not covered.
 

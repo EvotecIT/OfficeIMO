@@ -707,6 +707,31 @@ public class PdfNestedTableCellFlowTests {
         Assert.Equal(2, elements.Count(element => element.StructureType == "TD"));
     }
 
+    [Fact]
+    public void ParagraphThatOnlyAnchorsADrawingPaintsIt() {
+        var style = ParagraphStyle();
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfPageCanvas().Image(PdfPngTestImages.CreateRgbPng(2, 2), OfficeLength.Points(50D), OfficeLength.Zero,
+            OfficeLength.Points(40D), OfficeLength.Points(30D)).Items);
+        var anchor = new RichParagraphBlock(Array.Empty<PdfTextRun>(), OfficeAlignment.Left, null, style);
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(anchor, Paragraph("TEXT")) } }, style: Style()).ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+    }
+
+    [Theory]
+    [InlineData(new[] { false, true }, 1, 2)]
+    [InlineData(new[] { true, false }, 2, 2)]
+    public void FloatingTableOfOrderedCellsStartsAPageAtItsRows(bool[] breaks, int first, int second) {
+        var style = Style();
+        style.RowPageBreakBefore = breaks;
+        style.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Flow);
+        var rows = new[] { new[] { Cell(Paragraph("ONE")) }, new[] { Cell(Paragraph("TWO")) } };
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Paragraph(text => text.AddText("BEFORE")).Table(rows, style: style).ToBytes());
+        int Page(string text) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == text)).Number;
+        Assert.Equal((first, second), (Page("ONE"), Page("TWO")));
+    }
+
     private static PdfTableCell Cell(params IPdfBlock[] blocks) =>
         new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: blocks);
 

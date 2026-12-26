@@ -60,4 +60,4 @@ The start screen offers conversion, combining files, a PDF from photos or a scan
   <a class="imo-platform" href="https://github.com/EvotecIT/OfficeIMO/tree/master/Apple/OfficeIMOStudio#readme"><b>Mac, iPad and iPhone</b><span>Native app, coming soon to the App Store</span><small>macOS, iPadOS and iOS 26</small></a>
 </div>
 
-Windows and Linux x64 installation and launch were verified for the initial direct release. Arm64 packages are available, with installation and runtime testing on matching hardware still pending. Release notes and checksums are linked beside the current downloads.
+With WinGet, run `winget install EvotecIT.OfficeIMO.Studio`. Installing, starting, upgrading and removing Studio is checked on x64 and Arm64 for Windows and Linux. Release notes and checksums are linked beside the current downloads.

@@ -100,7 +100,8 @@ internal static partial class IcsCalendarCodec {
         EmailAddress? organizer = !HasAttendees(document) && method == "PUBLISH" && document.Appointment?.MeetingStatus.HasValue == true
             ? document.Appointment.Organizer
             : GetOrganizer(document, method);
-        return !string.IsNullOrWhiteSpace(organizer?.Address) && !IsPlaceholder(organizer!) && EmailSmtpAddress.Normalize(organizer) == null ||
+        // A calendar names people by their address, so one who only has a name is left out.
+        return !string.IsNullOrWhiteSpace(organizer?.Address ?? organizer?.DisplayName) && !IsPlaceholder(organizer!) && EmailSmtpAddress.Normalize(organizer) == null ||
             IsResponse(method) && !string.IsNullOrWhiteSpace(document.From?.Address) && EmailSmtpAddress.Normalize(document.From) == null;
     }
 

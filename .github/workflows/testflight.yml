@@ -1,4 +1,6 @@
 name: TestFlight
+# The Studio release reads this name to tell a requested build from a changed setting.
+run-name: "TestFlight: ${{ inputs.operation }}"
 
 on:
   workflow_dispatch:

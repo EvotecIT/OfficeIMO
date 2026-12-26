@@ -139,6 +139,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     0,
                     source,
                     effects: groupEffects)
+                    .WithTransformedBox(CreateTransformedBox(element, parent, style, transform, groupEffects,
+                        style.MarginLeft, style.MarginTop, boxWidth, boxHeight))
             };
         }
         // A visible fixed-height box keeps its CSS flow height, but translated
@@ -282,7 +284,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 0,
                 source,
                 effects: groupEffects)
+                .WithTransformedBox(CreateTransformedBox(element, element.ParentElement, style, transform, groupEffects,
+                    bounds.X, bounds.Y, bounds.Width, bounds.Height))
         };
+    }
+
+    private HtmlRenderTransformedBox? CreateTransformedBox(IElement? element, IElement? parent, HtmlRenderBoxStyle style,
+        OfficeTransform transform, HtmlRenderGroupEffects? effects, double boxX, double boxY, double boxWidth, double boxHeight) {
+        if (_options.Mode != HtmlRenderMode.Paged) return null;
+        // Moving or widening a box looks the same for the whole box and its parts.
+        if (effects?.ThreeD == null && transform.M21 == 0D && TryGetVerticalPaintTranslation(transform, out _)) return null;
+        return new HtmlRenderTransformedBox((x, y, height) => {
+            OfficeTransform part = OfficeTransform.Identity;
+            HtmlMatrix3D? spatial = null;
+            if (style.UsedTransform != "none") TryParsePaintTransform(style, x, y, boxWidth, height, out part, out spatial, out _, out _);
+            return (part, effects?.ThreeD == null ? null
+                : ResolvePlane(element, parent, style, style.BoxEffects, spatial, x, y, boxWidth, height));
+        }, boxX, boxY, boxHeight);
     }
 
     private bool TryParsePaintTransform(

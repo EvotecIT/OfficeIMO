@@ -1879,7 +1879,9 @@ public static partial class OfficeChartDrawingRenderer {
         var centerBounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
         OfficeDrawing lineGeometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         OfficeDrawing geometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
-        OfficeDrawing labels = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
+        // Office draws the labels of bubbles over all bubbles.
+        bool labelsOnTop = clipPlot || layout.PlotDetails?.OfficeAxisSteps == true && allRangeSeries.Any(item => item.BubbleSizes != null);
+        OfficeDrawing labels = labelsOnTop ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         double maximumBubbleSize = GetMaximumBubbleSize(allRangeSeries);
         double maximumBubbleDiameter = maximumBubbleDiameterOverride ??
             (maximumBubbleSize > 0D
@@ -1968,9 +1970,15 @@ public static partial class OfficeChartDrawingRenderer {
                 double x = pointIndex < xValues.Count ? currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex] : 0D;
                 string labelCategory = currentSeries.XValues != null && pointIndex < xValues.Count
                     ? layout.PlotDetails?.OfficeAxisSteps == true
-                        ? FormatAxisValue(x, layout, percentDefault: false, currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
+                        ? FormatAxisValue(x, layout, percentDefault: false, layout.DataLabelNumberFormat ?? currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
                         : x.ToString("0.####", LabelCulture)
                     : pointIndex < categories.Count ? categories[pointIndex] : string.Empty;
+                if (currentSeries.BubbleSizes != null && layout.PlotDetails?.OfficeAxisSteps == true) {
+                    AddBubbleDataLabel(labels, snapshot, layout, style, labelCategory, currentSeries, point,
+                        GetBubbleDiameter(currentSeries, pointIndex, maximumBubbleSize, maximumBubbleDiameter, snapshot.BubbleSizeMode) / 2D,
+                        sourceSeriesIndex, pointIndex);
+                    continue;
+                }
                 AddPointDataLabel(
                     labels,
                     layout,
@@ -1988,6 +1996,8 @@ public static partial class OfficeChartDrawingRenderer {
         if (clipPlot) {
             if (lineGeometry.Elements.Count > 0) AddClippedPlotGeometry(drawing, lineGeometry, centerBounds);
             AddClippedPlotGeometry(drawing, geometry, labels, clipBounds);
+        } else if (labelsOnTop && labels.Elements.Count > 0) {
+            drawing.AddDrawing(labels, 0D, 0D);
         }
     }
 

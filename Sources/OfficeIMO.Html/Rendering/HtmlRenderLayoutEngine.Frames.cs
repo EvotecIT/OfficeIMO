@@ -190,7 +190,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (renamed[index] is HtmlRenderEffectGroup { Effects: { Mask: { } mask } effects } group
                     && RenameFrameFonts(mask, fonts) is { } renamedMask && !ReferenceEquals(renamedMask, mask)) {
                     renamed[index] = group.CopyStackingContextTo(new HtmlRenderEffectGroup(group.X, group.Y, group.Width, group.Height, group.Transform,
-                        group.Opacity, renamedChildren, group.PaintOrder, group.Source, group.LayoutY, effects with { Mask = renamedMask }));
+                        group.Opacity, renamedChildren, group.PaintOrder, group.Source, group.LayoutY, effects with { Mask = renamedMask }).WithTransformedBox(group.TransformedBox));
                 }
             }
             changed |= !ReferenceEquals(renamed[index], visual);

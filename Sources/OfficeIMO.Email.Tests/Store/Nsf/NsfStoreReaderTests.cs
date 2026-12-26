@@ -96,11 +96,8 @@ public sealed class NsfStoreReaderTests {
         builder.AddNote(Memo("Kept"));
         builder.AddNote(Memo("Deleted"), status: 0x0001);
         builder.AddNote(Memo("In the trash"), status: 0x8001);
-        builder.AddNote(new[] { Text("Form", "Appointment"), Text("From", "CN=Jane Doe/O=Example"), TextList("SendTo", "x") });
-        builder.AddNote(new[] {
-            Text("Form", "Appointment"), Header("From", "From", "Ada <ada@example.com>"),
-            MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", "Agenda")
-        });
+        builder.AddNote(new[] { Text("Form", "(ReplyNotice)"), Text("From", "CN=Jane Doe/O=Example"), TextList("SendTo", "x") });
+        builder.AddNote(new[] { Text("Form", "Server"), Text("ServerName", "CN=Mail/O=Example") });
         builder.AddNote(Memo("Profile").Append(Text("$Name", "$profile")));
 
         using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
@@ -1010,10 +1007,11 @@ public sealed class NsfStoreReaderTests {
         uint message = folders.AddNote(Memo("Filed").Append(file));
         folders.AddFolder("($Inbox)", new[] { message });
         folders.AddFolder("Work\\Projects", new[] { message, message + 4 });
-        byte[][] originals = { CreateMimeDatabase(inBucket: true), richText.ToArray(), folders.ToArray() };
+        byte[][] originals = { CreateMimeDatabase(inBucket: true), richText.ToArray(), folders.ToArray(),
+            NsfSampleDatabases.CreateRepeatingMeeting().ToArray(), NsfSampleDatabases.CreateAddressBook().ToArray() };
         var random = new Random(20260302);
-        for (int round = 0; round < 1200; round++) {
-            byte[] original = originals[round / 4 % 3];
+        for (int round = 0; round < 2000; round++) {
+            byte[] original = originals[round / 4 % originals.Length];
             byte[] database = (byte[])original.Clone();
             if (round % 4 == 0) Array.Resize(ref database, random.Next(1, database.Length));
             else for (int change = 0; change < 1 + round % 3; change++) {

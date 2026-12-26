@@ -146,7 +146,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 effect.PaintOrder,
                 effect.Source,
                 effect.LayoutY,
-                effect.Effects);
+                effect.Effects).WithTransformedBox(effect.TransformedBox);
         }
 
         if (visual is HtmlRenderSemanticGroup semantic) {

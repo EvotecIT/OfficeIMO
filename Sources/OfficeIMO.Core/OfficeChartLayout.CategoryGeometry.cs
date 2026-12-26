@@ -10,6 +10,9 @@ public sealed partial record OfficeChartLayout {
     /// <summary>Native plot details without a public setting; null for charts that were not read from a file.</summary>
     internal OfficeChartPlotDetails? PlotDetails { get; init; }
 
+    /// <summary>Whether the data labels of a bubble chart contain the bubble sizes.</summary>
+    internal bool ShowDataLabelBubbleSizes { get; init; }
+
     /// <summary>The gap between bar clusters as a percentage of one bar's width, from 0 to 500. New charts use the shared theme; imported Office charts without a value use 150.</summary>
     public int BarGapWidthPercent {
         get => _barGapWidthPercent;

@@ -1,13 +1,15 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Value types of note items used for mail.</summary>
+/// <summary>Value types of note items used for messages and other items.</summary>
 internal static class NsfItemType {
     internal const int Unknown = 0;
     internal const int Composite = 0x0001;
     internal const int Object = 0x0003;
     internal const int MimePart = 0x0019;
     internal const int Number = 0x0300;
+    internal const int NumberList = 0x0301;
     internal const int Time = 0x0400;
+    internal const int TimeList = 0x0401;
     internal const int Text = 0x0500;
     internal const int TextList = 0x0501;
     internal const int Rfc822Text = 0x0502;
@@ -44,8 +46,10 @@ internal sealed class NsfNote {
     private bool _readsValuesAlone;
     private bool _isNonSummaryInline;
     private readonly HashSet<int> _decodedItems = new HashSet<int>();
+    private NsfNote? _limitOwner;
     private long _decodedBytes;
     private long _decodedBodyBytes;
+    private long _loadedBytes;
 
     private NsfNote(NsfDatabase database, NsfRecord record, uint identifier, byte[] header, uint length) {
         _database = database;
@@ -56,6 +60,16 @@ internal sealed class NsfNote {
     }
 
     internal uint Identifier { get; }
+
+    /// <summary>Identity that the note keeps in every copy of the database, as Notes shows it. A note without one gets its identifier.</summary>
+    internal string UniversalId {
+        get {
+            uint[] parts = { NsfSource.UInt32(_header, 14), NsfSource.UInt32(_header, 10), NsfSource.UInt32(_header, 22), NsfSource.UInt32(_header, 18) };
+            return parts.All(part => part == 0) ? Identifier.ToString("X8", CultureInfo.InvariantCulture)
+                : string.Concat(parts.Select(part => part.ToString("X8", CultureInfo.InvariantCulture)));
+        }
+    }
+
     internal bool IsDocument => (NsfSource.UInt16(_header, 40) & DocumentClass) != 0;
     /// <summary>True for the design note of a view or folder.</summary>
     internal bool IsView => !IsDocument && (NsfSource.UInt16(_header, 40) & ViewClass) != 0;
@@ -122,8 +136,11 @@ internal sealed class NsfNote {
     /// <summary>Total size of the values stored apart from the note's fields.</summary>
     internal long NonSummaryLength { get; private set; }
 
-    /// <summary>True to apply the limit to the body and to the other values separately.</summary>
-    internal bool CountsBodySeparately { get; set; }
+    /// <summary>Name of the body when the limit applies to it and to the other values separately.</summary>
+    internal string? SeparateBody { get; set; }
+
+    /// <summary>Counts the values of this note towards the limit of another one, with which it makes one item.</summary>
+    internal void ShareLimit(NsfNote owner) => _limitOwner = owner;
 
     /// <summary>Reads only the type of a value, which does not count towards the limit of decoded bytes.</summary>
     internal int ReadType(NsfItemEntry item, CancellationToken cancellationToken) {
@@ -166,7 +183,7 @@ internal sealed class NsfNote {
     // Values are read again when a field is needed twice. Only the first time counts.
     private void CountDecoded(NsfItemEntry item, long length, long maximumDecodedBytes) {
         if (_decodedItems.Contains(item.Index)) return;
-        ref long total = ref CountsBodySeparately && item.Is("Body") ? ref _decodedBodyBytes : ref _decodedBytes;
+        ref long total = ref SeparateBody != null && item.Is(SeparateBody) ? ref (_limitOwner ?? this)._decodedBodyBytes : ref (_limitOwner ?? this)._decodedBytes;
         if (length > maximumDecodedBytes - total) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 total + length, maximumDecodedBytes);
@@ -187,8 +204,11 @@ internal sealed class NsfNote {
                 throw;
             }
         }
-        if (_nonSummary == null && !_readsValuesAlone && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength)) {
+        // Notes of one entry are in memory together, so what they load at once shares a limit too.
+        ref long loaded = ref (_limitOwner ?? this)._loadedBytes;
+        if (_nonSummary == null && !_readsValuesAlone && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength) - loaded) {
             try {
+                loaded += NonSummaryLength;
                 _nonSummary = _nonSummaryRecord.Read(_nonSummaryStart, (int)NonSummaryLength, cancellationToken);
             } catch (InvalidDataException) {
                 _readsValuesAlone = true;

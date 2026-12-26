@@ -150,7 +150,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in visuals) {
             CheckCancellation();
             ChargeLayoutOperation("parallel interval visual geometry");
-            if (visual is HtmlRenderEffectGroup effect && !effect.Transform.Equals(OfficeTransform.Identity)) return true;
+            if (visual is HtmlRenderEffectGroup effect && !effect.Transform.Equals(OfficeTransform.Identity) && !IsDividedBeforeTransform(effect)) return true;
             if (GetGroupChildren(visual) is { } children && HasUnsupportedParallelRangeGeometry(children)) return true;
         }
         return false;

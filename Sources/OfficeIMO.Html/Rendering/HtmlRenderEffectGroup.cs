@@ -52,6 +52,17 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
 
     internal HtmlRenderGroupEffects? Effects { get; }
 
+    /// <summary>
+    /// The box that the transform belongs to. CSS divides a box between pages first and then transforms each page's part
+    /// in its own box. Null when the transform only moves the box or changes its width.
+    /// </summary>
+    internal HtmlRenderTransformedBox? TransformedBox { get; private set; }
+
+    internal HtmlRenderEffectGroup WithTransformedBox(HtmlRenderTransformedBox? box) {
+        TransformedBox = box;
+        return this;
+    }
+
     /// <summary>Whether the group only holds its children together and paints them unchanged.</summary>
     internal bool IsPlain => Opacity >= 1D && Transform == OfficeTransform.Identity && Effects?.CompositesAsGroup != true;
 
@@ -71,23 +82,25 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
             paintOrder,
             Source,
             LayoutY + offsetY,
-            Effects?.Translate(offsetX, offsetY));
+            Effects?.Translate(offsetX, offsetY)).WithTransformedBox(TransformedBox?.Translate(offsetX, offsetY));
     }
 
     internal override HtmlRenderVisual TranslateThrough(HtmlRenderOffset[] offsets, int paintOrder) {
         double x = X, y = Y, layoutY = LayoutY;
         OfficeTransform transform = Transform;
         HtmlRenderGroupEffects? effects = Effects;
+        HtmlRenderTransformedBox? box = TransformedBox;
         foreach (HtmlRenderOffset offset in offsets) {
             x += offset.X;
             y += offset.Y;
             if (!offset.PaintOnly) layoutY += offset.Y;
             transform = RebaseTransform(transform, offset.X, offset.Y);
             effects = effects?.Translate(offset.X, offset.Y);
+            box = box?.Translate(offset.X, offset.Y);
         }
         var visuals = new List<HtmlRenderVisual>(_visuals.Count);
         for (int index = 0; index < _visuals.Count; index++) visuals.Add(_visuals[index].TranslateThrough(offsets, index));
-        return CopyStackingContextTo(new HtmlRenderEffectGroup(this, x, y, layoutY, transform, effects, visuals, paintOrder));
+        return CopyStackingContextTo(new HtmlRenderEffectGroup(this, x, y, layoutY, transform, effects, visuals, paintOrder).WithTransformedBox(box));
     }
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) {
@@ -103,14 +116,14 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
             paintOrder,
             Source,
             LayoutY,
-            Effects?.Translate(offsetX, offsetY));
+            Effects?.Translate(offsetX, offsetY)).WithTransformedBox(TransformedBox?.Translate(offsetX, offsetY));
     }
 
     internal HtmlRenderVisual ProjectPaint(IEnumerable<HtmlRenderVisual> visuals, double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderEffectGroup(
             X + offsetX, Y + offsetY, Width, Height,
             RebaseTransform(Transform, offsetX, offsetY), Opacity, visuals,
-            paintOrder, Source, LayoutY, Effects?.Translate(offsetX, offsetY));
+            paintOrder, Source, LayoutY, Effects?.Translate(offsetX, offsetY)).WithTransformedBox(TransformedBox?.Translate(offsetX, offsetY));
 
     private static OfficeTransform RebaseTransform(OfficeTransform transform, double offsetX, double offsetY) =>
         OfficeTransform.Translate(-offsetX, -offsetY)

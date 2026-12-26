@@ -34,6 +34,8 @@ internal sealed class NsfAttachment {
         HasUnknownCharacters = hasUnknownCharacters;
     }
 
+    private byte[]? _hash;
+
     internal string Name { get; }
     internal bool HasUnknownCharacters { get; }
     internal long Length { get; }
@@ -86,6 +88,19 @@ internal sealed class NsfAttachment {
         } catch (InvalidDataException) {
             return "is damaged";
         }
+    }
+
+    /// <summary>True when both have the same name and the same readable content.</summary>
+    internal bool IsSameFile(NsfAttachment other, CancellationToken cancellationToken) => Name == other.Name && Length == other.Length &&
+        (_objectIdentifier == other._objectIdentifier ||
+            ReadHash(cancellationToken) is { } hash && other.ReadHash(cancellationToken) is { } otherHash && hash.SequenceEqual(otherHash));
+
+    private byte[]? ReadHash(CancellationToken cancellationToken) {
+        if (_hash != null) return _hash;
+        using SHA256 algorithm = SHA256.Create();
+        using (var output = new CryptoStream(Stream.Null, algorithm, CryptoStreamMode.Write))
+            if (CopyTo(output, cancellationToken) != null) return null;
+        return _hash = algorithm.Hash;
     }
 
     private bool MatchesChecksum(string expected, long offset, long length, CancellationToken cancellationToken) {

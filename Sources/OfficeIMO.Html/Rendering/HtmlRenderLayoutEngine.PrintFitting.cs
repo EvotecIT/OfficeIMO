@@ -2,6 +2,9 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private int _printFitPasses;
+    /// <summary>Whether pages divide a transformed box, so a wider page changes how wide its parts become.</summary>
+    private bool _dividesTransformedBox;
+    private double _printFitRatio;
 
     private bool CapturePrintLayoutBoxes => _options.AutoFitWidePrintRoot
         && _options.Mode == HtmlRenderMode.Paged && _options.HonorCssPageRules
@@ -20,8 +23,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double overflowWidth = contentWidth;
         bool mayFit = _printFitPasses < 2;
-        if (mayFit) {
+        if (mayFit || _dividesTransformedBox && _printFitPasses < 5) {
             overflowWidth = MeasureOverflow(MeasurePaintEffects(rendered.Pages));
+            // A box as wide as the page keeps the same overflow at every width, so more passes would only shrink it.
+            mayFit |= overflowWidth / contentWidth < 0.98D * _printFitRatio;
+        }
+        if (mayFit) {
             if (HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) return FitAgain();
         }
         HtmlDiagnostic[] reported = _diagnostics.ToArray();
@@ -59,6 +66,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         HtmlRenderDocument FitAgain() {
             ++_printFitPasses;
+            _printFitRatio = overflowWidth / contentWidth;
             ResetLayoutPassState();
             return RenderSinglePass();
         }
