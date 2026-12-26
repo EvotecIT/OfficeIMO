@@ -2,20 +2,20 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
-namespace OfficeIMO.Html;
+namespace OfficeIMO.Core.Internal;
 
 /// <summary>
-/// Supplies the stack that <see cref="HtmlRenderOptions.MaxLayoutDepth"/> permits. A stack overflow
-/// ends the process and no caller can catch it, and worker threads can start with as little as 512 KB.
+/// Supplies the stack that a nesting limit permits, for work that descends nested content recursively. A stack
+/// overflow ends the process and no caller can catch it, and worker threads can start with as little as 512 KB.
 /// </summary>
-internal static class HtmlExecutionStack {
-    // Each layout level costs up to about 30 KB of unoptimized frames.
-    private const int StackBytesPerLayoutLevel = 64 * 1024;
+internal static class OfficeExecutionStack {
+    // A level of HTML layout or of a nested Word table costs up to about 32 KB of unoptimized frames.
+    private const int StackBytesPerLevel = 64 * 1024;
     internal const int MinimumStackBytes = 16 * 1024 * 1024;
     private const int MaximumStackBytes = 1024 * 1024 * 1024;
 
-    internal static int StackBytesFor(int layoutDepth) =>
-        (int)Math.Min(MaximumStackBytes, Math.Max(MinimumStackBytes, (long)layoutDepth * StackBytesPerLayoutLevel));
+    internal static int StackBytesFor(int depth) =>
+        (int)Math.Min(MaximumStackBytes, Math.Max(MinimumStackBytes, (long)depth * StackBytesPerLevel));
 
     internal static bool HasRoom() {
 #if NET8_0_OR_GREATER
@@ -83,8 +83,8 @@ internal static class HtmlExecutionStack {
     }
 
     /// <summary>
-    /// A rendering thread kept for the next conversion. Starting a thread with a large stack for
-    /// every document costs more than many small conversions spend on layout, so a few idle
+    /// A thread kept for the next conversion. Starting a thread with a large stack for
+    /// every document costs more than many small conversions take, so a few idle
     /// workers wait briefly for further work before they exit.
     /// </summary>
     private sealed class StackWorker {
@@ -114,7 +114,7 @@ internal static class HtmlExecutionStack {
             var created = new StackWorker(stackBytes);
             var thread = new Thread(created.Loop, stackBytes) {
                 IsBackground = true,
-                Name = "OfficeIMO HTML rendering"
+                Name = "OfficeIMO nested content"
             };
             try {
                 // A worker serves later callers, so it must not keep the first caller's context.
