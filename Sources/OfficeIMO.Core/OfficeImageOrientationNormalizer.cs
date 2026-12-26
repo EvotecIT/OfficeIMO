@@ -38,9 +38,8 @@ internal static class OfficeImageOrientationNormalizer {
             return TryReadJpeg(imageBytes, cancellationToken, out orientation);
         }
         if (OfficeTiffCodec.IsBigTiff(imageBytes)) {
-            if (!OfficeTiffCodec.TryFindBigTiffTag(imageBytes, 274, cancellationToken, out int type, out int count, out int offset) || type != 3 || count != 1) return false;
-            int value = ReadUInt16(imageBytes, offset, imageBytes[0] == (byte)'I');
-            if (value < 1 || value > 8) return false;
+            if (!OfficeTiffCodec.TryReadBigTiffScalar(imageBytes, 274, cancellationToken, out int value) ||
+                value < 1 || value > 8) return false;
             orientation = (OfficeImageOrientation)value;
             return true;
         }

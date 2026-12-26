@@ -47,6 +47,22 @@ internal static partial class OfficeTiffCodec {
         }
     }
 
+    /// <summary>Reads a single-number tag of a BigTIFF file's first page in any integer type the decoder accepts.</summary>
+    internal static bool TryReadBigTiffScalar(byte[] bigTiff, int tag, CancellationToken cancellationToken, out int value) {
+        value = 0;
+        try {
+            var layout = new TiffLayout(bigTiff);
+            if (!layout.TryReadDirectory(layout.FirstDirectory, cancellationToken, out Dictionary<int, TiffEntry> entries, out _) ||
+                !TryReadValues(bigTiff, entries, tag, layout.LittleEndian, 1, cancellationToken, out int[] values)) return false;
+            value = values[0];
+            return true;
+        } catch (FormatException) {
+            return false;
+        } catch (OverflowException) {
+            return false;
+        }
+    }
+
     private static bool TryCollectMetadata(byte[] data, TiffLayout layout, int directory, int parentTag, CancellationToken cancellationToken,
         out List<MetadataValue> values) {
         values = new List<MetadataValue>();
@@ -64,6 +80,12 @@ internal static partial class OfficeTiffCodec {
                 if (child == 0) continue;
                 if (child > int.MaxValue || !TryCollectMetadata(data, layout, (int)child, tag, cancellationToken, out List<MetadataValue> nested)) return false;
                 values.Add(new MetadataValue(tag, entry, 0, nested));
+                continue;
+            }
+            // The decoder accepts wider integers here than the metadata readers, which expect the SHORT of the specification.
+            if (parentTag == 0 && (tag == 262 || tag == 274 || tag == 277 || tag == 296) &&
+                TryReadValues(data, entries, tag, layout.LittleEndian, 1, cancellationToken, out int[] scalar) && scalar[0] <= ushort.MaxValue) {
+                values.Add(new MetadataValue(tag, new TiffEntry(3, 1, 0), 2, null, scalar[0]));
                 continue;
             }
             // Pixel locations and nested pictures have no meaning outside the original file.
@@ -94,7 +116,9 @@ internal static partial class OfficeTiffCodec {
             OfficeExifProfileCodec.Write(output, entry, (uint)value.Tag, 2, littleEndian);
             OfficeExifProfileCodec.Write(output, entry + 2, value.Directory != null ? 4U : (uint)value.Entry.Type, 2, littleEndian);
             OfficeExifProfileCodec.Write(output, entry + 4, (uint)value.Entry.Count, 4, littleEndian);
-            if (value.Directory == null && value.Length <= 4) {
+            if (value.Scalar is int scalar) {
+                OfficeExifProfileCodec.Write(output, entry + 8, (uint)scalar, 2, littleEndian);
+            } else if (value.Directory == null && value.Length <= 4) {
                 Buffer.BlockCopy(data, value.Entry.ValueOffset, output, entry + 8, value.Length);
             } else {
                 OfficeExifProfileCodec.Write(output, entry + 8, (uint)next, 4, littleEndian);
@@ -110,16 +134,20 @@ internal static partial class OfficeTiffCodec {
     }
 
     private readonly struct MetadataValue {
-        internal MetadataValue(int tag, TiffEntry entry, int length, List<MetadataValue>? directory) {
+        internal MetadataValue(int tag, TiffEntry entry, int length, List<MetadataValue>? directory, int? scalar = null) {
             Tag = tag;
             Entry = entry;
             Length = length;
             Directory = directory;
+            Scalar = scalar;
         }
 
         internal int Tag { get; }
         internal TiffEntry Entry { get; }
         internal int Length { get; }
         internal List<MetadataValue>? Directory { get; }
+
+        /// <summary>A number written as a SHORT instead of copying the stored value.</summary>
+        internal int? Scalar { get; }
     }
 }

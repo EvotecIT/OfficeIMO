@@ -84,6 +84,22 @@ public sealed class BigTiffTests {
         Assert.True((snapshot.Kinds & OfficeImageMetadataKinds.Orientation) != 0);
     }
 
+    [Theory]
+    [InlineData(4)]  // LONG
+    [InlineData(16)] // LONG8
+    public void WideIntegerTagsAreReportedLikeTheDecoderReadsThem(int type) {
+        byte[] encoded = Read("profiles.tif");
+        foreach (int tag in new[] { 262, 274 }) {
+            int entry = FindEntry(encoded, tag);
+            BitConverter.GetBytes((ushort)type).CopyTo(encoded, entry + 2);
+            BitConverter.GetBytes(tag == 262 ? 5L : 6L).CopyTo(encoded, entry + 12);
+        }
+
+        OfficeImageMetadataSnapshot snapshot = OfficeImageMetadataInspector.Inspect(encoded, OfficeImageFormat.Tiff);
+        Assert.True(snapshot.HasDeviceCmyk);
+        Assert.Equal(OfficeImageOrientation.Rotate90Clockwise, snapshot.Orientation);
+    }
+
     [Fact]
     public void EmptyExifDirectoryDoesNotHideTheOtherProfiles() {
         byte[] encoded = Read("profiles.tif");
