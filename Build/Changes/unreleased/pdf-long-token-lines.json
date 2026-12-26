@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Writing a PDF with very long text that has no spaces, such as paths or generated markup, breaks it into lines much faster. The lines stay the same."
+}

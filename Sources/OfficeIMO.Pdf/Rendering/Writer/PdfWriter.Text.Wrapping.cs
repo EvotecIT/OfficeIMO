@@ -1851,6 +1851,8 @@ internal static partial class PdfWriter {
             }
 
             int position = 0;
+            // The first breakpoint after position, so a long token is not searched again for every line.
+            int nextBreakpoint = 0;
             bool startOnFreshLine = false;
             double firstAvailable = Math.Max(0D, CurrentMaxWidth() - lineWidth);
             var plannedChunks = new System.Collections.Generic.List<(string Text, double Width)>();
@@ -1866,14 +1868,9 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
-                int[] candidates = breakpoints
-                    .Where(point => point > position)
-                    .Concat(new[] { token.Length })
-                    .Distinct()
-                    .OrderBy(point => point)
-                    .ToArray();
-
-                foreach (int candidate in candidates) {
+                while (nextBreakpoint < breakpoints.Length && breakpoints[nextBreakpoint] <= position) nextBreakpoint++;
+                for (int index = nextBreakpoint; index <= breakpoints.Length; index++) {
+                    int candidate = index < breakpoints.Length ? breakpoints[index] : token.Length;
                     string chunkText = token.Substring(position, candidate - position);
                     if (chunkText.Length == 0) {
                         continue;
@@ -1974,10 +1971,7 @@ internal static partial class PdfWriter {
             bool TryPlanCharacterChunkToNextDelimiter(double maxWidthForChunk, out string selectedText, out double selectedWidth) {
                 selectedText = string.Empty;
                 selectedWidth = 0D;
-                int segmentEnd = breakpoints.FirstOrDefault(point => point > position);
-                if (segmentEnd <= position) {
-                    segmentEnd = token.Length;
-                }
+                int segmentEnd = nextBreakpoint < breakpoints.Length ? breakpoints[nextBreakpoint] : token.Length;
 
                 if (segmentEnd < token.Length && segmentEnd > position + 1 && IsLongTokenDelimiterBreakChar(token[segmentEnd - 1]) &&
                     IsValidTokenBreakIndex(token, segmentEnd - 1, boundaries)) {
