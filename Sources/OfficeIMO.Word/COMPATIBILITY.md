@@ -1,6 +1,6 @@
 # OfficeIMO.Word compatibility
 
-This matrix describes the current Word contract. “Partial” means useful behavior exists with an explicit preservation, rendering, signing, or interoperability boundary. Open Word work is tracked in the repository [roadmap](../../Docs/ROADMAP.md).
+This matrix describes the current Word contract. “Partial” means useful behavior exists with an explicit preservation, rendering, signing, or interoperability boundary. Open Word work is tracked in the repository [roadmap](../../Docs/Roadmap/word.md#legacy-documents).
 
 ## Formats
 

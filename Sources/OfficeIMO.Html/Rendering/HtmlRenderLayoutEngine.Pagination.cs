@@ -327,7 +327,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             BeginPage(currentPageName);
             CommitPage(pages, visuals, pageGeometry, currentPageName);
         }
-        return new HtmlRenderDocument(HtmlRenderMode.Paged, ProjectPaintEffects(ApplyPageMarginContent(ProjectRelativePagedPaint(pages))), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
+        IReadOnlyList<HtmlRenderPage> finished = ApplyPageMarginContent(ProjectRelativePagedPaint(pages));
+        // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
+        if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
+        return new HtmlRenderDocument(HtmlRenderMode.Paged, finished, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 
 }

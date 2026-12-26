@@ -83,9 +83,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 vertical = categoryAxis;
             }
             return new OfficeChartLayout() {
-                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeChartLayout.Default.LegendFontSize,
+                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 LegendFontFamily = legendText.Family,
-                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeChartLayout.Default.AxisLabelFontSize,
+                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 AxisTextFontFamily = axisText.Family,
                 ShowLegend = !legend.IsNone,
                 LegendPosition = sharedPosition,
@@ -95,7 +95,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 ShowDataLabelCategoryNames = labels.Categories,
                 ShowDataLabelSeriesNames = labels.SeriesNames,
                 DataLabelSeparator = labels.Separator,
-                DataLabelFontSize = OfficeChartValues.Points(labels.FontSize ?? defaultText.Size) ?? OfficeChartLayout.Default.DataLabelFontSize,
+                DataLabelFontSize = OfficeChartValues.Points(labels.FontSize ?? defaultText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = labels.FontFamily ?? defaultText.Family,
                 DataLabelPosition = labels.Position,
                 DataLabelNumberFormat = labels.NumberFormat,

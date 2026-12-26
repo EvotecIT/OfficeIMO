@@ -2624,4 +2624,4 @@ clipping is applied. Each source text story currently has the shared drawing
 ceiling of 100,000 characters and 4,096 rich-text runs/paragraphs.
 
 Open implementation and qualification work belongs to the
-[Publisher roadmap](../../Docs/ROADMAP.md#publisher-publication-recovery).
+[Publisher roadmap](../../Docs/Roadmap/publisher.md).

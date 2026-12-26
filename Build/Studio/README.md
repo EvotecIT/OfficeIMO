@@ -90,6 +90,16 @@ Windows binaries and the MSI use the existing OfficeIMO Authenticode certificate
 
 MSI updates install a newer signed artifact over the existing identity. The MSI installs for all users under `Program Files`; installation, upgrades and removal require administrator approval. Studio runs as a normal user. Microsoft Store distribution through an MSI keeps the installer-based update model. Building artifacts does not publish them.
 
+## Distribution channels
+
+| Platform | Available from this build | Open work |
+| --- | --- | --- |
+| Windows | MSI and portable ZIP | Microsoft Store, WinGet and Scoop entries |
+| Linux | Debian package and portable ZIP | Flatpak and RPM |
+| Mac, iPad and iPhone | Built from source | App Store, TestFlight and a notarized Mac download |
+
+The [Studio roadmap](../../Docs/Roadmap/studio.md#installing-and-updating) lists the open work. An Android app isn't planned; the browser tools cover phones. AppImage and Snap wait for demand. A built package proves only what was checked in it, not printing, scanning, store approval, updates or untested processors.
+
 ## WinGet and Microsoft Store catalogs
 
 For WinGet alone, dispatch **Update Studio catalogs** with the Studio tag, channel `winget` and an empty delivery ID. Leave execution disabled for preflight. The workflow checks for an existing version or open PR before reserving a submission. Store or combined runs need a delivery ID. A later Store run can extend a WinGet receipt for the same verified release. A WinGet retry that omits the ID reuses the combined receipt’s original delivery ID and revalidates the Store assets.

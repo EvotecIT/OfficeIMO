@@ -50,6 +50,24 @@ public sealed class PstWriterTableTests {
     }
 
     [Fact]
+    public void A_number_wider_than_its_row_is_reported_as_damage() {
+        // One column of an eight-byte number, which the table declares with four bytes in a row of five.
+        var info = new byte[30];
+        (info[0], info[1], info[8], info[10], info[14]) = (0x7C, 1, 5, 0x40, 0x80);
+        (info[22], info[25], info[28]) = ((byte)MapiPropertyType.Floating64, 0x30, 4);
+        byte[] block = PstTestFileBuilder.CreateHeapBlock(new List<byte[]> {
+            info, new byte[] { 0xB5, 4, 4, 0, 0x60, 0, 0, 0 }, new byte[8], new byte[] { 0, 0, 0, 0, 0x80 }
+        });
+        block[3] = 0x7C;
+        using var stream = new MemoryStream(PstTestFileBuilder.Create());
+        var ndb = new PstNdbReader(stream, PstHeader.Read(stream, EmailStoreFormat.Pst), EmailStoreReaderOptions.Defaults, default);
+        var heap = new PstHeap(new ArraySegment<byte>(block), new Dictionary<uint, PstSubnodeReference>(), ndb,
+            EmailStoreReaderOptions.Defaults, default);
+
+        Assert.Throws<InvalidDataException>(() => new PstTableContextReader(heap, true, EmailStoreReaderOptions.Defaults, default).ReadRows());
+    }
+
+    [Fact]
     public void Read_limits_name_the_option_that_set_them() {
         string path = Path.Combine(Path.GetTempPath(), string.Concat("officeimo-pst-limits-", Guid.NewGuid().ToString("N"), ".pst"));
         try {

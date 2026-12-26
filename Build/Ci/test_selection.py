@@ -26,7 +26,7 @@ class SelectionTests(unittest.TestCase):
         self.project("OfficeIMO.Csv")
         self.project("OfficeIMO.Csv.Tests", "OfficeIMO.Csv")
         config = {
-            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/ROADMAP.md"],
+            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/**"],
             "suites": {"word": ["OfficeIMO.Word.Tests"], "csv": ["OfficeIMO.Csv.Tests"],
                        "browser-exports": [], "website": [], "powershell": []},
             "partitions": {"word-rtf-html": ["OfficeIMO.Word.Tests"], "other-projects": ["OfficeIMO.Csv.Tests"]},
@@ -173,7 +173,7 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(result["managed"])
 
     def test_website_metadata_keeps_roadmap_and_powershell_inputs(self):
-        for path in ["Docs/ROADMAP.md", "PowerShell/PSWriteOffice/Docs/command.md"]:
+        for path in ["Docs/ROADMAP.md", "Docs/Roadmap/word.md", "PowerShell/PSWriteOffice/Docs/command.md"]:
             with self.subTest(path=path):
                 self.assertTrue(self.choose(path)["suites"]["website"])
 

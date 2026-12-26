@@ -10,6 +10,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IReadOnlyList<HtmlRenderPage> ProjectPaintEffects(IReadOnlyList<HtmlRenderPage> pages) => !_projectsEffects ? pages
         : pages.Select(page => page.WithScene(ProjectPaintEffects(page.Scene, null))).ToArray();
 
+    /// <summary>
+    /// Finds the space that the effects of finished pages take without drawing them. The pages only serve to
+    /// measure layout overflow: their effect bitmaps are empty, and nothing is reported or counted for them.
+    /// </summary>
+    private IReadOnlyList<HtmlRenderPage> MeasurePaintEffects(IReadOnlyList<HtmlRenderPage> pages) {
+        if (!_projectsEffects) return pages;
+        double drawn = _effectPixels;
+        _measuresEffects = true;
+        try {
+            return ProjectPaintEffects(pages);
+        } finally {
+            _measuresEffects = false;
+            _effectPixels = drawn;
+        }
+    }
+
     private IReadOnlyList<HtmlRenderVisual> ProjectPaintEffects(IReadOnlyList<HtmlRenderVisual> visuals, Space3D? space) {
         var projected = new List<HtmlRenderVisual>(visuals.Count);
         bool changed = false;
@@ -72,6 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private IReadOnlyList<HtmlRenderVisual> RecolorPaint(IReadOnlyList<HtmlRenderVisual> visuals, Func<OfficeColor, OfficeColor> map, string source) {
+        if (_measuresEffects) return visuals;
         if (ContainsColorGlyphs(visuals))
             AddUnsupported(HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "A CSS color filter did not change the color glyphs of a font.", source, "filter");
         var images = new Dictionary<byte[], byte[]?>();
@@ -99,7 +116,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Past this width nothing recognizable is left, and the blur would cover an unbounded area.
         deviation = Math.Min(deviation, 1000D);
         if (RasterizePaint(visuals, BlurScale(deviation), deviation * 3D) is not { } raster
-            || CreateRasterVisual(BlurRaster(raster, deviation), raster.Image.Width / raster.Scale, raster.Image.Height / raster.Scale,
+            || CreateRasterVisual(BlurRaster(raster, deviation), raster.PixelWidth / raster.Scale, raster.PixelHeight / raster.Scale,
                 raster.X, raster.Y, CollectAlternativeText(visuals), source) is not { } blurred) {
             ReportUndrawnEffect("A CSS blur exceeded the bitmap limits and was not drawn.", source, "filter=blur");
             return visuals;
@@ -118,8 +135,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double deviation = Math.Min(shadow.BlurRadius, 1000D);
         double scale = deviation > 0D ? BlurScale(deviation) : EffectRasterScale;
         if (RasterizePaint(visuals, scale, deviation * 3D) is not { } raster) return NotDrawn();
-        double width = raster.Image.Width / raster.Scale, height = raster.Image.Height / raster.Scale;
-        OfficeRasterImage silhouette = OfficeRasterFilters.Map(raster.Image, (color, _, _) =>
+        double width = raster.PixelWidth / raster.Scale, height = raster.PixelHeight / raster.Scale;
+        OfficeRasterImage? silhouette = raster.Image == null ? null : OfficeRasterFilters.Map(raster.Image, (color, _, _) =>
             OfficeColor.FromRgba(shadow.Color.R, shadow.Color.G, shadow.Color.B, (byte)Math.Round(color.A * shadow.Opacity)), _cancellationToken);
         if (CreateRasterVisual(BlurRaster(raster with { Image = silhouette }, deviation), width, height,
             raster.X + shadow.OffsetX, raster.Y + shadow.OffsetY, null, source + ":drop-shadow") is not { } image) return NotDrawn();

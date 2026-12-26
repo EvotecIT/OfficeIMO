@@ -96,7 +96,7 @@ providers, and native tools remain explicit host choices and are not pulled into
 - `ReadDocument(...).ExtractStructured(...)` and `ReadHierarchical(...)` provide bounded structured records and hierarchy-aware RAG leaves.
 - Ordered processors can normalize or filter every rich result in one immutable reader instance.
 
-The detailed API guide and package-ownership rules are in [Sources/OfficeIMO.Reader.Core/README.md](../Sources/OfficeIMO.Reader.Core/README.md). Open Reader and document-intelligence work is tracked in the repository [roadmap](ROADMAP.md).
+The detailed API guide and package-ownership rules are in [Sources/OfficeIMO.Reader.Core/README.md](../Sources/OfficeIMO.Reader.Core/README.md). Open Reader and document-intelligence work is tracked in the repository [roadmap](Roadmap/reader.md).
 
 ## Inspect review and saved content
 

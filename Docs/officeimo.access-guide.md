@@ -332,7 +332,7 @@ Same-profile preservation copies the immutable loaded snapshot byte for byte, in
 
 `AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General schema editing, conversion beyond the table profile, authored queries/designers/macros and protection and signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
 
-See [support and independent evidence](../Sources/OfficeIMO.Access/SUPPORT.md), the [generated operation matrix](../Sources/OfficeIMO.Access/CAPABILITIES.md), and [remaining VBA host integration](../Docs/ROADMAP.md#vba-host-integration).
+See [support and independent evidence](../Sources/OfficeIMO.Access/SUPPORT.md), the [generated operation matrix](../Sources/OfficeIMO.Access/CAPABILITIES.md), and [remaining VBA host integration](../Docs/Roadmap/access.md#macros-and-vba).
 
 ## Verification
 

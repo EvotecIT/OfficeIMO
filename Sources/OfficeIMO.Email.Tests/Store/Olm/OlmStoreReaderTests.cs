@@ -160,6 +160,20 @@ public sealed class OlmStoreReaderTests {
     }
 
     [Fact]
+    public void RefusesAFolderPathDeeperThanTheDirectoryLimit() {
+        byte[] archive;
+        using (var builder = new OlmTestArchiveBuilder()) {
+            archive = builder.AddDirectory("Local/com.microsoft.__Messages/A/B/C/D").Build();
+        }
+
+        Assert.Equal("D", Read(archive, new EmailStoreReaderOptions { MaxDirectoryDepth = 6 }).Store.Folders.Last().Name);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
+            () => Read(archive, new EmailStoreReaderOptions { MaxDirectoryDepth = 3 }));
+
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryDepth), exception.LimitName);
+    }
+
+    [Fact]
     public void PreservesEmptyMailFoldersButHidesAttachmentDirectories() {
         byte[] archive;
         using (var builder = new OlmTestArchiveBuilder()) {

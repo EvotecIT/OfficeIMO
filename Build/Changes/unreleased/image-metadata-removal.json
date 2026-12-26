@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "Optimizing an image with metadata removal no longer reports success and returns the original file while it still holds an author, camera, GPS or IPTC record, an embedded thumbnail or a private block. TIFF, JPEG, PNG, WebP and GIF files that the optimizer can decode are saved again without them. A file it cannot rewrite, such as a JPEG or GIF with data after its end, a multi-page TIFF, HEIC or AVIF, is still returned unchanged with its metadata: the status is DecodeFailed or UnsupportedFormat and Metadata.PolicyApplied is false. For HEIC and AVIF the report now lists the Exif and XMP data.",
+  "description": "Optimizing an image with metadata removal no longer reports success and returns the original file while it still holds an author, camera, GPS or IPTC record, an embedded thumbnail or a private block. TIFF, JPEG, PNG, WebP and GIF files that the optimizer can decode are saved again without them. A file it cannot rewrite, such as an animated GIF, a multi-page TIFF, HEIC or AVIF, is still returned unchanged with its metadata: the status is DecodeFailed or UnsupportedFormat and Metadata.PolicyApplied is false. For HEIC and AVIF the report now lists the Exif and XMP data.",
   "pr": 4895
 }

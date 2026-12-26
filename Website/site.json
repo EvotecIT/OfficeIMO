@@ -441,6 +441,15 @@
         ]
       },
       {
+        "Name": "roadmap",
+        "Css": [
+          "/css/roadmap.css"
+        ],
+        "Js": [
+          "/js/roadmap.js"
+        ]
+      },
+      {
         "Name": "showcase",
         "Css": ["/css/showcase.css"],
         "Js": ["/js/showcase.js"]
@@ -562,6 +571,15 @@
           "product",
           "experience",
           "releases"
+        ]
+      },
+      {
+        "Match": "/roadmap/",
+        "Bundles": [
+          "global",
+          "product",
+          "experience",
+          "roadmap"
         ]
       },
       {
@@ -1117,6 +1135,10 @@
         {
           "Title": "Upgrading",
           "Url": "/upgrading/"
+        },
+        {
+          "Title": "Roadmap",
+          "Url": "/roadmap/"
         }
       ]
     },

@@ -1,6 +1,6 @@
 # OfficeIMO and PSWriteOffice API design
 
-This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](ROADMAP.md#unified-public-api). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
+This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](Roadmap/public-api.md). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
 
 ## Principles
 
@@ -338,7 +338,7 @@ Every library package carries `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.t
 
 ### Command names
 
-- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence` and `Archive`.
+- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence`, `Archive` and `Browser`.
 - `Verb-OfficeDocument{Noun}` for commands that work on any supported format.
 - Every command keeps the `Office` prefix, so PSWriteOffice never collides with another module's `Word` or `Excel` commands.
 - A `Test-` command never changes a file. Changes go through `Repair-`, `Set-` or `Update-`. A `Get-` command never writes a file; extraction to disk is `Export-` or `Expand-`.

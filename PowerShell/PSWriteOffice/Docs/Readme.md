@@ -451,6 +451,9 @@ Adds an OfficeIMO Word text box to the current Word DSL location.
 ### [Add-OfficeWordWatermark](Add-OfficeWordWatermark.md)
 Adds a watermark to the current section or header.
 
+### [Backup-OfficeBrowserProfile](Backup-OfficeBrowserProfile.md)
+Backs up the bookmarks, and on request the history, of browser profiles to one ZIP file.
+
 ### [Clear-OfficeExcelAutoFilter](Clear-OfficeExcelAutoFilter.md)
 Clears any AutoFilter on the current worksheet.
 
@@ -592,6 +595,12 @@ Runs a script block against each editable row of a range and writes the changes 
 ### [Expand-OfficeArchive](Expand-OfficeArchive.md)
 Extracts verified archive members to a directory.
 
+### [Export-OfficeBrowserBookmark](Export-OfficeBrowserBookmark.md)
+Writes bookmarks to an HTML, JSON, Firefox backup, CSV, Markdown or OPML file.
+
+### [Export-OfficeBrowserHistory](Export-OfficeBrowserHistory.md)
+Writes the visited pages or the download list of a browser profile or a backup to a CSV, JSON or HTML file.
+
 ### [Export-OfficeConfluenceAttachment](Export-OfficeConfluenceAttachment.md)
 Downloads a Confluence page attachment to a file.
 
@@ -675,6 +684,15 @@ Lists the members of an archive.
 
 ### [Get-OfficeArchiveEntryContent](Get-OfficeArchiveEntryContent.md)
 Reads one archive member's content as text or as bytes.
+
+### [Get-OfficeBrowserBookmark](Get-OfficeBrowserBookmark.md)
+Reads bookmarks from a bookmark file, a browser profile or a backup.
+
+### [Get-OfficeBrowserHistory](Get-OfficeBrowserHistory.md)
+Reads visited pages, downloads, or visits per site or day from a browser profile or a backup.
+
+### [Get-OfficeBrowserProfile](Get-OfficeBrowserProfile.md)
+Lists the browser profiles in a folder you name, or in a backup file.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
 Lists Confluence page attachments.
@@ -951,6 +969,9 @@ Explicitly calculates a schedule and optionally applies its dates.
 
 ### [Invoke-OfficeWordMailMerge](Invoke-OfficeWordMailMerge.md)
 Executes a simple mail merge against MERGEFIELD values in a Word document.
+
+### [Merge-OfficeBrowserBookmark](Merge-OfficeBrowserBookmark.md)
+Merges several sets of bookmarks into the first one.
 
 ### [Merge-OfficeDocument](Merge-OfficeDocument.md)
 Combines documents of the same native format in input order.
@@ -1404,6 +1425,9 @@ Runs native workbook repairs in place, into a copy, or on a caller-owned model.
 
 ### [Resolve-OfficeWordRevision](Resolve-OfficeWordRevision.md)
 Accepts or rejects filtered Word revisions and returns an operation report.
+
+### [Restore-OfficeBrowserBookmark](Restore-OfficeBrowserBookmark.md)
+Puts bookmarks into a browser profile, or makes a file the browser imports.
 
 ### [Save-OfficeAccess](Save-OfficeAccess.md)
 Writes a qualified native database with strict loss protection.

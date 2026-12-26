@@ -6,7 +6,7 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails and CategoryAxes.</summary>
+/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes and ChartFrame.</summary>
 public sealed class PowerPointChartPlotDetailsTests {
     private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts");
 
@@ -101,6 +101,44 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Message.Contains("secondary one places them differently"));
         // The axis starts at serial 30000 of the 1904 date system.
         Assert.Contains(">2/19/1986<", Encoding.UTF8.GetString(image.Bytes), StringComparison.Ordinal);
+    }
+
+    // The text, lines, legend order and logarithmic labels that the PowerPoint export of these charts shows.
+    [Theory]
+    [InlineData(1, "font-size=\"18\"", "font-family=\"Arial", "stroke=\"#000000\"")]
+    [InlineData(29, "#3F3F3F", "#595959", "fill=\"#FFFFFF\"")]
+    public void AutomaticFrameIsDrawnLikePowerPoint(int number, params string[] expected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out _, "ChartFrame", "chart-frame");
+
+        Assert.All(expected, text => Assert.Contains(text, svg, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(32, true)]
+    [InlineData(36, false)]
+    [InlineData(38, false)]
+    [InlineData(39, true)]
+    [InlineData(42, false)]
+    [InlineData(48, false)]
+    [InlineData(49, true)]
+    public void LegendsListSeriesInOfficeOrder(int number, bool lastFirst) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out _, "ChartFrame", "chart-frame");
+
+        int first = svg.IndexOf(">Series 1<", StringComparison.Ordinal), last = svg.IndexOf(">Series 3<", StringComparison.Ordinal);
+        Assert.True(first >= 0 && last >= 0, "Both legend entries are drawn.");
+        Assert.Equal(lastFirst, last < first);
+    }
+
+    // Values from 150 start at 1, a stored maximum of 5000 has no label, and labels count from a stored minimum of 20.
+    [Theory]
+    [InlineData(58, ">1<", ">10000<")]
+    [InlineData(71, ">1000<", ">5000<")]
+    [InlineData(92, ">2000<", ">5000<")]
+    public void LogarithmicLabelsCountPowersFromTheMinimum(int number, string expected, string unexpected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out _, "ChartFrame", "chart-frame");
+
+        Assert.Contains(expected, svg, StringComparison.Ordinal);
+        Assert.DoesNotContain(unexpected, svg, StringComparison.Ordinal);
     }
 
     private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,

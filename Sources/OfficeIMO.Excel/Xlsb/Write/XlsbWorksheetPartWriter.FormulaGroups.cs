@@ -9,9 +9,10 @@ internal static partial class XlsbWorksheetPartWriter {
         var index = new ExcelCellRangeIndex<XlsbWriteCell>(cells.Where(cell => XlsbFormulaGroup.IsGroupReference(cell.FormulaPayload) || cell.FormulaGroup != null)
             .Select(cell => (cell.Row, cell.Column, cell.Row, cell.Column, cell)));
         ExcelCellRangeIndex<XlsbFormulaGroup> groupIndex = XlsbFormulaGroup.CreateRangeIndex(groups);
+        ILookup<XlsbFormulaGroup?, XlsbWriteCell> owned = cells.ToLookup(cell => XlsbFormulaGroup.FindOwner(groupIndex, cell.Row, cell.Column, cell.FormulaPayload));
         foreach (var group in groups) {
             var covered = index.Intersect(group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn).ToArray();
-            var members = covered.Where(cell => XlsbFormulaGroup.FindOwner(groupIndex, cell.Row, cell.Column, cell.FormulaPayload) == group).ToArray();
+            var members = owned[group].ToArray();
             if (group.Type == 427 && members.Length == group.SourceMemberCount
                 && result.TryGetValue((group.AnchorRow, group.AnchorColumn), out var sharedOwner)
                 && XlsbFormulaGroup.IsGroupReference(sharedOwner.FormulaPayload)) {

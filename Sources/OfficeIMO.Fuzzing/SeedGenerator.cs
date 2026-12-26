@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using OfficeIMO.BrowserData;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using OfficeIMO.LegacyImport.Tests;
@@ -90,6 +91,17 @@ internal static class SeedGenerator {
             if (index is 1 or 4) yield return ("seed-" + index + ".mbox", builder.ToArray());
         }
         if (index > 0) yield return ("seed-all.mbox", builder.ToArray());
+    }
+
+    /// <summary>The bookmark files of the tests, and each of them saved as HTML. By extension they would be lost among other files.</summary>
+    public static IEnumerable<(string Name, byte[] Data)> Bookmarks() {
+        string fixtures = Path.Combine(RepositoryRoot, "Sources", "OfficeIMO.BrowserData.Tests", "Fixtures");
+        foreach (string path in Directory.EnumerateFiles(fixtures).Order(StringComparer.Ordinal)) {
+            byte[] data = File.ReadAllBytes(path);
+            yield return (Path.GetFileName(path), data);
+            byte[]? html = TryWrite(() => BrowserBookmarks.Load(new MemoryStream(data)).ToBytes(new BrowserBookmarksSaveOptions { Format = BrowserBookmarkFormat.NetscapeHtml }));
+            if (html is not null) yield return (Path.ChangeExtension(path, ".html"), html);
+        }
     }
 
     public static IEnumerable<(string Name, byte[] Data)> Epub() {

@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "PSWriteOffice",
+    "OfficeIMO.BrowserData"
+  ],
+  "description": "PSWriteOffice moves browser bookmarks to a new PC or browser: `Get-OfficeBrowserProfile`, `Backup-OfficeBrowserProfile`, `Get-`, `Merge-`, `Export-` and `Restore-OfficeBrowserBookmark`, and `Get-` and `Export-OfficeBrowserHistory`. A restore asks first, shows with `-WhatIf` or `-PlanOnly` what it would change, and keeps the browser's previous file. Passwords, cookies and other sign-in data are never read. `OfficeIMO.BrowserData` now knows the folders of Opera and Vivaldi, shows the folder of a bookmark in `FolderPath`, and says in `BrowserHistory.Diagnostics` which visits a reading left out."
+}

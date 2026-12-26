@@ -76,14 +76,17 @@ jobs:
               spec.loader.exec_module(selector)
               _, linked = selector.project_graph(Path.cwd(), selector.tracked(Path.cwd()))
               config = json.loads(Path('Build/Ci/pr-suites.json').read_text())
-              documentation_only = set(config.get('documentation_only', []))
+              documentation_only = config.get('documentation_only', [])
+
+              def reviewed(path):
+                  return any(fnmatch.fnmatchcase(path, pattern) for pattern in documentation_only)
 
               @functools.lru_cache(maxsize=None)
               def consumed(path):
                   parts = path.lower().split('/')
                   return (any('test' in part or part in ('fixtures', 'schema', 'schemas', 'generated') for part in parts[:-1])
                           or path.startswith(('Website/Apps/', 'Website/data/', 'Website/static/data/', 'Sources/OfficeIMO.SharedSource/'))
-                          or (path not in documentation_only and path.startswith(('Docs/', 'docs/')) and subprocess.run(
+                          or (not reviewed(path) and path.startswith(('Docs/', 'docs/')) and subprocess.run(
                               # Generated support reports have distinct officeimo.*
                               # names. Generic README/SUPPORT basenames would match
                               # unrelated files rather than a segmented consumer.
@@ -97,7 +100,7 @@ jobs:
                   if consumed(path):
                       return False
                   # Reviewed prose may still be an input to the independent website selector.
-                  return (path in documentation_only or path.startswith('Website/')
+                  return (reviewed(path) or path.startswith('Website/')
                           or (path.startswith(('Docs/', 'docs/')) and path.endswith(('.md', '.png', '.jpg', '.svg')))
                           or (path.endswith('.md') and '/' not in path)
                           or (path.endswith('.md') and Path(path).name.lower() in ('readme.md', 'support.md', 'compatibility.md')))

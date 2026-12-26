@@ -286,11 +286,6 @@ public sealed class ExcelXlsbLoadedEditsTests {
         Assert.Contains("newer Excel version", Refusal(AddRecords(plain, Other, 35, 4000, 36)));
 
         // BrtBeginECParam starts with the source of the value: 1 is a constant and 2 a cell.
-        static byte[] AddPart(byte[] workbook, string owner, string kind, params byte[] content) => PackageEntries.RewriteXml(
-            PackageEntries.RewriteXml(PackageEntries.Add(workbook, $"xl/{kind}.bin", content), owner, root => root.Add(new XElement(root.Name.Namespace + "Relationship",
-                new XAttribute("Id", "rIdKept"), new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + kind), new XAttribute("Target", $"/xl/{kind}.bin")))),
-            "[Content_Types].xml", root => root.Add(new XElement(root.Name.Namespace + "Override", new XAttribute("PartName", $"/xl/{kind}.bin"),
-                new XAttribute("ContentType", "application/vnd.ms-excel." + kind))));
         const string WorkbookLinks = "xl/_rels/workbook.bin.rels";
         Assert.Contains("query", Refusal(AddPart(plain, WorkbookLinks, "connections", 0x8B, 0x02, 1, 2)));
         Assert.Null(Refusal(AddPart(plain, WorkbookLinks, "connections", 0x8B, 0x02, 1, 1)));
@@ -307,6 +302,138 @@ public sealed class ExcelXlsbLoadedEditsTests {
         Assert.True(PackageEntries.Exists(Save(live), "xl/volatileDependencies.bin"));
         live["Data"].InsertRows(1);
         Assert.False(PackageEntries.Exists(Save(live), "xl/volatileDependencies.bin"));
+    }
+
+    [Fact]
+    public void Table_columns_can_be_inserted_and_deleted_and_kept_formulas_follow_them() {
+        byte[] source;
+        using (ExcelDocument created = CreateTableSource()) {
+            created.SetNamedFormula("GrossTotal", "SUM(Prices[Gross])", save: false);
+            ExcelSheet report = created["Report"];
+            report.Cell(1, 1).Formula("SUM(Prices[Gross])");
+            report.Cell(2, 1).Formula("SUM(Prices[[Net]:[Gross]])");
+            report.Cell(3, 1).Formula("SUM(Prices[Net])");
+            report.Cell(4, 1).Formula("ROWS(Prices)+GrossTotal");
+            report.Cell(6, 1).Value("Code");
+            report.Cell(6, 2).Value("Share");
+            report.Cell(7, 1).Value("A");
+            report.AddTable("A6:B7", hasHeaderRow: true, name: "Shares");
+            report.Table("Shares").CalculatedColumn("Share", "SUM(Prices[Tax])/GrossTotal");
+            source = Save(created);
+        }
+
+        using ExcelDocument document = Load(source);
+        document["Data"].InsertColumns(3);
+        byte[] inserted = AssertSavesSameContent(document);
+        AssertContent(inserted, new[] { "Code", "Net", "Column3", "Tax", "Gross" }, "SUM(Prices[Gross])", "SUM(Prices[[Net]:[Gross]])", "SUM(Prices[Net])", "ROWS(Prices)+GrossTotal");
+
+        // The next edit starts from the same document, and from the saved file.
+        document["Data"].DeleteColumns(2);
+        using ExcelDocument reloaded = Load(inserted);
+        reloaded["Data"].DeleteColumns(2);
+        foreach (ExcelDocument edited in new[] { document, reloaded })
+            AssertContent(AssertSavesSameContent(edited), new[] { "Code", "Column3", "Tax", "Gross" }, "SUM(Prices[Gross])", "SUM(#REF!)", "SUM(#REF!)", "ROWS(Prices)+GrossTotal");
+
+        static void AssertContent(byte[] workbook, string[] columns, params string[] formulas) {
+            using ExcelDocument saved = Load(workbook);
+            Assert.Equal(columns, Assert.Single(saved["Data"].GetTables()).Columns.Select(static column => column.Name));
+            Assert.Equal(formulas, Enumerable.Range(1, 4).Select(row => saved["Report"].GetFormulaText(row, 1)));
+            Assert.Equal("SUM(Prices[Tax])/GrossTotal", saved["Report"].GetFormulaText(7, 2));
+            byte[] xlsx = ToXlsx(saved);
+            Assert.Contains("SUM(Prices[Gross])", PackageEntries.ReadText(xlsx, "xl/workbook.xml"));
+            Assert.Contains("SUM(Prices[Tax])/GrossTotal", PackageEntries.ReadText(xlsx, "xl/tables/table2.xml"));
+        }
+    }
+
+    [Fact]
+    public void A_column_that_takes_the_name_of_a_deleted_one_is_not_mistaken_for_it() {
+        using ExcelDocument created = CreateTableSource();
+        ExcelSheet report = created["Report"];
+        report.Cell(1, 1).Formula("SUM(Prices[Net])");
+        report.Cell(6, 1).Value("Code");
+        report.Cell(6, 2).Value("Share");
+        report.Cell(7, 1).Value("A");
+        report.AddTable("A6:B7", hasHeaderRow: true, name: "Shares");
+        report.Table("Shares").CalculatedColumn("Share", "SUM(Prices[Net])*2");
+        using ExcelDocument document = Load(Save(created));
+        document["Data"].DeleteColumns(2);
+        document["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "Gross" });
+        document["Report"].Cell(1, 1).Formula("SUM(Prices[Net])");
+        document["Report"].Table("Shares").CalculatedColumn("Share", "SUM(Prices[Net])*2");
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Contains("SUM(Prices[Net])*2", PackageEntries.ReadText(ToXlsx(saved), "xl/tables/table2.xml"));
+        Assert.Equal("SUM(Prices[Net])", saved["Report"].GetFormulaText(1, 1));
+        saved.Calculate();
+        Assert.Equal(3D, saved["Report"].Cell(1, 1).GetValue<double>());
+        Assert.Equal(6D, saved["Report"].Cell(7, 2).GetValue<double>());
+    }
+
+    [Fact]
+    public void Renaming_a_column_leaves_the_formulas_of_other_columns_alone() {
+        using ExcelDocument created = CreateTableSource();
+        created["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "S", "Gross" });
+        created["Report"].Cell(1, 1).Formula("_xlfn.IFS(Prices[Gross],1)");
+        // MAP can be read but not written, so its formula has to stay as it is.
+        using ExcelDocument document = Load(Rewrite(Save(created), Workbook, static (record, write) => {
+            for (int index = 0; record.Type == 39 && index <= record.Data.Length - 6; index++) {
+                if (Encoding.Unicode.GetString(record.Data, index, 6) == "IFS") Encoding.Unicode.GetBytes("MAP").CopyTo(record.Data, index);
+            }
+            write(record.Type, record.Data);
+        }));
+        Assert.Equal("_xlfn.MAP(Prices[Gross],1)", document["Report"].GetFormulaText(1, 1));
+        document["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "Duty", "Gross" });
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Equal("_xlfn.MAP(Prices[Gross],1)", saved["Report"].GetFormulaText(1, 1));
+    }
+
+    [Fact]
+    public void A_table_column_stays_while_a_formula_that_could_not_be_read_or_a_slicer_uses_it() {
+        using ExcelDocument created = CreateTableSource();
+        created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
+        created.SetNamedRange("Ratx", "'Data'!$B$3", created["Report"], save: false);
+        created["Report"].Cell(1, 1).Formula("Rate*SUM(Prices[Gross])");
+        byte[] plain = Save(created);
+        byte[] unread = PackageEntries.Replace(plain, Workbook, ReplaceName(PackageEntries.ReadBytes(plain, Workbook), "Ratx", "Rate"));
+        using ExcelDocument document = Load(unread);
+        Assert.Null(document["Report"].GetFormulaText(1, 1));
+        document["Data"].Table("Prices").Resize("A1:C3");
+        Assert.Contains("'Gross'", Assert.Throws<OfficeConversionException>(() => Save(document)).Message);
+
+        // BrtBeginTableSlicerCache: a blank header, then the ids of the column and the table.
+        static byte[] Slicer(byte column) => new byte[] { 0x9D, 0x10, 16, 0, 0, 0, 0, column, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+        foreach (byte column in new byte[] { 2, 3 }) {
+            using ExcelDocument filtered = Load(AddPart(plain, "xl/_rels/workbook.bin.rels", "slicerCache", Slicer(column)));
+            filtered["Data"].DeleteColumns(2);
+            if (column == 2) Assert.Contains("a slicer filters it", Assert.Throws<OfficeConversionException>(() => Save(filtered)).Message);
+            else Assert.Equal(Slicer(column), PackageEntries.ReadBytes(Save(filtered), "xl/slicerCache.bin"));
+        }
+        // A column that comes later doesn't take the place of the one that the slicer filters.
+        using ExcelDocument replaced = Load(AddPart(plain, "xl/_rels/workbook.bin.rels", "slicerCache", Slicer(4)));
+        replaced["Data"].Table("Prices").Resize("A1:C3");
+        replaced["Data"].Table("Prices").Resize("A1:D3");
+        Assert.Contains("a slicer filters it", Assert.Throws<OfficeConversionException>(() => Save(replaced)).Message);
+    }
+
+    private static byte[] AddPart(byte[] workbook, string owner, string kind, params byte[] content) => PackageEntries.RewriteXml(
+        PackageEntries.RewriteXml(PackageEntries.Add(workbook, $"xl/{kind}.bin", content), owner, root => root.Add(new XElement(root.Name.Namespace + "Relationship",
+            new XAttribute("Id", "rIdKept"), new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + kind), new XAttribute("Target", $"/xl/{kind}.bin")))),
+        "[Content_Types].xml", root => root.Add(new XElement(root.Name.Namespace + "Override", new XAttribute("PartName", $"/xl/{kind}.bin"),
+            new XAttribute("ContentType", "application/vnd.ms-excel." + kind))));
+
+    private static ExcelDocument CreateTableSource() {
+        ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        string[] columns = { "Code", "Net", "Tax", "Gross" };
+        for (int index = 0; index < columns.Length; index++) data.Cell(1, index + 1).Value(columns[index]);
+        for (int row = 2; row <= 3; row++) {
+            data.Cell(row, 1).Value("Item " + row);
+            data.Cell(row, 2).Value(row * 10D);
+            data.Cell(row, 3).Value(row - 1D);
+        }
+        data.AddTable("A1:D3", hasHeaderRow: true, name: "Prices");
+        data.Table("Prices").CalculatedColumn("Gross", "[@Net]+[@Tax]");
+        document.AddSheet("Report");
+        return document;
     }
 
     private static string? Refusal(byte[] workbook) {
