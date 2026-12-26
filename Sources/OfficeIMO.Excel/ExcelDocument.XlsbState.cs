@@ -38,13 +38,17 @@ namespace OfficeIMO.Excel {
             XlsbWorkbook source = _xlsbAdvancedWorkbook!;
             if (!source.Sheets.Any(static item => item.Cells.Any(static cell => cell.FormulaBytes != null && cell.FormulaText == null))) return false;
             var binding = NativeXlsbPreservation.ReadCurrent(this).FirstOrDefault(item => item.Part.Name == partName);
-            return binding?.Original != null && XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(sheet, source.Sheets[binding.Original.NativeIndex],
+            return binding?.Original != null && XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(this, sheet, source.Sheets[binding.Original.NativeIndex],
                 XlsbCellTextRuns.ForWorkbook(this, source.Stylesheet)).Count != 0;
         }
 
         /// <summary>Whether a worksheet had formulas that could not be read when its cells moved.</summary>
         internal bool HasMovedUnreadableXlsbFormulas(ExcelSheet sheet) =>
             _sheetsWithMovedXlsbCells.TryGetValue(ExcelPartRef.WorksheetForMetadata(sheet).Name, out bool unreadable) && unreadable;
+
+        /// <summary>Whether cells of a worksheet moved after its unreadable formulas were gone, so that no cell can still hold one.</summary>
+        internal bool MovedXlsbCellsWithoutUnreadableFormulas(ExcelSheet sheet) =>
+            _sheetsWithMovedXlsbCells.TryGetValue(ExcelPartRef.WorksheetForMetadata(sheet).Name, out bool unreadable) && !unreadable;
 
         internal IReadOnlyDictionary<string, bool> CaptureMovedXlsbCells() => new Dictionary<string, bool>(_sheetsWithMovedXlsbCells, StringComparer.Ordinal);
 

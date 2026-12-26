@@ -83,7 +83,7 @@ internal sealed class XlsbWorksheetLayoutRewrite {
         var kept = new List<string>();
         // The text of these formulas is unknown, so their references can't follow the cells of any worksheet.
         bool unreadable = document.HasMovedXlsbCells(_sheet) ? document.HasMovedUnreadableXlsbFormulas(_sheet)
-            : XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(_sheet, _source, textRuns).Count != 0;
+            : XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(document, _sheet, _source, textRuns).Count != 0;
         if (unreadable) kept.Add("formulas that could not be read");
         if (document.HasMovedXlsbCells(_sheet)) {
             kept.AddRange(_records.Value.Select(static record => PositionRecords.TryGetValue(record.Type, out string? name) ? name : null).OfType<string>().Distinct());

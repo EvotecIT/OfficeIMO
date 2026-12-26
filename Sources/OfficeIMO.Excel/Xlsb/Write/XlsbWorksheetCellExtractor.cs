@@ -42,6 +42,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var sourceCells = sourceSheet?.Cells.ToDictionary(cell => (cell.Row, cell.Column))
                 ?? new Dictionary<(int Row, int Column), XlsbCell>();
             var visitedSourceCells = new HashSet<(int Row, int Column)>();
+            // No unreadable formula was left when the cells moved, so a cell that looks like the result of one is another cell.
+            bool unreadReplaced = sourceSheet != null && document.MovedXlsbCellsWithoutUnreadableFormulas(sheet);
             var result = new List<XlsbWriteCell>();
             IReadOnlyDictionary<string, string> resolvedFormulaTexts = sheet.BuildResolvedFormulaTextMap();
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
@@ -68,6 +70,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         allowNewStyles: sourceSheet == null,
                         availableCellFormatCount);
                     if (sourceCell != null
+                        && !(unreadReplaced && sourceCell.FormulaBytes != null && sourceCell.FormulaText == null)
                         && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, formulas, textRuns)) {
                         var preserved = XlsbWriteCell.PreserveSource(sourceCell, styleIndex);
                         result.Add(formulas?.RebindSourceCell(preserved) ?? preserved);
@@ -144,12 +147,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// The cells whose formula could not be read and that still show what was loaded, so that the rewrite keeps their
         /// records. The model holds only the last result of such a formula.
         /// </summary>
-        internal static ISet<(int Row, int Column)> FindKeptUnreadFormulas(ExcelSheet sheet, XlsbSheet sourceSheet, XlsbCellTextRuns textRuns) {
+        internal static ISet<(int Row, int Column)> FindKeptUnreadFormulas(ExcelDocument document, ExcelSheet sheet, XlsbSheet sourceSheet, XlsbCellTextRuns textRuns) {
             var result = new HashSet<(int Row, int Column)>();
             Dictionary<(int Row, int Column), XlsbCell> unread = sourceSheet.Cells
                 .Where(static cell => cell.FormulaBytes != null && cell.FormulaText == null)
                 .ToDictionary(static cell => (cell.Row, cell.Column));
-            if (unread.Count == 0) return result;
+            if (unread.Count == 0 || document.MovedXlsbCellsWithoutUnreadableFormulas(sheet)) return result;
             IReadOnlyDictionary<string, string> formulaTexts = sheet.BuildResolvedFormulaTextMap();
             foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
                 int column = 1;

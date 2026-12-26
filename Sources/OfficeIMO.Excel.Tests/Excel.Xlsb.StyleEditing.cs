@@ -44,7 +44,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         Assert.Equal(BorderStyleValues.Double, loadedStyles.Borders!.Elements<Border>().ElementAt((int)border).LeftBorder!.Style!.Value);
         using var before = new ZipArchive(new MemoryStream(original), ZipArchiveMode.Read);
         using var after = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
-        foreach (var entry in before.Entries.Where(item => item.FullName != "xl/worksheets/sheet1.bin" && item.FullName != "xl/styles.bin"))
+        foreach (var entry in before.Entries.Where(item => !Excel.PartsOfAnEditedCellTable.Contains(item.FullName) && item.FullName != "xl/styles.bin"))
             Assert.Equal(Read(entry), Read(after.GetEntry(entry.FullName)!));
         var oldRecords = XlsbRecordReader.ReadAll(new MemoryStream(Read(before.GetEntry("xl/styles.bin")!)));
         var newRecords = XlsbRecordReader.ReadAll(new MemoryStream(Read(after.GetEntry("xl/styles.bin")!)));

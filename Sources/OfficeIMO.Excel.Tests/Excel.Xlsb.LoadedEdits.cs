@@ -96,9 +96,14 @@ public sealed class ExcelXlsbLoadedEditsTests {
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", "basic-values-formula.xlsb"));
         using ExcelDocument document = Load(source);
         ExcelSheet sheet = document.Sheets[0];
+        sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
+        byte[] rotated = Save(document);
+        Assert.True(PackageEntries.Exists(rotated, Chain) && PackageEntries.Exists(rotated, Index));
+        // The index holds byte offsets, which a longer column list shifts.
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(33D));
         byte[] resized = Save(document);
-        Assert.True(PackageEntries.Exists(resized, Chain) && PackageEntries.Exists(resized, Index));
+        Assert.True(PackageEntries.Exists(resized, Chain));
+        Assert.False(PackageEntries.Exists(resized, Index));
         sheet.InsertRows(1);
         byte[] moved = Save(document);
         Assert.False(PackageEntries.Exists(moved, Chain) || PackageEntries.Exists(moved, Index));
@@ -150,6 +155,8 @@ public sealed class ExcelXlsbLoadedEditsTests {
         Assert.Empty(FilterNames(AssertSavesSameContent(reloaded)));
         reloaded["Data"].Cell(12, 1).Value("later still");
         Assert.Empty(FilterNames(AssertSavesSameContent(reloaded)));
+        reloaded.SetNamedRange("_FilterDatabase", "'Data'!$A$1:$B$2", reloaded["Data"], save: false);
+        Assert.Contains("'Data'!$A$1:$B$2", FilterNames(Save(reloaded)));
 
         static string[] FilterNames(byte[] workbook) => PackageEntries.ReadXml(ToXlsx(Load(workbook)), "xl/workbook.xml").Descendants()
             .Where(static node => node.Name.LocalName == "definedName" && ((string)node.Attribute("name")!).EndsWith("_FilterDatabase", StringComparison.Ordinal))
@@ -214,10 +221,21 @@ public sealed class ExcelXlsbLoadedEditsTests {
     [Fact]
     public void Cells_do_not_move_while_a_formula_that_could_not_be_read_would_lose_its_place() {
         using ExcelDocument created = Load(CreateSource());
-        created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
-        created.SetNamedRange("Ratx", "'Data'!$A$2", created["Data"], save: false);
+        created.SetNamedRange("Rate", "'Data'!$B$2", save: false);
+        created.SetNamedRange("Ratx", "'Data'!$B$3", created["Data"], save: false);
+        created["Data"].Cell(8, 1).Value(2D);
         created["Data"].Cell(9, 1).Formula("Rate*2");
-        using ExcelDocument document = Load(PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate")));
+        created.Calculate();
+        byte[] source = PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate"));
+
+        // A number that moves to the place of a replaced formula and equals its result stays a number.
+        using ExcelDocument replaced = Load(source);
+        Assert.Equal(2D, replaced["Data"].Cell(9, 1).GetValue<double>());
+        replaced["Data"].Cell(9, 1).Value("done");
+        replaced["Data"].InsertRows(1);
+        Assert.DoesNotContain(Records(Save(replaced), Worksheet), static record => record.Type == 9 && BitConverter.ToInt32(record.Data, 0) == 0);
+
+        using ExcelDocument document = Load(source);
         document["Data"].InsertRows(2);
         Assert.Contains("could not be read", Assert.Throws<OfficeConversionException>(() => Save(document)).Message);
     }

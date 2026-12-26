@@ -93,7 +93,8 @@ internal sealed class XlsbDefinedNameRewrite {
                 && !string.IsNullOrWhiteSpace(name.FormulaText) && map((int)name.LocalSheetIndex) == binding.Index);
             if (!XlsbWorksheetAutoFilterPlan.HasFilter(sheet)) {
                 // An advanced filter has the name without an AutoFilter, so a loaded name goes only with its AutoFilter.
-                if (named && loaded != null && (loaded.AutoFilter != null || !sourceNamed)) {
+                // The name of an AutoFilter that an earlier save dropped is hidden; one that the caller added isn't.
+                if (named && loaded != null && (loaded.AutoFilter != null || !sourceNamed && current!.Source.Node.BooleanAttribute("hidden") == true)) {
                     names.Remove(key);
                     order.RemoveAll(item => item.Scope == key.Item2 && XlsbDefinedNameWriter.IsFilterDatabaseName(item.Name));
                 }

@@ -55,7 +55,7 @@ internal static class XlsbKeptFormulas {
             Dictionary<(int Row, int Column), XlsbCell> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
             // The text as stored, which the cell extractor compares too: GetFormulaText puts file names in place of link numbers.
             IReadOnlyDictionary<string, string> texts = current.BuildResolvedFormulaTextMap();
-            ISet<(int Row, int Column)> unread = XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(current, sheet, textRuns);
+            ISet<(int Row, int Column)> unread = XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(document, current, sheet, textRuns);
             bool Stays(XlsbCell cell) => cell.FormulaText == null ? unread.Contains((cell.Row, cell.Column))
                 : texts.TryGetValue(ExcelA1.CellReference(cell.Row, cell.Column), out string? text) && sourceFormulas.Matches(cell.FormulaText, text);
             int row = 0, column = 0;

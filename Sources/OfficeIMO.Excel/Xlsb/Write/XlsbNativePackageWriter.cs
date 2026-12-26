@@ -148,7 +148,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         var before = XlsbWorksheetPartWriter.FindPositions(originalPart);
                         var after = XlsbWorksheetPartWriter.FindPositions(rewrittenPart);
                         formulaCellsChanged |= !before.Formulas.SetEquals(after.Formulas);
-                        if (document.HasMovedXlsbCells(sheet) || !before.Rows.IsSubsetOf(after.Rows)) relatedParts.RemovePositionList(partName, "xlBinaryIndex");
+                        // The index holds byte offsets of the rows and cells.
+                        if (before.End != after.End || !originalPart.Take(before.End).SequenceEqual(rewrittenPart.Take(after.End)))
+                            relatedParts.RemovePositionList(partName, "xlBinaryIndex");
                     }
                     XlsbWorksheetCommentRewrite.Apply(document, sheet, sourceSheet, sourceWorkbook, textFonts, replacements);
                 }

@@ -648,17 +648,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return found;
         }
 
-        /// <summary>The rows and the formula cells of a worksheet part.</summary>
-        internal static (HashSet<uint> Rows, HashSet<(uint Row, uint Column)> Formulas) FindPositions(byte[] part) {
-            var rows = new HashSet<uint>();
+        /// <summary>The formula cells of a worksheet part and the offset where its cell table ends.</summary>
+        internal static (HashSet<(uint Row, uint Column)> Formulas, int End) FindPositions(byte[] part) {
             var formulas = new HashSet<(uint Row, uint Column)>();
             uint row = 0U;
             using var input = new MemoryStream(part, writable: false);
             foreach (XlsbRecord record in XlsbRecordReader.ReadAll(input)) {
-                if (record.Type == BrtRowHdr) rows.Add(row = BitConverter.ToUInt32(record.Data, 0));
+                if (record.Type == BrtEndSheetData) return (formulas, checked((int)record.Offset));
+                if (record.Type == BrtRowHdr) row = BitConverter.ToUInt32(record.Data, 0);
                 else if (record.Type is >= BrtFmlaString and <= BrtFmlaError) formulas.Add((row, BitConverter.ToUInt32(record.Data, 0)));
             }
-            return (rows, formulas);
+            return (formulas, part.Length);
         }
 
         private static bool IsCellRecord(int recordType) {
