@@ -94,17 +94,19 @@ public partial class Word {
         Assert.Equal(new[] { 1, expected, 2, 2 }, new[] { Page("NOTE1"), Page("NOTED"), Page("AFTER"), Page("NOTE2") });
     }
 
-    // The note of the first line does not fit on any page and waits for the next one. The note of the line after it comes later.
+    // The note of the first line does not fit on any page and waits for the next one. The note of the line after it comes later,
+    // and in the current layout that line itself stays where it is.
     [Theory]
-    [InlineData(14)]
-    [InlineData(15)]
-    public void SaveAsPdf_NoteAfterOneThatWaitsForTheNextPageKeepsItsPlaceInTheOrder(int mode) {
+    [InlineData(14, 3)]
+    [InlineData(15, 1)]
+    public void SaveAsPdf_NoteAfterOneThatWaitsForTheNextPageKeepsItsPlaceInTheOrder(int mode, int page) {
         string Line(string word, int id) => $"<w:p><w:r><w:t>{word}</w:t></w:r><w:r><w:footnoteReference w:id=\"{id}\"/></w:r></w:p>";
         string Note(int id, string word, string properties) => $"<w:footnote w:id=\"{id}\"><w:p><w:pPr>{properties}</w:pPr><w:r><w:t>{word}</w:t></w:r></w:p></w:footnote>";
         using PdfPigDocument pdf = RenderTextFlow(Line("FIRST", 1) + Line("SECOND", 2), string.Format(TextFlowDefaults, string.Empty), compatibilityMode: mode,
             footnotes: Note(1, "TALL", "<w:spacing w:line=\"15000\" w:lineRule=\"exact\"/>") + Note(2, "SHORT", ""));
 
         Assert.Equal(new[] { "TALL", "SHORT" }, pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).Where(text => text is "TALL" or "SHORT"));
+        Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text.StartsWith("SECOND", StringComparison.Ordinal));
     }
 
     // The paragraph that ends the first section follows a page break. The next section is continuous but on other paper, so it
