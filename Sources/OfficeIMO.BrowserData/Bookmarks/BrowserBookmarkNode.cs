@@ -31,8 +31,11 @@ public abstract class BrowserBookmarkNode {
         return copy;
     }
 
-    /// <summary>The folder names above this item, starting with the root folder, joined with "/".</summary>
-    internal string FolderPath {
+    /// <summary>
+    /// The folder names above this item, starting with the top folder, joined with "/". A "/" inside a name is written as "\/".
+    /// Empty for a top folder and a removed item.
+    /// </summary>
+    public string FolderPath {
         get {
             var names = new List<string>();
             for (BrowserBookmarkFolder? folder = Parent; folder != null; folder = folder.Parent) names.Add(BookmarkText.PathSegment(folder.Title));

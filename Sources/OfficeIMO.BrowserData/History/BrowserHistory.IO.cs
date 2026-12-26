@@ -3,8 +3,9 @@ namespace OfficeIMO.BrowserData;
 public sealed partial class BrowserHistory {
     /// <summary>Exports the visits to a CSV, JSON or HTML file.</summary>
     /// <remarks>
-    /// The file isn't encrypted and shows what its owner looked at. Use <see cref="BrowserHistoryLoadOptions.RemoveQueryStrings"/>
-    /// to keep search terms and access tokens out of it.
+    /// The file isn't encrypted and shows what its owner looked at. <see cref="BrowserHistoryLoadOptions.RemoveQueryStrings"/>
+    /// removes the query string, the fragment, and a user name and password from every address. Paths and page titles stay, and
+    /// can still hold search terms and access tokens.
     /// </remarks>
     /// <param name="path">Destination path. Its extension picks the format unless the options name one.</param>
     /// <param name="options">Export settings, or null for the defaults.</param>

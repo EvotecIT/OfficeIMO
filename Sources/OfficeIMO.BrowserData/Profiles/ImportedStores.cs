@@ -77,7 +77,7 @@ internal sealed class FirefoxStore : BookmarkStore {
             return PlanHtmlImport(source, options, diagnostics,
                 "In Firefox press Ctrl+Shift+O (Command+Shift+O on a Mac), choose Import and Backup, Import Bookmarks from HTML, and pick this file.", cancellationToken);
         }
-        diagnostics.Add(BookmarkFindings.Diagnostic("Restoring this file in Firefox deletes all bookmarks it has now.", OfficeConversionLossKind.None));
+        diagnostics.Add(BookmarkFindings.Diagnostic("Restoring this file in Firefox deletes all bookmarks it has now. Make a backup in the same menu first.", OfficeConversionLossKind.None));
         if (!source.Nodes().Any()) AddEmptyNotice(diagnostics, "Restoring the file leaves Firefox without any.");
         BrowserBookmarkChanges changes = (Current(diagnostics, out ProfileState state, cancellationToken)?.Bookmarks ?? BrowserBookmarks.Create()).ReplaceWith(source);
         BrowserBookmarkFormat format = ".json".Equals(Path.GetExtension(options.ImportFilePath), StringComparison.OrdinalIgnoreCase)
