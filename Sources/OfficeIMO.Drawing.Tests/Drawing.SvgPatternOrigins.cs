@@ -52,4 +52,15 @@ public sealed class DrawingSvgPatternOriginsTests {
         Assert.Equal(0, unsupported);
         Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(x, y));
     }
+
+    [Theory]
+    [InlineData("<rect width='40' height='40' fill='url(#outer)'/>", 4, 1)]
+    [InlineData("<path d='M0,20H40' stroke='url(#outer)' stroke-width='40'/>", 4, 1)]
+    [InlineData("<rect width='40' height='40' fill='url(#outer)'/>", 20, 0)]
+    public void NestedPatternsCountTheTilesOfTheWholeDrawing(string shape, int outer, int expectedUnsupported) {
+        // Tiles of nested patterns multiply, so a small shape does not allow finer ones than the drawing does.
+        string svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'><defs><pattern id='inner' patternUnits='userSpaceOnUse' width='1' height='1'><rect width='1' height='1' fill='red'/></pattern><pattern id='outer' patternUnits='userSpaceOnUse' width='{outer}' height='{outer}'><g opacity='0.5'><rect width='{outer}' height='{outer}' fill='url(#inner)'/></g></pattern></defs>{shape}</svg>";
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
+        Assert.Equal(expectedUnsupported, unsupported);
+    }
 }

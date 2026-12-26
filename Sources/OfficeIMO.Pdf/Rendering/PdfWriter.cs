@@ -863,7 +863,7 @@ internal static partial class PdfWriter {
 
             Dictionary<string, int>? effectIndexes = IndexInlineEffectGroupTokens(page.EffectGroups);
             if (page.EffectGroups.Count > 0) {
-                ShareIdenticalEffectGroups(page.EffectGroups, layout);
+                ShareIdenticalEffectGroups(page.EffectGroups, layout, cancellationToken);
                 for (int effectIndex = 0; effectIndex < page.EffectGroups.Count; effectIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     PageEffectGroup effect = page.EffectGroups[effectIndex];
@@ -1786,13 +1786,14 @@ internal static partial class PdfWriter {
     /// cut off anything visible, so the shared Form takes the bounds of all its groups. Tiling patterns set their
     /// own bounds as a clip, and marked content belongs to one structure element, so neither is shared.
     /// </remarks>
-    private static void ShareIdenticalEffectGroups(List<PageEffectGroup> effects, LayoutResult layout) {
+    private static void ShareIdenticalEffectGroups(List<PageEffectGroup> effects, LayoutResult layout, CancellationToken cancellationToken) {
         if (effects.Count < 2) return;
         const int maximumSharedContentLength = 16 * 1024;
         const int maximumIndexedContentLength = 1024 * 1024;
         int indexedContentLength = 0;
         var firstByContent = new Dictionary<(string Content, bool IsOpacityData), PageEffectGroup>();
         foreach (PageEffectGroup effect in effects) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (effect.TilingPattern != null || effect.StructParentIndex.HasValue
                 || layout.GetContentLength(effect.Content) > maximumSharedContentLength) continue;
             string content = layout.ReadContent(effect.Content);
