@@ -43,7 +43,7 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | Revocation | OCSP responses included in the credential; nothing is fetched | |
 | Content binding | Data hash in JPEG, PNG, GIF, WebP, TIFF, SVG and PDF; box hash in JPEG, PNG, GIF and WebP; collection hash in ZIP packages | BMFF hashes (HEIC, AVIF, MP4), multi-asset hashes, box hash in other formats |
 | Earlier credentials | Every manifest in the ingredient history, up to 32 levels and 256 manifests | |
-| Where the credential is | Embedded in the file | Text and HTML files, PDFs with more than one store, credentials kept online, pictures inside a document |
+| Where the credential is | Embedded in the file | Text and HTML files, PDFs with more than one store or a compressed or damaged one, credentials kept online, pictures inside a document |
 
 | Status | Meaning |
 | --- | --- |

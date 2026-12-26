@@ -205,6 +205,37 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
     }
 
     [Fact]
+    public void Verify_SvgManifestThatDeclaresItsNamespace_IsOneCredential() {
+        string Svg(string manifest) => "<svg xmlns=\"http://www.w3.org/2000/svg\"><metadata><c2pa:manifest xmlns:c2pa=\"http://c2pa.org/manifest\">" + manifest + "</c2pa:manifest></metadata></svg>";
+        int start = Svg("|").IndexOf('|');
+        byte[] hash = Sha256(Encoding.ASCII.GetBytes(Svg(string.Empty)));
+        var credential = new C2paTestCredential(Authority.CreateSigner());
+        string text = string.Empty;
+        for (int pass = 0; pass < 2; pass++) {
+            text = Convert.ToBase64String(Box("c2pa", "c2pa", credential.CreateManifest("urn:c2pa:svg", ("c2pa.hash.data", Map(("alg", "sha256"),
+                ("exclusions", new object[] { Map(("start", (long)start), ("length", pass == 0 ? 10_000L : text.Length)) }), ("hash", hash))))));
+        }
+
+        AssertResult(OfficeProvenanceVerificationStatus.Valid, "assertion.dataHash.match", Verify(Encoding.ASCII.GetBytes(Svg(text)), Authority, ".svg"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Verify_PdfWithUnreadableCredential_IsNotReportedAsAbsent(bool compressedObjects) {
+        byte[] Pdf(string specification) {
+            byte[] content = Encoding.ASCII.GetBytes("1 0 << /Type /Filespec " + specification + " >>");
+            if (!compressedObjects) return Join(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n"), content, Encoding.ASCII.GetBytes("\nendobj\n2 0 obj\n<< /Length 8 >>\nstream\ndamaged!\nendstream\nendobj\n%%EOF"));
+            using var packed = new MemoryStream();
+            using (var deflate = new DeflateStream(packed, CompressionMode.Compress, leaveOpen: true)) deflate.Write(content, 0, content.Length);
+            return Join(Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /Filter /FlateDecode >>\nstream\n"), new byte[] { 0x78, 0x9C }, packed.ToArray(), Encoding.ASCII.GetBytes("\nendstream\nendobj\n%%EOF"));
+        }
+
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.unsupported", Verify(Pdf("/AFRelationship /C2PA_Manifest"), Authority, ".pdf"));
+        Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, Verify(Pdf("/AFRelationship /Data"), Authority, ".pdf").Status);
+    }
+
+    [Fact]
     public void Verify_ZipCollection_CoversFilesAndDirectory() {
         byte[] file = SignZip(new C2paTestCredential(Authority.CreateSigner()));
 

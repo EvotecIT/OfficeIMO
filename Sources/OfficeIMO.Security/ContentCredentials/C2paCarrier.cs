@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Provenance;
 
@@ -12,6 +13,7 @@ internal sealed class C2paCarrier {
     // The box that carries Content Credentials in HEIC, AVIF and MP4 files.
     private static readonly byte[] IsoMediaUuid = { 0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81 };
     private const int MaximumCandidates = 4096;
+    private const int MaximumExpandedBytes = 256 * 1024 * 1024;
 
     private C2paCarrier(byte[] store, int offset, int length) {
         Store = store;
@@ -29,7 +31,9 @@ internal sealed class C2paCarrier {
         List<OfficeProvenanceEvidence> embedded = report.Evidence.Where(item => item.Carrier == OfficeProvenanceCarrierKind.C2paManifest).ToList();
         switch (report.Format) {
             case OfficeProvenanceAssetFormat.Pdf:
-                return Select(FindPdfStores(data), data, findings,
+                List<(int, int, byte[])> embeddedStores = FindPdfStores(data);
+                if (embeddedStores.Count == 0) ExplainMissingPdfStore(data, findings);
+                return Select(embeddedStores, data, findings,
                     "The PDF contains more than one Content Credentials store. This verifier checks PDFs with a single one.");
             case OfficeProvenanceAssetFormat.Svg when embedded.Count == 1:
                 List<(int, int, byte[])> stores = FindSvgStores(data);
@@ -120,6 +124,59 @@ internal sealed class C2paCarrier {
         return stores;
     }
 
+    /// <summary>
+    /// A PDF can name a credential whose stream is damaged or was compressed by another program. That is not the same as
+    /// having none, so the name is looked up on its own, also in the compressed object streams of newer files.
+    /// </summary>
+    private static void ExplainMissingPdfStore(byte[] data, C2paFindings findings) {
+        byte[] relationship = Encoding.ASCII.GetBytes("/C2PA_Manifest"), objects = Encoding.ASCII.GetBytes("/ObjStm"), keyword = Encoding.ASCII.GetBytes("stream");
+        bool named = IndexOf(data, relationship, 0) >= 0;
+        byte[] header = Encoding.ASCII.GetBytes(" obj"), filter = Encoding.ASCII.GetBytes("/Filter");
+        bool encrypted = IndexOf(data, Encoding.ASCII.GetBytes("/Encrypt"), 0) >= 0;
+        int remaining = MaximumExpandedBytes;
+        // Every search goes on from where the last one ended, so repeated markers in a crafted file cost no extra time.
+        int start = 0;
+        for (int found = IndexOf(data, objects, 0); found >= 0 && !named; found = IndexOf(data, objects, start)) {
+            int previous = start;
+            start = IndexOf(data, keyword, found);
+            if (start < 0) break;
+            int dictionary = found;
+            while (dictionary > previous && !Matches(data, header, dictionary)) dictionary--;
+            // Without a filter the objects are plain text, which was searched already.
+            bool filtered = false;
+            for (; dictionary < start && !filtered; dictionary++) filtered = Matches(data, filter, dictionary);
+            start += keyword.Length;
+            if (!encrypted && !filtered) continue;
+            if (start < data.Length && data[start] == '\r') start++;
+            if (start < data.Length && data[start] == '\n') start++;
+            byte[]? expanded = TryInflate(data, start, ref remaining);
+            if (expanded == null) {
+                findings.Unverified("manifest.unsupported", "Parts of this PDF are encrypted, damaged or stored in a way this verifier does not read, so it cannot tell whether the file has a credential.");
+                return;
+            }
+            named = IndexOf(expanded, relationship, 0) >= 0;
+        }
+        if (named) findings.Unverified("manifest.unsupported", "The PDF refers to a credential that is damaged or stored in a way this verifier does not read.");
+    }
+
+    /// <summary>Expands zlib data, or returns null when it is something else.</summary>
+    private static byte[]? TryInflate(byte[] data, int offset, ref int remaining) {
+        if (data.Length - offset < 2 || (data[offset] & 0x0F) != 8 || (data[offset] << 8 | data[offset + 1]) % 31 != 0) return null;
+        using var output = new MemoryStream();
+        using var inflater = new DeflateStream(new MemoryStream(data, offset + 2, data.Length - offset - 2, writable: false), CompressionMode.Decompress);
+        var buffer = new byte[16 * 1024];
+        try {
+            for (int read = inflater.Read(buffer, 0, buffer.Length); read > 0; read = inflater.Read(buffer, 0, buffer.Length)) {
+                remaining -= read;
+                if (remaining < 0) throw new C2paLimitException("The compressed objects of this PDF are too large to search for a credential.");
+                output.Write(buffer, 0, read);
+            }
+        } catch (InvalidDataException) {
+            return null;
+        }
+        return output.ToArray();
+    }
+
     /// <summary>Finds the Base64 text of <c>manifest</c> elements in the raw bytes of an SVG file, since the binding uses byte offsets.</summary>
     private static List<(int Offset, int Length, byte[] Store)> FindSvgStores(byte[] data) {
         byte[] name = Encoding.ASCII.GetBytes("manifest");
@@ -127,10 +184,11 @@ internal sealed class C2paCarrier {
         int candidates = 0;
         for (int found = IndexOf(data, name, 1); found >= 0; found = IndexOf(data, name, found + name.Length)) {
             if (++candidates > MaximumCandidates) throw new C2paLimitException("The SVG file contains too many elements that could hold a credential.");
-            int open = found;
-            while (open > 0 && data[open] is not ((byte)'<' or (byte)'>')) open--;
+            // Only the name of an opening tag counts, not the same word in a namespace or another attribute.
+            int open = found - 1;
+            if (data[open] == ':') while (open > 0 && data[open] is not ((byte)'<' or (byte)'>' or (byte)'"' or (byte)'\'' or (byte)'=' or <= (byte)' ')) open--;
             int start = Array.IndexOf(data, (byte)'>', found);
-            if (data[open] != '<' || data[open + 1] == '/' || start < 0) continue;
+            if (data[open] != '<' || data[open + 1] == '/' || start < 0 || data[found + name.Length] is not ((byte)'>' or <= (byte)' ')) continue;
             int end = Array.IndexOf(data, (byte)'<', ++start);
             if (end < 0) continue;
             byte[] store;
