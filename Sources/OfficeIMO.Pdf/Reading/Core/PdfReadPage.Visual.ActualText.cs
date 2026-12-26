@@ -23,7 +23,9 @@ public sealed partial class PdfReadPage {
             }
             for (int index = 0; index < elements.Count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                paint(drawing, TakeElement(index));
+                int shared = PaintSharedClip(drawing, elements, index, paint, cancellationToken);
+                if (shared > 0) index += shared - 1;
+                else paint(drawing, TakeElement(index));
             }
             return;
         }

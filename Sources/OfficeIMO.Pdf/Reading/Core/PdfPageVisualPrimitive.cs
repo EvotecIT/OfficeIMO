@@ -212,7 +212,7 @@ internal readonly struct PdfPageVisualPrimitive {
 
     public OfficeFillRule FillRule { get; }
 
-    public PdfPageClipPath? ClipPath { get; }
+    public PdfPageClipPath? ClipPath { get; init; }
 
     public double PaintOrder { get; init; }
 
