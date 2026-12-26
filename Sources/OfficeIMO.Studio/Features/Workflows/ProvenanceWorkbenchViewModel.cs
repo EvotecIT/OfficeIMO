@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Provenance;
 using OfficeIMO.Provenance.C2pa;
+using OfficeIMO.Security;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Workflows;
@@ -29,7 +30,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
     internal ProvenanceWorkbenchViewModel(Func<CancellationToken, Task<string?>> pickInput,
         Func<CancellationToken, Task<string?>> pickFolder, IOfficeProvenanceWorkflowRunner? runner,
         IOfficePublicationGuard? publicationGuard, StudioJobHistory? jobHistory) {
-        _pickInput = pickInput; _pickFolder = pickFolder; _runner = runner ?? new OfficeWorkflowRunner(); _publicationGuard = publicationGuard;
+        _pickInput = pickInput; _pickFolder = pickFolder; _runner = runner ?? new OfficeWorkflowRunner(new OfficeC2paVerifier()); _publicationGuard = publicationGuard;
         _jobs = jobHistory;
     }
     /// <summary>Whether the host imports private copies and shares results instead of exposing local paths.</summary>
@@ -117,7 +118,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
         if (!remove) _review = null;
         Findings.Clear(); Changes.Clear(); Diagnostics.Clear(); ClearCredentials();
         OutputPath = ReportPath = InputHash = OutputHash = Coverage = "";
-        Checks = "Structural: NotRequested · Text integrity: NotRequested · Verification: NotConfigured · Providers: NotConfigured";
+        Checks = "Structural: NotRequested · Text integrity: NotRequested · Verification: NotRequested · Providers: NotConfigured";
         IsBusy = true; Status = L(remove ? "Provenance.Status.Copying" : "Provenance.Status.Assessing");
         using var cancellation = new CancellationTokenSource(); _cancellation = cancellation;
         StudioJobRecord? job = null;
@@ -128,8 +129,8 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
             job?.Report(new("provenance", "execute", Status, 0, 0));
             ownerStarted = true;
             IOfficeProvenanceWorkflowRunner runner = _runner;
-            if (!remove && CanConfigureProvider && !string.IsNullOrWhiteSpace(C2paToolPath)) {
-                runner = new OfficeWorkflowRunner(new C2paToolProvenanceVerifier(C2paToolPath.Trim()));
+            if (!remove && CanConfigureProvider) {
+                if (!string.IsNullOrWhiteSpace(C2paToolPath)) runner = new OfficeWorkflowRunner(new C2paToolProvenanceVerifier(C2paToolPath.Trim()));
                 request.Assessment.Verification.TrustAnchorsPath = string.IsNullOrWhiteSpace(TrustAnchorsPath) ? null : TrustAnchorsPath.Trim();
                 request.Assessment.Verification.AllowedListPath = string.IsNullOrWhiteSpace(AllowedListPath) ? null : AllowedListPath.Trim();
             }
@@ -223,7 +224,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
     [RelayCommand] private void Cancel() => _cancellation?.Cancel();
     private static string L(string key) => StudioLocalization.Current.Get(key);
     private static string F(string key, params object?[] arguments) => StudioLocalization.Current.Format(key, arguments);
-    private static string EmptyChecks() => F("Provenance.Checks", "NotRequested", "NotRequested", "NotConfigured", "NotConfigured");
+    private static string EmptyChecks() => F("Provenance.Checks", "NotRequested", "NotRequested", "NotRequested", "NotConfigured");
     private void ClearCredentials() { Credentials.Clear(); OnPropertyChanged(nameof(HasCredentials)); }
     public void Dispose() { if (_disposed) return; _disposed = true; _revision++; _cancellation?.Cancel(); }
 }

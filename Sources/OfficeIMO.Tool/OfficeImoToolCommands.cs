@@ -429,7 +429,7 @@ internal static class OfficeImoToolCommands {
                 ["doctor"] = "Check that a host-supplied c2patool executable runs.",
                 ["capabilities"] = "List the formats and provenance carriers the tool understands.",
                 ["inspect"] = "Report the provenance carriers in one file.",
-                ["assess"] = "Inspect and verify provenance, optionally with c2patool and trust anchors.",
+                ["assess"] = "Inspect provenance and verify Content Credentials, with your trust anchors if you supply them.",
                 ["remove"] = "Write a copy without selected provenance carriers.",
                 ["audit"] = "Report provenance and dangerous Unicode across files and folders without changing them.",
                 ["check"] = "Audit and return exit code 1 when the selected findings are present.",
@@ -441,7 +441,8 @@ internal static class OfficeImoToolCommands {
                 new("--fail-on", "Findings that fail check: dangerous-text, carriers or any."),
                 new("--include", "Wildcard of files to include in an audit."),
                 new("--exclude", "Wildcard of files to skip in an audit."),
-                new("--c2patool", "Trusted c2patool executable used for verification."),
+                new("--trust-anchors", "PEM file with the certificate authorities you trust for signers and timestamps."),
+                new("--c2patool", "Trusted c2patool executable to verify with instead of the built-in verifier."),
                 new("--output", "Destination file for remove."),
                 new("--force", "Replace an existing output.")
             ],

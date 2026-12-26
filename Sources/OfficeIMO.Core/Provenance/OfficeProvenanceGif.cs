@@ -107,7 +107,8 @@ internal static partial class OfficeProvenanceGif {
                         manifest, 0, manifest.Length, options.MaxManifestBytes, options.MaxContainerEntries, out _);
                     string location = $"GIF/C2PA_GIF@{blockStart}";
                     context?.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest, location, valid, manifest.Length)
-                        .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(manifest, 0, manifest.Length) : null));
+                        .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(manifest, 0, manifest.Length) : null)
+                        .WithStore(OfficeC2paStoreLocation.Create(options, manifest, blockStart, offset - blockStart)));
                     bool remove = output != null && removalOptions != null && changes != null &&
                         removalOptions.RemoveC2paManifests &&
                         (valid || !removalOptions.RequireStructurallyValidCarrier);

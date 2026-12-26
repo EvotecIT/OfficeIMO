@@ -1,6 +1,6 @@
 # OfficeIMO provenance support matrix
 
-OfficeIMO separates bounded structural inspection and selective removal from optional cryptographic verification and signing. `OfficeIMO.Core` owns format parsers, transformation policy, Unicode evidence, and provider-neutral contracts. `OfficeIMO.Provenance.C2pa` is the optional adapter for verification and signing through a host-supplied `c2patool` executable.
+OfficeIMO separates bounded structural inspection and selective removal from cryptographic verification and signing. `OfficeIMO.Core` owns format parsers, transformation policy, Unicode evidence, and provider-neutral contracts. `OfficeC2paVerifier` in `OfficeIMO.Security` verifies Content Credentials in process and offline. `OfficeIMO.Provenance.C2pa` is the optional adapter for signing, and for verification, through a host-supplied `c2patool` executable.
 
 ## Evidence model
 
@@ -30,7 +30,44 @@ OfficeIMO separates bounded structural inspection and selective removal from opt
 
 ## Verification and provider boundary
 
-Structural inspection reports whether the carrier shape is safe to interpret or mutate; it does not establish authenticity, content binding, signer identity, or certificate trust. `C2paToolProvenanceVerifier` in `OfficeIMO.Provenance.C2pa` performs optional provider-backed verification and fails closed on malformed provider reports. The external executable and trust material are supplied by the host and are not bundled with OfficeIMO.
+Structural inspection reports whether the carrier shape is safe to interpret or mutate; it does not establish authenticity, content binding, signer identity, or certificate trust. `OfficeC2paVerifier` in `OfficeIMO.Security` gives a verdict without another program, and `C2paToolProvenanceVerifier` in `OfficeIMO.Provenance.C2pa` gives one through `c2patool`. Trust material, and the executable where one is used, are supplied by the host and are not bundled with OfficeIMO.
+
+### What the built-in verifier checks
+
+| Check | Supported | Not supported, reported as `Indeterminate` |
+| --- | --- | --- |
+| Claims | Version 1 and version 2 claims in standard and update manifests | Compressed manifests |
+| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates | Critical COSE headers it does not know |
+| Trust | Chain to the supplied trust anchors, or an exact match with the supplied allowed certificates | |
+| Signing time | RFC 3161 timestamps in the signature and in timestamp assertions, from an authority that leads to a supplied trust anchor | |
+| Revocation | OCSP responses included in the credential; nothing is fetched | |
+| Content binding | Data hash in JPEG, PNG, GIF, WebP, TIFF, SVG and PDF; box hash in JPEG, PNG, GIF and WebP; collection hash in ZIP packages | BMFF hashes (HEIC, AVIF, MP4), multi-asset hashes, box hash in other formats |
+| Earlier credentials | Every manifest in the ingredient history, up to 32 levels and 256 manifests | |
+| Where the credential is | Embedded in the file | Text and HTML files, PDFs with more than one store, credentials kept online, pictures inside a document |
+
+| Status | Meaning |
+| --- | --- |
+| `Valid` | Everything matches and the signer leads to a supplied trust anchor or is on the allowed list |
+| `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors |
+| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules or was revoked, or it had expired and no usable timestamp proves an earlier signing time |
+| `Indeterminate` | Something is not supported, damaged or over a limit, so there is no verdict |
+| `NotPresent` | The file has no Content Credentials |
+
+The first findings explain the verdict. Earlier credentials that already had a problem when they were used, and that the signer recorded, are reported without changing the verdict; so are untrusted or expired signers of earlier credentials. Some older files protect only the claim of an earlier credential, not who signed it; there, an untrusted earlier signer makes the result `Untrusted`.
+
+`TrustAnchorsPath` names a PEM file with the certificate authorities trusted for signers and timestamp authorities, `AllowedListPath` one with signer certificates that are trusted directly, and `TrustConfigurationPath` a list of the accepted extended key usages, one OID per line. OfficeIMO does not include the C2PA trust list.
+
+### Differences from c2patool
+
+[Build/ProvenanceInterop](../Build/ProvenanceInterop/README.md) compares both verifiers. They agree except in these cases:
+
+- A binding that leaves out more of the file than the credential, such as the EXIF data in front of it, is `Invalid`, as the specification requires. `c2patool` accepts it.
+- Data hidden in the unsigned padding of the signature is `Invalid`; `c2patool` accepts it.
+- A damaged file is `Indeterminate`, and so are formats listed as not supported above.
+- An expired certificate without a usable timestamp is `Invalid`. The `c2patool` adapter reports it as `Untrusted`.
+- An included OCSP response that says the certificate was revoked makes the credential `Invalid`. `c2patool` does not report it.
+- A signing certificate without an organization name is accepted, because the specification does not require one. `c2patool` reports a wrong signature.
+- Without trust anchors, a timestamp does not count. `c2patool` accepts timestamps in version 1 claims without checking the authority.
 
 `IOfficeProvenanceSignalDetector` is the extension point for vendor-specific watermark and disclosure services. Each result retains the provider name, signal type, and `Detected`, `NotDetected`, `Inconclusive`, `ProviderUnavailable`, or `Error` status. `OfficeProvenanceAssessment` combines those results with structural, verification, and Unicode evidence without producing an `IsAi` property.
 
@@ -60,18 +97,19 @@ The workflow accepts only an extension registered to a named OfficeIMO format ow
 
 `OfficeIMO.Tool` exposes the same contract under `officeimo provenance`. CLI, Studio and browser downloads share `officeimo.provenance.result.v2`; batches use `officeimo.provenance.batch.v2`. Reports retain input/output hashes, exact evidence and diagnostics, coverage notes and explicit check states. `--format text` provides an interactive summary. `audit` performs read-only bounded file/directory assessment; `check` adds an explicit evidence policy and exit code 1 for selected findings. Both export NDJSON or SARIF 2.1.0. Execution failures retain the tool's shared error codes. Directory discovery excludes symbolic links and generated/VCS directories; it does not fetch websites or read Git index contents.
 
-Studio's File origin and text integrity workbench operates on local files, presents assessment and carrier-copy results, rejects source changes after review, respects live output ownership and exports the canonical report. On desktop, its optional C2PA panel accepts a trusted executable and local trust/allowed-list paths, checks readiness, and presents verification status and findings. Settings last for the session; changing them invalidates the reviewed result. Mobile working-copy hosts do not execute external tools. Provider-only storage locations remain unsupported.
+Studio's File origin and text integrity workbench operates on local files, presents assessment and carrier-copy results, rejects source changes after review, respects live output ownership and exports the canonical report. It verifies Content Credentials with the built-in verifier. On desktop, its verification panel accepts local trust and allowed-list paths and, to use `c2patool` instead, a trusted executable whose readiness it checks. Settings last for the session; changing them invalidates the reviewed result. Mobile working-copy hosts do not execute external tools. Provider-only storage locations remain unsupported.
 
-Provider-backed verification and signal detection are dependency-injected workflow services. The default CLI does not bundle credentials, trust material, vendor APIs, or a `c2patool` executable, so its `assess` command reports structural and text-integrity evidence unless `--c2patool` is explicitly configured. Custom signal detectors still require host composition.
+Verification and signal detection are dependency-injected workflow services. The CLI, `Get-OfficeDocumentProvenance` and Studio pass `OfficeC2paVerifier` unless `c2patool` is configured; `audit` and `check` do not verify. No trust material, vendor APIs or `c2patool` executable is bundled. Custom signal detectors require host composition.
 
 ### Configure a verifier
 
 ```sh
+officeimo provenance assess photo.jpg --trust-anchors /path/to/anchors.pem
 officeimo provenance doctor --c2patool /path/to/c2patool
 officeimo provenance assess photo.jpg --c2patool /path/to/c2patool --trust-anchors /path/to/anchors.pem
 ```
 
-`doctor` executes the selected tool with `--version` and checks process containment. It does not inspect an asset or validate a trust list. `assess` and `batch assess` accept `--c2patool`, optional `--trust-anchors` and `--allowed-list` PEM paths, and `--verification-timeout-seconds` (1–300, default 30). They keep network resolution disabled. Configure only an executable you trust. A recognized credential can still be `Untrusted` when its signer is outside the configured trust policy. A provider error or unavailable tool is not evidence that credentials are absent.
+`doctor` executes the selected tool with `--version` and checks process containment. It does not inspect an asset or validate a trust list. `assess` and `batch assess` accept `--trust-anchors` and `--allowed-list` PEM paths, `--verification-timeout-seconds` (1–300, default 30), and `--c2patool` to use that program instead of the built-in verifier. They keep network resolution disabled. Configure only an executable you trust. A recognized credential can still be `Untrusted` when its signer is outside the configured trust policy. A provider error or unavailable tool is not evidence that credentials are absent.
 
 The standalone CLI archive configuration is in [Build/Tool](../Build/Tool/README.md). The NuGet tool remains available; neither distribution bundles c2patool or detector credentials.
 

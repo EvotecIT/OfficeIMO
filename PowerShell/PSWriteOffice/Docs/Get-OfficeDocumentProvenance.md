@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficeDocumentProvenance
 ## SYNOPSIS
-Collects structural, text-integrity, and optional provider verification evidence for a file.
+Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.
 
 ## SYNTAX
 ### Path (Default)
@@ -20,13 +20,16 @@ Get-OfficeDocumentProvenance -LiteralPath <string[]> [-Options <Object[]>] [-C2p
 ```
 
 ## DESCRIPTION
+Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them a genuine credential is reported as Untrusted, because its signer cannot be confirmed.
+
 The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png
+$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -Options @{ Verification = @{ TrustAnchorsPath = (Convert-Path .\anchors.pem) } }
+$evidence.Verification | Select-Object Status, Findings
 $evidence.Structural | Select-Object Format, HasC2paManifest
 $evidence.TextIntegrity
 ```
@@ -43,7 +46,7 @@ Network access remains disabled unless enabled in the supplied assessment option
 ## PARAMETERS
 
 ### -C2paToolPath
-Explicit c2patool executable path or controlled command name used for cryptographic verification.
+Path of a c2patool executable to verify with instead of the built-in verifier.
 
 ```yaml
 Type: String

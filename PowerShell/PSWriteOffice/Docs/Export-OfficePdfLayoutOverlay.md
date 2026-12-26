@@ -56,7 +56,7 @@ Format setting.
 Type: OfficeImageExportFormat
 Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
 Aliases: None
-Possible values: Png, Svg, Jpeg, Tiff, Webp, Bmp, Pbm, Tga, Icon, Gif
+Possible values: Png, Svg, Jpeg, Tiff, Webp, Bmp, Pbm, Tga, Icon, Gif, Avif
 
 Required: False
 Position: named

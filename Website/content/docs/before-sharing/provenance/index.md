@@ -30,7 +30,18 @@ Console.WriteLine($"Generative AI declared: {provenance.HasGenerativeAiDeclarati
 
 `OfficeDocument.Inspect` comes with the `OfficeIMO` package and covers Word, Excel, PowerPoint, Visio, OpenDocument, EPUB and PDF files.
 
-`Manifest` summarises what a Content Credentials record claims: the app that wrote it, its steps, the AI model named for a step, its ingredients and the certificate subject. These are the record's own statements. Inspection checks the structure; it does not verify the signature or the signer. Use `OfficeIMO.Provenance.C2pa` with a `c2patool` you trust for verification.
+`Manifest` summarises what a Content Credentials record claims: the app that wrote it, its steps, the AI model named for a step, its ingredients and the certificate subject. These are the record's own statements. Inspection checks the structure; it does not verify the signature or the signer. Verification is a separate step, offline and without another program:
+
+```csharp
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+OfficeProvenanceVerificationResult result = new OfficeC2paVerifier().Verify("photo.jpg",
+    new OfficeProvenanceVerificationOptions { TrustAnchorsPath = "anchors.pem" });
+Console.WriteLine(result.Status);
+```
+
+`OfficeC2paVerifier` is in the `OfficeIMO.Security` package. `Invalid` means the content or the record was changed after signing. `Untrusted` means everything matches, but the certificate authorities in your anchors file don't cover the signer; without such a file that is the best possible result.
 
 ## Remove only provenance
 
@@ -97,7 +108,7 @@ officeimo provenance batch remove .\one.docx .\two.pdf --output-directory .\clea
 officeimo provenance audit .\documents --format sarif > provenance.sarif
 ```
 
-The commands cover the same formats as the libraries plus images, PDF, HTML and Markdown. Results use the `officeimo.provenance.result.v2` schema, shared with Studio. The [command guide](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Tool#provenance-workflows) lists every option, including verification with `c2patool`.
+The commands cover the same formats as the libraries plus images, PDF, HTML and Markdown. Results use the `officeimo.provenance.result.v2` schema, shared with Studio. The [command guide](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Tool#provenance-workflows) lists every option.
 
 In PowerShell, `Get-OfficeDocumentProvenance` reports the same evidence, and `Remove-OfficeHiddenData` with `New-OfficeHiddenDataOptions -Kind Default, Provenance` removes it together with other hidden data. See [Clean files before sharing](/docs/pswriteoffice/before-sharing/#content-credentials-and-ai-labels).
 

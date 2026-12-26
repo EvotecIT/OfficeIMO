@@ -34,7 +34,7 @@ internal static partial class OfficeC2paManifestStore {
         while (cursor < storeEnd) {
             if (!TryReadBox(data, cursor, storeEnd - cursor, out _, out ulong boxLength, out string type) || boxLength > int.MaxValue) return null;
             if (type == "jumb" && TryOpenSuperbox(data, cursor, (int)boxLength, out byte[] uuid, out string label, out _, out _) &&
-                (SameUuid(uuid, StandardManifestUuid) || SameUuid(uuid, UpdateManifestUuid))) {
+                (SameUuid(uuid, StandardManifestUuid) || SameUuid(uuid, LegacyManifestUuid) || SameUuid(uuid, UpdateManifestUuid))) {
                 manifestCount++;
                 manifestIdentities.Add(Convert.ToBase64String(digest.ComputeHash(data, cursor, (int)boxLength)));
                 activeOffset = cursor;
@@ -142,7 +142,7 @@ internal static partial class OfficeC2paManifestStore {
     }
 
     /// <summary>Opens a JUMBF superbox: returns its description UUID and label, and the range of its child boxes.</summary>
-    private static bool TryOpenSuperbox(byte[] data, int offset, int length, out byte[] uuid, out string label, out int contentOffset, out int end) {
+    internal static bool TryOpenSuperbox(byte[] data, int offset, int length, out byte[] uuid, out string label, out int contentOffset, out int end) {
         uuid = Array.Empty<byte>();
         label = string.Empty;
         contentOffset = 0;
@@ -189,7 +189,7 @@ internal static partial class OfficeC2paManifestStore {
         OfficeX509Name.TryRead(certificate, out signedBy, out issuer);
     }
 
-    private static string BaseLabel(string label) {
+    internal static string BaseLabel(string label) {
         // Assertion labels carry a version and an optional instance suffix, for example c2pa.actions.v2 or c2pa.ingredient__1.
         int instance = label.IndexOf("__", StringComparison.Ordinal);
         string name = instance >= 0 ? label.Substring(0, instance) : label;

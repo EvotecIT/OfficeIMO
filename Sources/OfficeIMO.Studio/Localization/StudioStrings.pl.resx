@@ -5076,13 +5076,13 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Importuj z aplikacji Pliki</value>
   </data>
   <data name="Provenance.ProviderTitle" xml:space="preserve">
-    <value>Opcjonalna weryfikacja C2PA</value>
+    <value>Weryfikacja Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Skonfiguruj plik wykonywalny, któremu ufasz. Żadne narzędzie nie jest pobierane. Weryfikacja odbywa się offline z limitem 30 sekund. Sprawdzenie gotowości dotyczy narzędzia, a nie zaufania do podpisującego. Ustawienia obowiązują w tej sesji.</value>
+    <value>Studio samo weryfikuje Content Credentials (C2PA), offline i z limitem 30 sekund. Bez kotwic zaufania nawet autentyczne poświadczenie jest oznaczane jako niezaufane, bo nie można potwierdzić, kto je podpisał. Aby zamiast tego użyć c2patool, podaj ścieżkę do kopii, której ufasz. Ustawienia obowiązują w tej sesji.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
-    <value>Ścieżka pliku wykonywalnego c2patool</value>
+    <value>Ścieżka pliku wykonywalnego c2patool (opcjonalnie)</value>
   </data>
   <data name="Provenance.TrustAnchors" xml:space="preserve">
     <value>Ścieżka PEM kotwic zaufania (opcjonalnie)</value>
@@ -5091,7 +5091,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Ścieżka PEM dozwolonych certyfikatów (opcjonalnie)</value>
   </data>
   <data name="Provenance.CheckProvider" xml:space="preserve">
-    <value>Sprawdź weryfikator</value>
+    <value>Sprawdź c2patool</value>
   </data>
   <data name="Provenance.Credentials" xml:space="preserve">
     <value>Content Credentials</value>
@@ -6744,13 +6744,13 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>{0} · {1} · usunięto bajtów: {2}</value>
   </data>
   <data name="Provenance.Provider.NotConfigured" xml:space="preserve">
-    <value>Nie skonfigurowano weryfikatora. Ocena jest dostępna i bez niego.</value>
+    <value>Używany jest wbudowany weryfikator.</value>
   </data>
   <data name="Provenance.Provider.Changed" xml:space="preserve">
-    <value>Konfiguracja się zmieniła. Sprawdź program, a potem ponownie oceń plik.</value>
+    <value>Konfiguracja się zmieniła. Oceń plik ponownie.</value>
   </data>
   <data name="Provenance.Provider.EnterPath" xml:space="preserve">
-    <value>Wpisz ścieżkę do zaufanego programu c2patool.</value>
+    <value>Używany jest wbudowany weryfikator. Podaj ścieżkę c2patool tylko wtedy, gdy chcesz użyć tego programu.</value>
   </data>
   <data name="Provenance.Provider.Checking" xml:space="preserve">
     <value>Sprawdzanie programu i izolacji procesu…</value>

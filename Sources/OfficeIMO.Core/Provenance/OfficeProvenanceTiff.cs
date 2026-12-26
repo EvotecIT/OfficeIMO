@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Provenance;
 
 internal static partial class OfficeProvenanceTiff {
-    private const ushort C2paTag = 0xCD41;
+    internal const ushort C2paTag = 0xCD41;
     private const ushort XmpTag = 700;
     private const ushort ByteType = 1;
     private const ushort ShortType = 3;
@@ -60,7 +60,10 @@ internal static partial class OfficeProvenanceTiff {
                         data, payloadOffset, payloadLength, options.MaxManifestBytes, options.MaxContainerEntries, out _);
                 string location = $"TIFF/IFD[{ifdIndex}]/0xCD41@{entry.Offset}";
                 context.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest, location, valid, entry.Count > long.MaxValue ? long.MaxValue : (long)entry.Count)
-                    .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, payloadOffset, payloadLength) : null));
+                    .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, payloadOffset, payloadLength) : null)
+                    .WithStore(options.CaptureC2paStores && entry.Type == UndefinedType &&
+                        TryGetPayload(data, entry, options.MaxManifestBytes, out int storeOffset, out int storeLength)
+                        ? OfficeC2paStoreLocation.Create(options, data, storeOffset, storeLength, storeOffset, storeLength) : null));
                 if (ifdIndex != 0) context.Diagnostics.Add($"The C2PA TIFF tag at IFD {ifdIndex} is not in the primary IFD.");
                 if (!ifd.TagsAreSorted) context.Diagnostics.Add($"The TIFF tags at IFD {ifdIndex} are not sorted in ascending order.");
             }

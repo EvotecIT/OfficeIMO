@@ -246,7 +246,7 @@ Output image encoding. File destinations infer it when omitted.
 Type: OfficeImageExportFormat
 Parameter Sets: Path, PathSheet, PathRange, PathChart, PathFile, PathFileSheet, PathFileRange, PathFileChart, LiteralPath, LiteralPathSheet, LiteralPathRange, LiteralPathChart, LiteralPathFile, LiteralPathFileSheet, LiteralPathFileRange, LiteralPathFileChart, Document, DocumentSheet, DocumentRange, DocumentChart, DocumentFile, DocumentFileSheet, DocumentFileRange, DocumentFileChart, Text, TextFile
 Aliases: None
-Possible values: Png, Svg, Jpeg, Tiff, Webp, Bmp, Pbm, Tga, Icon, Gif
+Possible values: Png, Svg, Jpeg, Tiff, Webp, Bmp, Pbm, Tga, Icon, Gif, Avif
 
 Required: False
 Position: named
