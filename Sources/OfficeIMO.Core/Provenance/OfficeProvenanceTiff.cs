@@ -329,18 +329,19 @@ internal static partial class OfficeProvenanceTiff {
             _ => OfficeProvenanceBinary.ReadUInt64(output, offset, ifd.LittleEndian)
         };
         int link = ifd.BigTiff ? 8 : 4;
-        TiffIfd? preceding = null;
+        ulong precedingOffset = 0;
         for (int step = 0; step < ifds.Count; step++) {
             ulong next = Read(link, ifd.NextFieldSize);
             if (next == 0) return false;
             if (next == (ulong)ifd.Offset) {
+                TiffIfd? preceding = ifds.Find(item => (ulong)item.Offset == precedingOffset);
                 if (preceding != null && HasOverlappingIfdRewriteStorage(data, ifds, preceding, maximumContainerEntries)) {
                     throw new InvalidDataException("TIFF IFD rewrite overlaps retained value or image data.");
                 }
                 Buffer.BlockCopy(output, ifd.NextFieldOffset, output, link, ifd.NextFieldSize);
                 return true;
             }
-            preceding = ifds.Find(item => (ulong)item.Offset == next);
+            precedingOffset = next;
             link = checked((int)next + ifd.CountFieldSize + (int)Read((int)next, ifd.CountFieldSize) * ifd.EntrySize);
         }
         return false;
