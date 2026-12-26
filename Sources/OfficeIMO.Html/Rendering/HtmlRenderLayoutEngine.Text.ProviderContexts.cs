@@ -221,17 +221,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    // Measuring, splitting and painting a word ask for the same glyphs. Short texts are kept for this conversion only.
+    private const int MaximumShapedWords = 512;
+    private const int MaximumShapedWordLength = 64;
+    private readonly Dictionary<(string Text, IOfficeFontProgram Font, OfficeTextDirection Direction, string? Language,
+        OfficeTextFeatureSettings Features, bool ResolvedRun), OfficeTextShapingResult> _shapedWords = new();
+
     private OfficeTextShapingResult? ShapeConfiguredText(string logicalText, IOfficeFontProgram font,
         OfficeFontInfo fontInfo, HtmlRenderBoxStyle style, OfficeTextDirection direction,
         IOfficeTextShapingProvider provider, bool resolvedDirectionalRun = false) {
         CheckCancellation();
+        string? language = _options.TextShapingLanguage ?? style.Language;
+        var key = (logicalText, font, direction, language, style.TextFeatureSettings, resolvedDirectionalRun);
+        // A provider of the host may observe or vary its calls.
+        bool reusable = logicalText.Length <= MaximumShapedWordLength && provider is IOfficeDeterministicTextShapingProvider;
+        if (reusable && _shapedWords.TryGetValue(key, out OfficeTextShapingResult? known)) return known;
         OfficeTextShapingResult? result = provider.ShapeText(new OfficeTextShapingRequest(
             logicalText, font.DisplayName ?? fontInfo.FamilyName, font is OfficeTrueTypeFont trueType ? trueType.FontDataForShaping : font.GetFontDataForShaping(), font.IsOpenTypeCff,
-            font.UnitsPerEm, direction, _options.TextShapingLanguage ?? style.Language, _cancellationToken, font.CollectionIndex,
+            font.UnitsPerEm, direction, language, _cancellationToken, font.CollectionIndex,
             (font as IOfficeVariableFontProgram)?.VariationCoordinatesForShaping, cloneFontData: false,
             fontProgramCacheKey: font, featureSettings: style.TextFeatureSettings,
             resolvedDirectionalRun: resolvedDirectionalRun));
         CheckCancellation();
+        if (reusable && result != null && _shapedWords.Count < MaximumShapedWords) _shapedWords[key] = result;
         return result;
     }
 

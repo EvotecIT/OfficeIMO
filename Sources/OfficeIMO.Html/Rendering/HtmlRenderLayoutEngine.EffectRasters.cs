@@ -11,7 +11,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private const double EffectRasterScale = 2D;
     private double _effectPixels;
 
-    private readonly record struct PaintRaster(OfficeRasterImage Image, double X, double Y, double Scale);
+    private static readonly byte[] MeasuredEffectImage = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1), OfficeImageExportFormat.Png);
+    // Set while only the bounds of effects are needed.
+    private bool _measuresEffects;
+    // Set when a drawn effect was replaced by its unchanged content.
+    private bool _leftEffectUndrawn;
+
+    // The image is null while effects are only measured.
+    private readonly record struct PaintRaster(OfficeRasterImage? Image, int PixelWidth, int PixelHeight, double X, double Y, double Scale);
 
     private bool TryReserveEffectPixels(double pixels) {
         if (_effectPixels + pixels > MaximumEffectDocumentPixels) return false;
@@ -34,6 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!(width > 0D && height > 0D) || double.IsInfinity(width) || double.IsInfinity(height)) return null;
         scale = Math.Min(scale, Math.Sqrt(EffectRasterLimit / width / height) * 0.99D);
         if (width * scale < 1D || height * scale < 1D || !FitsEffectRaster(width * scale, height * scale) || !TryReserveEffectPixels(width * scale * height * scale)) return null;
+        if (_measuresEffects) return new PaintRaster(null, (int)OfficeRasterScaleLimiter.CeilingPixels(width * scale), (int)OfficeRasterScaleLimiter.CeilingPixels(height * scale), left, top, scale);
         var page = new HtmlRenderPage(1, width, height, visuals.Select((visual, index) => visual.Translate(-left, -top, index)), fonts: _fonts);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(page.CreateDrawing(_cancellationToken), new OfficeDrawingRasterRenderOptions {
             Scale = scale,
@@ -42,11 +50,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             MaxRasterPixels = _options.MaxRasterPixels,
             CancellationToken = _cancellationToken
         });
-        return new PaintRaster(image, left, top, scale);
+        return new PaintRaster(image, image.Width, image.Height, left, top, scale);
     }
 
     private PaintRaster BlurRaster(PaintRaster raster, double deviation) {
-        if (deviation <= 0D) return raster;
+        if (deviation <= 0D || raster.Image == null) return raster;
         OfficeRasterImage image = OfficeRasterFilters.GaussianBlur(raster.Image, Math.Max(0.1D, deviation * raster.Scale), _cancellationToken);
         // A wide blur is computed on few pixels. Enlarging it here keeps viewers from showing them as blocks.
         double enlarge = Math.Min(1D / raster.Scale, Math.Sqrt(EffectRasterLimit / image.Width / image.Height));
@@ -61,7 +69,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static double BlurScale(double deviation) => Math.Min(EffectRasterScale, 6D / Math.Max(0.01D, deviation));
 
     private HtmlRenderImage? CreateRasterVisual(PaintRaster raster, double sourceWidth, double sourceHeight, double x, double y, string? altText, string? source) =>
-        EncodeEffectRaster(raster.Image) is { } png ? new(png, "image/png", x, y, sourceWidth, sourceHeight, 0, altText, source: source) : null;
+        (raster.Image == null ? MeasuredEffectImage : EncodeEffectRaster(raster.Image)) is { } png ? new(png, "image/png", x, y, sourceWidth, sourceHeight, 0, altText, source: source) : null;
 
     // MaxResourceBytes limits what a page loads. These bitmaps are output, and null means one exceeds the output limit.
     private byte[]? EncodeEffectRaster(OfficeRasterImage image) {
@@ -88,8 +96,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return mapped;
     }
 
-    private void ReportUndrawnEffect(string message, string source, string detail) =>
+    private void ReportUndrawnEffect(string message, string source, string detail) {
+        _leftEffectUndrawn = true;
         AddUnsupported(HtmlRenderDiagnosticCodes.CssPropertyUnsupported, message, source, detail, OfficeConversionLossKind.Omission);
+    }
 
     /// <summary>
     /// Keeps the text of rasterized paint searchable, selectable and accessible without showing it a second time.
