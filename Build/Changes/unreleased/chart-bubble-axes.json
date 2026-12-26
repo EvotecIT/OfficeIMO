@@ -1,6 +1,6 @@
 {
   "kind": "changed",
-  "pr": 4919,
+  "pr": 4932,
   "packages": [
     "OfficeIMO.Word",
     "OfficeIMO.Excel",
