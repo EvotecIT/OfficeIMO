@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Rtf;
 
@@ -911,12 +912,22 @@ internal static class RtfToMarkdownConverter {
         }
     }
 
+    /// <summary>Whether a stated size differs from the picture's own size. An own size that can't be read counts as different.</summary>
     private static bool DiffersFromOwnSize(RtfImage image, OfficeLength? width, OfficeLength? height) {
-        return (width != null || height != null) && OfficePictureSize.Differs(GetOwnSize(image), width, height);
+        if (width == null && height == null) return false;
+        OfficeImageInfo? own = GetOwnSize(image);
+        return own == null || OfficePictureSize.Differs(own, width, height);
     }
 
     private static OfficeImageInfo? GetOwnSize(RtfImage image) {
-        if (!OfficeImageReader.TryIdentifyByContent(image.Data, null, out OfficeImageInfo? info) || info.Width <= 0 || info.Height <= 0) {
+        byte[] data = image.Data;
+        if (image.Format == OfficeImageFormat.Dib && data.Length >= 40 && OfficeDibHeaderLayout.IsSupportedWindowsInfoHeaderSize(BitConverter.ToInt32(data, 0))) {
+            // A bitmap in RTF has no file header, so only its own header states the size. A negative height means top-down rows.
+            int width = BitConverter.ToInt32(data, 4), height = BitConverter.ToInt32(data, 8);
+            if (width > 0 && height != 0 && height != int.MinValue) return new OfficeImageInfo(image.Format, width, Math.Abs(height));
+        }
+
+        if (!OfficeImageReader.TryIdentifyByContent(data, null, out OfficeImageInfo? info) || info.Width <= 0 || info.Height <= 0) {
             // A metafile states its size in hundredths of a millimeter, every other picture in pixels.
             double dpi = image.Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf ? 2540D : 96D;
             info = image.SourceWidth > 0 && image.SourceHeight > 0

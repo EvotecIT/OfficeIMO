@@ -1055,6 +1055,12 @@ public class RtfMarkdownConverterTests {
         scaled.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red))).ScaleXPercent = 200;
         Assert.Contains("{width=40 height=10}", scaled.ToMarkdown(saving).ToMarkdown(), StringComparison.Ordinal);
 
+        // A bitmap states its size only in its own header, and an unknown own size can't be matched.
+        string bitmap = "28000000" + "14000000" + "0A000000" + "01001800" + new string('0', 48);
+        Load(@"Text {\pict\dibitmap0\picwgoal300\pichgoal150 " + bitmap + @"}\par").ToMarkdown(saving);
+        AssertLoss(@"Text {\pict\dibitmap0\picwgoal1500\pichgoal750 " + bitmap + "}", saving);
+        AssertLoss(@"Text {\pict\dibitmap0\picwgoal300\pichgoal150 0102}", saving);
+
         string Picture(string size) => @"{\pict\pngblip\picw20\pich10" + size + " " + payload + "}";
         static RtfDocument Load(string body) => RtfDocument.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(@"{\rtf1\ansi " + body + "}")));
         static void AssertLoss(string body, RtfMarkdownExportOptions options) =>
