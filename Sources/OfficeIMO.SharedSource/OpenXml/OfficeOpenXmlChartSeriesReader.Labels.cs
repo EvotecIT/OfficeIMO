@@ -330,7 +330,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             // Labels linked to their cells have no format of their own.
             current.NumberFormat = OfficeOpenXmlChartSourceFormats.FollowsCells(labels) ? null
                 : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(labels, "data label") ?? "General";
-        if (!current.Visible) return current;
+        // Typed text shows a bubble label, with its box, whatever parts are turned off.
+        if (!current.Visible && !(bubble && labels.Child(NsC, "tx").Exists)) return current;
         foreach (OfficeXmlNode child in labels.Children()) {
             if (child.NamespaceId == NsC) {
                 switch (child.LocalName) {

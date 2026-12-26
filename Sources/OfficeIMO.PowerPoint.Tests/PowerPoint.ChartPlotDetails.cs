@@ -226,6 +226,23 @@ public sealed class PowerPointChartPlotDetailsTests {
         }
     }
 
+    // The box of a label belongs to that label, also when only its typed text shows it.
+    [Theory]
+    [InlineData(58)]
+    [InlineData(79)]
+    public void TypedBubbleLabelsKeepTheirOwnBox(int number) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "BubbleLabels", "bubble-labels.pptx"));
+        PowerPointChart chart = document.Slides[number - 1].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => space.Descendants<C.DataLabel>().Single().GetFirstChild<C.ChartText>()!
+            .InsertAfterSelf(new C.ChartShapeProperties("<c:spPr xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+                "<a:solidFill><a:srgbClr val=\"FFFF00\"/></a:solidFill><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:ln></c:spPr>")));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        string svg = OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot!));
+        Assert.Single(Regex.Matches(svg, "<rect [^>]*fill=\"#FFFF00\" stroke=\"#FF0000\"").Cast<Match>());
+        Assert.Contains(">Own text</text>", svg, StringComparison.Ordinal);
+    }
+
     // A field is reported even when the label shows nothing else, and a caller can hide all labels.
     [Fact]
     public void BubbleLabelsAreNeverLeftOutSilently() {
