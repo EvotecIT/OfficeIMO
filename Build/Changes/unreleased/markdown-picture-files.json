@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4929,
+  "packages": [
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Markdown.Html",
+    "OfficeIMO.Word.Markdown"
+  ],
+  "description": "Converting RTF to Markdown with `OfficeConverter` now saves the pictures beside the Markdown file, or embeds them when the Markdown goes to a stream, instead of linking to files that don't exist. HTML to Markdown reports embedded images it leaves out because their data is broken when `ImageExportMode` is `Files`. Word to Markdown gives embedded images their real type, SVG included, instead of labelling most of them as PNG."
+}

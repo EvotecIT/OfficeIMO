@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Markdown {
             if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Files) {
                 effectiveOptions.ImageFileNamePrefix = Path.GetFileNameWithoutExtension(markdownPath) + "-";
                 if (string.IsNullOrEmpty(effectiveOptions.ImageDirectory)) effectiveOptions.ImageDirectory = markdownFolder;
-                else effectiveOptions.ImagePathPrefix = WordToMarkdownConverter.EncodeLinkPath(MakeMarkdownRelativePath(markdownFolder, effectiveOptions.ImageDirectory!));
+                else effectiveOptions.ImagePathPrefix = OfficeMarkdownLinkPath.Encode(MakeMarkdownRelativePath(markdownFolder, effectiveOptions.ImageDirectory!));
             }
 
             if (effectiveOptions.VisualFallbackMode != WordMarkdownVisualFallbackMode.SvgFile) {
@@ -30,14 +30,14 @@ namespace OfficeIMO.Word.Markdown {
                 string sidecarDirectoryName = string.IsNullOrEmpty(markdownFileName) ? "assets" : markdownFileName + ".assets";
                 effectiveOptions.VisualFallbackDirectory = Path.Combine(markdownDirectory, sidecarDirectoryName);
                 if (string.IsNullOrEmpty(effectiveOptions.VisualFallbackPathPrefix)) {
-                    effectiveOptions.VisualFallbackPathPrefix = WordToMarkdownConverter.EncodeLinkPath(sidecarDirectoryName);
+                    effectiveOptions.VisualFallbackPathPrefix = OfficeMarkdownLinkPath.Encode(sidecarDirectoryName);
                 }
                 return effectiveOptions;
             }
 
             effectiveOptions.VisualFallbackFileNamePrefix = Path.GetFileNameWithoutExtension(markdownPath) + "-";
             if (string.IsNullOrEmpty(effectiveOptions.VisualFallbackPathPrefix)) {
-                effectiveOptions.VisualFallbackPathPrefix = WordToMarkdownConverter.EncodeLinkPath(MakeMarkdownRelativePath(markdownDirectory, effectiveOptions.VisualFallbackDirectory!));
+                effectiveOptions.VisualFallbackPathPrefix = OfficeMarkdownLinkPath.Encode(MakeMarkdownRelativePath(markdownDirectory, effectiveOptions.VisualFallbackDirectory!));
             }
 
             return effectiveOptions;

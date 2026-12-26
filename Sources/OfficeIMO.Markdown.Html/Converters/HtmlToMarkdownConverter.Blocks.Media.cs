@@ -44,6 +44,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (string.IsNullOrWhiteSpace(preferredSrc)) {
+            if (imageElement == null) ReportBrokenImage(element, ResolvePictureSourceCandidates(element, context), context);
             if (hasUnsafePictureCandidate) {
                 return Array.Empty<IMarkdownBlock>();
             }

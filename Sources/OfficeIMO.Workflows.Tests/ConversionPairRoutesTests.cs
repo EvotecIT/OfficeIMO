@@ -279,6 +279,27 @@ public sealed class ConversionPairRoutesTests {
         } finally { Directory.Delete(directory, recursive: true); }
     }
 
+    [Fact]
+    public async Task RtfMarkdownSavesPicturesBesideTheMarkdownFile() {
+        byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20, 10, OfficeColor.Red));
+        byte[] rtf = Encoding.ASCII.GetBytes(@"{\rtf1\ansi Marker {\pict\pngblip\picwgoal300\pichgoal150 " + Convert.ToHexString(png) + @"}\par}");
+        string directory = Directory.CreateTempSubdirectory("officeimo-rtf-pictures-").FullName;
+        try {
+            string input = Path.Combine(directory, "source.rtf"), output = Path.Combine(directory, "my notes.md");
+            await File.WriteAllBytesAsync(input, rtf);
+            await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions { RouteId = "rtf-markdown", LossPolicy = OfficeLossPolicy.Fail });
+            Assert.Contains("](my%20notes-image-1.png)", await File.ReadAllTextAsync(output), StringComparison.Ordinal);
+            Assert.Equal(png, await File.ReadAllBytesAsync(Path.Combine(directory, "my notes-image-1.png")));
+
+            // A renamed Markdown file must not replace the pictures of the first one.
+            OfficeConversionReport renamed = await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions {
+                RouteId = "rtf-markdown", FileConflict = OfficeFileConflictPolicy.Rename
+            });
+            Assert.Contains("](data:image/png;base64,", await File.ReadAllTextAsync(renamed.OutputPath!), StringComparison.Ordinal);
+            Assert.Equal(4, Directory.GetFiles(directory).Length);
+        } finally { Directory.Delete(directory, recursive: true); }
+    }
+
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> ConvertFileAsync(string route, string sourceExtension,
         byte[] source, string targetExtension, OfficeWorkflowRouteOptions? settings = null) {
         string directory = Directory.CreateTempSubdirectory("officeimo-pair-route-").FullName;

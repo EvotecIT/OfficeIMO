@@ -127,6 +127,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return true;
         }
 
+        ReportBrokenImage(element, candidates, context);
         return false;
     }
 

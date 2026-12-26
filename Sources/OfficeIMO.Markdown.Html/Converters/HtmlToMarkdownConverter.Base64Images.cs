@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using OfficeIMO.Html;
 
 namespace OfficeIMO.Markdown.Html;
@@ -34,6 +35,20 @@ internal sealed partial class HtmlToMarkdownConverter {
             default:
                 return true;
         }
+    }
+
+    /// <summary>Reports a picture that is left out because its embedded data can't be decoded and no other source is usable.</summary>
+    private static void ReportBrokenImage(IElement element, IEnumerable<string> candidates, ConversionContext context) {
+        if (context.Options.ImageExportMode != OfficeImageExportMode.Files
+            || !candidates.Any(source => HtmlImageDataUri.TryParse(source, out var dataUri) && dataUri.IsBase64 && !dataUri.TryDecodeBytes(out _))
+            || !context.ReportedBrokenImages.Add(element)) return;
+        context.Diagnostics.Add(new HtmlDiagnostic(
+            "OfficeIMO.Markdown.Html",
+            HtmlConversionDiagnosticCodes.ResourceDecodeFailed,
+            "An embedded image was left out because its data could not be decoded.",
+            OfficeDiagnosticSeverity.Warning,
+            source: !string.IsNullOrEmpty(element.Id) ? "#" + element.Id : "img",
+            lossKind: OfficeConversionLossKind.Omission));
     }
 
     private static bool IsBase64ImageDataUri(string? source) {
