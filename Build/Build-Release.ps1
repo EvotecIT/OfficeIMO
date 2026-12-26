@@ -11,7 +11,8 @@ and that the change files in Build/Changes are valid, and stops when they are no
 After the publisher reports the published release, it folds the unreleased
 changes into the changelog file for the version the publisher resolved and
 replaces that GitHub release's notes with it. Commit the changed Build/Changes
-files with the release. -JsonOnly only writes the configuration.
+files with the release. Last, Publish releases Studio from the same commit with
+Studio/Publish-StudioRelease.ps1. -JsonOnly only writes the configuration.
 .EXAMPLE
 ./Build/Build-Release.ps1
 .EXAMPLE
@@ -81,4 +82,11 @@ if (Get-Command gh -CommandType Application -ErrorAction SilentlyContinue) {
     if ($LASTEXITCODE -ne 0) { Write-Warning "Could not update the notes of the $tag release. Paste $releaseNotesPath into it." }
 } else {
     Write-Warning "GitHub CLI not found. Paste $releaseNotesPath into the $tag release."
+}
+
+# The libraries are out at this point, so a Studio problem is reported with the command that continues it.
+try {
+    & "$PSScriptRoot/Studio/Publish-StudioRelease.ps1" -Source $tag
+} catch {
+    Write-Error "$tag is published, but Studio is not: $($_.Exception.Message) Continue with ./Build/Studio/Publish-StudioRelease.ps1 -Source $tag" -ErrorAction Continue
 }

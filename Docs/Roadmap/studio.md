@@ -69,10 +69,9 @@ The desktop app for Windows and Linux and the native apps for Mac, iPad and iPho
 
 - **Opening files from Explorer**: Register Studio for PDF and its supported conversion formats in the Windows installer, including Open With and default apps. Check that double-clicking a file opens it in the running window.
 - **Linux app icons**: Install icons in several sizes or as SVG with the Debian package, which has a single 512-pixel image today.
-- **Installation checks**: Check installing, launching, editing, upgrading and removing the released packages on every offered system and processor. Keep settings on purpose, and offer a clear way to remove local history and recovery data.
+- **Installation checks**: Extend the release checks, which install, start, upgrade and remove every package, with opening and editing a document. Offer a clear way to remove local history and recovery data.
 - **Flatpak and RPM**: Publish Studio on Flathub and as an RPM for x64 and Arm64, with file access through the desktop's file chooser and the Debian package's file types. Check both on Fedora and another Flatpak system.
-- **Microsoft Store, WinGet and Scoop**: Complete acceptance in the Microsoft Store, [WinGet](https://github.com/microsoft/winget-pkgs/pull/446229) and Scoop, and document each channel's update path.
-- **Studio with every library release**: Release Studio together with each OfficeIMO release, and use the same signed files for the Store, WinGet and Scoop entries.
+- **Scoop**: Publish the manifest that every release prepares once the [Scoop Extras request](https://github.com/ScoopInstaller/Extras/issues/19317) is accepted, and update it with each release.
 - **Updates for direct downloads**: Define the update source, signatures, version checks, rollback and failed-update recovery before adding automatic updates. Keep manual and store updates supported.
 - **Open in Studio from a browser**: Add an optional browser extension that sends a chosen document to Studio over a small, authenticated local connection. Accept only known extensions and handle pages that need sign-in explicitly.
 
@@ -91,5 +90,5 @@ The desktop app for Windows and Linux and the native apps for Mac, iPad and iPho
 
 ## Apple app distribution
 
-- **Mac App Store and App Store**: Publish the Mac, iPad and iPhone apps under one App Store listing, with TestFlight betas. Check signing, privacy details and third-party notices in the exact released files.
+- **Mac App Store and App Store**: Publish the Mac, iPad and iPhone apps under one App Store listing, with a TestFlight beta requested by every OfficeIMO release. Check signing, privacy details and third-party notices in the exact released files.
 - **Direct Mac download**: Add a notarized DMG to the GitHub release and check it with Gatekeeper. Use the same sandbox and permissions as the App Store version.

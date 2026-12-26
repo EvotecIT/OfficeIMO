@@ -37,6 +37,10 @@ The native Mac app uses the App Sandbox, user-selected document access and the s
 
 ## TestFlight and App Review
 
+Every OfficeIMO release requests a TestFlight build through the **TestFlight** workflow, once Studio for Windows and Linux is published. The request only records the wish: a trusted Mac with the enrolled PowerForge worker builds and uploads it, and reports the result as a commit status. The worker accepts requests from people with write access, so the release script sends it rather than a workflow. App Review is never requested automatically.
+
+The **Studio Apple monitor** and **Studio Apple screenshots** workflows are switched off. Both need a self-hosted Mac, and the monitor's Mac also holds App Store credentials, which this public repository must not reach. Screenshots are captured from a private repository instead. Run `powerforge apple-release Doctor` on the trusted Mac to check the App Store setup.
+
 Load App Store Connect credentials from the trusted builder's private profile. Keep keys, provisioning profiles, worker policy and durable receipts outside Git. Use the same PowerForge release owner for both platforms:
 
 ```text

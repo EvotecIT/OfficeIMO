@@ -12,7 +12,7 @@ namespace OfficeIMO.Studio.Features.Shell;
 /// time it opens, so labels, shortcuts, availability and unavailable reasons match the palette and the macOS menu bar.
 /// </summary>
 public sealed partial class MainWindow {
-    internal const string DocumentationUri = "https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Studio";
+    internal const string DocumentationUri = "https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Studio";
     internal const string ReportProblemUri = "https://github.com/EvotecIT/OfficeIMO/issues";
     private MenuFlyout? _appMenu;
 

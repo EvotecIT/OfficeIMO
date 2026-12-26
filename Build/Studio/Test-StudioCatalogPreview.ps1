@@ -9,7 +9,7 @@ function gh {
         id = 42
         tag_name = 'Studio-v1.2.3'
         published_at = '2026-01-01'
-        draft = $case -eq 'draft'
+        draft = $case -like '*draft'
         prerelease = $case -eq 'preview'
         assets = @()
     }
@@ -18,18 +18,18 @@ function gh {
     if ($case -eq 'digest') { $asset.digest = ''; $release.assets = @($asset) }
     $LASTEXITCODE = 0
     Set-Variable -Name LASTEXITCODE -Scope 1 -Value 0
-    $release | ConvertTo-Json -Depth 4
+    ConvertTo-Json -InputObject @($release) -Depth 4
 }
-foreach ($case in 'draft', 'preview', 'replaced', 'missing', 'duplicate', 'digest', 'library') {
+foreach ($case in 'draft', 'allowed draft', 'preview', 'replaced', 'missing', 'duplicate', 'digest', 'library') {
     $id = if ($case -eq 'replaced') { 43 } else { 42 }
     $tag = if ($case -eq 'library') { 'OfficeIMO-v4.0.0' } else { 'Studio-v1.2.3' }
     try {
-        & $preview -Tag $tag -Workspace $workspace -ReleaseId $id
+        & $preview -Tag $tag -Workspace $workspace -ReleaseId $id -AllowDraft:($case -eq 'allowed draft')
         throw "Unexpected success for $case."
     } catch {
         if ($case -eq 'library') {
             if ($_.Exception -isnot [System.Management.Automation.ParameterBindingException]) { throw }
-        } elseif ($case -in 'missing','duplicate','digest') {
+        } elseif ($case -in 'allowed draft', 'missing', 'duplicate', 'digest') {
             if ($_.Exception.Message -notlike 'Missing, duplicate or unverified asset windows-release-manifest.json*') { throw }
         } elseif ($_.Exception.Message -notlike 'Expected the same published stable*') { throw }
     }
