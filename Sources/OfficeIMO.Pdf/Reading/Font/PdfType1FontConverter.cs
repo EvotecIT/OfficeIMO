@@ -219,7 +219,8 @@ internal static partial class PdfType1FontConverter {
             if (!TryReadInteger(data, ref cursor, out int index) || !TryReadInteger(data, ref cursor, out int length) ||
                 index < 0 || index >= Math.Max(declared, 1) || length < 0 || !TryReadBinaryStart(data, ref cursor) ||
                 length > data.Length - cursor) continue;
-            subrs[index] = DecryptCharString(data, cursor, length, lenIv);
+            // Fonts for two resolutions repeat the array; the glyphs belong to the first one.
+            if (!subrs.ContainsKey(index)) subrs[index] = DecryptCharString(data, cursor, length, lenIv);
             cursor += length;
         }
         return subrs;

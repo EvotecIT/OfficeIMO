@@ -28,14 +28,15 @@ internal static partial class ResourceResolver {
 
     /// <summary>
     /// Reads a CIDFontType2 CIDToGIDMap. An empty array means the identity mapping; null means the
-    /// font is not a CIDFontType2 font or the stream is unusable.
+    /// font is not a font of the wanted kind or the stream is unusable.
     /// </summary>
-    internal static byte[]? TryReadCidToGlyphMap(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects) {
+    internal static byte[]? TryReadCidToGlyphMap(PdfDictionary font, Dictionary<int, PdfIndirectObject> objects,
+        string descendantSubtype = "CIDFontType2") {
         if (!string.Equals(font.Get<PdfName>("Subtype")?.Name, "Type0", StringComparison.Ordinal) ||
             !font.Items.TryGetValue("DescendantFonts", out PdfObject? descendantsObject) ||
             ResolveArray(descendantsObject, objects) is not { Items.Count: > 0 } descendants ||
             ResolveDict(descendants.Items[0], objects) is not PdfDictionary descendant ||
-            !string.Equals(descendant.Get<PdfName>("Subtype")?.Name, "CIDFontType2", StringComparison.Ordinal)) return null;
+            !string.Equals(descendant.Get<PdfName>("Subtype")?.Name, descendantSubtype, StringComparison.Ordinal)) return null;
         if (!descendant.Items.TryGetValue("CIDToGIDMap", out PdfObject? mapObject)) return Array.Empty<byte>();
         PdfObject? map = ResolveObject(mapObject, objects);
         if (map is PdfName { Name: "Identity" }) return Array.Empty<byte>();

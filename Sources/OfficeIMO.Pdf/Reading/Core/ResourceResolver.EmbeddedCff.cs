@@ -44,7 +44,10 @@ internal static partial class ResourceResolver {
         for (int glyph = 0; glyph < advances.Length; glyph++) advances[glyph] = cff.GetAdvance(glyph) ?? 0D;
 
         if (string.Equals(resource.FontSubtype, "Type0", StringComparison.Ordinal)) {
-            byte[] cidToGlyph = BuildCffCidToGlyphMap(cff);
+            // A program without CIDs of its own can come with a map, although only CIDFontType2 fonts are meant to have one.
+            byte[] cidToGlyph = cff.Cids == null && TryReadCidToGlyphMap(font, objects, "CIDFontType0") is { Length: > 0 } authored
+                ? authored
+                : BuildCffCidToGlyphMap(cff);
             if (TryBuildCidWidthMap(font, objects, out CidWidthMap? widths) && widths != null) {
                 for (int cid = 0; 2 * cid + 1 < cidToGlyph.Length && cid < CidCodeCount; cid++) {
                     int glyph = (cidToGlyph[2 * cid] << 8) | cidToGlyph[2 * cid + 1];
