@@ -23,14 +23,18 @@ internal static partial class EmailComposer {
         var effective = options ?? new EmailCompositionOptions();
         if (effective.MaxQuoteCharacters < 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxQuoteCharacters must be non-negative.");
         if (effective.MaxReferences < 1 || effective.MaxReferences > 1000) throw new ArgumentOutOfRangeException(nameof(options), "MaxReferences must be from 1 to 1000.");
+        if (!Enum.IsDefined(typeof(EmailQuoteHeader), effective.QuoteHeader)) throw new ArgumentOutOfRangeException(nameof(options), "QuoteHeader is not a known value.");
+        if (effective.Wording == null) throw new ArgumentException("Wording must not be null.", nameof(options));
+        effective.Wording.Validate(nameof(options));
         string? sender = Smtp(from);
         if (sender == null) throw new ArgumentException("A usable SMTP sender is required.", nameof(from));
         var diagnostics = new List<EmailDiagnostic>();
-        string prefix = forward ? "Fwd:" : "Re:";
-        string subject = original.Subject ?? string.Empty;
+        string prefix = (forward ? effective.Wording.ForwardPrefix : effective.Wording.ReplyPrefix).Trim();
+        string subject = EmailSubjectPrefix.Remove(original.Subject ?? string.Empty, effective.Wording.ReplyPrefix, effective.Wording.ForwardPrefix);
+        if (prefix.Length > 0) prefix += " ";
         var draft = new EmailDocument {
             Format = EmailFileFormat.Eml, From = CopyAddress(from, sender), Date = effective.Date ?? DateTimeOffset.UtcNow,
-            Subject = subject.TrimStart().StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? subject : prefix + " " + subject
+            Subject = prefix + subject
         };
         draft.MessageMetadata.IsDraft = true;
         draft.Body.TextCharset = "utf-8";
@@ -43,15 +47,29 @@ internal static partial class EmailComposer {
                 own.Add(normalized);
             }
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            EmailRecipient[] replyTargets = original.Recipients.Where(item => item.Kind == EmailRecipientKind.ReplyTo).ToArray();
-            if (replyTargets.Length == 0) Add(original.From, EmailRecipientKind.To);
-            else foreach (EmailRecipient target in replyTargets) Add(target.Address, EmailRecipientKind.To);
-            if (replyAll) {
+            EmailAddress[] followUp = replyAll ? GetFollowUpAddresses(original).Where(address => !own.Contains(Smtp(address)!)).ToArray() : Array.Empty<EmailAddress>();
+            EmailAddress?[] replyTargets = original.Recipients.Where(item => item.Kind == EmailRecipientKind.ReplyTo).Select(item => item.Address).DefaultIfEmpty(original.From).ToArray();
+            if (followUp.Length > 0) {
+                foreach (EmailAddress address in followUp) Add(address, EmailRecipientKind.To);
+                diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_FOLLOWUP_ADDRESSES_USED",
+                    "The message came through a mailing list and names in Mail-Followup-To who gets an answer to all, so the reply goes there instead of to its other recipients.",
+                    OfficeDiagnosticSeverity.Information, "recipients"));
+            } else {
+                foreach (EmailAddress? target in replyTargets) Add(target, EmailRecipientKind.To);
+            }
+            // An answer to a message of one's own goes on to the people who got it. The author decides that: somebody else can also
+            // ask for answers to one's own address, and that is no reason to write to the other people.
+            bool isOwnMessage = !replyAll && draft.Recipients.Count == 0 && replyTargets.Append(original.From).All(IsOwn) &&
+                MimeAddressParser.ParseMany(MimeHeaderParser.GetRawValue(original.Headers, "From")).Skip(1).All(IsOwn);
+            if (replyAll && followUp.Length == 0 || isOwnMessage) {
                 foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.To)) Add(recipient.Address, EmailRecipientKind.To);
-                foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.Cc)) Add(recipient.Address, EmailRecipientKind.Cc);
+                if (replyAll) foreach (EmailRecipient recipient in original.Recipients.Where(item => item.Kind == EmailRecipientKind.Cc)) Add(recipient.Address, EmailRecipientKind.Cc);
             }
             if (draft.Recipients.Count == 0) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_NO_RECIPIENTS", "No external SMTP reply recipients were resolved."));
             ApplyThreading(original, draft, effective.MaxReferences, diagnostics);
+            ApplyConversation(original, draft);
+
+            bool IsOwn(EmailAddress? address) => Smtp(address) is { } value && own.Contains(value);
 
             void Add(EmailAddress? address, EmailRecipientKind kind) {
                 string? normalized = Smtp(address);
@@ -71,13 +89,24 @@ internal static partial class EmailComposer {
                     quote = quote.Substring(0, end);
                     diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_QUOTE_TRUNCATED", "The original quotation reached MaxQuoteCharacters."));
                 }
-                draft.Body.Text += "\r\n\r\n" + (forward ? "---------- Forwarded message ----------\r\n" : string.Empty) +
-                    string.Join("\r\n", quote.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(line => "> " + line));
+                draft.Body.Text += FormatQuote(EmailQuoteIntroduction.Create(original, forward, effective), quote.Replace("\r\n", "\n").Replace('\r', '\n'));
             }
         }
         if (forward && effective.IncludeAttachments) CopyAttachments(original, draft, diagnostics);
         return new EmailCompositionResult(draft, diagnostics.AsReadOnly());
     }
+
+    /// <summary>Formats what follows the text of a draft: who wrote the original, and its lines marked as a quotation.</summary>
+    internal static string FormatQuote(EmailQuoteIntroduction introduction, string quote) => string.Concat("\r\n\r\n",
+        introduction.IsEmpty ? string.Empty : introduction.ToText() + "\r\n", string.Join("\r\n", quote.Split('\n').Select(line => "> " + line)));
+
+    /// <summary>
+    /// Gets who an answer to all is for when a mailing list message says it. The field has no standard, and only lists use it. In
+    /// other mail it would leave people out without a reason.
+    /// </summary>
+    private static EmailAddress[] GetFollowUpAddresses(EmailDocument original) =>
+        MimeHeaderParser.GetValue(original.Headers, "List-Post") == null && MimeHeaderParser.GetValue(original.Headers, "List-Id") == null || MimeHeaderParser.GetRawValue(original.Headers, "Mail-Followup-To") is not { } value
+            ? Array.Empty<EmailAddress>() : MimeAddressParser.ParseMany(value).Where(address => Smtp(address) != null).ToArray();
 
     private static void CopyAttachments(EmailDocument original, EmailDocument draft, List<EmailDiagnostic> diagnostics) {
         for (int index = 0; index < original.Attachments.Count; index++) {
@@ -117,42 +146,4 @@ internal static partial class EmailComposer {
     private static EmailAddress CopyAddress(EmailAddress address, string smtp) => new EmailAddress(smtp, address.DisplayName) { AddressType = "SMTP" };
 
     private static string? Smtp(EmailAddress? address) => EmailSmtpAddress.Normalize(address);
-
-    private static void ApplyThreading(EmailDocument original, EmailDocument draft, int maximum, List<EmailDiagnostic> diagnostics) {
-        string? parent = MessageId(original.MessageId ?? original.Headers.FirstOrDefault(item => item.Name.Equals("Message-ID", StringComparison.OrdinalIgnoreCase))?.Value);
-        draft.MessageMetadata.InReplyToId = parent;
-        string? references = original.MessageMetadata.InternetReferences ?? original.Headers.FirstOrDefault(item => item.Name.Equals("References", StringComparison.OrdinalIgnoreCase))?.Value;
-        if (string.IsNullOrWhiteSpace(references)) {
-            references = MessageId(original.MessageMetadata.InReplyToId ?? original.Headers.FirstOrDefault(item => item.Name.Equals("In-Reply-To", StringComparison.OrdinalIgnoreCase))?.Value);
-        }
-        var ids = new List<string>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        if (references != null) {
-            int length = Math.Min(references.Length, 64 * 1024);
-            int position = 0;
-            while (position < length) {
-                int start = references.IndexOf('<', position, length - position);
-                if (start < 0) break;
-                int end = references.IndexOf('>', start + 1, length - start - 1);
-                if (end < 0) break;
-                string? id = MessageId(references.Substring(start, end - start + 1));
-                if (id != null && seen.Add(id)) ids.Add(id);
-                position = end + 1;
-            }
-            if (length < references.Length) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_REFERENCES_TRUNCATED", "References input exceeded 64 KiB."));
-        }
-        if (parent != null) { ids.Remove(parent); ids.Add(parent); }
-        if (ids.Count > maximum) {
-            ids.RemoveRange(0, ids.Count - maximum);
-            diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_REFERENCES_TRUNCATED", "References exceeded MaxReferences; the most recent identifiers were retained."));
-        }
-        draft.MessageMetadata.InternetReferences = ids.Count == 0 ? null : string.Join(" ", ids);
-    }
-
-    private static string? MessageId(string? value) {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        string id = value!.Trim().Trim('<', '>');
-        return id.Length > 0 && id.Length <= 998 && id.Contains("@") && id.All(character => character >= '!' && character <= '~' && character != '<' && character != '>')
-            ? "<" + id + ">" : null;
-    }
 }
