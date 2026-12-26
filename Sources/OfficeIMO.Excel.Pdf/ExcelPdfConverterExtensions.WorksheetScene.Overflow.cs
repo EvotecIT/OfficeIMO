@@ -65,8 +65,7 @@ namespace OfficeIMO.Excel.Pdf {
                     MergeRegion? region = data.MergedCells?.GetRegion(row, column);
                     ExcelCellStyleInfo? style = GetCellStyle(data.Styles, row, column);
                     if (GetTextRotation(style) != null) {
-                        // A page fragment of a merge keeps the text inside its own viewport.
-                        if (region != null && (region.Row != row || region.Column != column || region.Span.Viewport != null)) continue;
+                        if (region != null && (region.Row != row || region.Column != column)) continue;
                         result.TextOverrides[(row, column)] = string.Empty;
                         result.RotatedTexts.Add((row, column));
                         continue;

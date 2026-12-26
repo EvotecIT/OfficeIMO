@@ -59,7 +59,8 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>The parts of a cell's text, which is one part when the cell has one format.</summary>
         private static IReadOnlyList<CellTextPart> GetAllCellTextParts(SheetExportData data, int row, int column, string text, ExcelCellStyleInfo? style) =>
-            GetCellTextParts(data.RichText, data.CellReferences?[row, column], text, style) ?? new[] { new CellTextPart(text, style) };
+            GetCellTextParts(data.RichText, data.MergedCells?.GetSpan(row, column)?.ImageAnchorReference ?? data.CellReferences?[row, column],
+                text, style) ?? new[] { new CellTextPart(text, style) };
 
         /// <summary>Puts every character on a line of its own, as Excel stacks vertical text.</summary>
         private static IReadOnlyList<CellTextPart> StackCellText(IReadOnlyList<CellTextPart> parts) {

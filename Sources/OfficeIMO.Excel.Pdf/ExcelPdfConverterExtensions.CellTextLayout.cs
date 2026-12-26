@@ -87,7 +87,8 @@ namespace OfficeIMO.Excel.Pdf {
                     position += part.Text.Length;
                 }
                 if (size == 0D) size = parts.Count == 0 ? DefaultFontSize : GetFontSize(parts[parts.Count - 1].Style);
-                return GetLineHeight(size);
+                // The table the text is painted with keeps every line at least as high as its own font.
+                return Math.Max(GetLineHeight(size), DefaultFontSize);
             }
 
             /// <summary>The width of the widest line and the height of all lines, which break only where the text does.</summary>
@@ -106,13 +107,14 @@ namespace OfficeIMO.Excel.Pdf {
                 source.Select(part => new CellTextPart(part.Text.Replace("\r\n", "\n").Replace('\r', '\n'), part.Style)).ToArray();
 
             /// <summary>Where a line of a long word ends: after as many characters as fit, and at least one.</summary>
-            private int GetBrokenLineEnd(IReadOnlyList<CellTextPart> parts, string text, int start, int wordEnd, double width) {
-                double used = 0D;
+            private int GetBrokenLineEnd(IReadOnlyList<CellTextPart> parts, string text, int start, int wordEnd, double width, out double used) {
+                used = 0D;
                 int end = start;
                 while (end < wordEnd) {
                     int next = end + (char.IsHighSurrogate(text[end]) && end + 1 < wordEnd ? 2 : 1);
-                    used += Measure(parts, end, next);
-                    if (used > width && end > start) break;
+                    double character = Measure(parts, end, next);
+                    if (used + character > width && end > start) break;
+                    used += character;
                     end = next;
                 }
                 return end;
@@ -148,12 +150,12 @@ namespace OfficeIMO.Excel.Pdf {
                         }
 
                         // A word longer than the cell starts its own line and breaks between characters.
-                        while (lineWidth > width && width > 0D && lineStart >= word) {
-                            int lineEnd = GetBrokenLineEnd(parts, text, lineStart, wordEnd, width);
-                            if (lineEnd == wordEnd) break;
-                            height += GetLineHeight(parts, lineStart, lineEnd);
-                            lineStart = lineEnd;
-                            lineWidth = Measure(parts, lineStart, wordEnd);
+                        if (lineWidth > width && width > 0D && lineStart >= word) {
+                            int lineEnd;
+                            while ((lineEnd = GetBrokenLineEnd(parts, text, lineStart, wordEnd, width, out lineWidth)) < wordEnd) {
+                                height += GetLineHeight(parts, lineStart, lineEnd);
+                                lineStart = lineEnd;
+                            }
                         }
 
                         if (wordEnd == paragraphEnd) break;

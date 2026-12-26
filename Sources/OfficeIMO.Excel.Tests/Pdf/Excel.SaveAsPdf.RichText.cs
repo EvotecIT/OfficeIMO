@@ -151,18 +151,56 @@ public partial class Excel {
         Assert.InRange(height, 80D, 200D);
     }
 
+    [Fact]
+    public void SaveAsPdf_LinesOfSmallRunsAreNotClipped() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelCell cell = document.AddSheet("Small").Cell(1, 1);
+        cell.RichText(new ExcelRichTextRun("one\ntwo\nthree\n") { FontSize = OfficeLength.Points(6) },
+            new ExcelRichTextRun("four\nfive") { FontSize = OfficeLength.Points(6), Bold = true });
+        cell.WrapText = true;
+
+        Assert.Empty(ConvertAndCollectClippedCells(document));
+    }
+
     [Theory]
     [InlineData(90)]
-    [InlineData(180)]
     [InlineData(45)]
-    [InlineData(255)]
-    public void SaveAsPdf_RotatedCellTextKeepsItsInsets(int rotation) {
+    public void SaveAsPdf_RotatedMergeContinuesOnTheNextPage(int rotation) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Merge");
+        for (int row = 1; row <= 3; row++) sheet.RowHeight(row, OfficeLength.Points(300));
+        ExcelCell cell = sheet.Cell(1, 1);
+        cell.RichText(new ExcelRichTextRun(string.Concat(Enumerable.Repeat("HEN", 20))) { Italic = true }, new ExcelRichTextRun("Z") { Bold = true });
+        cell.TextRotation = rotation;
+        cell.VerticalAlignment = ExcelVerticalAlignment.Center;
+        sheet.Range("A1:A3").Merge();
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Letter first = pdf.GetPage(1).Letters[0], next = pdf.GetPage(1).Letters[1], continued = pdf.GetPage(2).Letters[0];
+        Assert.True(next.StartBaseLine.Y > first.StartBaseLine.Y + 1D);
+        // The second page shows the same text two rows further down.
+        Assert.Equal(600D, continued.StartBaseLine.Y - first.StartBaseLine.Y, 0);
+        Assert.Equal(first.StartBaseLine.X, continued.StartBaseLine.X, 0);
+        Assert.Contains("Bold", pdf.GetPage(2).Letters.Single(letter => letter.Value == "Z").FontName!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(90, false)]
+    [InlineData(180, false)]
+    [InlineData(45, false)]
+    [InlineData(255, false)]
+    [InlineData(90, true)]
+    [InlineData(45, true)]
+    public void SaveAsPdf_RotatedCellTextKeepsItsInsets(int rotation, bool centered) {
         (double left, double top) = FindText(null);
         (double insetLeft, double insetTop) = FindText((_, _, _) => (9D, 20D, 0D, 0D));
 
         // The inset replaces the usual space of a few points at the ends of a line.
-        Assert.InRange(top - insetTop, 16D, 20.5D);
-        Assert.InRange(insetLeft - left, 5D, 9.5D);
+        // Centred text moves with the middle of the space that is left.
+        Assert.InRange(top - insetTop, centered ? 9.5D : 16D, centered ? 10.5D : 20.5D);
+        Assert.InRange(insetLeft - left, centered ? 4D : 5D, centered ? 5D : 9.5D);
 
         (double Left, double Top) FindText(Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? insets) {
             using ExcelDocument document = ExcelDocument.Create();
@@ -171,8 +209,8 @@ public partial class Excel {
             ExcelCell cell = sheet.Cell(1, 1);
             cell.Value("HEN");
             cell.TextRotation = rotation;
-            cell.VerticalAlignment = ExcelVerticalAlignment.Top;
-            cell.HorizontalAlignment = ExcelHorizontalAlignment.Left;
+            cell.VerticalAlignment = centered ? ExcelVerticalAlignment.Center : ExcelVerticalAlignment.Top;
+            cell.HorizontalAlignment = centered ? ExcelHorizontalAlignment.Center : ExcelHorizontalAlignment.Left;
             using var stream = new MemoryStream();
             document.SaveAsPdf(stream, new ExcelPdfExportOptions { WorksheetCellInsets = insets });
             using PdfPigDocument pdf = PdfPigDocument.Open(stream.ToArray());

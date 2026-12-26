@@ -55,6 +55,17 @@ namespace OfficeIMO.Excel.Pdf {
                 double cellHeight = rowHeights.Skip(row).Take(span?.RowSpan ?? 1).Sum();
                 object? value = data.Values[row, column];
                 string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem, options.Culture);
+                double clipLeft = cellX, clipTop = cellY, clipRight = cellX + cellWidth, clipBottom = cellY + cellHeight;
+                bool showsLeft = true, showsRight = true;
+                if (span?.Viewport is { } viewport) {
+                    // A merge that continues on another page is laid out whole, and each page shows its own part.
+                    cellX -= viewport.OffsetX.ToPoints();
+                    cellY -= viewport.OffsetY.ToPoints();
+                    cellWidth = viewport.ContentWidth.ToPoints();
+                    cellHeight = viewport.ContentHeight.ToPoints();
+                    showsLeft = viewport.OffsetX <= OfficeLength.Zero;
+                    showsRight = viewport.OffsetX + viewport.Width >= viewport.ContentWidth;
+                }
                 if (cellWidth <= 0D || cellHeight <= 0D || text.Length == 0) continue;
 
                 IReadOnlyList<CellTextPart> parts = GetAllCellTextParts(data, row, column, text, cellStyle);
@@ -78,7 +89,6 @@ namespace OfficeIMO.Excel.Pdf {
                 sceneStyle.CellPaddings?.TryGetValue((row, column), out padding);
                 double boxWidth = cellWidth, boxHeight = cellHeight;
                 double centerX = cellX + cellWidth / 2D, centerY = cellY + cellHeight / 2D;
-                double clipLeft = cellX, clipRight = cellX + cellWidth;
                 if (Math.Abs(degrees) == 90D) {
                     // The text box is the cell on its side, so each alignment sets the other direction.
                     (boxWidth, boxHeight) = (cellHeight, cellWidth);
@@ -108,15 +118,15 @@ namespace OfficeIMO.Excel.Pdf {
                     centerX = horizontal switch {
                         OfficeAlignment.Left => cellX + (padding?.Left?.ToPoints() ?? 0D) / scale + boundsWidth / 2D,
                         OfficeAlignment.Right => cellX + cellWidth - (padding?.Right?.ToPoints() ?? 0D) / scale - boundsWidth / 2D,
-                        _ => centerX
+                        _ => centerX + ((padding?.Left?.ToPoints() ?? 0D) - (padding?.Right?.ToPoints() ?? 0D)) / (2D * scale)
                     };
                     centerY = vertical switch {
                         OfficeTextVerticalAlignment.Top => cellY + (padding?.Top?.ToPoints() ?? 0D) / scale + boundsHeight / 2D,
                         OfficeTextVerticalAlignment.Bottom => cellY + cellHeight - (padding?.Bottom?.ToPoints() ?? 0D) / scale - boundsHeight / 2D,
-                        _ => centerY
+                        _ => centerY + ((padding?.Top?.ToPoints() ?? 0D) - (padding?.Bottom?.ToPoints() ?? 0D)) / (2D * scale)
                     };
-                    clipLeft = Math.Min(clipLeft, centerX - boundsWidth / 2D);
-                    clipRight = Math.Max(clipRight, centerX + boundsWidth / 2D);
+                    if (showsLeft) clipLeft = Math.Min(clipLeft, centerX - boundsWidth / 2D);
+                    if (showsRight) clipRight = Math.Max(clipRight, centerX + boundsWidth / 2D);
                     vertical = OfficeTextVerticalAlignment.Center;
                     padding = null;
                 }
@@ -128,8 +138,8 @@ namespace OfficeIMO.Excel.Pdf {
                 PdfCore.PdfTableStyle style = CreateCellTextStyle(plan, data, sceneStyle, row, column, boxWidth * scale, boxHeight * scale, horizontal, vertical, scale);
                 if (padding != null) style.CellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> { [(0, 0)] = padding };
                 double x = tableX + (centerX - boxWidth / 2D) * scale, y = tableY + (centerY - boxHeight / 2D) * scale;
-                canvas.Clip(OfficeLength.Points(tableX + clipLeft * scale), OfficeLength.Points(tableY + cellY * scale),
-                    OfficeLength.Points((clipRight - clipLeft) * scale), OfficeLength.Points(cellHeight * scale),
+                canvas.Clip(OfficeLength.Points(tableX + clipLeft * scale), OfficeLength.Points(tableY + clipTop * scale),
+                    OfficeLength.Points((clipRight - clipLeft) * scale), OfficeLength.Points((clipBottom - clipTop) * scale),
                     clipped => clipped.Table(new[] { new[] { cell } }, OfficeLength.Points(x), OfficeLength.Points(y),
                         OfficeLength.Points(boxWidth * scale), OfficeLength.Points(boxHeight * scale), style, degrees));
             }
