@@ -46,12 +46,16 @@ public sealed partial class PdfReadPage {
 
         /// <summary>Counts the patterns inside the tiles a primitive paints with. Patterns without others inside are free.</summary>
         internal void ChargeNestedTilingPatterns(PdfPageVisualPrimitive primitive) {
-            _nestedTilingPatterns += (primitive.FillTilingPattern?.Resource.NestedPatternCount ?? 0L) +
-                (primitive.StrokeTilingPattern?.Resource.NestedPatternCount ?? 0L);
+            ChargeNestedTilingPatterns((primitive.FillTilingPattern?.Resource.NestedPatternCount ?? 0L) +
+                (primitive.StrokeTilingPattern?.Resource.NestedPatternCount ?? 0L));
+            if (primitive.CompoundStroke is PdfPageCompoundStroke compound) ChargeNestedTilingPatterns(compound.Primitive);
+        }
+
+        internal void ChargeNestedTilingPatterns(long patterns) {
+            _nestedTilingPatterns += patterns;
             if (_nestedTilingPatterns > MaximumNestedTilingPatterns) {
                 throw PdfReadLimit.Exceeded(nameof(MaximumNestedTilingPatterns), MaximumNestedTilingPatterns, _nestedTilingPatterns);
             }
-            if (primitive.CompoundStroke is PdfPageCompoundStroke compound) ChargeNestedTilingPatterns(compound.Primitive);
         }
     }
 
