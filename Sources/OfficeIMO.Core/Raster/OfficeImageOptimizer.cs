@@ -217,8 +217,7 @@ public static class OfficeImageOptimizer {
             CancellationToken = cancellationToken
         };
         if (!OfficeRasterImageDecoder.TryDecode(encodedBytes, decodeOptions, out OfficeRasterImage? decoded, out _) || decoded == null) {
-            OfficeImageMetadataSnapshot failedMetadata = OfficeImageMetadataInspector.Inspect(
-                encodedBytes, original.Format);
+            OfficeImageMetadataSnapshot failedMetadata = InspectMetadata(encodedBytes, original.Format, 0L, request, cancellationToken);
             OfficeImageMetadataKinds failedRequested = ResolveRequestedMetadata(failedMetadata.Kinds, request);
             return Result(encodedBytes, OfficeImageOptimizationStatus.DecodeFailed, original, original,
                 MetadataReport(request, failedMetadata.Kinds, failedRequested, failedMetadata.Kinds,
@@ -236,8 +235,7 @@ public static class OfficeImageOptimizer {
             anticipatedRasterBytes = checked(
                 anticipatedRasterBytes + checked((long)width * height * 4L) + 24L);
         }
-        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(
-            encodedBytes, original.Format, anticipatedRasterBytes);
+        OfficeImageMetadataSnapshot metadata = InspectMetadata(encodedBytes, original.Format, anticipatedRasterBytes, request, cancellationToken);
         OfficeImageMetadataKinds requestedMetadata = ResolveRequestedMetadata(metadata.Kinds, request);
         OfficeImageFormat outputFormat = ResolveOutputFormat(original.Format, request.OutputFormat);
         bool metadataRewriteRequired = (metadata.Kinds & ~requestedMetadata) != OfficeImageMetadataKinds.None;
@@ -491,6 +489,15 @@ public static class OfficeImageOptimizer {
         if ((request.MetadataSelection & ~OfficeImageMetadataKinds.All) != 0) {
             throw new ArgumentOutOfRangeException(nameof(request.MetadataSelection));
         }
+    }
+
+    private static OfficeImageMetadataSnapshot InspectMetadata(byte[] encodedBytes, OfficeImageFormat format, long retainedManagedBytes,
+        OfficeImageOptimizationRequest request, System.Threading.CancellationToken cancellationToken) {
+        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(encodedBytes, format, retainedManagedBytes);
+        if (request.MetadataPolicy != OfficeImageMetadataPolicy.Preserve) {
+            metadata.Kinds |= OfficeImageMetadataInspector.FindUnlisted(encodedBytes, format, cancellationToken);
+        }
+        return metadata;
     }
 
     private static OfficeImageMetadataKinds ResolveRequestedMetadata(
