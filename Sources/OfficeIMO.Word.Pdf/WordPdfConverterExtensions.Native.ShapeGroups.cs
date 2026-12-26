@@ -471,12 +471,12 @@ namespace OfficeIMO.Word.Pdf {
                 node.IsW("object") || node.IsW("tbl") || node.IsW("sym") || node.IsW("numPr") || node.LocalName == "oMath");
 
         private static bool TryAddNativeGroupPicture(OfficeDrawing scene, OfficeXmlNode picture, double x, double y, double width, double height,
-            double rotation, bool flipHorizontal, bool flipVertical, WordPdfExportOptions? options) {
+            bool placed, double rotation, bool flipHorizontal, bool flipVertical, WordPdfExportOptions? options) {
             OfficeXmlNode fill = picture.Child(WordXml.Pic, "blipFill");
             if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) return false;
             var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, width, height), crop,
                 flipHorizontal: flipHorizontal, flipVertical: flipVertical);
-            if (rotation == 0D) {
+            if (!placed) {
                 scene.AddImage(bytes, null, projection.Translate(x, y));
                 return true;
             }
@@ -585,14 +585,14 @@ namespace OfficeIMO.Word.Pdf {
                 double x = left + ((offset.Int64Attr("x") ?? 0L) - cx) * width / cw;
                 double y = top + ((offset.Int64Attr("y") ?? 0L) - cy) * height / ch;
                 double w = Math.Max(0.01D, ew * width / cw), h = Math.Max(0.01D, eh * height / ch);
-                // Rounded child coordinates, or a hairline drawn a little thicker than its group, can pass the frame by a fraction of a point.
                 double rotation = nested ? 0D : (childTransform.Int32Attr("rot") ?? 0) / 60000D;
                 OfficeTransform turn = OfficeTransform.RotateDegrees(rotation, w / 2D, h / 2D);
-                // The stored frame of a turned child can pass the group while the child itself stays inside.
-                var bounds = turn.TransformRectangleBounds(0D, 0D, w, h);
-                if (x + bounds.Left < -MaximumNativeGroupOverhang || y + bounds.Top < -MaximumNativeGroupOverhang ||
-                    x + bounds.Right > scene.Width + MaximumNativeGroupOverhang || y + bounds.Bottom > scene.Height + MaximumNativeGroupOverhang) return false;
-                if (rotation == 0D) {
+                // Rounded child coordinates, or a hairline drawn a little thicker than its group, can pass the frame by a fraction of a point.
+                // Word shows all of a child that passes it further.
+                bool overhangs = x < -MaximumNativeGroupOverhang || y < -MaximumNativeGroupOverhang ||
+                    x + w > scene.Width + MaximumNativeGroupOverhang || y + h > scene.Height + MaximumNativeGroupOverhang;
+                bool placed = overhangs || rotation != 0D;
+                if (!placed) {
                     x = Math.Max(0D, Math.Min(x, scene.Width - w));
                     y = Math.Max(0D, Math.Min(y, scene.Height - h));
                     w = Math.Min(w, scene.Width - x);
@@ -604,7 +604,7 @@ namespace OfficeIMO.Word.Pdf {
                     bool flipH = ParseBoolean(childTransform.Attr("flipH")) == true, flipV = ParseBoolean(childTransform.Attr("flipV")) == true;
                     if (picture) {
                         if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
-                        if (!TryAddNativeGroupPicture(scene.Drawing, child, x, y, w, h, rotation, flipH, flipV, options)) return false;
+                        if (!TryAddNativeGroupPicture(scene.Drawing, child, x, y, w, h, placed, rotation, flipH, flipV, options)) return false;
                         visible = true;
                         continue;
                     }
@@ -619,7 +619,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (properties.Exists && properties.Child(A, "blipFill").Exists) {
                         if (CreateNativePictureFilledShape(wordShape, shape, options, ref imageCount) is not { } filled) return false;
                         scene.Drawing.AddEffectDrawing(filled, turn.Then(OfficeTransform.Translate(x, y)));
-                    } else if (rotation == 0D) scene.Drawing.AddShape(shape, x, y);
+                    } else if (!placed) scene.Drawing.AddShape(shape, x, y);
                     else scene.Drawing.AddEffectDrawing(new OfficeDrawing(Math.Max(1D, w), Math.Max(1D, h)).AddShape(shape, 0D, 0D), turn.Then(OfficeTransform.Translate(x, y)));
                     if (child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text) &&
                         (flipH || flipV || !scene.TryAddText(run._document, child, text.WChild("txbxContent"), x, y, w, h,

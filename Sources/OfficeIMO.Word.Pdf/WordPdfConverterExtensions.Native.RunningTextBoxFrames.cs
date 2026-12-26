@@ -649,7 +649,7 @@ public static partial class WordPdfConverterExtensions {
             effects = GetNativeThemeEffects(properties, effectStyle);
             if (effects.IsNone || effects.Parent.Child(WordXml.A, "scene3d").Exists || effects.Parent.Child(WordXml.A, "sp3d").Exists) return true;
         }
-        if (effects.Exists && effects.Elements().Any(effect => !effect.Is(WordXml.A, "outerShdw"))) return true;
+        if (effects.Exists && effects.Elements().Any(effect => !effect.Is(WordXml.A, "outerShdw") || IsReshaped(effect))) return true;
         // Direct fills override the theme fill. The style mapper resolves direct scheme colors,
         // but does not resolve the theme's fill/line style matrix.
         if (properties.Child(WordXml.A, "noFill").IsNone && properties.Child(WordXml.A, "solidFill").IsNone &&
@@ -672,6 +672,11 @@ public static partial class WordPdfConverterExtensions {
             outline.Child(WordXml.A, "miter").Attr("lim") is { } limit && !(WordXml.ParseInt32(limit) >= 141422) ||
             outline.Child(WordXml.A, "headEnd").Attr("type") is { } head && head != "none" ||
             outline.Child(WordXml.A, "tailEnd").Attr("type") is { } tail && tail != "none";
+
+        // The shadow has the size and the shape of its frame.
+        static bool IsReshaped(OfficeXmlNode shadow) =>
+            shadow.Attr("sx") is not (null or "100000" or "100%") || shadow.Attr("sy") is not (null or "100000" or "100%") ||
+            shadow.Attr("kx") is not (null or "0") || shadow.Attr("ky") is not (null or "0");
 
         static uint? StyleReferenceIndex(OfficeXmlNode style, string name) =>
             style.IsNone ? null : WordXml.ParseUInt32(style.Child(WordXml.A, name).Attr("idx"));

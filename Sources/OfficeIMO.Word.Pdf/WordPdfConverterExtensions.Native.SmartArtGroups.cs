@@ -22,8 +22,8 @@ public static partial class WordPdfConverterExtensions {
             content.Child(Wp, "inline").IsNone && !CanPlaceNativeBodyDrawing(paragraph, section, content, layout, options) ||
             CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt) return default;
         OfficeXmlNode drawing = smartArt.GetPersistedLayoutDrawing();
-        if (!HasNativeSmartArtText(drawing, smartArt)) return default;
-        OfficeXmlNode group = CreateNativeSmartArtGroup(content, drawing, smartArt.GetTextColors(), layout, options);
+        if (drawing.IsNone || !smartArt.HasCurrentPersistedLayoutText(drawing) || !smartArt.TryGetTextColors(out OfficeXmlNode textColors)) return default;
+        OfficeXmlNode group = CreateNativeSmartArtGroup(content, drawing, textColors, layout, options);
         if (group.IsNone) return default;
         int pictures = 0;
         var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, SkipNativeGroupText);
@@ -33,23 +33,6 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Whether a run holds a diagram that is drawn from its stored drawing, as a shape group.</summary>
     private static bool HasNativeSmartArtGroup(WordParagraph paragraph, WordParagraph run, WordPdfExportOptions? options) =>
         run.EffectiveRunContentNodes().Any(content => GetNativeSmartArtGroup(paragraph, run, content, options).Exists);
-
-    /// <summary>Whether the stored drawing says what the nodes of the diagram say. A diagram edited since it was drawn differs.</summary>
-    private static bool HasNativeSmartArtText(OfficeXmlNode drawing, WordSmartArt smartArt) {
-        List<string> shapes = drawing.DescendantElements(NativeDiagramDrawingNamespace, "txBody")
-            .Select(body => Compact(string.Concat(body.Descendants(A, "t").Select(text => text.InnerText)))).ToList();
-        IEnumerable<string> nodes = Enumerable.Range(0, smartArt.NodeCount).Select(index => Compact(smartArt.GetNodeText(index)))
-            .Where(text => text.Length > 0).OrderByDescending(text => text.Length);
-        foreach (string node in nodes) {
-            // One shape can hold the text of several nodes.
-            int shape = shapes.FindIndex(text => text.Contains(node, StringComparison.Ordinal));
-            if (shape < 0) return false;
-            shapes[shape] = shapes[shape].Remove(shapes[shape].IndexOf(node, StringComparison.Ordinal), node.Length);
-        }
-        return shapes.All(text => text.Length == 0);
-
-        static string Compact(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
-    }
 
     private static OfficeXmlNode CreateNativeSmartArtGroup(OfficeXmlNode owner, OfficeXmlNode drawing, OfficeXmlNode textColors, WordDrawingLayoutInfo layout, WordPdfExportOptions? options) {
         OfficeXmlNode tree = drawing.Child(NativeDiagramDrawingNamespace, "spTree");

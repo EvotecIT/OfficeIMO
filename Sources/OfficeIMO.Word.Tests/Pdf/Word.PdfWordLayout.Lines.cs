@@ -187,6 +187,66 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(line.Bottom, (head.Bottom + head.Top) / 2D, 0.1D);
     }
 
+    // A curve with one control point stops inside the head as well, along its own end.
+    [Fact]
+    public void SaveAsPdf_QuadraticCurveStopsInsideItsArrowHead() {
+        string shape = AnchoredShape("line", 100D, 100D, lineEnds: "<a:tailEnd type=\"triangle\"/>").Replace("<a:prstGeom prst=\"line\"><a:avLst/></a:prstGeom>",
+            "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"100\" h=\"100\" fill=\"none\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>" +
+            "<a:quadBezTo><a:pt x=\"100\" y=\"0\"/><a:pt x=\"100\" y=\"100\"/></a:quadBezTo></a:path></a:pathLst></a:custGeom>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        double top = pdf.GetPage(1).Height - 150D;
+        var curve = Assert.Single(RedPath(pdf).SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.CubicBezierCurve>());
+        Assert.Equal((100D, 0D), (Math.Round(curve.StartPoint.X, 1), Math.Round(top - curve.StartPoint.Y, 1)));
+        Assert.Equal((200D, 95D), (Math.Round(curve.EndPoint.X, 1), Math.Round(top - curve.EndPoint.Y, 1)));
+        Assert.Equal(top - 100D, FilledBox(pdf, 1D, 0D, 0D).Bottom, 0.1D);
+    }
+
+    // A shape that names only the kind of its arrow head keeps the size that its shape type gives the head.
+    [Fact]
+    public void SaveAsPdf_VmlArrowHeadKeepsTheSizeOfItsShapeType() {
+        const string Sized = "<v:stroke endarrow=\"block\" endarrowwidth=\"wide\" endarrowlength=\"long\"/>", Named = "<v:stroke endarrow=\"block\"/>";
+        static UglyToad.PdfPig.Core.PdfRectangle Head(string type, string shape) {
+            using PdfPigDocument pdf = Render("<w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
+                $"<v:shapetype id=\"_x0000_t32\" coordsize=\"21600,21600\" o:spt=\"32\" o:oned=\"t\" path=\"m,l21600,21600e\" filled=\"f\">{type}</v:shapetype>" +
+                "<v:group style=\"position:absolute;margin-left:50pt;margin-top:50pt;width:200pt;height:40pt;z-index:-1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\" coordsize=\"200,40\">" +
+                $"<v:shape type=\"#_x0000_t32\" style=\"position:absolute;left:0;top:0;width:200;height:40\" strokeweight=\"2pt\" strokecolor=\"red\">{shape}</v:shape></v:group></w:pict></w:r></w:p>");
+            return FilledBox(pdf, 1D, 0D, 0D);
+        }
+        var sized = Head("", Sized);
+        Assert.Equal(sized, Head(Sized, Named));
+        Assert.True(sized.Height > Head("", Named).Height + 1D);
+    }
+
+    // Word shows all of a child that reaches past the frame of its group, turned or not.
+    [Theory]
+    [InlineData(0D, 0D, 100D, 100D, 45, -20.7D, -20.7D, 141.4D, 141.4D)]
+    [InlineData(20D, 60D, 100D, 20D, 60, 36.3D, 21.7D, 67.3D, 96.6D)]
+    [InlineData(60D, 20D, 80D, 40D, 0, 60D, 20D, 80D, 40D)]
+    [InlineData(-30D, -10D, 80D, 40D, 0, -30D, -10D, 80D, 40D)]
+    public void SaveAsPdf_GroupShowsAChildPastItsFrame(double x, double y, double width, double height, int degrees, double left, double top, double spanX, double spanY) {
+        string Child(string fill) => $"<wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm rot=\"{degrees * 60000}\"><a:off x=\"{Emus(x)}\" y=\"{Emus(y)}\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(height)}\"/></a:xfrm><a:custGeom><a:pathLst><a:path w=\"1\" h=\"1\">" +
+            "<a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"1\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"1\" y=\"1\"/></a:lnTo><a:lnTo><a:pt x=\"0\" y=\"1\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>" +
+            $"{fill}<a:ln><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>{Paragraph("BOX", 240)}</w:txbxContent></wps:txbx><wps:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\"/></wps:wsp>";
+        string size = $"cx=\"{Emus(100D)}\" cy=\"{Emus(100D)}\"";
+        foreach (bool floating in new[] { true, false }) foreach (bool text in new[] { true, false }) foreach (bool picture in new[] { true, false }) {
+            string child = Child(picture ? "<a:blipFill><a:blip r:embed=\"{image}\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>" : "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>");
+            if (!text) child = Regex.Replace(child, "<wps:txbx>.*</wps:txbx>", "");
+            string shape = Regex.Replace(ShadowedShape("", null, floating).Replace("2010/wordprocessingShape", "2010/wordprocessingGroup"), "<wps:wsp>.*</wps:wsp>",
+                "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/>" +
+                $"<a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr>{child}</wpg:wgp>");
+            shape = Regex.Replace(shape, "<wp:extent[^>]*>", $"<wp:extent {size}/>");
+            using PdfPigDocument pdf = Render((floating ? "" : Paragraph("BEFORE", 240) + Exact("", 60D)) + Paragraph("", 240, shape));
+            var page = pdf.GetPage(1);
+            var image = picture ? Assert.Single(page.GetImages()).BoundingBox : default;
+            double[] across = { image.TopLeft.X, image.TopRight.X, image.BottomLeft.X, image.BottomRight.X }, up = { image.TopLeft.Y, image.TopRight.Y, image.BottomLeft.Y, image.BottomRight.Y };
+            var box = picture ? new UglyToad.PdfPig.Core.PdfRectangle(across.Min(), up.Min(), across.Max(), up.Max()) : FilledBox(pdf, 1D, 0D, 0D);
+            Assert.Equal((floating ? 100D : 36D) + left, box.Left, 0.5D);
+            Assert.Equal((spanX, spanY), (Math.Round(box.Width, 1), Math.Round(box.Height, 1)));
+            if (floating) Assert.Equal(150D + top, page.Height - box.Top, 0.5D);
+            Assert.Equal(text ? 1 : 0, page.Letters.Count(letter => letter.Value == "X"));
+        }
+    }
+
     // The middle part of a connector stands where the document puts it, also outside the frame.
     [Theory]
     [InlineData(25000, 150D)]

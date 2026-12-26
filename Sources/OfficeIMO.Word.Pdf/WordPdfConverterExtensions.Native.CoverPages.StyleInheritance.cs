@@ -75,6 +75,8 @@ namespace OfficeIMO.Word.Pdf {
                 : attributeName.Equals("dashstyle", StringComparison.OrdinalIgnoreCase)
                     || attributeName.Equals("endcap", StringComparison.OrdinalIgnoreCase)
                     || attributeName.Equals("joinstyle", StringComparison.OrdinalIgnoreCase)
+                    || attributeName.StartsWith("startarrow", StringComparison.OrdinalIgnoreCase)
+                    || attributeName.StartsWith("endarrow", StringComparison.OrdinalIgnoreCase)
                     || attributeName.Equals("opacity", StringComparison.OrdinalIgnoreCase);
     }
 }
