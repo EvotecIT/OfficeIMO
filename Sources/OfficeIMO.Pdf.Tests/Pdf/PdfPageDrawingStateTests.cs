@@ -49,6 +49,16 @@ public sealed class PdfPageDrawingStateTests {
         Assert.Equal(White, At(page, 150, 100));
     }
 
+    [Theory]
+    [InlineData("[5 10] 2", true)]
+    [InlineData("[5 10] 8", false)]
+    [InlineData("[5] 7", false)]
+    [InlineData("[5] 12", true)]
+    public void DashedZeroLengthSegment_ShowsItsDotOnlyInsideADash(string dash, bool painted) {
+        OfficeRasterImage page = Draw("20 w 1 J 1 0 0 RG " + dash + " d 100 100 m 100 100 l S");
+        Assert.Equal(painted ? Red : White, At(page, 100, 100));
+    }
+
     [Fact]
     public void StrokeWidth_FollowsEachAxisOfTheMatrix() {
         OfficeRasterImage page = Draw("4 0 0 1 0 0 cm 10 w 1 0 0 RG 15 50 20 100 re S");

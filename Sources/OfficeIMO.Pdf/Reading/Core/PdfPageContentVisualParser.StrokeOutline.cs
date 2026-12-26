@@ -126,7 +126,7 @@ internal static partial class PdfPageContentVisualParser {
                 outline = OfficeStrokeGeometry.Create(contours, width, cap, join, _state.MiterLimit,
                     dash?.Array, dash?.Phase ?? 0D, density, left, top, right, bottom);
             }
-            if (cap == OfficeStrokeLineCap.Round) {
+            if (cap == OfficeStrokeLineCap.Round && StartsPainted(dash)) {
                 int capPoints = 0;
                 var style = new OfficeStrokeOutlineOptions {
                     ChargePoints = count => {
@@ -142,6 +142,15 @@ internal static partial class PdfPageContentVisualParser {
                 }
             }
             return outline;
+        }
+
+        /// <summary>A dot has no length to leave a gap of the dash pattern, so it shows only where the pattern starts painted.</summary>
+        private static bool StartsPainted(PdfStrokeDashPattern? dash) {
+            if (!dash.HasValue) return true;
+            IReadOnlyList<double> pattern = dash.Value.Array;
+            if ((pattern.Count & 1) != 0) pattern = pattern.Concat(pattern).ToArray();
+            double cycle = pattern.Sum();
+            return !(cycle > 0D) || OfficeStrokeGeometry.TouchesPaintedDash(dash.Value.Phase, pattern, cycle);
         }
 
         private void PaintStrokeOutline(List<List<OfficePoint>> outline, OfficeTransform userToPage, double? opacity, double paintOrder) {
