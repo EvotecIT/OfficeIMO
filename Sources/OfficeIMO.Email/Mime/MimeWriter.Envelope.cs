@@ -189,13 +189,9 @@ internal static partial class MimeWriter {
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
         string? value = retained?.RawValue ?? retained?.Value;
         if (address != null) {
-            EmailAddress[] authors = value != null && MimeAddressParser.HasStructuredList(value, multipleMailboxesAreStructured: true)
-                ? MimeAddressParser.ParseMany(value, diagnostics, name).ToArray()
-                : Array.Empty<EmailAddress>();
             // The model holds one author. The others stay with the message while that author is unchanged.
-            EmailAddress? author = MimeAddressParser.SelectAuthor(authors);
-            if (authors.Length > 1 && string.Equals(author!.Address, address.Address, StringComparison.Ordinal) &&
-                string.Equals(author.DisplayName, address.DisplayName, StringComparison.Ordinal)) {
+            IReadOnlyList<EmailAddress> authors = MimeAddressParser.RetainedAuthors(value, address, diagnostics, name);
+            if (authors.Count > 0) {
                 if (value!.All(character => character < 127)) WriteRetainedHeader(output, retained!);
                 else WriteLine(output, string.Concat(name, ": ", string.Join(",\r\n ", authors.Select(FormatAddress))));
             } else {

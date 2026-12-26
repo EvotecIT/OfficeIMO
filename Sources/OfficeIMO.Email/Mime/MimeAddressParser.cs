@@ -56,6 +56,15 @@ internal static class MimeAddressParser {
     internal static EmailAddress? SelectAuthor(IReadOnlyList<EmailAddress> authors) =>
         authors.FirstOrDefault(author => author.Address != null) ?? authors.FirstOrDefault();
 
+    /// <summary>All mailboxes of a retained originator header while the model still has the one that was read from it. Empty when the
+    /// header names just one, or the model's author was changed since.</summary>
+    internal static IReadOnlyList<EmailAddress> RetainedAuthors(string? value, EmailAddress? current, IList<EmailDiagnostic> diagnostics, string location) {
+        if (value == null || current == null || !HasStructuredList(value, multipleMailboxesAreStructured: true)) return Array.Empty<EmailAddress>();
+        EmailAddress[] authors = ParseMany(value, diagnostics, location).ToArray();
+        return authors.Length > 1 && SelectAuthor(authors) is { } author && string.Equals(author.Address, current.Address, StringComparison.Ordinal)
+            && string.Equals(author.DisplayName, current.DisplayName, StringComparison.Ordinal) ? authors : Array.Empty<EmailAddress>();
+    }
+
     private static EmailAddress? ParseOne(string? input, Func<string, string> decodeDisplayName, Func<string, string>? decodeMailbox = null) {
         if (string.IsNullOrWhiteSpace(input)) return null;
         string raw = input!.Trim();
