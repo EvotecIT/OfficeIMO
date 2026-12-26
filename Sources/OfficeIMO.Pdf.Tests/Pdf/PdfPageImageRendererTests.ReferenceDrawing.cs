@@ -215,6 +215,15 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
+    public void InlineImageMayBeFollowedByManySpaces() {
+        OfficeRasterImage raster = RenderReferencePage(
+            "0 0 1 rg q 40 0 0 40 20 100 cm BI /W 1 /H 1 /CS /G /BPC 8 /F /AHx ID 40> EI" + new string(' ', 500) + "0.000 0.000 0.000 rg Q 100 100 40 40 re f", "<< >>");
+
+        Assert.Equal(OfficeColor.FromRgb(64, 64, 64), raster.GetPixel(30, 80));
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(120, 80));
+    }
+
+    [Fact]
     public void LuminositySoftMaskAcceptsACalibratedGroupWithAShortBackdrop() {
         OfficeRasterImage raster = RenderReferencePage("/GS1 gs 1 0 0 rg 20 60 80 80 re f",
             "<< /ExtGState << /GS1 << /SMask << /S /Luminosity /G 5 0 R /BC [0] >> >> >> >>",
@@ -255,6 +264,27 @@ public partial class PdfPageImageRendererTests {
 
         OfficeColor top = raster.GetPixel(60, 65);
         Assert.True(top.R > 240 && top.G < 15 && top.B < 15, top.ToString());
+    }
+
+    [Fact]
+    public void InvertedJpegSoftMaskLooksTheSameEachTimeItIsRead() {
+        // A black mask with an inverted Decode array leaves the red image opaque.
+        Encoding latin1 = Encoding.GetEncoding("ISO-8859-1");
+        string mask = latin1.GetString(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.Black), OfficeImageExportFormat.Jpeg));
+        string image = string.Concat(Enumerable.Repeat("FF0000", 64)) + ">";
+        const string content = "q 80 0 0 80 20 60 cm /Im1 Do Q";
+        string pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 200] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> >>\nendobj\n" +
+            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n" +
+            $"5 0 obj\n<< /Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /SMask 6 0 R /Length {image.Length} >>\nstream\n{image}\nendstream\nendobj\n" +
+            $"6 0 obj\n<< /Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 8 /Decode [1 0] /Filter /DCTDecode /Length {mask.Length} >>\nstream\n{mask}\nendstream\nendobj\n" +
+            "trailer\n<< /Size 7 /Root 1 0 R >>\n%%EOF\n";
+        PdfReadPage page = PdfReadDocument.Open(latin1.GetBytes(pdf)).Pages[0];
+
+        for (int read = 0; read < 3; read++) {
+            OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(page.ToDrawing(CancellationToken.None), background: OfficeColor.White);
+            Assert.Equal(OfficeColor.Red, raster.GetPixel(60, 100));
+        }
     }
 
     private static OfficeRasterImage RenderReferencePage(string content, string resources, params string[] objects) =>

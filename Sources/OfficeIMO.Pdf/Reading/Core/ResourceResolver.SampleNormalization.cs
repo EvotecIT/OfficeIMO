@@ -59,6 +59,7 @@ internal static partial class ResourceResolver {
             if (softMask.Dictionary.Items.TryGetValue("Matte", out PdfObject? matteObject) && ResolveObject(matteObject, objects) is not PdfNull) {
                 if (!TryReadMatte(softMask, colorSpace, objects, out double[]? matte) || matte == null) return false;
                 if (!PdfImageDecodeTransform.TryCreateColor(stream.Dictionary, colorCount, objects, out PdfImageDecodeTransform? decode)) return false;
+                samples = (byte[])samples.Clone();
                 // Decode before un-premultiplying, then remove Decode to avoid applying it twice.
                 if (decode != null) {
                     for (int index = 0; index < samples.Length; index++) {
@@ -154,6 +155,7 @@ internal static partial class ResourceResolver {
         }
         if (ResolveArray(softMask.Dictionary.Items.TryGetValue("Decode", out PdfObject? decodeObject) ? decodeObject : null, objects) is PdfArray decode &&
             decode.Items.Count == 2 && ResolveObject(decode.Items[0], objects) is PdfNumber low && ResolveObject(decode.Items[1], objects) is PdfNumber high) {
+            maskSamples = (byte[])maskSamples.Clone();
             for (int index = 0; index < maskSamples.Length; index++) {
                 double value = low.Value + maskSamples[index] / 255D * (high.Value - low.Value);
                 maskSamples[index] = (byte)Math.Round(Math.Max(0D, Math.Min(1D, value)) * 255D);

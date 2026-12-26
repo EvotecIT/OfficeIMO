@@ -37,6 +37,8 @@ internal static class PdfInlineImageDataScanner {
         IsLikelyContentAfterInlineImage(content, index + 2);
 
     private static bool IsLikelyContentAfterInlineImage<TText>(TText content, int index) where TText : struct, IPdfContentText {
+        // Plain white space says nothing about what follows, and no two candidates share a run of it.
+        while (index < content.Length && PdfContentStreamInterpreter.IsWhiteSpace(content[index])) index++;
         int limit = Math.Min(content.Length, index + MaximumLookahead);
         SkipWhitespaceAndComments(content, ref index, limit);
         if (index >= limit) {

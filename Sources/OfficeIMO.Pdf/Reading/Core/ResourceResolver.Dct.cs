@@ -168,8 +168,13 @@ internal static partial class ResourceResolver {
 
         if (!TryReadDctColorTransform(stream.Dictionary, objects, out int? requestedColorTransform, out _) ||
             !TryGetDctPayload(stream, objects, maxDecodedStreamBytes, out byte[] jpegBytes) ||
-            !HasExpectedDctFrame(jpegBytes, width, height, expectedColorCount) ||
-            !OfficeJpegCodec.TryDecodeColorComponents(
+            !HasExpectedDctFrame(jpegBytes, width, height, expectedColorCount)) return false;
+        if (DecodedDctSamples.TryGetValue(jpegBytes, out DctSamples? known) && known.ColorTransform == requestedColorTransform &&
+            known.Pixels.TryGetTarget(out byte[]? decoded) && decoded.LongLength == expectedDecodedBytes) {
+            pixels = decoded;
+            return true;
+        }
+        if (!OfficeJpegCodec.TryDecodeColorComponents(
                 jpegBytes,
                 requestedColorTransform,
                 usePdfColorTransformDefault: true,
@@ -185,7 +190,25 @@ internal static partial class ResourceResolver {
             return false;
         }
 
+        DecodedDctSamples.Remove(jpegBytes);
+        var samples = new DctSamples(requestedColorTransform, pixels);
+        DecodedDctSamples.GetValue(jpegBytes, _ => samples);
         return true;
+    }
+
+    // Checking whether a page can be drawn decodes the same images that drawing it needs a moment later. The samples stay
+    // available only while the garbage collector has no use for their memory, and callers must not change them.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], DctSamples> DecodedDctSamples = new();
+
+    private sealed class DctSamples {
+        internal DctSamples(int? colorTransform, byte[] pixels) {
+            ColorTransform = colorTransform;
+            Pixels = new WeakReference<byte[]>(pixels);
+        }
+
+        internal int? ColorTransform { get; }
+
+        internal WeakReference<byte[]> Pixels { get; }
     }
 
     internal static bool HasExpectedDctFrame(byte[] jpegBytes, int width, int height, int expectedColorCount) =>

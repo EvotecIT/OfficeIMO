@@ -554,7 +554,7 @@ public sealed class PdfFontInspectionTests {
     [Fact]
     public void SynthesizedCmapResolvesMappingsBeyondTheFirstFormat12GroupLimit() {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
-        var original = new PdfDrawingFontProgram(source, new SortedDictionary<int, int> { ['A'] = 1 },
+        var original = new PdfDrawingFontProgram(source, new SortedList<int, int> { ['A'] = 1 },
             _ => 1, _ => false);
         var additions = new Dictionary<int, int>();
         for (int scalar = 0x1000; scalar < 0x1000 + 9000; scalar++)
@@ -570,7 +570,7 @@ public sealed class PdfFontInspectionTests {
     [Fact]
     public void SynthesizedCmapUsesReadableFormatForSparseBmpSubsetBeyondFormat4SegmentLimit() {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
-        var original = new PdfDrawingFontProgram(source, new SortedDictionary<int, int> { ['A'] = 1 },
+        var original = new PdfDrawingFontProgram(source, new SortedList<int, int> { ['A'] = 1 },
             _ => 1, _ => false);
         var additions = new Dictionary<int, int>();
         for (int index = 0; index < 1024; index++) additions.Add(0x1000 + index * 2, index % 2 + 1);

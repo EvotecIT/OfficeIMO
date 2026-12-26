@@ -50,7 +50,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
             isEmptyGlyph = CreateEmptyGlyphTest(program, tables, glyphCount);
         }
 
-        SortedDictionary<int, int>? mappings;
+        SortedList<int, int>? mappings;
         Func<int, int> glyphForCode;
         if (cidToGlyphMap != null) {
             // CIDFontType2 glyphs are selected only through CIDToGIDMap; an embedded Unicode cmap need
@@ -81,7 +81,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
 
     /// <summary>Returns the program with additional Unicode-to-glyph mappings, keeping existing entries.</summary>
     internal static byte[]? TryAddMappings(PdfDrawingFontProgram source, IReadOnlyDictionary<int, int> additions) {
-        var merged = new SortedDictionary<int, int>();
+        var merged = new SortedList<int, int>();
         foreach (KeyValuePair<int, int> existing in source.UnicodeGlyphs) merged.Add(existing.Key, existing.Value);
         foreach (KeyValuePair<int, int> addition in additions) {
             if (!merged.ContainsKey(addition.Key)) merged.Add(addition.Key, addition.Value);
@@ -96,7 +96,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return glyph > 0 && glyph < glyphCount ? glyph : 0;
     }
 
-    private static byte[]? Rebuild(byte[] program, SortedDictionary<int, int> mappings) {
+    private static byte[]? Rebuild(byte[] program, SortedList<int, int> mappings) {
         if (mappings.Count > OfficeOpenTypeCmap.MaximumFormat12Groups) return null;
         if (!TryReadTables(program, out List<(string Tag, int Offset, int Length)> tables)) return null;
         var bodies = new List<(string Tag, byte[] Source, int Offset, int Length)>(tables.Count + 1);
@@ -121,10 +121,10 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return IsLoadable(rebuilt, cff) ? rebuilt : null;
     }
 
-    private static SortedDictionary<int, int> CreateSimpleMappings(PdfFontResource font, Func<int, int> glyphForCode,
+    private static SortedList<int, int> CreateSimpleMappings(PdfFontResource font, Func<int, int> glyphForCode,
         int glyphCount, Func<int, bool> isEmptyGlyph) {
         Func<byte[], int, string> decodeText = ResourceResolver.CreateBudgetedDecoder(font);
-        var mappings = new SortedDictionary<int, int>();
+        var mappings = new SortedList<int, int>();
         int fallbackGlyph = -1;
         for (int code = 0; code < 256; code++) {
             int glyph = glyphForCode(code);
@@ -146,6 +146,15 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return mappings;
     }
 
+    /// <summary>The CIDs that the codes of a font paint through its predefined CMap, with the text of those codes.</summary>
+    private static IEnumerable<KeyValuePair<int, string>> EnumeratePaintedCids(ToUnicodeCMap cmap, PdfPredefinedCMap codeMap) {
+        foreach (KeyValuePair<string, string> mapping in cmap.Mappings) {
+            if (mapping.Key.Length is < 2 or > 8 || (mapping.Key.Length & 1) != 0 ||
+                !codeMap.TryGetPaintedCid(ParseHexCode(mapping.Key), 0, mapping.Key.Length / 2, out int cid)) continue;
+            yield return new KeyValuePair<int, string>(cid, mapping.Value);
+        }
+    }
+
     private static byte[] ParseHexCode(string hex) {
         var code = new byte[hex.Length / 2];
         for (int index = 0; index < code.Length; index++) {
@@ -165,7 +174,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
     // A CID font selects glyphs by CID through CIDToGIDMap. With an Identity encoding the two-byte code
     // is the CID; a predefined CMap selects the CID from the code. ToUnicode gives the text a code paints,
     // or, without it, the Adobe collection's Unicode map gives the text of each CID.
-    private static SortedDictionary<int, int>? CreateCidMappings(PdfFontResource font, byte[] cidToGlyphMap, int glyphCount,
+    private static SortedList<int, int>? CreateCidMappings(PdfFontResource font, byte[] cidToGlyphMap, int glyphCount,
         Func<int, bool> isEmptyGlyph) {
         PdfPredefinedCMap? codeMap = GetCodeMap(font, cidToGlyphMap);
         bool identity = string.Equals(font.Encoding, "Identity-H", StringComparison.Ordinal) ||
@@ -181,38 +190,43 @@ internal static partial class PdfTrueTypeUnicodeCmap {
                 if (entry.Scalar > 0) entries.Add(entry);
             }
         } else {
-            foreach (KeyValuePair<string, string> mapping in font.CMap?.Mappings ?? Enumerable.Empty<KeyValuePair<string, string>>()) {
-                int cid;
-                if (codeMap != null) {
-                    if (mapping.Key.Length is < 2 or > 8 || (mapping.Key.Length & 1) != 0 ||
-                        !codeMap.TryGetPaintedCid(ParseHexCode(mapping.Key), 0, mapping.Key.Length / 2, out cid)) continue;
-                } else if (mapping.Key.Length != 4 ||
-                    !int.TryParse(mapping.Key, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out cid)) {
-                    continue;
-                }
-                int paintedGlyph = GlyphForCid(cidToGlyphMap, cid, glyphCount);
+            foreach (KeyValuePair<int, string> mapping in codeMap != null
+                ? EnumeratePaintedCids(font.CMap!, codeMap)
+                : font.CMap?.TwoByteMappings ?? Enumerable.Empty<KeyValuePair<int, string>>()) {
+                int paintedGlyph = GlyphForCid(cidToGlyphMap, mapping.Key, glyphCount);
                 if (fallbackGlyph < 0 && !isEmptyGlyph(paintedGlyph)) fallbackGlyph = paintedGlyph;
                 if (!TryGetSingleScalar(mapping.Value, out int scalar)) continue;
-                entries.Add((cid, scalar));
+                entries.Add((mapping.Key, scalar));
             }
         }
-        entries.Sort(static (left, right) => left.Cid.CompareTo(right.Cid));
+        if (codeMap != null) entries.Sort(static (left, right) => left.Cid.CompareTo(right.Cid));
 
-        var mappings = new SortedDictionary<int, int>();
-        foreach (var entry in entries) {
-            int glyph = GlyphForCid(cidToGlyphMap, entry.Cid, glyphCount);
-            // Several glyphs can decode to one letter (shaped contextual forms). The first keeps the
-            // base letter; drawings add presentation-form entries for the forms a page paints.
-            // Producers map colour-font layers and other inked glyphs to a space; whitespace must
-            // only select an empty glyph, or every space in the font would paint that ink.
-            if (glyph == 0 && isEmptyGlyph(0) || mappings.ContainsKey(entry.Scalar) ||
-                IsWhiteSpaceScalar(entry.Scalar) && !isEmptyGlyph(glyph)) continue;
-            mappings.Add(entry.Scalar, glyph);
+        // Several glyphs can decode to one letter (shaped contextual forms). The first keeps the
+        // base letter; drawings add presentation-form entries for the forms a page paints.
+        // Producers map colour-font layers and other inked glyphs to a space; whitespace must
+        // only select an empty glyph, or every space in the font would paint that ink.
+        bool skipsNotdef = isEmptyGlyph(0);
+        var candidates = new List<long>(entries.Count);
+        for (int index = 0; index < entries.Count; index++) {
+            (int cid, int scalar) = entries[index];
+            int glyph = GlyphForCid(cidToGlyphMap, cid, glyphCount);
+            if (glyph == 0 && skipsNotdef || IsWhiteSpaceScalar(scalar) && !isEmptyGlyph(glyph)) continue;
+            candidates.Add((long)scalar << 32 | (uint)index);
+        }
+        // A font can map tens of thousands of characters, and a sorted list only appends ascending ones cheaply.
+        candidates.Sort();
+        var mappings = new SortedList<int, int>(candidates.Count);
+        int previous = -1;
+        foreach (long candidate in candidates) {
+            int scalar = (int)(candidate >> 32);
+            if (scalar == previous) continue;
+            previous = scalar;
+            mappings.Add(scalar, GlyphForCid(cidToGlyphMap, entries[unchecked((int)candidate)].Cid, glyphCount));
         }
         // A subset can contain only clusters, undecoded glyphs, or inked whitespace. Seed one private-use entry so the
         // drawing font is registered; the painted-glyph mapper assigns aliases for each run.
         if (mappings.Count > 0) return mappings;
-        return fallbackGlyph >= 0 ? new SortedDictionary<int, int> { [0xE000] = fallbackGlyph } : SeedMapping(glyphCount, isEmptyGlyph);
+        return fallbackGlyph >= 0 ? new SortedList<int, int> { [0xE000] = fallbackGlyph } : SeedMapping(glyphCount, isEmptyGlyph);
     }
 
     private static int ResolveGlyph(byte[] data, byte code, int? symbolic, int? macintosh, int? unicode, bool isSymbolic,
@@ -535,7 +549,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return output.ToArray();
     }
 
-    internal static byte[] BuildUnicodeCmap(SortedDictionary<int, int> mappings) {
+    internal static byte[] BuildUnicodeCmap(SortedList<int, int> mappings) {
         var basic = mappings.Where(static mapping => mapping.Key < 0xFFFF).ToList();
         // Reserve U+FFFF for format 4's sentinel; format 12 carries an explicit mapping.
         // Keep synthesized format 4 tables compact; larger mappings use format 12.
@@ -591,7 +605,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return output.ToArray();
     }
 
-    private static byte[] BuildFormat12(SortedDictionary<int, int> mappings) {
+    private static byte[] BuildFormat12(SortedList<int, int> mappings) {
         var groups = new List<(int Start, int End, int Glyph)>();
         foreach (var mapping in mappings) {
             if (groups.Count > 0) {
@@ -712,7 +726,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
 
 /// <summary>A drawing-ready TrueType program with its synthesized Unicode mappings.</summary>
 internal sealed class PdfDrawingFontProgram {
-    internal PdfDrawingFontProgram(byte[] program, SortedDictionary<int, int> unicodeGlyphs, Func<int, int> glyphForCode,
+    internal PdfDrawingFontProgram(byte[] program, SortedList<int, int> unicodeGlyphs, Func<int, int> glyphForCode,
         Func<int, bool> isEmptyGlyph, byte[]? cidToGlyphMap = null, long originalProgramByteCount = 0, PdfPredefinedCMap? codeMap = null) {
         Program = program;
         CodeMap = codeMap;
