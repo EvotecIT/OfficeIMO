@@ -384,7 +384,7 @@ internal static partial class PdfWriter {
 
         private bool KeepsTogetherAsWhole(IPdfBlock block) => block switch {
             RowBlock row => row.StyleSnapshot?.KeepTogether == true,
-            ContainerBlock container => (container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style).KeepTogether,
+            ContainerBlock container => container.ResolveStyle(currentOpts).KeepTogether,
             RichParagraphBlock paragraph => EffectiveParagraphStyle(paragraph)?.KeepTogether == true,
             _ => false
         };

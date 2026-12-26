@@ -52,7 +52,7 @@ public sealed partial class PdfDocument {
                         throw new NotSupportedException("Footnote lists cannot contain recursive references or form fields.");
                     break;
                 case ContainerBlock container:
-                    PdfPanelStyle panelStyle = container.UseDefaultPanelStyle ? options.DefaultPanelStyleSnapshot ?? container.Style : container.Style;
+                    PdfPanelStyle panelStyle = container.ResolveStyle(options);
                     if (panelStyle.AnchoredCanvas != null)
                         throw new NotSupportedException("Footnote panels require static flow without anchored canvas content.");
                     ValidateFootnoteBlocks(container.Blocks, options, allowTables);

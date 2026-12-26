@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private PdfPanelStyle ResolveContainerStyle(ContainerBlock container) {
-            PdfPanelStyle style = container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style;
+            PdfPanelStyle style = container.ResolveStyle(currentOpts);
             if (style.FrameStartPaddingTopOverride.HasValue && Math.Abs(y - GetCurrentFramePageStartY()) <= .001D) {
                 style = style.Clone();
                 style.PaddingTopOverride = style.FrameStartPaddingTopOverride;

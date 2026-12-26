@@ -410,6 +410,35 @@ public class PdfLayoutControlTests {
     }
 
     [Fact]
+    public void RightToLeftPanelUsesThePageDefaultStyleSetAfterItsContent() {
+        byte[] bytes = PdfDocument.Create(document => document.Page(page => {
+            page.DefaultPanelStyle(new PdfPanelStyle { Padding = OfficeInsets.Uniform(Points(2)) });
+            page.Content(content => content.Panel(panel => panel.Paragraph("Text")));
+            page.DefaultPanelStyle(new PdfPanelStyle { MaxWidth = Points(80), Padding = OfficeInsets.Uniform(Points(10)) });
+        }), Options(OfficeTextDirection.RightToLeft)).ToBytes();
+
+        // The panel keeps to the right margin, and its text to the padding inside.
+        PdfTextSpan text = FindText(bytes, 1, "Text");
+        Assert.Equal(170D, text.X + text.Advance, 1);
+
+        byte[] atTheEnd = PdfDocument.Create(document => document.Page(page => {
+            page.Content(content => content.Panel(panel => panel.Paragraph("Text")));
+            page.DefaultPanelStyle(new PdfPanelStyle { MaxWidth = Points(80), Alignment = OfficeAlignment.End, Padding = OfficeInsets.Uniform(Points(10)) });
+        }), Options(OfficeTextDirection.RightToLeft)).ToBytes();
+        text = FindText(atTheEnd, 1, "Text");
+        Assert.Equal(90D, text.X + text.Advance, 1);
+    }
+
+    [Fact]
+    public void HighlightAnnotationTurnsOnlyByQuarterTurns() {
+        PdfDocument Build(double degrees) => CreateDocument(content => content
+            .Element(element => element.Rotate(degrees).Content(box => box.HighlightAnnotation("Note", Points(80), Points(10)))));
+
+        Assert.NotEmpty(Build(90).ToBytes());
+        Assert.Contains("Highlight", Assert.Throws<NotSupportedException>(() => Build(45).ToBytes()).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RightToLeftImageUsesThePageDefaultStyleSetAfterItsContent() {
         byte[] bytes = PdfDocument.Create(document => document.Page(page => {
             page.Content(content => content

@@ -427,7 +427,7 @@ document.Content
     .Element(element => element.ShrinkToFit(minimumScale: 0.7).Content(content => content.Table(wideRows)));
 ```
 
-A transformed element takes the space of its bounding box, stays whole and moves to the next page when it doesn't fit. When `ShrinkToFit` would have to go below `minimumScale` (0.5 by default), the element moves to the next page at the size that fits there. Content that is too large for a whole page, or at the minimum scale, throws an exception that says what to change. Links and tags follow the element. Form fields can be scaled and turned by 90, 180 or 270 degrees; other angles are rejected because PDF fields can't show them.
+A transformed element takes the space of its bounding box, stays whole and moves to the next page when it doesn't fit. When `ShrinkToFit` would have to go below `minimumScale` (0.5 by default), the element moves to the next page at the size that fits there. Content that is too large for a whole page, or at the minimum scale, throws an exception that says what to change. Links and tags follow the element. Form fields and highlight annotations can be scaled and turned by 90, 180 or 270 degrees; other angles are rejected because their upright rectangles can't follow them. Free-text annotations can be scaled but not turned.
 
 #### Show content once, skip it once or repeat it
 
