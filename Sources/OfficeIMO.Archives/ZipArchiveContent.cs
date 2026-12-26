@@ -93,14 +93,19 @@ internal static partial class ZipArchiveContent {
             ? OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes)
             : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.Prefix, limits.Entries, records, token,
                 Math.Min(maximumMetadataBytes, limits.Metadata));
+        RequireDirectory(scan, limits);
+        limits.Operation.AdmitEntries(records.Count);
+        BoundStrictLocalExtents(records, token);
+        return records;
+    }
+
+    /// <summary>Throws for a directory that the scan did not accept.</summary>
+    internal static void RequireDirectory(OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, ArchiveLimits limits) {
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) {
             string message = scan.Error ?? "The ZIP central directory is malformed.";
             throw scan.ErrorOffset is long offset ? ArchiveCorruption.At(offset, message) : ArchiveCorruption.Create(message);
         }
-        limits.Operation.AdmitEntries(records.Count);
-        BoundStrictLocalExtents(records, token);
-        return records;
     }
 
     private static void BoundStrictLocalExtents(List<OfficeArchiveSafety.ZipCentralDirectoryRecord> records, CancellationToken token) {

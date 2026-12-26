@@ -17,6 +17,9 @@ namespace OfficeIMO.Archives {
         internal long RemainingInputBytes {
             get { lock (_state) return _state.InputLimit - _state.Input; }
         }
+        internal long RemainingWorkBytes {
+            get { lock (_state) return _state.WorkLimit - _state.Work; }
+        }
         internal void AdmitInput(long bytes) { lock (_state) {
             Check(_depth, _state.DepthLimit, "MaxDepth");
             Add(ref _state.Input, bytes, _state.InputLimit, "MaxInputBytes");
