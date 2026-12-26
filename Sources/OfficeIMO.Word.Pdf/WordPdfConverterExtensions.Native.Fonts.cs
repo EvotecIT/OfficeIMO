@@ -87,7 +87,6 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The characters that text in symbol fonts stands for.</summary>
             public HashSet<string> SymbolText { get; } = new(StringComparer.Ordinal);
 
-            /// <summary>Whether a run holds Arabic or Hebrew letters.</summary>
             /// <summary>The Arabic and Hebrew characters of the text.</summary>
             public HashSet<int> RightToLeftText { get; } = new();
 

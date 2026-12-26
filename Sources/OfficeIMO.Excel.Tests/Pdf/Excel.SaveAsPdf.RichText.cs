@@ -67,6 +67,35 @@ public partial class Excel {
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_SymbolsOfARunAreDrawnLikeThoseOfAWholeCell(bool installedFonts) {
+        IReadOnlyList<Letter> run = Export(cell => cell.RichText(new ExcelRichTextRun("Done\u00FC"),
+            new ExcelRichTextRun("\u00FC") { FontFamily = "Wingdings" }, new ExcelRichTextRun("ok")));
+        IReadOnlyList<Letter> whole = Export(cell => {
+            cell.Value("\u00FC");
+            cell.FontFamily = "Wingdings";
+        });
+
+        // The code becomes a check mark where a font for it is installed; "Done\u00FC" is ordinary text either way.
+        Letter symbol = Assert.Single(whole);
+        Assert.Equal("Done\u00FC" + symbol.Value + "ok", string.Concat(run.Select(letter => letter.Value)));
+        Assert.Equal(FontOf(symbol), FontOf(run[5]));
+
+        // An embedded subset starts with a tag of its own.
+        static string FontOf(Letter letter) => letter.FontName!.Split('+').Last();
+
+        IReadOnlyList<Letter> Export(Action<ExcelCell> write) {
+            using ExcelDocument document = ExcelDocument.Create();
+            write(document.AddSheet("Symbols").Cell(1, 1));
+            var options = new ExcelPdfExportOptions();
+            options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = installedFonts;
+            using PdfPigDocument pdf = OpenWorksheetPdf(document, options);
+            return pdf.GetPage(1).Letters.ToList();
+        }
+    }
+
+    [Theory]
     [InlineData(90, 0, 1)]
     [InlineData(45, 1, 1)]
     [InlineData(135, 1, -1)]
