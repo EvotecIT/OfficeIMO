@@ -129,6 +129,10 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool ShouldSuppressNativeContextualSpacingAfter(WordParagraph paragraph, WordParagraph? nextParagraph) {
+            nextParagraph ??= GetNativeFirstParagraphOfNextTable(paragraph);
+            if (nextParagraph == null && EndsNativeTableRow(paragraph.Node())) {
+                return UsesNativeContextualSpacing(paragraph) && HasNativeTableRowMarkStyle(paragraph);
+            }
             if (nextParagraph == null ||
                 paragraph.IsPageBreak ||
                 nextParagraph.IsPageBreak ||
@@ -157,20 +161,50 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool ShouldSuppressNativeContextualSpacingBefore(WordParagraph paragraph) {
             if (HasNativePageBreakBefore(paragraph) || paragraph.IsPageBreak) return false;
-            OfficeXmlNode previous = paragraph.Node().PreviousSibling;
-            if (!previous.IsW("p") || !UsesNativeContextualSpacing(paragraph)) return false;
+            OfficeXmlNode previous = GetNativePrecedingParagraph(paragraph.Node(), out bool followsRow);
+            if (followsRow) return UsesNativeContextualSpacing(paragraph) && HasNativeTableRowMarkStyle(paragraph);
+            if (previous.IsNone || !UsesNativeContextualSpacing(paragraph)) return false;
             var previousParagraph = paragraph._document.ParagraphView(previous);
             return !previousParagraph.IsPageBreak && string.Equals(
                 GetNativeParagraphStyleIdentity(paragraph), GetNativeParagraphStyleIdentity(previousParagraph), StringComparison.Ordinal);
         }
 
-        private static string GetNativeParagraphStyleIdentity(WordParagraph paragraph) {
-            IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId);
+        // Word compares paragraphs in document order: the paragraph before a table with the first one in it, and the
+        // last paragraph of a cell with the first one of the next cell. The mark that ends a row stands between its last
+        // cell and what follows, and has the default paragraph style.
+        private static bool HasNativeTableRowMarkStyle(WordParagraph paragraph) => string.Equals(GetNativeParagraphStyleIdentity(paragraph),
+            GetNativeParagraphStyleIdentity(paragraph._document, null), StringComparison.Ordinal);
+
+        private static bool EndsNativeTableRow(OfficeXmlNode paragraph) =>
+            paragraph.NextSibling.IsNone && paragraph.Parent.IsW("tc") && !paragraph.Parent.NextSibling.IsW("tc");
+
+        private static WordParagraph? GetNativeFirstParagraphOfNextTable(WordParagraph paragraph) {
+            OfficeXmlNode table = paragraph.Node().NextSibling;
+            if (!table.IsW("tbl")) return null;
+            OfficeXmlNode first = table.WChild("tr").WChild("tc").WChild("p");
+            return first.Exists && !first.PreviousSibling.IsW("tbl") ? paragraph._document.ParagraphView(first) : null;
+        }
+
+        private static OfficeXmlNode GetNativePrecedingParagraph(OfficeXmlNode paragraph, out bool followsRow) {
+            OfficeXmlNode previous = paragraph.PreviousSibling, cell = paragraph.Parent;
+            if ((previous.IsNone || previous.IsW("tcPr")) && cell.IsW("tc")) {
+                if (cell.PreviousSibling.IsW("tc")) previous = cell.PreviousSibling.WElements("p").LastOrDefault();
+                else previous = cell.Parent.PreviousSibling.IsW("tr") ? cell.Parent.PreviousSibling : cell.Parent.Parent.PreviousSibling;
+            }
+            followsRow = previous.IsW("tr") || previous.IsW("tbl");
+            return previous.IsW("p") ? previous : default;
+        }
+
+        private static string GetNativeParagraphStyleIdentity(WordParagraph paragraph) =>
+            GetNativeParagraphStyleIdentity(paragraph._document, paragraph.StyleId);
+
+        private static string GetNativeParagraphStyleIdentity(WordDocument document, string? styleId) {
+            IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(document, styleId);
             if (styleChain.Count > 0) {
                 return styleChain[styleChain.Count - 1].WAttr("styleId") ?? string.Empty;
             }
 
-            return paragraph.StyleId ?? string.Empty;
+            return styleId ?? string.Empty;
         }
 
         private static bool IsNativeRenderableTextTabStop(string alignment) =>
