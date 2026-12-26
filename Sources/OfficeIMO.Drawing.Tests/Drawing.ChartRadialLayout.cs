@@ -166,6 +166,26 @@ public sealed class DrawingChartRadialLayoutTests {
     }
 
     [Fact]
+    public void LongOutsideLabelsUseTheRoomOfTheChartOrAreReported() {
+        string[] names = { "Northern sales region", "South" };
+        foreach (double width in new[] { 480D, 190D }) {
+            var diagnostics = new List<OfficeDiagnostic>();
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie,
+                new OfficeChartData(names, new[] { new OfficeSeries("Values", new[] { 1d, 1d }) })) {
+                Name = "Regions",
+                Width = global::OfficeIMO.OfficeLength.Points(width),
+                Height = global::OfficeIMO.OfficeLength.Points(200),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowDataLabelValues = false,
+                    DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd }
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+            bool wide = width == 480D;
+            Assert.Equal(wide ? 2 : 1, Labels(drawing, names).Count());
+            Assert.All(Labels(drawing, names), label => Assert.InRange(label.X + label.Width, label.Width, drawing.Width));
+            Assert.Equal(!wide, diagnostics.Any(item => item.Message.Contains("left out")));
+        }
+    }
+
+    [Fact]
     public void OutsideLabelsThatDoNotFitTheCanvasAreLeftOutAndReported() {
         string[] categories = Enumerable.Range(0, 30).Select(index => $"Item{index}").ToArray();
         var data = new OfficeChartData(categories, new[] {

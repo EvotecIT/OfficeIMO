@@ -3,6 +3,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeChartDrawingRenderer {
     // Both sides need the maximum supported label width, a leader gap, and frame padding.
     private const double OutsideRadialLabelGutters = 174D;
+    private const double MaximumReservedRadialLabelWidth = 78D;
 
     private static bool HasOutsideRadialLabelGutters(double visualWidth) => visualWidth > OutsideRadialLabelGutters;
 
@@ -71,8 +72,6 @@ public static partial class OfficeChartDrawingRenderer {
         double measuredWidth = measurer.MeasureWidth(text, measurer.CreateStyle(font)) *
             OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
         double labelWidth = Math.Max(40D, measuredWidth + 12D);
-        if (labelWidth > 78D)
-            throw new NotSupportedException("Outside radial chart label text exceeds the available gutter width.");
         double labelHeight = Math.Max(12D, layout.DataLabelFontSize.ToPoints() + 6D);
         labels.Add(new RadialOutsideLabel(text, labelWidth, labelHeight,
             centerX + Math.Cos(angle) * outerRadius,
@@ -88,15 +87,20 @@ public static partial class OfficeChartDrawingRenderer {
         var drawn = new List<RadialOutsideLabel>();
         topBound = Math.Max(0D, topBound);
         bottomBound = Math.Min(drawing.Height, bottomBound);
+        bool complete = true;
         foreach (bool rightSide in new[] { false, true }) {
-            RadialOutsideLabel[] side = labels.Where(label => label.RightSide == rightSide)
+            // Every side holds labels of the reserved width; longer ones need the room that the chart really has.
+            double room = Math.Max(MaximumReservedRadialLabelWidth,
+                (rightSide ? rightBound - centerX : centerX - leftBound) - edgeRadius - 9D);
+            RadialOutsideLabel[] side = labels.Where(label => label.RightSide == rightSide && label.Width <= room)
                 .OrderBy(label => label.AnchorY).ToArray();
+            complete &= side.Length == labels.Count(label => label.RightSide == rightSide);
             if (side.Length == 0) continue;
             const double gap = 2D;
             int fitting = side.Length;
             while (fitting > 0 && side.Take(fitting).Sum(label => label.Height) + gap * (fitting - 1) > bottomBound - topBound) fitting--;
             if (fitting < side.Length) {
-                ReportRenderApproximation(source, "Data labels that do not fit beside the slices are left out.");
+                complete = false;
                 if (fitting == 0) continue;
                 // Labels of slices stay before those of zero values.
                 side = side.OrderByDescending(label => label.HasSlice).Take(fitting).OrderBy(label => label.AnchorY).ToArray();
@@ -123,6 +127,7 @@ public static partial class OfficeChartDrawingRenderer {
                 foreach (RadialOutsideLabel label in side) label.Y += shift;
             }
         }
+        if (!complete) ReportRenderApproximation(source, "Data labels that do not fit beside the slices are left out.");
         OfficeColor lineColor = style.MutedTextColor;
         OfficeColor canvasBackground = style.ShowBackground
             ? CompositeLabelFill(style.BackgroundColor, OfficeColor.White)
