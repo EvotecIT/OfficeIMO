@@ -188,7 +188,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (var child in ParallelPaintBounds(children, imagesOnly)) {
                 var bounds = child;
                 if (visual is HtmlRenderEffectGroup effect) {
-                    bounds = child.Transform(effect.Transform);
+                    // Pages divide a turned or scaled box before its transform.
+                    if (!imagesOnly || effect.TransformedBox == null) bounds = child.Transform(effect.Transform);
                 } else if (visual is HtmlRenderClipGroup rect && !rect.IsViewportOverflow
                     && !(imagesOnly && rect.IsFlowFragment)) {
                     // A temporary page slice cannot define the original image keep.
