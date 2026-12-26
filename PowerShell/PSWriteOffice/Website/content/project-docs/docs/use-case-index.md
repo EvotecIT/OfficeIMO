@@ -55,6 +55,7 @@ Before choosing a format, see [pipeline, object, and DSL workflows](/docs/pswrit
 - [Move bookmarks to a new PC](/docs/pswriteoffice/browser-data/#move-bookmarks-to-a-new-pc)
 - [Convert and edit bookmark files](/docs/pswriteoffice/browser-data/#convert-and-edit-bookmark-files)
 - [Report on history and downloads](/docs/pswriteoffice/browser-data/#report-on-history-and-downloads)
+- [List extensions and check settings](/docs/pswriteoffice/browser-data/#list-extensions-and-check-settings)
 
 ## Markdown and Reader
 

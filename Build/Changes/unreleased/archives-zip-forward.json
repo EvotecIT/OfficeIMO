@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "`ArchiveReader.Enumerate` can read a ZIP from an upload or a pipe as it arrives, without storing all of it first: set `ArchiveReaderOptions.ReadZipForward`. Each file is still checked before you get its content, and the directory at the end is compared with everything that was read. `ArchiveStreamEntry.IsProvisional` says whether that has happened yet.",
+  "pr": 4924
+}

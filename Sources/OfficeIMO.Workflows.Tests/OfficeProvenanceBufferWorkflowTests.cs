@@ -1,3 +1,4 @@
+using System.Text;
 using OfficeIMO.Excel;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
@@ -15,6 +16,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         byte[] jpeg = OfficeJpegCodec.Encode(image);
         byte[] png = OfficePngWriter.Encode(image);
         byte[] webp = OfficeWebpCodec.Encode(image);
+        byte[] avif = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Avif);
+        byte[] heic = Encoding.ASCII.GetBytes("\0\0\0\u0018ftypheic\0\0\0\0mif1heic\0\0\0\u0008meta");
         byte[] pdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Qualified PDF")).ToBytes();
 
         string wordPath = Path.Combine(scope.Path, "qualified.docx");
@@ -34,6 +37,9 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         }
 
         var cases = new[] {
+            (Name: "qualified.avif", Data: avif, Format: OfficeProvenanceAssetFormat.Avif),
+            (Name: "qualified.heic", Data: heic, Format: OfficeProvenanceAssetFormat.Heic),
+            (Name: "qualified.heif", Data: heic, Format: OfficeProvenanceAssetFormat.Heic),
             (Name: "qualified.jpeg", Data: jpeg, Format: OfficeProvenanceAssetFormat.Jpeg),
             (Name: "qualified.jpg", Data: jpeg, Format: OfficeProvenanceAssetFormat.Jpeg),
             (Name: "qualified.png", Data: png, Format: OfficeProvenanceAssetFormat.Png),

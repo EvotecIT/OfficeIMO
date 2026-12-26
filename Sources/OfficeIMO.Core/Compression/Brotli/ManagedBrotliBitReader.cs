@@ -62,14 +62,20 @@ internal sealed class ManagedBrotliBitReader {
     }
 
     // Aligned reads serve both the raw output path and metadata skipping.
+    /// <summary>How many of <paramref name="count"/> bytes the next <see cref="ReadAligned"/> returns, so they can be charged first.</summary>
+    internal int NextAligned(int count) {
+        if (_available != 0) return 1;
+        if (!Refill()) throw Invalid("more compressed input");
+        return Math.Min(count, _end - _start);
+    }
+
     internal int ReadAligned(byte[]? output, int offset, int count) {
         if (_available != 0) {
             if (output != null) output[offset] = (byte)_bits;
             Drop(8);
             return 1;
         }
-        if (!Refill()) throw Invalid("more compressed input");
-        int take = Math.Min(count, _end - _start);
+        int take = NextAligned(count);
         if (output != null) Buffer.BlockCopy(_buffer, _start, output, offset, take);
         _start += take;
         _loaded += take;

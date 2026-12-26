@@ -164,7 +164,7 @@ internal static class UnixCompressDecoder {
                 _bytes += read;
             }
             _settings.CancellationToken.ThrowIfCancellationRequested();
-            _settings.Budget.Charge(0, _bytes);
+            _settings.Budget.ChargeDone(0, _bytes);
         }
     }
 }

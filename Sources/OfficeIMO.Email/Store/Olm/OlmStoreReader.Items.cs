@@ -399,12 +399,18 @@ internal sealed partial class OlmStoreReader {
 
     private static void PreserveScalarProperties(EmailDocument document, XElement item) {
         if (item.HasAttributes) {
-            document.Properties["Olm:ItemAttributes"] = new XElement(item.Name, item.Attributes()).ToString(SaveOptions.DisableFormatting);
+            var attributes = new XElement(item.Name, item.Attributes());
+            // Without the prefix that the collection declares, the name can need the default namespace the item declares otherwise.
+            if (item.Parent != null) _ = new XElement(item.Parent.Name, item.Parent.Attributes().Where(attribute => attribute.IsNamespaceDeclaration), attributes);
+            document.Properties["Olm:ItemAttributes"] = attributes.ToString(SaveOptions.DisableFormatting);
         }
         var repeatedNames = new HashSet<string>(item.Elements().GroupBy(element => element.Name.LocalName,
             StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1).Select(group => group.Key), StringComparer.OrdinalIgnoreCase);
-        string[] structured = item.Elements().Where(element => element.HasElements || element.HasAttributes ||
-            repeatedNames.Contains(element.Name.LocalName)).Select(element => element.ToString(SaveOptions.DisableFormatting)).ToArray();
+        // Outlook marks a body with xml:space, which says nothing about the message. A second copy of the text would double
+        // what a long message takes.
+        string[] structured = item.Elements().Where(element => element.HasElements || repeatedNames.Contains(element.Name.LocalName) ||
+            element.HasAttributes && !(IsProjectedLargeBody(element.Name.LocalName, document.OutlookItemKind) &&
+                element.Attributes().All(attribute => attribute.Name == XNamespace.Xml + "space"))).Select(element => element.ToString(SaveOptions.DisableFormatting)).ToArray();
         if (structured.Length > 0) document.Properties["Olm:StructuredProperties"] = structured;
         foreach (XElement element in item.Elements().Where(element => !element.HasElements)) {
             string name = element.Name.LocalName;

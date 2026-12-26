@@ -95,6 +95,43 @@ public sealed class EmlxMetadataPreservationTests {
         }
     }
 
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail, false)]
+    [InlineData(OfficeLossPolicy.Report, false)]
+    [InlineData(OfficeLossPolicy.Report, true)]
+    public void APropertyListTheReaderWouldRefuseIsReportedAndNotWritten(OfficeLossPolicy policy, bool longSubject) {
+        // As values of a binary property list, which has no such limit, these fit in the source file.
+        EmailDocument document = Read(Convert.FromBase64String(BinaryFixture), out _);
+        var exact = Metadata(document).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        exact["bytes"] = new byte[4 * 1024 * 1024];
+        document.Properties["Emlx:Metadata"] = exact;
+        document.MessageMetadata.IsRead = true;
+        // Each of these takes five characters in XML.
+        if (longSubject) document.Subject = new string('&', 900_000);
+        using var output = new MemoryStream();
+
+        EmailSaveReport result = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy }).Write(document, output);
+
+        EmailDiagnostic loss = Assert.Single(result.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_TOO_LARGE");
+        if (policy == OfficeLossPolicy.Fail) {
+            Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
+            Assert.Equal(0, output.Length);
+            return;
+        }
+        Assert.Equal(OfficeConversionLossKind.Omission, loss.LossKind);
+        Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
+        if (longSubject) {
+            Assert.DoesNotContain("<plist", Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
+            return;
+        }
+        EmailStoreReadResult read = EmailStore.ReadAll(output, "written.emlx");
+        Assert.Empty(read.Diagnostics);
+        EmailDocument written = read.Store.Folders.Single().Items.Single().Document;
+        Assert.Equal("Original", written.Subject);
+        Assert.True(written.MessageMetadata.IsRead);
+        Assert.DoesNotContain("bytes", Metadata(written).Keys);
+    }
+
     [Fact]
     public void NativeCompactIntegerHighBitsRemainUnsignedAndEightByteNegativesRemainSigned() {
         // plistlib-generated; macOS plutil independently reads these exact values.

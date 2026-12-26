@@ -45,7 +45,7 @@ internal sealed partial class OfficeImoAgentService {
     private static void EnsureHiddenDataSource(string input) {
         if (!File.Exists(input)) throw new FileNotFoundException("Input file was not found.", input);
         if (!OfficeDocument.SupportsHiddenData(input)) {
-            throw new AgentUsageException("Hidden-data inspection supports Office, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF and TIFF image files.");
+            throw new AgentUsageException("Hidden-data inspection supports Office, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC image files.");
         }
     }
 }

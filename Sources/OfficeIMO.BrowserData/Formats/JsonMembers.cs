@@ -14,8 +14,13 @@ internal static class JsonMembers {
 
         internal string Name { get; }
         internal bool IsObject => Json[Start] == '{';
+        internal bool IsArray => Json[Start] == '[';
+        internal bool IsNull => End - Start == 4 && string.CompareOrdinal(Json, Start, "null", 0, 4) == 0;
         internal string Text => Json.Substring(Start, End - Start);
         internal IEnumerable<Member> Members => Read(Json, Start);
+
+        /// <summary>The items of an array, without names.</summary>
+        internal IEnumerable<Member> Items => ReadItems(Json, Start);
     }
 
     internal static bool Has(string json, string name) => Read(json).Any(member => member.Name == name);
@@ -45,6 +50,22 @@ internal static class JsonMembers {
             position = Space(json, end);
             if (position >= json.Length) throw Damaged();
             if (json[position] == '}') yield break;
+            if (json[position] != ',') throw Damaged();
+            position = Space(json, position + 1);
+        }
+    }
+
+    private static IEnumerable<Member> ReadItems(string json, int start) {
+        int position = Space(json, start);
+        if (position >= json.Length || json[position] != '[') throw Damaged();
+        position = Space(json, position + 1);
+        if (position < json.Length && json[position] == ']') yield break;
+        while (true) {
+            int end = AfterValue(json, position);
+            yield return new Member(string.Empty, json, position, end);
+            position = Space(json, end);
+            if (position >= json.Length) throw Damaged();
+            if (json[position] == ']') yield break;
             if (json[position] != ',') throw Damaged();
             position = Space(json, position + 1);
         }

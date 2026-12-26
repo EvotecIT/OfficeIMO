@@ -293,7 +293,8 @@ internal static class ShareTool {
                 : "We checked the copy again and found none of the selected items.";
         if (watermark) detailText += " The watermark a removed record mentions is part of the content and is still there.";
         var verdict = new ToolVerdict(changed == 0 && !fixHeaders || stillThere > 0 ? ToolTone.Warn : ToolTone.Good, title, detailText);
-        ToolPreview? preview = image ? new ToolPreview("image", 0) : file.Extension == ".pdf" ? new ToolPreview("pdf", 0) : null;
+        // Most browsers cannot show HEIC pictures.
+        ToolPreview? preview = image && file.Extension is not (".heic" or ".heif") ? new ToolPreview("image", 0) : file.Extension == ".pdf" ? new ToolPreview("pdf", 0) : null;
         return new ToolResultDocument(true, verdict,
             [new ToolFact("Removed", changed.ToString(CultureInfo.InvariantCulture), changed > 0 ? ToolTone.Good : null),
              new ToolFact("Kept", kept.ToString(CultureInfo.InvariantCulture), kept > 0 ? ToolTone.Warn : null),
@@ -421,7 +422,7 @@ internal static class ShareTool {
 
     private static bool IsWordProcessingPackage(string extension) => extension == ".docx";
 
-    private static bool IsImage(string extension) => extension is ".png" or ".jpg" or ".jpeg" or ".webp";
+    private static bool IsImage(string extension) => extension is ".png" or ".jpg" or ".jpeg" or ".webp" or ".avif" or ".heic" or ".heif";
 
     private static string FormatName(string extension) => extension switch {
         ".docx" => "Word document",
@@ -431,6 +432,8 @@ internal static class ShareTool {
         ".jpg" or ".jpeg" => "JPEG image",
         ".png" => "PNG image",
         ".webp" => "WebP image",
+        ".avif" => "AVIF image",
+        ".heic" or ".heif" => "HEIC image",
         _ => extension.TrimStart('.').ToUpperInvariant()
     };
 
@@ -442,6 +445,9 @@ internal static class ShareTool {
         ".jpg" or ".jpeg" => "image/jpeg",
         ".png" => "image/png",
         ".webp" => "image/webp",
+        ".avif" => "image/avif",
+        ".heic" => "image/heic",
+        ".heif" => "image/heif",
         _ => "application/octet-stream"
     };
 }

@@ -7,7 +7,7 @@ meta.primary_label: "Read the archives guide"
 meta.primary_url: "/docs/archives/"
 ---
 
-SharpCompress and SharpZipLib have been the usual choices for archives in .NET for many years. OfficeIMO.Archives covers more containers, checks each file before handing it over, and extracts with limits and path checks already on. The other two have a much longer record in production, and SharpCompress reads some streams on the fly that OfficeIMO has to store first.
+SharpCompress and SharpZipLib have been the usual choices for archives in .NET for many years. OfficeIMO.Archives covers more containers, checks each file before handing it over, and extracts with limits and path checks already on. The other two have a much longer record in production, and SharpCompress reads more formats on the fly, where OfficeIMO stores all but TAR and ZIP first.
 
 The facts here were checked on 26 December 2026 against SharpCompress 0.50.12, SharpZipLib 1.4.2 and the [.NET guidance for ZIP and TAR](https://learn.microsoft.com/en-us/dotnet/standard/io/zip-tar-best-practices). The sources are the [SharpCompress format list](https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/FORMATS.md), its [usage guide](https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/USAGE.md) and the [SharpZipLib repository](https://github.com/icsharpcode/SharpZipLib). All three libraries are managed code under the MIT license.
 
@@ -66,7 +66,7 @@ The libraries also differ in what happens while reading:
 
 | Behavior | OfficeIMO.Archives | SharpCompress | SharpZipLib |
 | --- | --- | --- | --- |
-| ZIP from a stream that cannot seek | Stored privately first, within `MaxInputBytes` | Read as it arrives | Read as it arrives |
+| ZIP from a stream that cannot seek | Stored privately first, within `MaxInputBytes`, or read as it arrives with `ReadZipForward` and compared with the directory at the end | Read as it arrives | Read as it arrives |
 | When ZIP checksums are checked | Before you get the first byte of a file | As you read; complete the stream to be sure | `ZipInputStream` checks as you read. With `ZipFile` and `FastZip`, call `TestArchive(true)` first |
 | Limits on expanded size and file count | On by default, set per call | Dictionary limits for the whole process; output limits are up to you | Up to you |
 | Extracting into a folder that has files | Refused unless you choose `Skip`, `Overwrite` or `OverwriteIfNewer` | `Overwrite` option | `FastZip.Overwrite` option |
@@ -174,7 +174,7 @@ writer.Add(ArchiveWriteEntry.FromFile("report.pdf"));
 writer.Complete();
 ```
 
-Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one.
+Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
 
 ### Change files in a ZIP
 

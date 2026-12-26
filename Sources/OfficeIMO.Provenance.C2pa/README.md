@@ -1,6 +1,6 @@
 # OfficeIMO.Provenance.C2pa
 
-`OfficeIMO.Provenance.C2pa` is the optional process adapter between OfficeIMO's provider-neutral provenance contracts and the official `c2patool` command-line application. Install it only in applications that need cryptographic C2PA Content Credential verification or signing.
+`OfficeIMO.Provenance.C2pa` is the optional process adapter between OfficeIMO's provider-neutral provenance contracts and the official `c2patool` command-line application. Install it to sign Content Credentials, or to verify them with `c2patool`. To verify without another program, use `OfficeC2paVerifier` from `OfficeIMO.Security`.
 
 ```shell
 dotnet add package OfficeIMO.Provenance.C2pa

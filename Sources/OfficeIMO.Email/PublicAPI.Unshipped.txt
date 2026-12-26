@@ -2933,6 +2933,7 @@ OfficeIMO.Email.Store.EmailStore.Search(OfficeIMO.Email.Store.EmailStoreQuery! q
 OfficeIMO.Email.Store.EmailStore.SourceLength.get -> long
 OfficeIMO.Email.Store.EmailStore.SplitToPst(string! outputBasePath, OfficeIMO.Email.Store.EmailStorePstSplitOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstSplitReport!
 OfficeIMO.Email.Store.EmailStore.Validate(OfficeIMO.Email.Store.EmailStoreValidationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreValidationReport!
+OfficeIMO.Email.Store.EmailStore.TryReadOriginalMessage(OfficeIMO.Email.Store.EmailStoreItemReference! reference, out byte[]? message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 OfficeIMO.Email.Store.EmailStoreAssociatedDataCatalog
 OfficeIMO.Email.Store.EmailStoreAssociatedDataCatalog.CategoryLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreAssociatedItem!>!
 OfficeIMO.Email.Store.EmailStoreAssociatedDataCatalog.Configurations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreAssociatedItem!>!

@@ -1,6 +1,6 @@
 # OfficeIMO provenance support matrix
 
-OfficeIMO separates bounded structural inspection and selective removal from optional cryptographic verification and signing. `OfficeIMO.Core` owns format parsers, transformation policy, Unicode evidence, and provider-neutral contracts. `OfficeIMO.Provenance.C2pa` is the optional adapter for verification and signing through a host-supplied `c2patool` executable.
+OfficeIMO separates bounded structural inspection and selective removal from cryptographic verification and signing. `OfficeIMO.Core` owns format parsers, transformation policy, Unicode evidence, and provider-neutral contracts. `OfficeC2paVerifier` in `OfficeIMO.Security` verifies Content Credentials in process and offline. `OfficeIMO.Provenance.C2pa` is the optional adapter for signing, and for verification, through a host-supplied `c2patool` executable.
 
 ## Evidence model
 
@@ -21,6 +21,7 @@ OfficeIMO separates bounded structural inspection and selective removal from opt
 | WebP | Final `C2PA` chunk in a valid extended RIFF container | Advertised `XMP ` chunk after image payloads | Rewrites the RIFF size and preserves unrelated chunks |
 | GIF89a | `C2PA_GIF` application extension | XMP application extension | Requires one complete image and an exact trailer; GIF87a provenance applications are preserved as unsupported carriers |
 | TIFF / BigTIFF | Primary-IFD C2PA tag | XMP tag 700 | Preserves overlapping IFD, pixel, strip, tile, JPEG, and shared-value storage |
+| AVIF / HEIC | Top-level C2PA `uuid` box: `manifest`, or `original` with a final `update`, and their `merkle` boxes | XMP metadata item | Pixels and item offsets never move: a box between other boxes becomes an empty `free` box of the same size, a box at the end of the file is cut off, and EXIF and XMP are rewritten in their own storage. XMP that no longer fits moves to the end. Metadata that shares bytes with another item, and protected or encoded metadata, is kept |
 | SVG | `c2pa:manifest` text in SVG metadata | Metadata-scoped `x:xmpmeta` or direct RDF/IPTC scope | Rewrites bounded XML only when the selected carrier is structurally unambiguous |
 | ZIP / OPC image packages | Native `META-INF/content_credential.c2pa` plus supported embedded images | Supported embedded-image XMP | Generic removal blocks signed packages; document owners must explicitly handle signature invalidation |
 | Structured text | Legacy multiline delimited blocks plus the C2PA 2.4 same-line comment form whose payload is a manifest reference | Not applicable | Accepts exact common language comment envelopes, including `#`, `//`, `--`, `;`, `%`, `'`, `REM`, `::`, `/* */`, `<!-- -->`, and `<# #>`; rejects duplicate carriers and preserves bare same-line delimiters and other lookalikes |
@@ -30,7 +31,44 @@ OfficeIMO separates bounded structural inspection and selective removal from opt
 
 ## Verification and provider boundary
 
-Structural inspection reports whether the carrier shape is safe to interpret or mutate; it does not establish authenticity, content binding, signer identity, or certificate trust. `C2paToolProvenanceVerifier` in `OfficeIMO.Provenance.C2pa` performs optional provider-backed verification and fails closed on malformed provider reports. The external executable and trust material are supplied by the host and are not bundled with OfficeIMO.
+Structural inspection reports whether the carrier shape is safe to interpret or mutate; it does not establish authenticity, content binding, signer identity, or certificate trust. `OfficeC2paVerifier` in `OfficeIMO.Security` gives a verdict without another program, and `C2paToolProvenanceVerifier` in `OfficeIMO.Provenance.C2pa` gives one through `c2patool`. Trust material, and the executable where one is used, are supplied by the host and are not bundled with OfficeIMO.
+
+### What the built-in verifier checks
+
+| Check | Supported | Not supported, reported as `Indeterminate` |
+| --- | --- | --- |
+| Claims | Version 1 and version 2 claims in standard and update manifests | Compressed manifests |
+| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates | Critical COSE headers it does not know |
+| Trust | Chain to the supplied trust anchors, or an exact match with the supplied allowed certificates | |
+| Signing time | RFC 3161 timestamps in the signature and in timestamp assertions, from an authority that leads to a supplied trust anchor | |
+| Revocation | OCSP responses included in the credential; nothing is fetched | |
+| Content binding | Data hash in JPEG, PNG, GIF, WebP, TIFF, SVG and PDF; box hash in JPEG, PNG, GIF and WebP; collection hash in ZIP packages | BMFF hashes (HEIC, AVIF, MP4), multi-asset hashes, box hash in other formats |
+| Earlier credentials | Every manifest in the ingredient history, up to 32 levels and 256 manifests | |
+| Where the credential is | Embedded in the file | Text and HTML files, PDFs with more than one store or a compressed or damaged one, credentials kept online, pictures inside a document |
+
+| Status | Meaning |
+| --- | --- |
+| `Valid` | Everything matches and the signer leads to a supplied trust anchor or is on the allowed list |
+| `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors or an allowed list |
+| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules or was revoked, or it had expired and no usable timestamp proves an earlier signing time |
+| `Indeterminate` | Something is not supported, damaged or over a limit, so there is no verdict |
+| `NotPresent` | The file has no Content Credentials |
+
+The first findings explain the verdict. Earlier credentials that already had a problem when they were used, and that the signer recorded, are reported without changing the verdict; so are untrusted or expired signers of earlier credentials. Some older files protect only the claim of an earlier credential, not who signed it; there, an untrusted earlier signer makes the result `Untrusted`.
+
+`TrustAnchorsPath` names a PEM file with the certificate authorities trusted for signers and timestamp authorities, `AllowedListPath` one with signer certificates that are trusted directly, and `TrustConfigurationPath` a list of the accepted extended key usages, one OID per line. OfficeIMO does not include the C2PA trust list.
+
+### Differences from c2patool
+
+[Build/ProvenanceInterop](../Build/ProvenanceInterop/README.md) compares both verifiers. They agree except in these cases:
+
+- A binding that leaves out more of the file than the credential, such as the EXIF data in front of it, is `Invalid`, as the specification requires. `c2patool` accepts it.
+- Data hidden in the unsigned padding of the signature is `Invalid`; `c2patool` accepts it.
+- A damaged file is `Indeterminate`, and so are formats listed as not supported above.
+- An expired certificate without a usable timestamp is `Invalid`. The `c2patool` adapter reports it as `Untrusted`.
+- An included OCSP response that says the certificate was revoked makes the credential `Invalid`. `c2patool` does not report it.
+- A signing certificate without an organization name is accepted, because the specification does not require one. `c2patool` reports a wrong signature.
+- Without trust anchors, a timestamp does not count. `c2patool` accepts timestamps in version 1 claims without checking the authority.
 
 `IOfficeProvenanceSignalDetector` is the extension point for vendor-specific watermark and disclosure services. Each result retains the provider name, signal type, and `Detected`, `NotDetected`, `Inconclusive`, `ProviderUnavailable`, or `Error` status. `OfficeProvenanceAssessment` combines those results with structural, verification, and Unicode evidence without producing an `IsAi` property.
 
@@ -60,24 +98,25 @@ The workflow accepts only an extension registered to a named OfficeIMO format ow
 
 `OfficeIMO.Tool` exposes the same contract under `officeimo provenance`. CLI, Studio and browser downloads share `officeimo.provenance.result.v2`; batches use `officeimo.provenance.batch.v2`. Reports retain input/output hashes, exact evidence and diagnostics, coverage notes and explicit check states. `--format text` provides an interactive summary. `audit` performs read-only bounded file/directory assessment; `check` adds an explicit evidence policy and exit code 1 for selected findings. Both export NDJSON or SARIF 2.1.0. Execution failures retain the tool's shared error codes. Directory discovery excludes symbolic links and generated/VCS directories; it does not fetch websites or read Git index contents.
 
-Studio's File origin and text integrity workbench operates on local files, presents assessment and carrier-copy results, rejects source changes after review, respects live output ownership and exports the canonical report. On desktop, its optional C2PA panel accepts a trusted executable and local trust/allowed-list paths, checks readiness, and presents verification status and findings. Settings last for the session; changing them invalidates the reviewed result. Mobile working-copy hosts do not execute external tools. Provider-only storage locations remain unsupported.
+Studio's File origin and text integrity workbench operates on local files, presents assessment and carrier-copy results, rejects source changes after review, respects live output ownership and exports the canonical report. It verifies Content Credentials with the built-in verifier. On desktop, its verification panel accepts local trust and allowed-list paths and, to use `c2patool` instead, a trusted executable whose readiness it checks. Settings last for the session; changing them invalidates the reviewed result. Mobile working-copy hosts do not execute external tools. Provider-only storage locations remain unsupported.
 
-Provider-backed verification and signal detection are dependency-injected workflow services. The default CLI does not bundle credentials, trust material, vendor APIs, or a `c2patool` executable, so its `assess` command reports structural and text-integrity evidence unless `--c2patool` is explicitly configured. Custom signal detectors still require host composition.
+Verification and signal detection are dependency-injected workflow services. The CLI, `Get-OfficeDocumentProvenance` and Studio pass `OfficeC2paVerifier` unless `c2patool` is configured; `audit` and `check` do not verify. No trust material, vendor APIs or `c2patool` executable is bundled. Custom signal detectors require host composition.
 
 ### Configure a verifier
 
 ```sh
+officeimo provenance assess photo.jpg --trust-anchors /path/to/anchors.pem
 officeimo provenance doctor --c2patool /path/to/c2patool
 officeimo provenance assess photo.jpg --c2patool /path/to/c2patool --trust-anchors /path/to/anchors.pem
 ```
 
-`doctor` executes the selected tool with `--version` and checks process containment. It does not inspect an asset or validate a trust list. `assess` and `batch assess` accept `--c2patool`, optional `--trust-anchors` and `--allowed-list` PEM paths, and `--verification-timeout-seconds` (1–300, default 30). They keep network resolution disabled. Configure only an executable you trust. A recognized credential can still be `Untrusted` when its signer is outside the configured trust policy. A provider error or unavailable tool is not evidence that credentials are absent.
+`doctor` executes the selected tool with `--version` and checks process containment. It does not inspect an asset or validate a trust list. `assess` and `batch assess` accept `--trust-anchors` and `--allowed-list` PEM paths, `--verification-timeout-seconds` (1–300, default 30), and `--c2patool` to use that program instead of the built-in verifier. They keep network resolution disabled. Configure only an executable you trust. A recognized credential can still be `Untrusted` when its signer is outside the configured trust policy. A provider error or unavailable tool is not evidence that credentials are absent.
 
 The standalone CLI archive configuration is in [Build/Tool](../Build/Tool/README.md). The NuGet tool remains available; neither distribution bundles c2patool or detector credentials.
 
 ## Memory-only and browser hosts
 
-`OfficeProvenanceBufferWorkflow` accepts bytes and a file name without reading files, following external references, or invoking providers. Its qualified input list is generated from the same catalog used by the local workflow and browser: JPEG (`.jpg`, `.jpeg`), PNG, WebP, PDF, DOCX, XLSX, and PPTX. File names must use one of those extensions, and the selected format owner validates the content and Office package subtype. Renaming a macro-enabled document, template, slideshow, or binary workbook to a qualified extension does not make it supported. Other families in this matrix use their package APIs or the local workflow runner.
+`OfficeProvenanceBufferWorkflow` accepts bytes and a file name without reading files, following external references, or invoking providers. Its qualified input list is generated from the same catalog used by the local workflow and browser: JPEG (`.jpg`, `.jpeg`), PNG, WebP, AVIF, HEIC (`.heic`, `.heif`), PDF, DOCX, XLSX, and PPTX. File names must use one of those extensions, and the selected format owner validates the content and Office package subtype. Renaming a macro-enabled document, template, slideshow, or binary workbook to a qualified extension does not make it supported. Other families in this matrix use their package APIs or the local workflow runner.
 
 Removal returns a separate result, reopens its bytes through the same owner, and compares the reopened evidence before returning. The caller's input and options remain unchanged. Input, manifest, output, container-entry, carrier, and embedded-asset limits remain effective during this check. The expanded-data budget covers the owner's before/after inspection and the final reopening cumulatively; reopening does not receive a fresh budget. Package signature policy and structural ambiguity rules still apply.
 
@@ -107,15 +146,17 @@ Removal follows the rules of the rest of this matrix: edit the container in plac
 
 | Label kind | Where producers put it | Supported today |
 | --- | --- | --- |
-| C2PA Content Credentials | Embedded manifest stores (JPEG APP11 JUMBF, PNG `caBX`, WebP/GIF/TIFF/SVG carriers, `META-INF/content_credential.c2pa`, PDF associated files) and external references (XMP `dcterms:provenance`, HTML links, text wrappers) | Detected and removed for the formats in [Core file carriers](#core-file-carriers) and the [package adapters](#package-owned-adapters) |
+| C2PA Content Credentials | Embedded manifest stores (JPEG APP11 JUMBF, PNG `caBX`, WebP/GIF/TIFF/SVG carriers, AVIF/HEIC `uuid` boxes, `META-INF/content_credential.c2pa`, PDF associated files) and external references (XMP `dcterms:provenance`, HTML links, text wrappers) | Detected and removed for the formats in [Core file carriers](#core-file-carriers) and the [package adapters](#package-owned-adapters) |
 | IPTC Digital Source Type | XMP `Iptc4xmpExt:DigitalSourceType` with values such as `trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`, `algorithmicMedia` and `compositeSynthetic` | Detected in image XMP and in PDF catalog and image XMP, and reported with its classification. `RemoveAiSourceMetadata` removes only the trained-algorithmic values (`trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`, `compositeSynthetic`); `algorithmicMedia`, capture and other values are reported and kept |
-| Generator fields | EXIF `Software`, `ImageDescription`, `Artist` and `UserComment`; XMP `xmp:CreatorTool`, `dc:description`, `photoshop:Credit` and vendor namespaces; TIFF tags 270 and 305; JPEG `COM` and GIF comment extensions; PDF `Producer`/`Creator`; Office and ODF application and generator properties | EXIF `Software`, XMP `xmp:CreatorTool`/`tiff:Software` and the PDF Info `Creator`/`Producer` are reported as `AiGeneratorMetadata` when the value names a generative AI product, and removed with `RemoveAiSourceMetadata`, in JPEG, PNG, WebP and TIFF EXIF, in XMP of every image format and PDF catalog XMP, including images embedded in documents. An EXIF `UserComment` settings record is recognized as described in the next row; the other fields in this row are not recognized yet. For embedded images, `ImageMetadata` hidden-data cleanup removes IPTC, EXIF except orientation and density, and XMP. While provenance is kept, it keeps the AI source declarations: the digital source type and the generator fields above, reduced to the named product, and an EXIF `UserComment` settings record. JPEG `COM` segments, GIF comments and PNG text chunks stay, and images that keep Content Credentials are skipped |
-| AI tool parameters | PNG `tEXt`/`zTXt`/`iTXt` chunks written by image generators: `parameters` (Stable Diffusion web UIs), `prompt` and `workflow` (ComfyUI JSON graphs), `invokeai_metadata`, `invokeai_graph` and `sd-metadata` (InvokeAI), holding prompts, seeds and model names; the same text in JPEG/WebP EXIF `UserComment` or XMP | PNG: reported as `AiGeneratorMetadata` with the chunk keyword and removed with `RemoveAiSourceMetadata`, including PNGs embedded in documents. Keywords match exactly; other text chunks are left alone, and other chunks change only when another selected removal applies to them. In JPEG, WebP, PNG and TIFF, an EXIF `UserComment` holding a settings record is reported and removed the same way. Settings copied into XMP are not recognized yet |
+| Generator fields | EXIF `Software`, `ImageDescription`, `Artist` and `UserComment`; XMP `xmp:CreatorTool`, `dc:description`, `photoshop:Credit` and the IPTC AI properties; TIFF tags 270, 305 and 315; PNG text chunks; JPEG `COM` and GIF comment extensions; PDF `Producer`/`Creator`; Office and ODF application and generator properties | EXIF `Software`, XMP `xmp:CreatorTool`/`tiff:Software` and the PDF Info `Creator`/`Producer` are reported as `AiGeneratorMetadata` when the value names a generative AI product, and removed with `RemoveAiSourceMetadata`, in JPEG, PNG, WebP, TIFF, AVIF and HEIC EXIF, in XMP of every image format and PDF catalog XMP, including images embedded in documents. An EXIF `UserComment` settings record is recognized as described in the next row. Comments, descriptions and credits count when they are only a label, as explained below: JPEG `COM`, GIF comments, PNG `Comment`, `Description`, `Source`, `Author` and `Software` text (compressed text included), EXIF/TIFF `ImageDescription` and `Artist`, and XMP `dc:description`, `dc:creator`, `photoshop:Credit`, `tiff:ImageDescription`, `tiff:Artist` and `exif:UserComment`. The IPTC 2025.1 properties `AISystemUsed`, `AISystemVersionUsed`, `AIPromptInformation` and `AIPromptWriterName` count with any value; the prompt and writer are reported by property name, not by their text. Office and ODF generator properties are not recognized. For embedded images, `ImageMetadata` hidden-data cleanup removes IPTC, EXIF except orientation and density, and XMP. While provenance is kept, it keeps the AI source declarations: the digital source type and the generator fields above, reduced to the named product, a settings record and the IPTC prompt text, but not the prompt writer's name. JPEG `COM` segments, GIF comments and PNG text chunks stay, and images that keep Content Credentials are skipped |
+| AI tool parameters | PNG `tEXt`/`zTXt`/`iTXt` chunks written by image generators: `parameters` (Stable Diffusion web UIs), `prompt` and `workflow` (ComfyUI JSON graphs), `invokeai_metadata`, `invokeai_graph` and `sd-metadata` (InvokeAI), holding prompts, seeds and model names; the same text in JPEG/WebP EXIF `UserComment` or XMP | PNG: reported as `AiGeneratorMetadata` with the chunk keyword and removed with `RemoveAiSourceMetadata`, including PNGs embedded in documents. Keywords match exactly; other text chunks are left alone, and other chunks change only when another selected removal applies to them. A settings record in an EXIF or XMP `UserComment`, or in one of the comment fields above, is reported and removed the same way, also as the JSON form with `steps`, `seed` and `sampler` |
 | Regulatory implicit labels | China's TC260 `AIGC` implicit label (a JSON value naming the label, producer and content IDs) in XMP or file text fields | Not recognized |
 | Structural visible disclosures | A generator comment or meta tag that is part of the file structure, such as an HTML `<meta name="generator">`, an SVG comment or a Markdown front-matter key | Not recognized. Body text, captions and visible stamps are content, not metadata, and stay out of scope |
 | Invisible Unicode text marks | Zero-width characters, variation-selector payloads, Unicode tags | Detected with exact offsets by `OfficeTextIntegrityReview.Inspect(...)`; removed only when the caller selects each finding |
 
-A generator field counts only when its value names a generative AI product from a short list: Midjourney, DALL·E, ChatGPT and OpenAI, Adobe Firefly, Stable Diffusion and its user interfaces (AUTOMATIC1111, ComfyUI, InvokeAI, Fooocus, NovelAI), Google Gemini and Imagen, Bing Image Creator and Microsoft Designer, Leonardo.Ai, Ideogram, FLUX.1 and Recraft. Names match case-insensitively as whole words, so `Adobe Photoshop` or a camera called `Firefly` are left alone. An EXIF `UserComment` counts when it holds a "Steps: …, Sampler: …, Seed: …" settings record or names one of these products. EXIF entries are deleted from their IFD in place and their text is cleared, so no other offset moves and the segment or chunk keeps its size.
+A generator field such as `Software` or `CreatorTool` counts only when its value names a generative AI product from a short list: Midjourney, DALL·E, ChatGPT and OpenAI, Adobe Firefly, Stable Diffusion and its user interfaces (AUTOMATIC1111, ComfyUI, InvokeAI, Fooocus, NovelAI), Google Gemini and Imagen, Bing Image Creator and Microsoft Designer, Leonardo.Ai, Ideogram, FLUX.1 and Recraft. Names match case-insensitively as whole words, so `Adobe Photoshop` or a camera called `Firefly` are left alone. An EXIF `UserComment` counts when it holds a "Steps: …, Sampler: …, Seed: …" settings record or names one of these products. EXIF entries are deleted from their IFD in place and their text is cleared, so no other offset moves and the segment or chunk keeps its size.
+
+Comments, descriptions and credits are written by people too, so they count only when the whole text is a label: one of the products above or "Google AI", with nothing around it but words such as "made with", "AI-generated by" or a version number. "Made with Google AI" and "DALL·E 3" are labels; "A person reading about ChatGPT" is a caption and stays. A Midjourney description ending in its job ID and a generation-settings record count as a whole. A multi-language XMP description counts only when every language is a label.
 
 ### Gap matrix by format
 
@@ -123,13 +164,13 @@ A generator field counts only when its value names a generative AI product from 
 
 | Format | C2PA | IPTC source type | Generator fields | AI tool parameters | Embedded images and attachments |
 | --- | --- | --- | --- | --- | --- |
-| JPEG | Yes | Yes | Yes (EXIF `Software`, XMP) | Yes (EXIF `UserComment`) | No |
-| PNG | Yes | Yes | Partial: EXIF `eXIf` and XMP; `Software`, `Comment` and `Description` text chunks are a gap | Yes | No |
+| JPEG | Yes | Yes | Yes (EXIF, XMP, comments) | Yes (EXIF `UserComment`, comments) | No |
+| PNG | Yes | Yes | Yes (`eXIf`, XMP, text chunks) | Yes | No |
 | WebP | Yes | Yes | Yes (`EXIF` chunk, XMP) | Yes (EXIF `UserComment`) | No |
-| GIF | Yes | Yes | Partial: XMP; comment extension is a gap | No | No |
-| TIFF / BigTIFF | Yes | Yes | Yes (tag 305, XMP); tag 270 is a gap | Yes (EXIF `UserComment`) | No |
+| GIF | Yes | Yes | Yes (XMP, comments) | Yes (comments) | No |
+| TIFF / BigTIFF | Yes | Yes | Yes (tags 270, 305 and 315, XMP) | Yes (EXIF `UserComment`) | No |
 | SVG | Yes | Yes | Partial: XMP; generator comments are a gap | No | Gap (embedded `data:` images) |
-| HEIC / AVIF | No: BMFF stays outside provenance until an OfficeIMO owner reads and writes it | | | | |
+| HEIC / AVIF | Yes | Yes | Yes (EXIF, XMP) | Yes (EXIF `UserComment`) | No |
 | Word, Excel, PowerPoint, Visio | Yes | Yes (embedded images) | Partial: `DocumentProperties` removes authors, not the application name; embedded images as for JPEG | Yes for embedded images | Yes for images; Gap for embedded OLE packages and attached files |
 | OpenDocument | Yes | Yes (embedded images) | Partial: generator string removed with `DocumentProperties`; embedded images as for JPEG | Yes for embedded images | Yes for package images |
 | EPUB | Yes | Yes (manifest images) | Partial: embedded images as for JPEG; `dc:contributor`/generator `meta` is a gap | Yes for manifest images | Yes for manifest images |
@@ -156,9 +197,9 @@ Invisible watermarks embedded in pixels or audio, such as SynthID, TrustMark or 
 - Strict removal preserves duplicate, competing, malformed, unsupported, signed, or structurally shared carriers when a targeted rewrite could discard unrelated data.
 - Provider-backed HTML assessment snapshots local relative external manifests. An absolute `file:` base is rejected before providers run because the unchanged snapshot would otherwise resolve that dependency back to mutable source storage.
 - Resource limits are configurable through `OfficeProvenanceOptions` and `OfficeProvenanceRemovalOptions`; inputs that exceed them are rejected instead of partially inspected. The expanded-data limit counts decompressed container and stream bytes plus the scanline working set of each PNG decoded to validate its provenance carriers; a PNG without carriers is not decoded. Embedded assets draw from their container's remaining budget.
-- Cryptographic signing and verification currently depend on the external `c2patool` adapter. Core inspection, assessment, lifecycle policy, text integrity, and removal remain dependency-free.
+- Signing depends on the external `c2patool` adapter. The built-in verifier in `OfficeIMO.Security` needs no other program; `c2patool` is an optional alternative for verification. Core inspection, assessment, lifecycle policy, text integrity, and removal remain dependency-free.
 - Unix process containment requires `setsid` from `util-linux`. The adapter recognizes standard Linux paths and Homebrew's macOS keg paths, and fails closed before launching `c2patool` when a session launcher is unavailable.
-- BMFF/AVIF, audio, and video remain an intentional product boundary. Provenance does not acquire standalone parsers for those containers. A format becomes eligible only after an OfficeIMO owner supports its required read, preserve, write, reopen, and carrier-validation contract. The signer commits only formats that Core can independently confirm after the installed tool signs them.
+- Audio and video remain an intentional product boundary, including MP4 files that share the AVIF and HEIC container. Provenance does not acquire standalone parsers for them. AVIF and HEIC use the picture metadata reader, up to 128 MiB per file; hash bindings in their credentials are not checked. A format becomes eligible only after an OfficeIMO owner supports its required read, preserve, write, reopen, and carrier-validation contract. The signer commits only formats that Core can independently confirm after the installed tool signs them.
 
 The browser's separate text review uses `OfficeTextIntegrityReview` and accepts strict UTF-8 or BOM-declared UTF-16/32. Its limits are 1 MiB encoded text, 1,048,576 UTF-16 code units and 512 findings. Users select exact occurrences; export preserves the source encoding, BOM, line endings and unselected characters. Pasted text exports as UTF-8 without a BOM. Text reports use `officeimo.text-integrity.result.v1` and bind findings/selections to source hashes. This is Unicode inspection and selected-character cleanup, not statistical watermark removal.
 

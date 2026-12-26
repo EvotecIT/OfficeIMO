@@ -5076,13 +5076,13 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
     <value>Importar de Arquivos</value>
   </data>
   <data name="Provenance.ProviderTitle" xml:space="preserve">
-    <value>Verificação opcional de C2PA</value>
+    <value>Verificação de Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Configure um executável em que você confia. Nenhuma ferramenta é baixada. A verificação é offline, com limite de 30 segundos. A verificação de prontidão confere a ferramenta, não a confiança no signatário. As configurações valem nesta sessão.</value>
+    <value>O Studio verifica Content Credentials (C2PA) por conta própria, offline e com limite de 30 segundos. Sem âncoras de confiança nem uma lista de certificados permitidos, uma credencial autêntica aparece como não confiável, porque não é possível confirmar quem a assinou. Para usar o c2patool, informe o caminho de uma cópia em que você confia. As configurações valem nesta sessão.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
-    <value>Caminho do executável c2patool</value>
+    <value>Caminho do executável c2patool (opcional)</value>
   </data>
   <data name="Provenance.TrustAnchors" xml:space="preserve">
     <value>Caminho PEM de âncoras de confiança (opcional)</value>
@@ -5091,7 +5091,7 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
     <value>Caminho PEM de certificados permitidos (opcional)</value>
   </data>
   <data name="Provenance.CheckProvider" xml:space="preserve">
-    <value>Verificar validador</value>
+    <value>Verificar c2patool</value>
   </data>
   <data name="Provenance.Credentials" xml:space="preserve">
     <value>Content Credentials</value>
@@ -6744,13 +6744,13 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
     <value>{0} · {1} · {2} bytes removidos</value>
   </data>
   <data name="Provenance.Provider.NotConfigured" xml:space="preserve">
-    <value>Nenhum verificador configurado. A avaliação continua disponível sem ele.</value>
+    <value>O verificador integrado está em uso.</value>
   </data>
   <data name="Provenance.Provider.Changed" xml:space="preserve">
-    <value>Configuração alterada. Verifique o executável e avalie o arquivo novamente.</value>
+    <value>Configuração alterada. Avalie o arquivo novamente.</value>
   </data>
   <data name="Provenance.Provider.EnterPath" xml:space="preserve">
-    <value>Informe o caminho de um executável c2patool confiável.</value>
+    <value>O verificador integrado está em uso. Informe um caminho do c2patool somente para usar esse programa.</value>
   </data>
   <data name="Provenance.Provider.Checking" xml:space="preserve">
     <value>Verificando executável e contenção do processo…</value>

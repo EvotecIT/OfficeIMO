@@ -14,7 +14,7 @@ Usage:
              [--keep-provenance c2pa,external,ai-source] [--anonymous-author <name>]
              [--remove-invalidated-signatures] [--format json|text]
 
-Inputs are Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
+Inputs are Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC files.
 Kinds: default, all, or names such as provenance, hidden-content, tracked-changes, image-metadata,
 attachments, active-content, bookmarks.
 The default kinds remove scripts and other active content but keep tracked changes, hidden content,
@@ -49,7 +49,7 @@ JSON is the default output and carries a versioned schema identifier.
             return (int)OfficeImoToolExitCode.InputNotFound;
         }
         if (!OfficeDocument.SupportsHiddenData(input)) {
-            await standardError.WriteLineAsync("Hidden-data inspection supports Office, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF and TIFF image files.").ConfigureAwait(false);
+            await standardError.WriteLineAsync("Hidden-data inspection supports Office, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC image files.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         }
 

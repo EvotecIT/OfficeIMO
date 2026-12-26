@@ -165,14 +165,14 @@ public static class OfficeProvenanceAssessment {
             .Select(detector => detector ?? throw new ArgumentException(
                 "Signal detector collections cannot contain null entries.", nameof(signalDetectors)))
             .ToArray();
-        bool hasExternalProviders = verifier != null || detectors.Length != 0;
+        bool readsReferencedFiles = verifier is not (null or IOfficeSelfContainedProvenanceVerifier) || detectors.Length != 0;
 
         using (OfficeProvenanceFileSnapshot snapshot = OfficeProvenanceFileSnapshot.Capture(
                    fullPath,
                    options.Structural.MaxAssetBytes)) {
             snapshot.SealForProviderAccess();
             OfficeProvenanceReport structural = OfficeProvenanceInspector.InspectFile(snapshot.FilePath, options.Structural);
-            if (hasExternalProviders) {
+            if (readsReferencedFiles) {
                 snapshot.CaptureExternalManifestDependencies(
                     fullPath,
                     structural,
@@ -187,7 +187,7 @@ public static class OfficeProvenanceAssessment {
                 verifier,
                 detectors);
             snapshot.VerifyPrimaryFile();
-            if (hasExternalProviders) snapshot.VerifyExternalManifestDependencies();
+            if (readsReferencedFiles) snapshot.VerifyExternalManifestDependencies();
             return assessment;
         }
     }

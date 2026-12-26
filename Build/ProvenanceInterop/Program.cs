@@ -3,6 +3,7 @@ using System.Text.Json;
 using OfficeIMO.Drawing;
 using OfficeIMO.Provenance;
 using OfficeIMO.Provenance.C2pa;
+using OfficeIMO.Security;
 
 if (args.Length != 3) {
     Console.Error.WriteLine("Usage: <corpus-directory> <trusted-c2patool-path> <new-evidence.json>");
@@ -16,6 +17,7 @@ using JsonDocument corpus = JsonDocument.Parse(File.ReadAllText(Path.Combine(App
 var verifier = new C2paToolProvenanceVerifier(toolPath);
 C2paToolAvailability availability = verifier.CheckAvailability();
 if (!availability.Available) throw new InvalidOperationException(availability.Diagnostic);
+var builtIn = new OfficeC2paVerifier();
 var results = new List<object>();
 int failures = 0;
 string scratch = Path.Combine(Path.GetTempPath(), "officeimo-provenance-interop-" + Guid.NewGuid().ToString("N"));
@@ -32,6 +34,18 @@ try {
         try {
             var before = OfficeProvenanceInspector.Inspect(input, name);
             var verified = verifier.Verify(path);
+            var own = builtIn.Verify(path);
+            string expected = entry.GetProperty("verification").GetString()!;
+            string? difference = entry.TryGetProperty("difference", out JsonElement reason) ? reason.GetString() : null;
+            bool verdicts = verified.Status.ToString() == expected &&
+                own.Status.ToString() == (difference == null ? expected : entry.GetProperty("builtInVerification").GetString());
+            if (entry.TryGetProperty("verifyOnly", out JsonElement only) && only.GetBoolean()) {
+                if (!verdicts) failures++;
+                results.Add(new { file = name, inputHash, verification = verified.Status.ToString(), verificationFindings = verified.Findings,
+                    builtInVerification = own.Status.ToString(), builtInFindings = own.Findings, difference, passed = verdicts });
+                Console.WriteLine($"{name}: c2patool={verified.Status}; built-in={own.Status}; pass={verdicts}");
+                continue;
+            }
             var removed = OfficeProvenanceRemover.Remove(input, name);
             byte[] cleaned = removed.ToBytes();
             string cleanedPath = Path.Combine(scratch, name);
@@ -43,21 +57,23 @@ try {
                 originalImage!.Width == cleanedImage!.Width && originalImage.Height == cleanedImage.Height &&
                 originalImage.GetPixels().AsSpan().SequenceEqual(cleanedImage.GetPixels());
             bool passed = before.HasC2paManifest == entry.GetProperty("hasManifest").GetBoolean() &&
-                verified.Status.ToString() == entry.GetProperty("verification").GetString() &&
-                !after.HasC2paManifest && afterVerified.Status == OfficeProvenanceVerificationStatus.NotPresent && decoded &&
+                verdicts && !after.HasC2paManifest && afterVerified.Status == OfficeProvenanceVerificationStatus.NotPresent &&
+                builtIn.Verify(cleanedPath).Status == OfficeProvenanceVerificationStatus.NotPresent && decoded &&
                 (!before.HasC2paManifest ? input.AsSpan().SequenceEqual(cleaned) : removed.WasChanged);
             if (!passed) failures++;
             results.Add(new { file = name, inputHash, outputHash = Convert.ToHexString(SHA256.HashData(cleaned)).ToLowerInvariant(),
                 manifest = before.HasC2paManifest, structural = before.Evidence.Select(e => e.IsStructurallyValid),
                 verification = verified.Status.ToString(), verificationFindings = verified.Findings,
+                builtInVerification = own.Status.ToString(), builtInFindings = own.Findings, difference,
                 afterVerification = afterVerified.Status.ToString(), sameDecodedPixels = decoded, passed });
-            Console.WriteLine($"{name}: {verified.Status}; after={afterVerified.Status}; pixels={decoded}; pass={passed}");
+            Console.WriteLine($"{name}: c2patool={verified.Status}; built-in={own.Status}; after={afterVerified.Status}; pixels={decoded}; pass={passed}");
         } catch (Exception exception) {
             failures++;
             results.Add(new { file = name, inputHash, passed = false, error = exception.ToString() });
             Console.Error.WriteLine(name + ": " + exception.Message);
         }
     }
+    CompareSignedFormats();
     string json = JsonSerializer.Serialize(new {
         schema = "officeimo.provenance.interop.evidence.v1", utc = DateTimeOffset.UtcNow,
         corpusRevision = corpus.RootElement.GetProperty("revision").GetString(),
@@ -72,3 +88,69 @@ try {
     writer.Write(json);
 } finally { Directory.Delete(scratch, recursive: true); }
 return failures == 0 ? 0 : 1;
+
+// Signs one generated file per format with c2patool's public test credentials and compares both verdicts before and after a change.
+void CompareSignedFormats() {
+    string manifest = Path.Combine(scratch, "manifest.json");
+    File.WriteAllText(manifest, """
+        {"claim_generator_info":[{"name":"OfficeIMO interop"}],"assertions":[{"label":"c2pa.actions.v2","data":{"actions":[
+        {"action":"c2pa.created","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}]}}]}
+        """);
+    foreach (string extension in new[] { "jpg", "png", "webp", "tif", "gif", "svg" }) {
+        string source = Path.Combine(scratch, "source." + extension), signed = Path.Combine(scratch, "signed." + extension);
+        try {
+            byte[] content = CreateContent(extension);
+            File.WriteAllBytes(source, content);
+            using (var signing = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(toolPath,
+                new[] { source, "--manifest", manifest, "--output", signed }) { RedirectStandardOutput = true })!) {
+                signing.StandardOutput.ReadToEnd();
+                signing.WaitForExit();
+                if (signing.ExitCode != 0) throw new InvalidOperationException("c2patool could not sign the file.");
+            }
+            Compare("signed." + extension, signed, OfficeProvenanceVerificationStatus.Untrusted);
+
+            byte[] changed = File.ReadAllBytes(signed);
+            int position = changed.AsSpan().IndexOf(content.AsSpan(content.Length / 2, 16));
+            if (position < 0) throw new InvalidDataException("The signed file does not contain the source content.");
+            changed[position] ^= 1;
+            string changedPath = Path.Combine(scratch, "changed." + extension);
+            File.WriteAllBytes(changedPath, changed);
+            Compare("changed." + extension, changedPath, OfficeProvenanceVerificationStatus.Invalid);
+        } catch (Exception exception) {
+            failures++;
+            results.Add(new { file = "signed." + extension, passed = false, error = exception.ToString() });
+            Console.Error.WriteLine(extension + ": " + exception.Message);
+        }
+    }
+
+    void Compare(string name, string path, OfficeProvenanceVerificationStatus expected) {
+        var tool = verifier.Verify(path);
+        var own = builtIn.Verify(path);
+        bool passed = tool.Status == expected && own.Status == expected;
+        if (!passed) failures++;
+        results.Add(new { file = name, verification = tool.Status.ToString(), verificationFindings = tool.Findings,
+            builtInVerification = own.Status.ToString(), builtInFindings = own.Findings, passed });
+        Console.WriteLine($"{name}: c2patool={tool.Status}; built-in={own.Status}; pass={passed}");
+    }
+}
+
+static byte[] CreateContent(string extension) {
+    if (extension == "svg") {
+        return System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"40\"><text x=\"4\" y=\"20\">" +
+            string.Concat(Enumerable.Repeat("generated sample text ", 20)) + "</text></svg>");
+    }
+    var image = new OfficeRasterImage(64, 64);
+    var random = new Random(1);
+    for (int y = 0; y < image.Height; y++) {
+        for (int x = 0; x < image.Width; x++) {
+            image.SetPixel(x, y, OfficeIMO.OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
+        }
+    }
+    return image.ToBytes(extension switch {
+        "jpg" => OfficeIMO.OfficeImageExportFormat.Jpeg,
+        "png" => OfficeIMO.OfficeImageExportFormat.Png,
+        "webp" => OfficeIMO.OfficeImageExportFormat.Webp,
+        "gif" => OfficeIMO.OfficeImageExportFormat.Gif,
+        _ => OfficeIMO.OfficeImageExportFormat.Tiff
+    });
+}

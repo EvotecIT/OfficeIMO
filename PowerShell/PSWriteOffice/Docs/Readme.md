@@ -688,11 +688,17 @@ Reads one archive member's content as text or as bytes.
 ### [Get-OfficeBrowserBookmark](Get-OfficeBrowserBookmark.md)
 Reads bookmarks from a bookmark file, a browser profile or a backup.
 
+### [Get-OfficeBrowserExtension](Get-OfficeBrowserExtension.md)
+Lists the extensions and themes of a browser profile.
+
 ### [Get-OfficeBrowserHistory](Get-OfficeBrowserHistory.md)
 Reads visited pages, downloads, or visits per site or day from a browser profile or a backup.
 
 ### [Get-OfficeBrowserProfile](Get-OfficeBrowserProfile.md)
 Lists the browser profiles in a folder you name, or in a backup file.
+
+### [Get-OfficeBrowserSetting](Get-OfficeBrowserSetting.md)
+Reads a short, fixed list of settings of a browser profile.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
 Lists Confluence page attachments.
@@ -707,7 +713,7 @@ Lists installed reading, conversion and protection capabilities from their canon
 Inspects format, native counts and encryption without changing a source or reopening a live document.
 
 ### [Get-OfficeDocumentProvenance](Get-OfficeDocumentProvenance.md)
-Collects structural, text-integrity, and optional provider verification evidence for a file.
+Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.
 
 ### [Get-OfficeEmailMigrationPlan](Get-OfficeEmailMigrationPlan.md)
 Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.

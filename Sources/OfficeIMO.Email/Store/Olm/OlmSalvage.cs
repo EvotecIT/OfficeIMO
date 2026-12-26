@@ -26,6 +26,10 @@ internal sealed class OlmSalvage {
     private const long MaximumRetainedNameBytes = 128L * 1024 * 1024;
     private const long DescriptorSearchAllowance = 1024 * 1024;
     private const long PayloadReadAllowance = 64L * 1024 * 1024;
+    // Text of mail and calendars shrinks to a tenth or a twentieth in a ZIP, so a real archive stays far below this.
+    private const long DecodedBytesPerInputByte = 100;
+    // Lets a small archive hold a large attachment that compresses unusually well, such as an uncompressed picture.
+    private const long DecodedBytesAllowance = 256L * 1024 * 1024;
     private const int LocalHeaderLength = 30;
     private const int SearchBufferLength = 1 << 16;
     private const string ItemPrefix = "olm:item:";
@@ -44,6 +48,11 @@ internal sealed class OlmSalvage {
     private readonly List<EmailStoreSalvageEntry> _results = new List<EmailStoreSalvageEntry>();
     // Entries that could not supply records; they join the item outcomes in source order before the outcome bound.
     private readonly List<EmailStoreSalvageEntry> _failures = new List<EmailStoreSalvageEntry>();
+    // Records of a repaired entry that were left out, by their position in the source entry.
+    private readonly Dictionary<string, List<int>> _omittedRecords = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+    // Decoded bytes the whole recovery may produce, and what that bound is called in a report.
+    private readonly long _decodedLimit;
+    private readonly string _decodedLimitName;
     private long _decodedBytes;
     private int _itemsAdmitted;
     private long _rebuiltBytes;
@@ -72,6 +81,11 @@ internal sealed class OlmSalvage {
         _length = source.Length;
         _descriptorSearchBudget = 4 * _length + DescriptorSearchAllowance;
         _payloadReadBudget = 8 * _length + PayloadReadAllowance;
+        long inputLimit = _length > (long.MaxValue - DecodedBytesAllowance) / DecodedBytesPerInputByte
+            ? long.MaxValue : _length * DecodedBytesPerInputByte + DecodedBytesAllowance;
+        _decodedLimit = Math.Min(_limits.MaxArchiveDecodedBytes, inputLimit);
+        _decodedLimitName = _limits.MaxArchiveDecodedBytes <= inputLimit ? nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes)
+            : "the " + inputLimit.ToString(CultureInfo.InvariantCulture) + " decoded bytes that recovery allows for a file of this size";
         string baseName = string.IsNullOrWhiteSpace(sourceName)
             ? "Archive" : Path.GetFileNameWithoutExtension(sourceName) ?? "Archive";
         _archiveName = (baseName.Length == 0 ? "Archive" : baseName) + ".olm";
@@ -426,11 +440,13 @@ internal sealed class OlmSalvage {
             return;
         }
         // Every decoding attempt, including failed verification and repair, counts against the archive budget.
-        long remaining = _limits.MaxArchiveDecodedBytes - _decodedBytes;
-        if (entry.ExpandedSize > remaining) {
+        long remaining = _decodedLimit - _decodedBytes;
+        // A size that the data cannot reach is damaged, and such an entry can still be repaired.
+        if (remaining <= 0 || entry.ExpandedSize > remaining && (CanExpandTo(entry, dataOffset, entry.ExpandedSize) ||
+                entry.ExpandedSize > _limits.MaxArchiveDecodedBytes - _decodedBytes)) {
             DecodedLimit(entry);
             if (isXml) EntryNotRecovered(normalized, entry, "EMAIL_STORE_OLM_SALVAGE_DECODED_LIMIT",
-                "The archive reached " + nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes) + " before this entry.");
+                "The archive reached " + _decodedLimitName + " before this entry.");
             return;
         }
         if (_payloadReadBudget <= 0) {
@@ -443,8 +459,9 @@ internal sealed class OlmSalvage {
             if (isXml) EntryNotRecovered(normalized, entry, "EMAIL_STORE_OLM_SALVAGE_READ_LIMIT", message);
             return;
         }
-        string? failure = Verify(entry, dataOffset, out long decoded, out uint verifiedCrc);
+        string? failure = Verify(entry, dataOffset, remaining, out long decoded, out uint verifiedCrc);
         _decodedBytes += decoded;
+        if (_decodedBytes > _decodedLimit) DecodedLimit(entry);
         int itemsRemaining = _limits.MaxItems - _itemsAdmitted;
         int count = failure == null && isXml ? CountXmlItems(entry, dataOffset) : 0;
         // A checksum-valid entry that is not well-formed XML goes through repair instead of being admitted empty,
@@ -482,8 +499,8 @@ internal sealed class OlmSalvage {
         long consumed = 0;
         string? stopReason = null;
         bool limited = false;
-        bool repairedAny = isXml && itemsRemaining > 0 && _decodedBytes < _limits.MaxArchiveDecodedBytes &&
-            TryRepairXml(entry, dataOffset, itemsRemaining, _limits.MaxArchiveDecodedBytes - _decodedBytes,
+        bool repairedAny = isXml && itemsRemaining > 0 && _decodedBytes < _decodedLimit &&
+            TryRepairXml(entry, dataOffset, itemsRemaining, _decodedLimit - _decodedBytes,
                 out repaired, out items, out consumed, out stopReason, out limited);
         _decodedBytes += consumed;
         if (repairedAny) {
@@ -534,23 +551,11 @@ internal sealed class OlmSalvage {
         spill.CopyTo(output);
     }
 
-    /// <summary>The record element the OLM reader projects under each collection root.</summary>
-    private static readonly Dictionary<string, string> ItemElements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
-        ["emails"] = "email", ["appointments"] = "appointment", ["contacts"] = "contact",
-        ["tasks"] = "task", ["notes"] = "note"
-    };
-
-    /// <summary>Whether a top-level element is a record the OLM reader projects; other roots project nothing.</summary>
-    private static bool IsItemElement(string? rootName, string localName) =>
-        rootName != null && ItemElements.TryGetValue(rootName, out string? item) &&
-        string.Equals(item, localName, StringComparison.OrdinalIgnoreCase);
-
     /// <summary>Counts an XML entry's top-level records, or returns -1 when the entry is not well-formed XML.</summary>
     private int CountXmlItems(ZipEntry entry, long dataOffset) {
         try {
             using Stream input = OpenPayload(entry, dataOffset);
-            using XmlReader inner = XmlReader.Create(input, CreateXmlSettings());
-            using XmlReader reader = CreateLimitingReader(inner);
+            using XmlReader reader = OpenXml(input);
             if (reader.MoveToContent() != XmlNodeType.Element) return 0;
             string rootName = reader.LocalName;
             int count = 0;
@@ -559,7 +564,7 @@ internal sealed class OlmSalvage {
             while (!empty && !reader.EOF && reader.NodeType != XmlNodeType.EndElement) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (reader.NodeType == XmlNodeType.Element) {
-                    if (IsItemElement(rootName, reader.LocalName) && ++count == int.MaxValue) return count;
+                    if (OlmRecordReader.IsRecord(rootName, reader.LocalName) && ++count == int.MaxValue) return count;
                     reader.Skip();
                 } else {
                     reader.Read();
@@ -568,39 +573,33 @@ internal sealed class OlmSalvage {
             // Read to the end of the document so malformed trailing content is not admitted as a valid entry.
             while (reader.Read()) _cancellationToken.ThrowIfCancellationRequested();
             return count;
-        } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException) {
+        } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException ||
+                                             exception is OfficeLimitExceededException) {
             return -1;
         }
     }
 
     private const string RecoveryXmlName = "OLM recovery XML";
 
-    /// <summary>The OLM reader's XML settings, so recovery admits and materializes no more than a normal read.</summary>
-    private XmlReaderSettings CreateXmlSettings() => new XmlReaderSettings {
-        DtdProcessing = DtdProcessing.Prohibit,
-        XmlResolver = null,
-        MaxCharactersInDocument = _limits.MaxXmlCharactersPerItem,
-        MaxCharactersFromEntities = 0,
-        IgnoreComments = true,
-        CloseInput = false
-    };
-
-    /// <summary>Applies the OLM reader's depth, element and attribute bounds.</summary>
-    private XmlReader CreateLimitingReader(XmlReader inner) {
-        long nodes = (long)_limits.MaxPropertiesPerItem * _limits.MaxItems;
-        return new OfficeXmlLimitingReader(inner, RecoveryXmlName, _limits.MaxBTreeDepth,
-            (int)Math.Min(int.MaxValue, nodes + 1), (int)Math.Min(int.MaxValue, nodes), _cancellationToken);
-    }
+    /// <summary>Opens an entry with the OLM reader's bounds, so recovery admits and materializes no more than a normal read.</summary>
+    private OfficeXmlLimitingReader OpenXml(Stream input) =>
+        OlmXmlTextReader.Open(input, RecoveryXmlName, _limits, () => _cancellationToken, out _);
 
     /// <summary>
     /// Whether reading stopped at a configured XML bound rather than at damage. A UTF-8 document has at least as
     /// many bytes as characters, so an XML error after more bytes than the character bound is that bound.
     /// </summary>
     private bool IsXmlLimit(Exception exception, long bytesRead) =>
-        (exception is InvalidDataException && exception.Message.StartsWith(RecoveryXmlName, StringComparison.Ordinal)) ||
+        exception is OfficeLimitExceededException ||
         (exception is XmlException && bytesRead > _limits.MaxXmlCharactersPerItem);
 
-    private string? Verify(ZipEntry entry, long dataOffset, out long decoded, out uint verifiedCrc) {
+    /// <summary>Whether the stored data can have a decoded size. Deflate never expands to more than 1,032 times its input.</summary>
+    private bool CanExpandTo(ZipEntry entry, long dataOffset, long size) {
+        long stored = Math.Max(0, Math.Min(entry.CompressedSize, _length - dataOffset));
+        return entry.Method == 0 ? size <= stored : size / 1032 <= stored;
+    }
+
+    private string? Verify(ZipEntry entry, long dataOffset, long maximum, out long decoded, out uint verifiedCrc) {
         decoded = 0;
         verifiedCrc = 0;
         if (entry.ExpandedSize < 0) return "The entry has no recorded size or data descriptor, so it cannot be verified.";
@@ -616,6 +615,7 @@ internal sealed class OlmSalvage {
                 if (read == 0) break;
                 decoded += read;
                 if (decoded > entry.ExpandedSize) return "The entry decodes to more bytes than it declares.";
+                if (decoded > maximum) return "The entry decodes to more bytes than recovery allows.";
                 crc = OfficeCrc32.Append(crc, buffer, 0, read);
             }
         } catch (InvalidDataException exception) {
@@ -664,39 +664,61 @@ internal sealed class OlmSalvage {
     /// <summary>Copies up to <paramref name="maxItems"/> complete top-level records of an XML entry into a spill.</summary>
     private bool RepairXml(ZipEntry entry, long dataOffset, int maxItems, long maxRead, FileStream spill, ref int items,
         ref long consumed, ref string? stopReason, ref bool limited) {
-        XmlReaderSettings settings = CreateXmlSettings();
         bool archiveBound = maxRead < _limits.MaxArchiveEntryBytes;
         var counting = new CountingStream(OpenPayload(entry, dataOffset, tolerateTruncation: true),
             Math.Min(_limits.MaxArchiveEntryBytes, maxRead),
-            archiveBound ? nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes) : nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes));
+            archiveBound ? _decodedLimitName : nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes));
         try {
             using (counting)
-            using (XmlReader inner = XmlReader.Create(counting, settings))
-            using (XmlReader reader = CreateLimitingReader(inner))
+            using (OfficeXmlLimitingReader reader = OpenXml(counting))
             using (XmlWriter writer = XmlWriter.Create(spill, new XmlWriterSettings {
                        Encoding = new UTF8Encoding(false), CloseOutput = false, OmitXmlDeclaration = true })) {
                 bool started = false;
+                int ordinal = 0;
+                var oversized = new List<int>();
                 try {
                     if (reader.MoveToContent() != XmlNodeType.Element) return false;
                     string rootName = reader.LocalName;
                     writer.WriteStartElement(reader.Prefix, reader.LocalName, reader.NamespaceURI);
                     started = true;
                     if (reader.HasAttributes) writer.WriteAttributes(reader, defattr: false);
+                    // Gives a record the prefixes of the root while it is written.
+                    var root = new XElement(XName.Get(reader.LocalName, reader.NamespaceURI));
+                    while (reader.MoveToNextAttribute()) {
+                        if (reader.Prefix == "xmlns" || reader.Name == "xmlns")
+                            root.Add(new XAttribute(reader.Prefix.Length == 0 ? "xmlns" : XNamespace.Xmlns + reader.LocalName, reader.Value));
+                    }
+                    reader.MoveToElement();
                     if (!reader.IsEmptyElement) {
                         reader.Read();
                         while (!reader.EOF && reader.NodeType != XmlNodeType.EndElement) {
                             _cancellationToken.ThrowIfCancellationRequested();
                             if (reader.NodeType == XmlNodeType.Element) {
-                                bool isItem = IsItemElement(rootName, reader.LocalName);
+                                if (!OlmRecordReader.IsRecord(rootName, reader.LocalName)) {
+                                    reader.Skip();
+                                    continue;
+                                }
                                 // The record is read through a subtree reader, so it is kept as soon as its end tag
                                 // is read; damage right after it no longer discards it.
-                                XNode node;
+                                XElement? node = null;
                                 using (XmlReader record = reader.ReadSubtree()) {
-                                    record.MoveToContent();
-                                    node = XNode.ReadFrom(record);
+                                    reader.BeginRecord(OlmRecordReader.MaximumNodes(_limits));
+                                    try {
+                                        record.MoveToContent();
+                                        node = (XElement)XNode.ReadFrom(record);
+                                    } catch (OfficeLimitExceededException) when (reader.IsRecordTooLarge) {
+                                        oversized.Add(ordinal);
+                                    }
+                                    reader.BeginRecord(long.MaxValue);
                                 }
-                                node.WriteTo(writer);
-                                if (isItem && ++items >= maxItems) {
+                                ordinal++;
+                                if (node != null) {
+                                    root.Add(node);
+                                    RemoveInheritedDeclarations(node);
+                                    node.WriteTo(writer);
+                                    node.Remove();
+                                }
+                                if (node != null && ++items >= maxItems) {
                                     try {
                                         reader.Read();
                                         limited = reader.MoveToContent() == XmlNodeType.Element;
@@ -720,6 +742,9 @@ internal sealed class OlmSalvage {
                     if (IsXmlLimit(exception, counting.BytesRead) || counting.ReachedLimit) _stoppedAtLimit = true;
                 }
                 if (started) writer.WriteEndElement();
+                // Without any kept record the whole entry is reported as damaged.
+                if (oversized.Count > 0 && items > 0 && OlmStoreReader.TryNormalizeArchivePath(entry.Name, out string normalized))
+                    _omittedRecords[normalized] = oversized;
             }
         } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException || exception is IOException) {
             stopReason = exception.Message;
@@ -732,6 +757,20 @@ internal sealed class OlmSalvage {
         return items > 0;
     }
 
+    /// <summary>
+    /// Removes declarations that repeat the one of a parent. The subtree reader adds them where a prefix of the root is used,
+    /// and each one would count as a field of the record.
+    /// </summary>
+    private static void RemoveInheritedDeclarations(XElement record) {
+        foreach (XElement element in record.DescendantsAndSelf()) {
+            foreach (XAttribute declaration in element.Attributes().Where(attribute => attribute.IsNamespaceDeclaration).ToList()) {
+                XNamespace? inherited = declaration.Name.Namespace == XNamespace.None ? element.Parent!.GetDefaultNamespace()
+                    : element.Parent!.GetNamespaceOfPrefix(declaration.Name.LocalName);
+                if (inherited?.NamespaceName == declaration.Value) declaration.Remove();
+            }
+        }
+    }
+
     private void ExportItems(Stream rebuilt) {
         bool catalogRead = false;
         try {
@@ -739,6 +778,8 @@ internal sealed class OlmSalvage {
             var entries = new List<RecoveryEntry>();
             var outcomes = new List<Outcome>(_failures.Count);
             foreach (EmailStoreSalvageEntry failure in _failures) outcomes.Add(new Outcome(-1, failure));
+            foreach (KeyValuePair<string, List<int>> omitted in _omittedRecords)
+                foreach (int ordinal in omitted.Value) outcomes.Add(new Outcome(ordinal, OmittedRecord(omitted.Key, ordinal)));
 
             // The source and archive bounds were enforced during rebuild. The uncompressed spill and re-serialized
             // records can be larger, so the reader's archive/XML bounds cover what was actually written.
@@ -769,11 +810,12 @@ internal sealed class OlmSalvage {
                         null, null, null, 0, new[] { diagnostic })));
                 } else if (diagnostic.Code == "EMAIL_STORE_OLM_ITEM_UNREADABLE" && diagnostic.Location != null &&
                            TrySplitItemLocation(diagnostic.Location, out string itemEntry, out int index)) {
+                    index = SourceOrdinal(itemEntry, index);
                     long? offset = EntryOffset(itemEntry);
                     string location = itemEntry + "#" + index.ToString(CultureInfo.InvariantCulture);
                     outcomes.Add(new Outcome(index, new EmailStoreSalvageEntry(ItemPrefix + location,
                         EmailStoreSalvageStatus.NotRecovered, location, offset, 0, null, null, offset, diagnostic.Code,
-                        null, null, null, 0, new[] { diagnostic })));
+                        null, null, null, 0, new[] { diagnostic.At(location) })));
                 } else {
                     _diagnostics.Add(diagnostic);
                 }
@@ -790,7 +832,7 @@ internal sealed class OlmSalvage {
             // Successes and failures share the same bound and are reported in source order. Each
             // collection's selected ordinals are therefore read in one forward pass.
             foreach (Outcome outcome in outcomes.OrderBy(outcome => outcome.GetOffset(entries) ?? long.MaxValue)
-                         .ThenBy(outcome => outcome.Index)) {
+                         .ThenBy(outcome => outcome.Failure == null ? SourceOrdinal(entries[outcome.EntryIndex].Path, outcome.Index) : outcome.Index)) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (AtItemLimit()) break;
                 _results.Add(outcome.Failure ?? ExportItem(reader, entries[outcome.EntryIndex], outcome.Index, paths, format));
@@ -805,6 +847,29 @@ internal sealed class OlmSalvage {
                 _results.Add(failure);
             }
         }
+    }
+
+    private EmailStoreSalvageEntry OmittedRecord(string entryPath, int ordinal) {
+        const string code = "EMAIL_STORE_OLM_SALVAGE_RECORD_LIMIT";
+        string location = entryPath + "#" + ordinal.ToString(CultureInfo.InvariantCulture);
+        long? offset = EntryOffset(entryPath);
+        return new EmailStoreSalvageEntry(ItemPrefix + location, EmailStoreSalvageStatus.NotRecovered, location, offset, 0,
+            null, null, offset, code, null, null, null, 0, new[] { EmailDiagnostic.ForStore(code, "The record has more fields than " +
+                nameof(EmailStoreReaderOptions.MaxPropertiesPerItem) + " allows.", OfficeDiagnosticSeverity.Error, location) });
+    }
+
+    /// <summary>Position in the source entry of a record that was kept, which moved up when records before it were left out.</summary>
+    private int SourceOrdinal(string entryPath, int index) {
+        if (_omittedRecords.Count == 0 || !OlmStoreReader.TryNormalizeArchivePath(entryPath, out string normalized) ||
+            !_omittedRecords.TryGetValue(normalized, out List<int>? omitted)) return index;
+        // An omitted record has as many kept records before it as its position without the omitted ones before it.
+        int low = 0, high = omitted.Count;
+        while (low < high) {
+            int middle = low + (high - low) / 2;
+            if (omitted[middle] - middle <= index) low = middle + 1;
+            else high = middle;
+        }
+        return index + low;
     }
 
     private long? EntryOffset(string entryPath) =>
@@ -832,7 +897,7 @@ internal sealed class OlmSalvage {
     private EmailStoreSalvageEntry ExportItem(OlmStoreReader reader, RecoveryEntry entry, int index,
         EmailStoreExportPathBuilder paths, EmailFileFormat format) {
         var diagnostics = new List<EmailDiagnostic>();
-        string location = entry.Path.Replace('\\', '/') + "#" + index.ToString(CultureInfo.InvariantCulture);
+        string location = entry.Path.Replace('\\', '/') + "#" + SourceOrdinal(entry.Path, index).ToString(CultureInfo.InvariantCulture);
         var reference = new EmailStoreItemReference(ItemPrefix + location, entry.FolderId, false, false);
         long? sourceOffset = entry.Offset;
         long? damageOffset = null;
@@ -919,7 +984,7 @@ internal sealed class OlmSalvage {
     private void DecodedLimit(ZipEntry entry) {
         _stoppedAtLimit = true;
         Add("EMAIL_STORE_OLM_SALVAGE_DECODED_LIMIT", "The archive reached " +
-            nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes) + "; this entry was not recovered.",
+            _decodedLimitName + "; this entry was not recovered.",
             OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, entry.Name);
     }
 

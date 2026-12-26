@@ -147,24 +147,28 @@ internal sealed class ZimbraArchive : IDisposable {
         }
     }
 
-    internal byte[] ReadContent(ZimbraArchiveItem item, long maximum) => ReadBytes(item.ContentOffset, item.ContentLength,
-        maximum, nameof(EmailStoreReaderOptions.MaxMessageBytes));
+    internal byte[] ReadContent(ZimbraArchiveItem item, long maximum, CancellationToken cancellationToken) =>
+        ReadBytes(item.ContentOffset, item.ContentLength, maximum, nameof(EmailStoreReaderOptions.MaxMessageBytes), cancellationToken);
 
     internal ZimbraItemMetadata? ReadMetadata(ZimbraArchiveItem item) => item.HasMeta
-        ? ZimbraItemMetadata.TryParse(ReadBytes(item.MetaOffset, item.MetaLength, int.MaxValue, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)))
+        ? ZimbraItemMetadata.TryParse(ReadBytes(item.MetaOffset, item.MetaLength, int.MaxValue,
+            nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), CancellationToken.None))
         : null;
 
     public void Dispose() => Content.Dispose();
 
-    private byte[] ReadBytes(long offset, long length, long maximum, string limitName) {
+    private byte[] ReadBytes(long offset, long length, long maximum, string limitName, CancellationToken cancellationToken) {
+        const int blockBytes = 1024 * 1024;
         if (length > maximum || length > int.MaxValue) throw EmailStoreLimit.Exceeded(limitName, length, maximum);
         var bytes = new byte[(int)length];
         Content.Position = offset;
         for (int total = 0; total < bytes.Length;) {
-            int read = Content.Read(bytes, total, bytes.Length - total);
+            cancellationToken.ThrowIfCancellationRequested();
+            int read = Content.Read(bytes, total, Math.Min(blockBytes, bytes.Length - total));
             if (read == 0) throw new EndOfStreamException("The unpacked Zimbra export ended early.");
             total += read;
         }
+        cancellationToken.ThrowIfCancellationRequested();
         return bytes;
     }
 

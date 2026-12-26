@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Validates PNG chunk framing, ordering, and CRC integrity without decoding pixels.</summary>
 internal static class OfficePngContainerValidator {
-    private const int MaximumPngTextBytes = 1024 * 1024;
+    internal const int MaximumPngTextBytes = 1024 * 1024;
     internal const long MaximumSuggestedPaletteMetadataBytes = 4L * 1024L * 1024L;
     private const long SuggestedPaletteEntryOverheadBytes = 256L;
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };

@@ -3,13 +3,13 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Owns a recovered part stream and verifies its pinned bytes before its read scope ends.</summary>
 internal sealed class EmailStoreValidatedReadStream : Stream {
     private readonly Stream _input;
-    private readonly EmailStoreSourceGuard _guard;
+    private readonly Action<Stream> _validate;
     private readonly CancellationToken _cancellationToken;
     private bool _disposed;
 
-    internal EmailStoreValidatedReadStream(Stream input, EmailStoreSourceGuard guard, CancellationToken cancellationToken) {
+    internal EmailStoreValidatedReadStream(Stream input, Action<Stream> validate, CancellationToken cancellationToken) {
         _input = input;
-        _guard = guard;
+        _validate = validate;
         _cancellationToken = cancellationToken;
     }
 
@@ -30,7 +30,7 @@ internal sealed class EmailStoreValidatedReadStream : Stream {
             _disposed = true;
             try {
                 // A cancelled projection cannot escape; avoid another full scan during cancellation cleanup.
-                if (!_cancellationToken.IsCancellationRequested) _guard.Validate(_input, _cancellationToken);
+                if (!_cancellationToken.IsCancellationRequested) _validate(_input);
             } finally { _input.Dispose(); }
         }
         base.Dispose(disposing);

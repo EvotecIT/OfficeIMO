@@ -92,6 +92,20 @@ public sealed class EmlxStoreReaderTests {
     }
 
     [Fact]
+    public void ReportsAnOversizedPropertyListAndKeepsTheMessage() {
+        byte[] message = Encoding.ASCII.GetBytes("Subject: Keep me\r\n\r\nBody\r\n");
+        string plist = "<plist><dict><key>flags</key><integer>1</integer><key>note</key><string>" + new string('a', 4 * 1024 * 1024) + "</string></dict></plist>";
+
+        EmailStoreReadResult result = Read(CreateEmlx(message, "\n", plist), "message.emlx");
+
+        EmailDocument document = Assert.Single(Assert.Single(result.Store.Folders).Items).Document;
+        Assert.Equal("Keep me", document.Subject);
+        Assert.Equal(plist.Length, Assert.IsType<byte[]>(document.Properties["Emlx:RawMetadata"]).Length);
+        Assert.Contains("4194304", Assert.Single(result.Diagnostics, diagnostic =>
+            diagnostic.Code == "EMAIL_STORE_EMLX_METADATA_INVALID").Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void KeepsTheMessageWhenMetadataUsesBinaryPlistEncoding() {
         byte[] message = Encoding.ASCII.GetBytes("Subject: Binary metadata\r\n\r\nBody\r\n");
         byte[] emlx = CreateEmlx(message, "\n", "bplist00opaque");

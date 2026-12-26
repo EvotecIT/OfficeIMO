@@ -4,7 +4,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Opens a Zimbra mailbox export: its folders, messages, contacts, appointments and tasks.</summary>
-internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBackend {
+internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private readonly EmailStoreReaderOptions _options;
     private readonly EmailStoreDiagnosticCollection _diagnostics = new EmailStoreDiagnosticCollection();
     private readonly EmailStoreReadResources _resources;

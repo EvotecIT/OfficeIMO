@@ -17,6 +17,10 @@ namespace OfficeIMO.Archives {
         internal long RemainingInputBytes {
             get { lock (_state) return _state.InputLimit - _state.Input; }
         }
+        internal long RemainingWorkBytes {
+            get { lock (_state) return _state.WorkLimit - _state.Work; }
+        }
+        internal long WorkLimitBytes => _state.WorkLimit;
         internal void AdmitInput(long bytes) { lock (_state) {
             Check(_depth, _state.DepthLimit, "MaxDepth");
             Add(ref _state.Input, bytes, _state.InputLimit, "MaxInputBytes");
@@ -28,11 +32,12 @@ namespace OfficeIMO.Archives {
             CheckRead(selected, expanded, work);
             _state.Selected += selected; _state.Expanded += expanded; _state.Work += work;
         } }
-        internal void CheckRead(long selected, long expanded, long work) { lock (_state) {
+        /// <summary>Checks a read without charging it. The ratio comes last, because input that is still to come can change it.</summary>
+        internal void CheckRead(long selected, long expanded, long work, bool checksRatio = true) { lock (_state) {
             Check(selected, _state.SelectedLimit - _state.Selected, "MaxSelectedBytes", _state.SelectedLimit);
             Check(expanded, _state.ExpandedLimit - _state.Expanded, "MaxExpandedBytes", _state.ExpandedLimit);
-            CheckRatio(expanded);
             Check(work, _state.WorkLimit - _state.Work, "MaxDecompressionWorkBytes", _state.WorkLimit);
+            if (checksRatio) CheckRatio(expanded);
         } }
         internal void Decode(long expanded, long work) { lock (_state) {
             Check(expanded, _state.ExpandedLimit - _state.Expanded, "MaxExpandedBytes", _state.ExpandedLimit);
@@ -40,12 +45,21 @@ namespace OfficeIMO.Archives {
             Check(work, _state.WorkLimit - _state.Work, "MaxDecompressionWorkBytes", _state.WorkLimit);
             _state.Expanded += expanded; _state.Work += work;
         } }
+        /// <summary>Counts work that was done before a read was refused or failed, up to the limit. It never throws.</summary>
+        internal void Spend(long work) { lock (_state) _state.Work += Math.Min(work, _state.WorkLimit - _state.Work); }
         /// <summary>Applies a decoded-to-input ratio limit to the whole operation. A stricter existing limit is kept.</summary>
         internal void LimitCompressionRatio(double? ratio) {
             if (ratio == null) return;
             if (double.IsNaN(ratio.Value) || ratio.Value <= 0) throw new ArgumentOutOfRangeException(nameof(ratio));
             lock (_state) _state.Ratio = _state.Ratio is { } current ? Math.Min(current, ratio.Value) : ratio.Value;
         }
+        /// <summary>How many more input bytes <paramref name="expanded"/> decoded bytes need to stay within the ratio. Zero when they
+        /// already do.</summary>
+        internal long MissingInput(long expanded) { lock (_state) {
+            if (_state.Ratio is not { } ratio) return 0;
+            double total = _state.Expanded + (double)expanded, input = Math.Max(1, _state.Input);
+            return total <= ratio * input ? 0 : (long)Math.Min(long.MaxValue / 2, Math.Max(1, Math.Ceiling(total / ratio - input)));
+        } }
         private void CheckRatio(long expanded) {
             if (_state.Ratio is not { } ratio) return;
             double allowed = ratio * Math.Max(1, _state.Input);

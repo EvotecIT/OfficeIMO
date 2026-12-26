@@ -124,6 +124,8 @@ public sealed class ArchiveEverydayUseTests {
             ArchiveWriteEntry.File("inner.7z", inner.ToArray(), compression: ArchiveCompression.Stored));
         byte[] prefixed = Encoding.ASCII.GetBytes("#!/bin/sh\nexit 0\n").Concat(zip.ToArray()).ToArray();
 
+        var refused = Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(prefixed)));
+        Assert.Contains("ArchiveReaderOptions.MaxPrefixBytes", refused.Message);
         using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(prefixed), new ArchiveReaderOptions { MaxPrefixBytes = 64 * 1024 });
 
         Assert.Equal(ArchiveFormat.Zip, reader.Format);

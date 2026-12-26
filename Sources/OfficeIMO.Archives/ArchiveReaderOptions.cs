@@ -37,6 +37,13 @@ public class ArchiveReaderOptions {
     /// default, expects the archive at the start. The prefix is skipped and never run. A 7z archive is looked for in the first 8 MiB at
     /// most.</summary>
     public int MaxPrefixBytes { get; set; }
+    /// <summary>Let <see cref="ArchiveReader.Enumerate"/> read a ZIP as it arrives instead of storing all of it first. Off by default,
+    /// because the directory that decides which members a ZIP has is at its end. Members then come from the headers in front of
+    /// them, each file is still checked before you get its content, and <see cref="ArchiveStreamEntry.IsProvisional"/> stays true until the
+    /// directory has been compared with what was read. Finish the enumeration before you rely on the files: it throws when they
+    /// disagree. A ZIP whose members can't be told apart this way, such as one with stored members of unknown size, is
+    /// refused with <see cref="NotSupportedException"/>. Other operations ignore this setting.</summary>
+    public bool ReadZipForward { get; set; }
 
     /// <summary>Maximum decoder history, block capacity or dictionary workspace. Defaults to 64 MiB.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.

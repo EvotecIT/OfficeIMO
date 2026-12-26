@@ -48,7 +48,7 @@ namespace OfficeIMO.Core.Internal {
             long count = outputCount;
             bool ended = false;
             while (position <= end - 8) {
-                if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+                if ((symbols++ & 4095) == 0 && cancellationToken.IsCancellationRequested) break;
                 int startPosition = position, startAvailable = available;
                 ulong startReservoir = reservoir;
                 if (available < literalMaximumBits) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
@@ -94,6 +94,8 @@ namespace OfficeIMO.Core.Internal {
             }
             reader.EndWindow(position, reservoir, available);
             outputCount = count;
+            // Only now, so that a cancelled caller still learns how much was decoded.
+            cancellationToken.ThrowIfCancellationRequested();
             return ended;
         }
 

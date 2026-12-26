@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Email.Store;
 
-internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreBulkReadBackend {
+internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private readonly string _root;
     private readonly string _unixOpenRoot;
     private readonly string _windowsOpenRoot;
@@ -156,12 +156,33 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         }
     }
 
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        if (TryGetAggregate(reference, out AggregateItem aggregate)) {
+            ValidateDbxCatalog(cancellationToken);
+            byte[]? stored = (aggregate.Backend as IEmailStoreOriginalMessageBackend)?.ReadOriginalMessage(aggregate.Reference, cancellationToken);
+            ValidateDbxCatalog(cancellationToken);
+            return stored;
+        }
+        if (!_filesById.TryGetValue(reference.Id.Value, out MailboxFile? file) || file.FolderId != reference.FolderId.Value ||
+            reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
+        using FileStream stream = OpenRegularMailboxFile(file.Path);
+        ValidateFileSource(file, stream, cancellationToken);
+        stream.Position = 0;
+        byte[]? message = file.IsEmlx
+            ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
+            : EmailByteReader.ReadAll(stream, _options.MaxMessageBytes, cancellationToken);
+        ValidateFileSource(file, stream, cancellationToken);
+        return message;
+    }
+
     public void Dispose() => _resources.Dispose();
 
     private void ValidateFileSource(MailboxFile file, Stream input, CancellationToken cancellationToken) {
         // Directory catalogs remain lazy: pin each selected file at its first projection.
         if (file.SourceGuard == null) file.SourceGuard = new EmailStoreSourceGuard(input, file.Length,
             _options.MaxInputBytes, _resources.Dispose, cancellationToken);
+        // Each file is a source of its own, so a bulk read compares its content before and after it is read.
+        else if (_bulkReads > 0) file.SourceGuard.ValidateComplete(input, cancellationToken);
         else file.SourceGuard.Validate(input, cancellationToken);
     }
 
@@ -179,7 +200,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         FileStream input = OpenRegularMailboxFile(files[0].Path);
         try {
             ValidateFileSource(files[0], input, cancellationToken);
-            return new EmailStoreValidatedReadStream(input, files[0].SourceGuard!, cancellationToken);
+            return new EmailStoreValidatedReadStream(input, stream => ValidateFileSource(files[0], stream, cancellationToken), cancellationToken);
         }
         catch { input.Dispose(); throw; }
     }

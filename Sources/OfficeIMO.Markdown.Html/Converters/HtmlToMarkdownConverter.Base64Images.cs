@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using OfficeIMO.Html;
 
 namespace OfficeIMO.Markdown.Html;
@@ -34,6 +35,37 @@ internal sealed partial class HtmlToMarkdownConverter {
             default:
                 return true;
         }
+    }
+
+    /// <summary>
+    /// Reports an image or picture that is left out because its embedded data can't be decoded. Call it once every source, the
+    /// noscript fallback included, has failed.
+    /// </summary>
+    private static void ReportBrokenImage(IElement element, ConversionContext context) {
+        if (context.Options.ImageExportMode != OfficeImageExportMode.Files
+            || !HasBrokenImageData(element, context)
+            || !context.ReportedBrokenImages.Add(element)) return;
+        // A figure tries the image of a failed picture again; both are one omission.
+        if (HasEffectiveTagName(element, context, "PICTURE") && FindFirstDescendantByEffectiveTagName(element, context, "IMG") is { } image)
+            context.ReportedBrokenImages.Add(image);
+        context.Diagnostics.Add(new HtmlDiagnostic(
+            "OfficeIMO.Markdown.Html",
+            HtmlConversionDiagnosticCodes.ResourceDecodeFailed,
+            "An embedded image was left out because its data could not be decoded.",
+            OfficeDiagnosticSeverity.Warning,
+            source: !string.IsNullOrEmpty(element.Id) ? "#" + element.Id : "img",
+            lossKind: OfficeConversionLossKind.Omission));
+    }
+
+    private static bool HasBrokenImageData(IElement element, ConversionContext context) {
+        IEnumerable<string> sources = ResolveImageSourceCandidates(element, context);
+        if (HasEffectiveTagName(element, context, "PICTURE")) {
+            sources = ResolvePictureSourceCandidates(element, context);
+            if (FindFirstDescendantByEffectiveTagName(element, context, "IMG") is { } image && HasBrokenImageData(image, context)) return true;
+        }
+
+        return sources.Any(source => HtmlImageDataUri.TryParse(source, out var dataUri) && dataUri.IsBase64 && !dataUri.TryDecodeBytes(out _))
+               || TryResolveAssociatedNoscriptMediaElement(element, out var fallback) && !ReferenceEquals(fallback, element) && HasBrokenImageData(fallback, context);
     }
 
     private static bool IsBase64ImageDataUri(string? source) {

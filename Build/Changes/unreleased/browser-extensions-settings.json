@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "pr": 4928,
+  "packages": [
+    "OfficeIMO.BrowserData",
+    "PSWriteOffice"
+  ],
+  "description": "`BrowserProfile.LoadExtensions` and `Get-OfficeBrowserExtension` list the extensions of a Chromium or Firefox profile with their source, state, permissions and store page. `LoadSettings` and `Get-OfficeBrowserSetting` read a short, fixed list of settings, such as the home page, search engine, download folder, and whether sync and Safe Browsing are on. Nothing else in the browsers' settings files is returned, and neither list is part of a backup."
+}

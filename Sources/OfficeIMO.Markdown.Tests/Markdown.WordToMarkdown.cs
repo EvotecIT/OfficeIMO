@@ -1096,6 +1096,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordToMarkdown_KeepsTheTypeOfSvgPictures() {
+            byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"><rect width=\"20\" height=\"10\"/></svg>");
+            using var doc = WordDocument.Create();
+            using (var stream = new MemoryStream(svg)) {
+                doc.AddParagraph().AddImage(stream, OfficeLength.Pixels(20), OfficeLength.Pixels(10), new WordImageOptions { FileName = "drawing.svg" });
+            }
+
+            Assert.Contains("](data:image/svg+xml;base64," + Convert.ToBase64String(svg), doc.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
+            string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-word-svg-" + Guid.NewGuid().ToString("N"))).FullName;
+            try {
+                doc.SaveAsMarkdown(Path.Combine(directory, "notes.md"));
+                Assert.Equal(svg, File.ReadAllBytes(Assert.Single(Directory.GetFiles(directory, "*.svg"))));
+            } finally {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+
+        [Fact]
         public void WordToMarkdown_Exports_Extensionless_ImageNames_With_Detected_Extension() {
             using var doc = WordDocument.Create();
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));

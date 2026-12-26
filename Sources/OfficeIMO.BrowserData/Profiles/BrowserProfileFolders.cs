@@ -33,7 +33,11 @@ internal static class BrowserProfileFolders {
         cancellationToken.ThrowIfCancellationRequested();
         folder = OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         if (!Directory.Exists(folder)) throw new DirectoryNotFoundException($"The browser folder '{folder}' doesn't exist.");
-        if (File.Exists(Path.Combine(folder, ChromiumState))) return Chromium(folder, cancellationToken);
+        if (File.Exists(Path.Combine(folder, ChromiumState))) {
+            IReadOnlyList<BrowserProfile> profiles = Chromium(folder, cancellationToken);
+            foreach (BrowserProfile profile in profiles) profile.DataFolder = folder;
+            return profiles;
+        }
         if (File.Exists(Path.Combine(folder, FirefoxProfiles))) return Firefox(folder, cancellationToken);
         if (IsChromiumProfile(folder)) {
             string? data = Path.GetDirectoryName(folder);

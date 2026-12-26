@@ -302,7 +302,7 @@ public sealed partial class DbxStoreReaderTests {
         }
     }
 
-    private static byte[] CreateFolderCatalog(string mailboxName, string? secondMailbox = null) {
+    internal static byte[] CreateFolderCatalog(string mailboxName, string? secondMailbox = null) {
         const int localRoot = 0x2b00;
         const int localFolder = 0x2c00;
         const int remoteRoot = 0x2d00;

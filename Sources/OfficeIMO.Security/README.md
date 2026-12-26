@@ -44,6 +44,32 @@ OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatu
 `PdfCmsSignatureCryptographyProvider`. `OfficeIMO.Email` accepts it through `EmailDocument.Security.Verify` and
 `EmailDocument.Security.Decrypt`. Structural signature inspection and fail-safe mutation policies do not require this package.
 
+## Verify Content Credentials
+
+`OfficeC2paVerifier` checks C2PA Content Credentials in pictures, PDF files and ZIP packages in process and offline:
+
+```csharp
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+OfficeProvenanceVerificationResult result = new OfficeC2paVerifier().Verify("photo.jpg",
+    new OfficeProvenanceVerificationOptions { TrustAnchorsPath = "anchors.pem" });
+
+Console.WriteLine(result.Status);
+foreach (string finding in result.Findings) {
+    Console.WriteLine(finding);
+}
+```
+
+It compares the content with what was signed, and checks the signature, the certificate, the timestamp and the
+credentials of earlier versions. `Invalid` means something was changed, or the certificate was not usable for signing,
+for example because it was revoked or had expired; the findings name the reason. `Untrusted` means everything matches
+but no trust anchor you supplied covers the signer, or the timestamp an expired certificate depends on. It is the best
+result without `TrustAnchorsPath` or `AllowedListPath`.
+Anything the verifier does not support is `Indeterminate`, never `Valid`. The
+[provenance support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.provenance-support-matrix.md#what-the-built-in-verifier-checks)
+lists every check.
+
 ## CMS signing and verification
 
 The provider is also usable directly when no format adapter is involved:

@@ -26,9 +26,9 @@ Get-OfficeBrowserProfile -Browser <BrowserKind[]> [<CommonParameters>]
 
 ## DESCRIPTION
 Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the
-command looks in the folder that browser documents for the current user. Nothing else is searched. Only profile names and browser
-versions are read. Account names and email addresses are left out, and passwords, cookies, form data, payment cards, sessions and
-keys are never opened.
+command looks in the folder that browser documents for the current user. Nothing else is searched. This command
+reads only profile names and browser versions; the other browser commands read what they are named after. Account names and email
+addresses are left out, and passwords, cookies, form data, payment cards, sessions and keys are never opened.
 
 ## EXAMPLES
 

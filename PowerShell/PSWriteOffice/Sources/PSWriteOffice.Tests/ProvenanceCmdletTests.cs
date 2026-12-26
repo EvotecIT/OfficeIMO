@@ -58,7 +58,7 @@ public sealed class ProvenanceCmdletTests {
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             var disabled = Assert.IsType<OfficeProvenanceAssessmentReport>(Assert.Single(disabledResults).BaseObject);
             Assert.Equal(OfficeProvenanceCheckStatus.Disabled, disabled.TextIntegrityStatus);
-            Assert.Null(disabled.Verification);
+            Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, disabled.Verification?.Status);
             shell.Commands.Clear();
             shell.AddCommand("Get-OfficeDocumentProvenance").AddParameter("LiteralPath", path).AddParameter("Options", new Hashtable {
                 ["Structural"] = new Hashtable { ["MaxAssetBytes"] = 1024L, ["MaxManifestBytes"] = 1024L },

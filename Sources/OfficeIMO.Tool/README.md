@@ -636,6 +636,9 @@ officeimo provenance capabilities
 officeimo provenance inspect .\report.docx
 officeimo provenance assess .\page.html
 
+# Verify Content Credentials against the certificate authorities you trust
+officeimo provenance assess .\photo.jpg --trust-anchors .\anchors.pem --format text
+
 # Text output is available for interactive use
 officeimo provenance inspect .\image.png --format text
 

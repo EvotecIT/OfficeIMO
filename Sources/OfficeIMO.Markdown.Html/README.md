@@ -92,6 +92,7 @@ string markdown = document.ToMarkdown();
 - Native and ARIA headings, accessible link/image names, ordered-list marker families, reversed lists, item value resets, and code-language hints. Generated Markdown uses decimal CommonMark markers while the typed list retains the original HTML marker family for HTML projection.
 - Local EPUB/DPUB-ARIA footnotes and GitHub-style footnote sections as typed `FootnoteRefInline` and `FootnoteDefinitionBlock` nodes, including structured definition bodies.
 - Relative links and image targets when a base URI is supplied.
+- Embedded images written as files with `ImageExportMode = OfficeImageExportMode.Files`. The report lists an image as loss when its data can't be decoded and it has no other source.
 - Shared `data-omd-*` visual host elements back into semantic fenced blocks when host hints are registered.
 - Custom block and inline converters for host or plug-in packages.
 

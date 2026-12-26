@@ -105,6 +105,8 @@ internal static class OfficeProvenanceWorkflowAdapter {
         OfficeProvenanceAssetFormat.Gif or
         OfficeProvenanceAssetFormat.Tiff or
         OfficeProvenanceAssetFormat.Svg or
+        OfficeProvenanceAssetFormat.Avif or
+        OfficeProvenanceAssetFormat.Heic or
         OfficeProvenanceAssetFormat.StructuredText or
         OfficeProvenanceAssetFormat.UnstructuredText;
 

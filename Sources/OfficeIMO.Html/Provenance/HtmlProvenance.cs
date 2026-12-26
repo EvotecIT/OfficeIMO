@@ -1294,7 +1294,8 @@ public static partial class HtmlProvenance {
     }
 
     private static bool IsSupportedProvenanceImage(string mediaType) => mediaType.ToLowerInvariant() is
-        "image/jpeg" or "image/jpg" or "image/png" or "image/gif" or "image/tiff" or "image/webp" or "image/svg+xml";
+        "image/jpeg" or "image/jpg" or "image/png" or "image/gif" or "image/tiff" or "image/webp" or "image/svg+xml" or
+        "image/avif" or "image/heic" or "image/heif";
 
     private static HtmlPreflightNamespace ChildNamespace(List<HtmlPreflightElement> elements, string? tagName = null) {
         if (elements.Count > 0 && elements[elements.Count - 1].Namespace == HtmlPreflightNamespace.MathMl &&

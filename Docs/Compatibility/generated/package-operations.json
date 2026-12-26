@@ -1469,7 +1469,7 @@
       "publicApi":"OfficeProvenanceWorkflowCatalog",
       "evidence":"OfficeIMO.Provenance::core-images::inspect",
       "sourceCatalog":"OfficeIMO.Provenance",
-      "extensions":[".gif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
+      "extensions":[".avif",".gif",".heic",".heif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
       "limitation":"File contents must match the registered image format; unrelated media containers are not inferred from signatures."
     },
     {
@@ -1483,7 +1483,7 @@
       "publicApi":"OfficeProvenanceWorkflowCatalog",
       "evidence":"OfficeIMO.Provenance::core-images::assess",
       "sourceCatalog":"OfficeIMO.Provenance",
-      "extensions":[".gif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
+      "extensions":[".avif",".gif",".heic",".heif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
       "limitation":"File contents must match the registered image format; unrelated media containers are not inferred from signatures."
     },
     {
@@ -1497,7 +1497,7 @@
       "publicApi":"OfficeProvenanceWorkflowCatalog",
       "evidence":"OfficeIMO.Provenance::core-images::remove",
       "sourceCatalog":"OfficeIMO.Provenance",
-      "extensions":[".gif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
+      "extensions":[".avif",".gif",".heic",".heif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
       "limitation":"File contents must match the registered image format; unrelated media containers are not inferred from signatures."
     },
     {

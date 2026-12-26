@@ -25,6 +25,8 @@ Call `report.ThrowIfLoss()` to stop when a conversion reported loss, or set `Los
 
 The report lists a picture as loss when `ImageExporter` is not set, so the Markdown refers to a file that was not saved, when the picture has no image data, or when it is cropped, because Markdown shows the whole picture. Pictures in their own paragraph keep their size in the Markdown. Pictures inside text have no size there, nor does any picture with `Output.ImageRenderingMode = MarkdownImageRenderingMode.PortableMarkdown`, so the report lists those that the RTF shows larger or smaller than their own size.
 
+`OfficeConverter` with `OfficeIMO.Workflows` saves the pictures itself when neither `ImagePathFactory` nor `ImageExporter` is set. They become files beside the Markdown file, named after it. Bitmaps are saved as PNG, or as BMP when they use a palette or compression. They are embedded instead when the Markdown goes to a stream or `FileConflict` is `Rename`.
+
 Convert the other direction with `markdown.ToRtf(options)` or `markdown.SaveAsRtf(path, options)`. `ToMarkdown` returns the `MarkdownDocument` model; call its `ToMarkdown()` for text.
 
 This bridge converts document meaning, not raw control words. Use `OfficeIMO.Rtf` lossless APIs when the original RTF syntax must remain exact.

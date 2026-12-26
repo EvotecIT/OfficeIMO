@@ -42,3 +42,7 @@ static OfficeIMO.Security.CertificateRevocationFetcherOptionsFluent.MaxResponseB
 static OfficeIMO.Security.CertificateRevocationFetcherOptionsFluent.Timeout(this OfficeIMO.Security.CertificateRevocationFetcherOptions! certificateRevocationFetcherOptions, System.TimeSpan value) -> OfficeIMO.Security.CertificateRevocationFetcherOptions!
 static OfficeIMO.Security.OfficeSecurityProvider.Default.get -> OfficeIMO.Security.OfficeSecurityProvider!
 static OfficeIMO.Security.Rfc3161TimestampClient.CreateWithFailover(System.Collections.Generic.IEnumerable<System.Func<byte[]!, System.Threading.CancellationToken, System.Threading.Tasks.Task<byte[]!>!>!>! transports, OfficeIMO.Security.CertificateValidationOptions? certificateValidation = null, int maxResponseBytes = 1048576) -> OfficeIMO.Security.Rfc3161TimestampClient!
+OfficeIMO.Security.OfficeC2paVerifier
+OfficeIMO.Security.OfficeC2paVerifier.Name.get -> string!
+OfficeIMO.Security.OfficeC2paVerifier.OfficeC2paVerifier() -> void
+OfficeIMO.Security.OfficeC2paVerifier.Verify(string! path, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
