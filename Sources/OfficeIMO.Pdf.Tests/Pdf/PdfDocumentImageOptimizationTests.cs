@@ -185,6 +185,22 @@ public class PdfDocumentImageOptimizationTests {
         });
     }
 
+    [Theory]
+    [InlineData(13, 0)]
+    [InlineData(16, 1)]
+    public void AToneMappedHdrPictureIsReportedAndDoesNotStopADefaultSave(byte transfer, int expected) {
+        byte[] avif = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Avif);
+        int nclx = 0;
+        while (avif[nclx] != 'n' || avif[nclx + 1] != 'c' || avif[nclx + 2] != 'l' || avif[nclx + 3] != 'x') nclx++;
+        avif[nclx + 7] = transfer;
+        var report = new PdfConversionReport();
+        PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report))
+            .Image(avif, 40, 40).ToBytes();
+        Assert.Equal(expected, report.Warnings.Count(warning =>
+            warning.Code == OfficeDiagnosticCodes.ContentApproximated && warning.Message.Contains("HDR")));
+        Assert.False(report.HasLoss);
+    }
+
     private static byte[] CreateJpeg(int width, int height) {
         var image = new OfficeRasterImage(width, height);
         for (int y = 0; y < height; y++) {

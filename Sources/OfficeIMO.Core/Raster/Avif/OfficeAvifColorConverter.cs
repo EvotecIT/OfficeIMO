@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Composes bounded Main-8/Main10 YUV420 or monochrome planes into owned straight-alpha RGBA.</summary>
-/// <remarks>Converts channel values using CICP range/matrix metadata. ICC, transfer and gamut transforms are not applied.</remarks>
+/// <remarks>Converts channel values using CICP range/matrix metadata, then wide-gamut and HDR pictures to sRGB. ICC transforms are not applied.</remarks>
 internal static partial class OfficeAvifColorConverter {
     internal static OfficeRasterImage Compose(OfficeAv1ReconstructedFrame frame, OfficeAvifColorDescription color,
         OfficeAv1ReconstructedFrame? alpha, OfficeRasterDecodeOptions options, int chromaSamplePosition = 0) {
@@ -31,19 +31,28 @@ internal static partial class OfficeAvifColorConverter {
         double kg = 1 - kr - kb, yRange = color.FullRange ? maximumSample : 219*rangeScale, uvRange = color.FullRange ? maximumSample : 224*rangeScale;
         int biasY = color.FullRange ? 0 : 16*rangeScale;
         byte[] rgba = new byte[checked(pixels * 4)];
-        for (int y = 0; y < frame.Height; y++) {
-            options.CancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < frame.Width; x++) {
-                double luma = (frame.Value(0, x, y) - biasY) / yRange, cb = 0, cr = 0;
-                if (frame.PlaneCount == 3) {
-                    cb = (Chroma(frame, 1, x, y) - biasUV) / uvRange;
-                    cr = (Chroma(frame, 2, x, y) - biasUV) / uvRange;
+        // Other SDR code points keep their samples: BT.709 and unspecified pictures are shown as sRGB.
+        bool hdr = OfficeCodedColorConverter.IsHdr(color.Transfer);
+        bool convert = hdr || (color.Primaries is 9 or 12 && OfficeCodedColorConverter.IsSupported(color.Primaries, color.Transfer));
+        var converter = convert ? new OfficeCodedColorConverter(color.Primaries, color.Transfer) : null;
+        for (int pass = hdr ? 0 : 1; pass < 2; pass++) {
+            for (int y = 0; y < frame.Height; y++) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                for (int x = 0; x < frame.Width; x++) {
+                    double luma = (frame.Value(0, x, y) - biasY) / yRange, cb = 0, cr = 0;
+                    if (frame.PlaneCount == 3) {
+                        cb = (Chroma(frame, 1, x, y) - biasUV) / uvRange;
+                        cr = (Chroma(frame, 2, x, y) - biasUV) / uvRange;
+                    }
+                    int index = (y * frame.Width + x) * 4;
+                    double r = luma + 2 * (1 - kr) * cr;
+                    double g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
+                    double b = luma + 2 * (1 - kb) * cb;
+                    if (pass == 0) { converter!.Measure(r, g, b); continue; }
+                    if (converter != null) converter.Convert(Unit(r), Unit(g), Unit(b), rgba, index);
+                    else { rgba[index] = Channel(r); rgba[index + 1] = Channel(g); rgba[index + 2] = Channel(b); }
+                    rgba[index + 3] = alpha == null ? (byte)255 : (byte)((alpha.Value(0,x,y)*255+maximumSample/2)/maximumSample);
                 }
-                int index = (y * frame.Width + x) * 4;
-                rgba[index] = Channel(luma + 2 * (1 - kr) * cr);
-                rgba[index + 1] = Channel(luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg);
-                rgba[index + 2] = Channel(luma + 2 * (1 - kb) * cb);
-                rgba[index + 3] = alpha == null ? (byte)255 : (byte)((alpha.Value(0,x,y)*255+maximumSample/2)/maximumSample);
             }
         }
         options.CancellationToken.ThrowIfCancellationRequested();
@@ -57,6 +66,8 @@ internal static partial class OfficeAvifColorConverter {
         return (9 * frame.Value(plane, cx, cy) + 3 * frame.Value(plane, ax, cy) +
             3 * frame.Value(plane, cx, ay) + frame.Value(plane, ax, ay)) / 16.0;
     }
+
+    private static double Unit(double value) => Math.Max(0, Math.Min(1, value));
 
     private static byte Channel(double value) => (byte)Math.Max(0, Math.Min(255, Math.Floor(value * 255 + .5)));
 }

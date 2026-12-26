@@ -62,7 +62,7 @@ public static partial class WordRtfConverterExtensions {
             if (payloads.TryGetValue(relationship, out (OfficeImageFormat, byte[])? known)) return known;
             if (remaining <= 0L) return null;
             byte[]? bytes = document.ReadNumberingImage(relationship, MaxPictureBulletBytes, out string? fileName);
-            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _)) {
+            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _, out _)) {
                 if (data.LongLength <= remaining) known = (format, data);
                 remaining -= data.LongLength;
             } else if (fileName != null) remaining -= bytes?.LongLength ?? MaxPictureBulletBytes; // Reading an unusable picture costs as much.
