@@ -531,6 +531,23 @@ public sealed class PdfRunningFrameAdmissionTests {
             }, style: TargetStyle(keepTogether));
         }, header => ConfigureStaticHeader(header, firstBodyHeight, laterBodyHeight, evenBodyHeight));
 
+    // The header keeps the rows it has room for. The page's table style gives its first two rows to the table's header.
+    [Fact]
+    public void HeaderTableWithThePageStyleKeepsItsHeaderRows() {
+        var options = new PdfCreateOptions {
+            MaximumRunningContentShare = .5D,
+            DefaultTableStyle = new PdfTableStyle { HeaderRowCount = 2, MinRowHeight = OfficeLength.Points(250D) }
+        };
+        PdfDocument document = PdfDocument.Create(options).Header(story => story.Content(content =>
+            content.Table(new[] { new[] { "ONE" }, new[] { "TWO" }, new[] { "THREE" } }), OfficeLength.Points(20D)));
+        document.Paragraph(p => p.AddText("BODY"));
+
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        string text = pdf.GetPage(1).Text;
+        Assert.Contains("TWO", text);
+        Assert.DoesNotContain("THREE", text);
+    }
+
     private static PdfDocument CreateContentDocument(Action<PdfContentBuilder> target,
         Action<PdfHeaderBuilder>? configureHeader = null, int? maximumPages = 4) {
         var options = new PdfCreateOptions {

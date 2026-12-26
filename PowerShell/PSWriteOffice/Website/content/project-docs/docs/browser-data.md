@@ -96,7 +96,7 @@ $edge | Export-OfficeBrowserHistory -Path .\history.html -RemoveQueryStrings
 $edge | Export-OfficeBrowserHistory -Path .\downloads.csv -Downloads
 ```
 
-`-View` shows `Visits`, `Downloads`, `Sites` or `Days`, and `-HostName` keeps one or more sites. Addresses can hold search terms and links that sign their owner in; `-RemoveQueryStrings` removes the query string, the fragment, and a user name and password. Paths and page titles stay, so search terms and tokens in them remain. Chromium browsers may keep running. Firefox on Windows must be closed. History can be kept in a backup with `Backup-OfficeBrowserProfile -IncludeHistory`, but it can't be put back into a browser.
+`-View` shows `Visits`, `Downloads`, `Sites` or `Days`, and `-HostName` keeps one or more sites. Visits have the page they came from in `SourceUrl` and say in `IsTyped` whether the address was typed; downloads have `SourceUrl` and `MimeType`. An unknown value is null, and a source page on a site that `-HostName` leaves out counts as unknown. Add `| Format-List` to see them, or export them. Addresses can hold search terms and links that sign their owner in; `-RemoveQueryStrings` removes the query string, the fragment, and a user name and password. Paths and page titles stay, so search terms and tokens in them remain. Chromium browsers may keep running. Firefox on Windows must be closed. History can be kept in a backup with `Backup-OfficeBrowserProfile -IncludeHistory`, but it can't be put back into a browser.
 
 ## Known limits
 

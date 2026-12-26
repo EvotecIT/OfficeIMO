@@ -63,6 +63,25 @@ public partial class PdfPageFootnoteTests {
         Assert.Single(pdf.GetPage(1).GetImages());
     }
 
+    // Imported documents keep a note line that no page can hold. What the page cuts off is reported.
+    [Theory]
+    [InlineData(PdfFootnotePlacement.BottomOfPage)]
+    [InlineData(PdfFootnotePlacement.BeneathText)]
+    public void NoteLineTallerThanThePageReportsItsLoss(PdfFootnotePlacement placement) {
+        var report = new PdfConversionReport();
+        PdfCreateOptions options = Options().ReportDiagnosticsTo(report, "Notes");
+        options.DefersOversizedFootnotes = true;
+        var document = PdfDocument.Create(options);
+        PdfParagraphStyle tall = Style();
+        tall.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(200));
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("TallNote", style: tall), new PdfFootnoteOptions { Placement = placement });
+        document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
+
+        document.ToBytes(options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        Assert.Single(report.Warnings, warning => warning.Code == "footnote-page-bounds-clipped");
+        Assert.True(report.HasLoss);
+    }
+
     private static PdfParagraphStyle AnchoredNoteParagraphStyle() => new() {
         AnchoredCanvas = new PdfCanvasBlock(new PdfPageCanvas().ForegroundImage(PdfPngTestImages.Create16BitRgbPng(), 0, 0, 4, 4).Items)
     };

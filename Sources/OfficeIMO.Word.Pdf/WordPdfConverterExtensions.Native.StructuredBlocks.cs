@@ -513,9 +513,10 @@ namespace OfficeIMO.Word.Pdf {
             picture.IsW("pict") && WordWatermark.IsWatermarkPicture(picture) && picture.Ancestor(WordXml.W, "hdr").Exists;
 
         // A shape Word doesn't paint, through VML visibility or a hidden run around it, isn't a watermark either.
-        // A deleted one is painted for as long as the markup shows it.
+        // A deleted or moved one is painted for as long as the markup shows it.
         private static bool IsNativeRenderableWatermark(WordDocument document, WordWatermark mark) =>
-            !mark.IsShapeHidden && (CurrentNativeReviewMarkup != null || mark.PictureNode.Ancestor(WordXml.W, "del").IsNone) &&
+            !mark.IsShapeHidden && (CurrentNativeReviewMarkup != null ||
+                mark.PictureNode.Ancestor(WordXml.W, "del").IsNone && mark.PictureNode.Ancestor(WordXml.W, "moveFrom").IsNone) &&
             !IsNativeHiddenRunContent(document, mark.PictureNode) &&
             (!string.IsNullOrWhiteSpace(mark.Text) || mark.HasImage);
 

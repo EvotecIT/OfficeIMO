@@ -539,10 +539,10 @@ internal static class EmailConversionAnalyzer {
             displayValue.EndsWith(string.Concat("<", address.Address, ">"), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool HasNonPortableCalendarRecipient(EmailDocument document) => document.Recipients.Any(recipient =>
+    private static bool HasNonPortableCalendarRecipient(EmailDocument document) => IcsCalendarCodec.GetInvited(document).Any(recipient =>
         (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
          recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
-        !IcsCalendarCodec.IsOrganizerOrDeleted(recipient) && IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
+        IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
 
     /// <summary>A task owner without an address is written as a name.</summary>
     private static bool HasNonPortableTaskOwner(EmailDocument document) =>

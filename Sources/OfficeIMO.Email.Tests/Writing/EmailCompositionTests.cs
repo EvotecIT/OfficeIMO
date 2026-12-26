@@ -56,7 +56,7 @@ public sealed class EmailCompositionTests {
         Assert.Equal("Re: Topic", reply.Subject);
         Assert.Equal("author@example.test", Assert.Single(reply.Recipients).Address.Address);
         EmailDocument forward = source.Forward(new EmailAddress("me@example.test"), "Forward").Document;
-        Assert.Equal("Fwd: Re: Topic", forward.Subject);
+        Assert.Equal("Fwd: Topic", forward.Subject);
         Assert.Empty(forward.Recipients);
         Assert.Null(forward.MessageMetadata.InReplyToId);
         Assert.Contains("Forwarded message", forward.Body.Text);

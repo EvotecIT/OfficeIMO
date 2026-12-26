@@ -451,6 +451,83 @@ public sealed class MeetingCompositionTests {
             new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(invitation, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml)).Document;
     }
 
+    // What Safe Links makes of the address of Teams. The rest names the person who got the message.
+    private const string SafeTeams = "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F19%253ameeting_a%2540thread.v2%2F0%3Fcontext%3D%257b%2522Tid%2522%253a%25221%2522%257d&data=05%7C02%7Cbob%40example.com%7C0&sdata=x%3D&reserved=0";
+
+    [Theory]
+    [InlineData("text", "msg")]
+    [InlineData("text", "eml")]
+    [InlineData("html", "msg")]
+    [InlineData("declared", "msg")]
+    [InlineData("declared", "eml")]
+    public void LinkRewrittenBySafeLinksIsTheLinkToJoin(string place, string format) {
+        string html = "<p>Agenda <a href=\"" + SafeTeams.Replace("&", "&amp;") + "\">Join</a></p>";
+        EmailDocument invitation = Invitation("Agenda, join <" + SafeTeams + ">.",
+            "DESCRIPTION:Agenda\\, join <" + SafeTeams + ">.\n" + (place == "declared" ? "X-MICROSOFT-SKYPETEAMSMEETINGURL:" + Teams + "\n" : ""), place == "text" ? null : html);
+        if (format == "msg") invitation = Through(invitation, "msg");
+
+        // The link is there already, so nothing is added.
+        EmailDocument same = invitation.CreateMeetingUpdate().Document;
+        Assert.DoesNotContain(Teams, same.Body.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain(Teams, same.Body.Html ?? "", StringComparison.Ordinal);
+        // The others get the link of the meeting and not the one that was made for Bob.
+        EmailCompositionResult changed = invitation.CreateMeetingUpdate("New agenda");
+        Assert.Equal("New agenda\n\n" + Teams, Text(changed.Document));
+        Assert.Empty(changed.Diagnostics);
+    }
+
+    // URL Defense keeps characters apart from the address: "JSUl" is "%%%" and "JTNhJQ" is "%3a%".
+    [Theory]
+    [InlineData("19*3ameeting_x*40thread.v2/0?context=*7b", "JSUl", "19%3ameeting_x%40thread.v2/0?context=%7b")]
+    [InlineData("19**Bmeeting_x*40thread.v2/0", "JTNhJQ", "19%3ameeting_x%40thread.v2/0")]
+    [InlineData("19:meeting_x@thread.v2/0", "", "19:meeting_x@thread.v2/0")]
+    [InlineData("19*3ameeting_x*40thread.v2/0", "JSUl", null)]
+    [InlineData("19*3ameeting_x*40thread.v2/0", "JQ", null)]
+    [InlineData("19*3ameeting_x*40thread.v2/0", "?", null)]
+    [InlineData("19*3ameeting_x**", "JSUl", null)]
+    [InlineData("19*3ameeting_x***0", "JSUl", null)]
+    [InlineData("**A/19", "Li4", null)]
+    public void LinkRewrittenByUrlDefenseIsReadWholeOrNotAtAll(string written, string kept, string? expected) {
+        const string address = "https://teams.microsoft.com/l/meetup-join/";
+        string link = "https://urldefense.com/v3/__" + address + written + "__;" + kept + "!!Key!Sign$";
+
+        EmailCompositionResult result = Request("See " + link).CreateMeetingUpdate("New agenda");
+
+        Assert.Equal(expected == null ? "New agenda" : "New agenda\n\n" + address + expected, Text(result.Document));
+        if (expected == null) Assert.Contains(link, Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Room 5; {0}", Teams, "https://us02web.zoom.us/j/456", "Room 5")]
+    [InlineData("Room 5; {0}", SafeTeams, "https://us02web.zoom.us/j/456", "Room 5")]
+    [InlineData("Room 5; {0}", "https://us02web.zoom.us/j/456", SafeTeams, "Room 5")]
+    [InlineData("Room 5; {0}", Teams, SafeTeams, null)]
+    public void TextWithARewrittenLinkChangesThePlaceLikeTheLinkBehindIt(string location, string old, string link, string? expected) {
+        location = location.Replace("{0}", old);
+        EmailDocument invitation = Through(Request("Agenda", new OutlookAppointment { Location = location }), "msg");
+
+        Assert.Equal(expected ?? location, invitation.CreateMeetingUpdate("Join " + link).Document.Appointment!.Location);
+        invitation.Body.Text = "Join " + link;
+        foreach (string format in new[] { "eml", "msg" }) {
+            EmailDocument saved = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
+                .ToBytes(invitation, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml)).Document;
+            Assert.Equal(expected ?? location, saved.Appointment!.Location);
+            if (expected != null) Assert.Contains((link == SafeTeams ? "X-MICROSOFT-SKYPETEAMSMEETINGURL:" + Teams : "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + link) + "\r\n",
+                ToCalendar(saved).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.example.com%2Fnews&data=05")]
+    [InlineData("https://eur01.safelinks.protection.outlook.com.example.net/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F1%2F0")]
+    [InlineData("https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F1%22%3E%3Cb%3E")]
+    public void RewrittenLinkToSomethingElseIsNoLinkToJoin(string link) {
+        EmailCompositionResult result = Request("See " + link).CreateMeetingUpdate("New agenda");
+
+        Assert.Equal("New agenda", Text(result.Document));
+        Assert.EndsWith(": " + link + ".", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
+    }
+
     private static string[] SaveFindings(EmailDocument draft, string format) => (format == "ics"
         ? EmailPortableContentExport.ToCalendar(draft).Diagnostics.Select(item => item.Code + " " + item.LossKind)
         : new EmailDocumentWriter().Write(draft, Stream.Null, format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml).Diagnostics.Select(item => item.Code + " " + item.LossKind))

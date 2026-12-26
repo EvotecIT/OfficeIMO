@@ -11,12 +11,12 @@ public sealed class BrowserHistoryLoadOptions {
 
     /// <summary>
     /// Keeps only these sites when not empty. <c>example.com</c> stands for that host and everything below it, such as
-    /// <c>www.example.com</c>.
+    /// <c>www.example.com</c>. A visit or download that came from a page on another site stays, without that page's address.
     /// </summary>
     public IList<string> Hosts { get; private set; } = new List<string>();
 
     /// <summary>
-    /// Removes the query string, the fragment, and a user name and password from every address. These often hold search terms
+    /// Removes the query string, the fragment, and a user name and password from every address, also from those of source pages. These often hold search terms
     /// and private access tokens. Paths and page titles stay, and can hold them too. Defaults to false.
     /// </summary>
     public bool RemoveQueryStrings { get; set; }

@@ -257,8 +257,7 @@ internal static partial class IcsCalendarCodec {
         if (!HasAttendees(document)) return;
         bool isRequest = document.OutlookItemKind != OutlookItemKind.Task && GetMethod(document) == "REQUEST";
         bool? asksForReply = document.Mapi.GetNullableValue(ResponseRequested);
-        foreach (EmailRecipient recipient in document.Recipients.Where(IsCalendarRecipient)) {
-            if (IsOrganizerOrDeleted(recipient)) continue;
+        foreach (EmailRecipient recipient in GetInvited(document).Where(IsCalendarRecipient)) {
             string? mailbox = GetPortableAttendeeMailbox(recipient.Address);
             if (mailbox == null) continue;
             bool isPlace = recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource;
@@ -446,9 +445,16 @@ internal static partial class IcsCalendarCodec {
         }
     }
 
-    /// <summary>Tells whether Outlook lists somebody who is not asked to come: the organizer, or a person who was removed.</summary>
-    internal static bool IsOrganizerOrDeleted(EmailRecipient recipient) =>
-        (recipient.Mapi.GetNullableValue(RecipientFlags) & (OrganizerRecipient | DeletedRecipient)) is > 0;
+    /// <summary>
+    /// Gets the people of an item without those whom Outlook lists but does not ask to come: the organizer, and somebody who was
+    /// removed. Outlook does not always mark the row of the organizer. It writes the flags for every row though, while a
+    /// calendar that names its organizer as an attendee leaves a row without any.
+    /// </summary>
+    internal static IEnumerable<EmailRecipient> GetInvited(EmailDocument document) {
+        EmailAddress? organizer = document.OutlookItemKind == OutlookItemKind.Appointment && !IsResponse(GetMethod(document)) ? GetOrganizer(document) : null;
+        return document.Recipients.Where(recipient => !(recipient.Mapi.GetNullableValue(RecipientFlags) is int flags) ||
+            (flags & (OrganizerRecipient | DeletedRecipient)) == 0 && !IsSameMailbox(organizer, recipient.Address));
+    }
 
     private static bool IsCalendarRecipient(EmailRecipient recipient) =>
         recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Room or EmailRecipientKind.Resource;

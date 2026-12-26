@@ -187,7 +187,7 @@ internal static partial class PdfWriter {
             previous.Font == Font && previous.NamedFont == NamedFont && previous.FontSize == FontSize && previous.Bold == Bold && previous.Italic == Italic &&
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
             previous.Color == Color && previous.BackgroundColor == BackgroundColor && Equals(previous.Effects, Effects) &&
-            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents &&
+            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.Embedding == Embedding &&
             // What an anchor marks at the end of one run or the start of the next would move with the joined text.
             previous.LayoutAnchor?.Contains('!') != true && LayoutAnchor?.Contains('^') != true &&
             PdfTextRun.KeepLayoutAnchorEdges(previous.LayoutAnchor, false, false) == PdfTextRun.KeepLayoutAnchorEdges(LayoutAnchor, false, false) &&

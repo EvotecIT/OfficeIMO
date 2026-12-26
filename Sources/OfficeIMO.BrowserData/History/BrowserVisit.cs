@@ -28,7 +28,9 @@ public enum BrowserVisitType {
 
 /// <summary>One visit to a page.</summary>
 public sealed class BrowserVisit {
-    internal BrowserVisit(string url) => Url = url;
+    private readonly HistoryPage? _page;
+
+    internal BrowserVisit(string url, HistoryPage? page = null) => (Url, _page) = (url, page);
 
     /// <summary>The address as text. It is never opened.</summary>
     public string Url { get; }
@@ -41,6 +43,26 @@ public sealed class BrowserVisit {
 
     /// <summary>How the page was opened.</summary>
     public BrowserVisitType Type { get; internal set; }
+
+    /// <summary>
+    /// The address of the page this visit came from. An empty text when the browser stored that there was none, as for a typed
+    /// address, and null when it is unknown.
+    /// </summary>
+    /// <remarks>
+    /// After a redirect it is the address that redirected, whose own visit has <see cref="IsHidden"/> and its own source. Safari
+    /// stores a source only for redirects. A source on a site that <see cref="BrowserHistoryLoadOptions.Hosts"/> leaves out is null.
+    /// </remarks>
+    public string? SourceUrl { get; internal set; }
+
+    /// <summary>
+    /// Whether the address was typed or picked in the address bar, or null when unknown. Safari never says.
+    /// </summary>
+    /// <remarks>
+    /// A search from the address bar doesn't count, because its address wasn't typed. Going back to a typed page doesn't count
+    /// either, although <see cref="Type"/> keeps saying <see cref="BrowserVisitType.Typed"/> for it. When a typed address redirects,
+    /// Chromium browsers count both addresses and Firefox only the first.
+    /// </remarks>
+    public bool? IsTyped { get; internal set; }
 
     /// <summary>How often the browser counts the page as visited.</summary>
     public long VisitCount { get; internal set; }
@@ -58,6 +80,9 @@ public sealed class BrowserVisit {
     /// one, or content inside a page. The reports leave them out too.
     /// </summary>
     public bool IsHidden { get; internal set; }
+
+    /// <summary>The host of the address. Visits to one page share it.</summary>
+    internal string Host => _page?.Host ?? HistoryAddress.Host(Url);
 }
 
 /// <summary>How a download ended.</summary>
@@ -82,6 +107,22 @@ public sealed class BrowserDownload {
 
     /// <summary>The address the file came from, as text. After redirects it is the last one.</summary>
     public string Url { get; }
+
+    /// <summary>
+    /// The address of the page the download was started from. An empty text when the browser stored that there was none, and null
+    /// when it is unknown. Safari doesn't store it.
+    /// </summary>
+    /// <remarks>
+    /// Chromium browsers name the page in the tab, or else the referring address, which can be shortened to its site. A source on a
+    /// site that <see cref="BrowserHistoryLoadOptions.Hosts"/> leaves out is null.
+    /// </remarks>
+    public string? SourceUrl { get; internal set; }
+
+    /// <summary>
+    /// The type of content the server or the browser gave the file, such as <c>application/pdf</c>, or null when unknown. Only
+    /// Chromium browsers store it.
+    /// </summary>
+    public string? MimeType { get; internal set; }
 
     /// <summary>Where the file was saved, or an empty text when the browser doesn't say.</summary>
     public string Path { get; }

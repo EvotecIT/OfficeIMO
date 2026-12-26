@@ -50,6 +50,10 @@ internal abstract class DatabaseHistory : HistorySource {
         }
     }
 
+    /// <summary>The address of the page of an earlier visit, or null when the browser no longer knows it.</summary>
+    private protected string? Source(HistoryFilter filter, SqliteTable visits, long visit, Func<SqliteRow, HistoryPage?> page) =>
+        Database.Find(visits, visit) is { } row ? page(row)?.Address(filter) : null;
+
     public override void Dispose() => Database.Dispose();
 }
 
@@ -58,8 +62,10 @@ internal sealed class HistoryPage {
     internal HistoryPage(string url, string? title, long visitCount, bool isHidden) => (Url, Title, VisitCount, IsHidden) = (url, BookmarkText.Valid(title ?? string.Empty), visitCount, isHidden);
 
     private Tuple<HistoryFilter, string?>? _address;
+    private string? _host;
 
     internal string Url { get; }
+    internal string Host => _host ??= HistoryAddress.Host(BookmarkText.Valid(Url));
     internal string Title { get; }
     internal long VisitCount { get; }
     internal bool IsHidden { get; }
@@ -67,7 +73,7 @@ internal sealed class HistoryPage {
     /// <summary>The address to show, or null when the filter leaves the page out. It is worked out once for all visits to the page.</summary>
     internal string? Address(HistoryFilter filter) {
         Tuple<HistoryFilter, string?>? known = _address;
-        if (known?.Item1 != filter) _address = known = Tuple.Create(filter, filter.IncludesAddress(Url) ? filter.Address(Url) : null);
+        if (known?.Item1 != filter) _address = known = Tuple.Create(filter, filter.IncludesPage(this) ? filter.Address(Url) : null);
         return known!.Item2;
     }
 }
@@ -75,35 +81,53 @@ internal sealed class HistoryPage {
 /// <summary>The <c>History</c> database of Chrome, Edge, Brave and other Chromium browsers.</summary>
 internal sealed class ChromiumHistory : DatabaseHistory {
     // Flags above the transition type. A redirect chain has one visit per address, and the last one carries this.
-    private const long ChainEnd = 0x20000000;
+    private const long ChainEnd = 0x20000000, FromAddressBar = 0x02000000, BackOrForward = 0x01000000;
 
     internal ChromiumHistory(SqliteDatabase database) : base(database) { }
 
     internal override IEnumerable<BrowserVisit> Visits(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
-        SqliteTable urls = Table("urls");
-        foreach (SqliteRow row in Database.Rows(Table("visits"), cancellationToken)) {
+        SqliteTable visits = Table("visits");
+        foreach (SqliteRow row in Database.Rows(visits, cancellationToken)) {
             DateTimeOffset? time = BookmarkText.FromWindowsMicroseconds(row.Integer("visit_time") ?? 0);
             if (!filter.Includes(time)) continue;
-            HistoryPage? page = Page(urls, row.Integer("url"), static url => url.Text("url") is { } address
-                ? new HistoryPage(address, url.Text("title"), url.Integer("visit_count") ?? 0, url.Integer("hidden") is not (null or 0)) : null);
+            HistoryPage? page = Visited(row);
             if (page == null) {
                 findings.WithoutPage++;
                 continue;
             }
             if (page.Address(filter) is not { } shown) continue;
-            long transition = row.Integer("transition") ?? 0, kind = transition & 0xFF;
+            long? stored = row.Integer("transition");
+            long transition = stored ?? 0, kind = transition & 0xFF;
             long duration = row.Integer("visit_duration") ?? 0;
-            yield return new BrowserVisit(shown) {
+            BrowserVisitType type = Type(kind);
+            yield return new BrowserVisit(shown, page) {
                 Title = page.Title,
                 Time = time,
                 VisitCount = page.VisitCount,
-                Type = Type(kind),
+                Type = type,
+                SourceUrl = filter.ReadsSources ? Source(filter, visits, row, stored == null ? BrowserVisitType.Unknown : type) : null,
+                IsTyped = stored == null || type == BrowserVisitType.Unknown ? null
+                    : type != BrowserVisitType.Search && (transition & BackOrForward) == 0 && (type == BrowserVisitType.Typed || (transition & FromAddressBar) != 0),
                 // Older versions list synced visits in this table; newer ones name the device they came from.
                 IsSynced = row.Text("originator_cache_guid") is { Length: > 0 } || Find("visit_source", row.RowId)?.Integer("source") == 0,
                 IsHidden = page.IsHidden || (transition & ChainEnd) == 0 || kind is 3 or 4 or 10,
                 Duration = duration > 0 && duration < TimeSpan.MaxValue.Ticks / 10 ? TimeSpan.FromTicks(duration * 10) : null
             };
         }
+    }
+
+    private HistoryPage? Visited(SqliteRow visit) => Page(Table("urls"), visit.Integer("url"), static url => url.Text("url") is { } address
+        ? new HistoryPage(address, url.Text("title"), url.Integer("visit_count") ?? 0, url.Integer("hidden") is not (null or 0)) : null);
+
+    // A page opened in a new tab has the visit it was opened from in a column of its own. The address of a page outside this
+    // history, such as one in another app, is stored as text.
+    private string? Source(HistoryFilter filter, SqliteTable visits, SqliteRow row, BrowserVisitType type) {
+        long? from = row.Integer("from_visit"), opener = row.Integer("opener_visit");
+        if (from is > 0) return Source(filter, visits, from.Value, Visited);
+        if (opener is > 0) return Source(filter, visits, opener.Value, Visited);
+        if (row.Text("external_referrer_url") is { Length: > 0 } outside) return filter.Source(outside);
+        // Without a source, a link still came from a page, only the browser doesn't say which.
+        return from == 0 && type is BrowserVisitType.Typed or BrowserVisitType.Bookmark or BrowserVisitType.Search or BrowserVisitType.StartPage ? string.Empty : null;
     }
 
     // ui/base/page_transition_types.h
@@ -121,26 +145,34 @@ internal sealed class ChromiumHistory : DatabaseHistory {
 
     internal override IEnumerable<BrowserDownload> Downloads(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
         if (Database.Find("downloads") is not { } downloads) yield break;
-        // Each redirect has a row. The last one is the address the file came from.
-        var addresses = new Dictionary<long, (long Index, string Url)>();
+        // Each redirect has a row. The first one was asked for, and the last one is the address the file came from.
+        var addresses = new Dictionary<long, (long FirstIndex, string First, long LastIndex, string Last)>();
         if (Database.Find("downloads_url_chains") is { } chains) {
             foreach (SqliteRow row in Database.Rows(chains, cancellationToken)) {
                 if (row.Integer("id") is not { } id || row.Integer("chain_index") is not { } index || row.Text("url") is not { } url) continue;
-                if (!addresses.TryGetValue(id, out var known) || index > known.Index) addresses[id] = (index, url);
+                if (!addresses.TryGetValue(id, out var known)) known = (index, url, index, url);
+                if (index < known.FirstIndex) (known.FirstIndex, known.First) = (index, url);
+                if (index > known.LastIndex) (known.LastIndex, known.Last) = (index, url);
+                addresses[id] = known;
             }
         }
         foreach (SqliteRow row in Database.Rows(downloads, cancellationToken)) {
             DateTimeOffset? started = BookmarkText.FromWindowsMicroseconds(row.Integer("start_time") ?? 0);
-            string url = row.Integer("id") is { } id && addresses.TryGetValue(id, out var chain) ? chain.Url : string.Empty;
+            string url = string.Empty, first = string.Empty;
+            if (row.Integer("id") is { } id && addresses.TryGetValue(id, out var chain)) (url, first) = (chain.Last, chain.First);
             if (!filter.Includes(started) || !filter.IncludesAddress(url)) continue;
             long? received = row.Integer("received_bytes"), total = row.Integer("total_bytes");
-            string? target = row.Text("target_path");
+            string? target = row.Text("target_path"), source = row.Text("tab_url"), mime = row.Text("mime_type");
+            // A tab that was opened for the download shows the download's own address.
+            if (string.IsNullOrEmpty(source) || source == url || source == first) source = row.Text("referrer");
             yield return new BrowserDownload(filter.Address(url), BookmarkText.Valid((string.IsNullOrEmpty(target) ? row.Text("current_path") : target) ?? string.Empty)) {
                 Started = started,
                 Ended = BookmarkText.FromWindowsMicroseconds(row.Integer("end_time") ?? 0),
                 ReceivedBytes = received >= 0 ? received : null,
                 // The browser stores 0 when the server didn't send a size.
                 TotalBytes = total > 0 || total == 0 && received == 0 ? total : null,
+                SourceUrl = filter.Source(source),
+                MimeType = string.IsNullOrEmpty(mime) ? null : BookmarkText.Valid(mime!),
                 State = row.Integer("state") switch {
                     0 => BrowserDownloadState.InProgress,
                     1 => BrowserDownloadState.Complete,
@@ -161,7 +193,8 @@ internal sealed class FirefoxHistory : DatabaseHistory {
     internal FirefoxHistory(SqliteDatabase database) : base(database) { }
 
     internal override IEnumerable<BrowserVisit> Visits(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
-        foreach (SqliteRow row in Database.Rows(Table("moz_historyvisits"), cancellationToken)) {
+        SqliteTable visits = Table("moz_historyvisits");
+        foreach (SqliteRow row in Database.Rows(visits, cancellationToken)) {
             DateTimeOffset? time = BookmarkText.FromUnixMicroseconds(row.Integer("visit_date") ?? 0);
             if (!filter.Includes(time)) continue;
             HistoryPage? page = Place(row.Integer("place_id"));
@@ -171,11 +204,14 @@ internal sealed class FirefoxHistory : DatabaseHistory {
             }
             if (page.Address(filter) is not { } shown) continue;
             long kind = row.Integer("visit_type") ?? 0;
-            yield return new BrowserVisit(shown) {
+            BrowserVisitType type = Type(kind);
+            yield return new BrowserVisit(shown, page) {
                 Title = page.Title,
                 Time = time,
                 VisitCount = page.VisitCount,
-                Type = Type(kind),
+                Type = type,
+                SourceUrl = filter.ReadsSources ? Source(filter, visits, row.Integer("from_visit"), type) : null,
+                IsTyped = type == BrowserVisitType.Unknown ? null : type == BrowserVisitType.Typed,
                 // Firefox marks the pages that only redirect.
                 IsHidden = page.IsHidden || kind is 4 or 8
             };
@@ -184,6 +220,11 @@ internal sealed class FirefoxHistory : DatabaseHistory {
 
     private HistoryPage? Place(long? id) => Page(Table("moz_places"), id, static place => place.Text("url") is { } address
         ? new HistoryPage(address, place.Text("title"), place.Integer("visit_count") ?? 0, place.Integer("hidden") is not (null or 0)) : null);
+
+    // Without a source, a link still came from a page, only the browser doesn't say which.
+    private string? Source(HistoryFilter filter, SqliteTable visits, long? from, BrowserVisitType type) =>
+        from is > 0 ? Source(filter, visits, from.Value, visit => Place(visit.Integer("place_id")))
+            : from == 0 && type is BrowserVisitType.Typed or BrowserVisitType.Bookmark ? string.Empty : null;
 
     // toolkit/components/places/nsINavHistoryService.idl
     private static BrowserVisitType Type(long kind) => kind switch {
@@ -215,14 +256,15 @@ internal sealed class FirefoxHistory : DatabaseHistory {
         }
         if (found.Count == 0) yield break;
         // The start is the last visit of the download type.
-        var visited = found.Select(static item => item.Place).Distinct().ToDictionary(static place => place, static _ => 0L);
-        foreach (SqliteRow row in Database.Rows(Table("moz_historyvisits"), cancellationToken)) {
-            if (row.Integer("visit_type") == 7 && row.Integer("place_id") is { } place && visited.TryGetValue(place, out long last))
-                visited[place] = Math.Max(last, row.Integer("visit_date") ?? 0);
+        var visited = found.Select(static item => item.Place).Distinct().ToDictionary(static place => place, static _ => (Date: 0L, From: (long?)null));
+        SqliteTable visits = Table("moz_historyvisits");
+        foreach (SqliteRow row in Database.Rows(visits, cancellationToken)) {
+            if (row.Integer("visit_type") == 7 && row.Integer("place_id") is { } place && visited.TryGetValue(place, out var last) && row.Integer("visit_date") is { } date && date > last.Date)
+                visited[place] = (date, row.Integer("from_visit"));
         }
         foreach (var (place, address, added) in found) {
             cancellationToken.ThrowIfCancellationRequested();
-            DateTimeOffset? started = BookmarkText.FromUnixMicroseconds(visited[place] > 0 ? visited[place] : added);
+            DateTimeOffset? started = BookmarkText.FromUnixMicroseconds(visited[place].Date > 0 ? visited[place].Date : added);
             string url = Place(place)?.Url ?? string.Empty;
             if (!filter.Includes(started) || !filter.IncludesAddress(url)) continue;
             JsonData? data = described.TryGetValue(place, out string? text) ? Details(text) : null;
@@ -239,6 +281,7 @@ internal sealed class FirefoxHistory : DatabaseHistory {
                 Started = started,
                 Ended = ended is > 0 and < long.MaxValue / 1000 ? BookmarkText.FromUnixMicroseconds(ended.Value * 1000) : null,
                 TotalBytes = size >= 0 ? size : null,
+                SourceUrl = Source(filter, visits, visited[place].From, BrowserVisitType.Download),
                 ReceivedBytes = size >= 0 && state == BrowserDownloadState.Complete ? size : null,
                 State = state
             };
@@ -287,27 +330,30 @@ internal sealed class SafariHistory : DatabaseHistory {
     }
 
     internal override IEnumerable<BrowserVisit> Visits(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
-        SqliteTable items = Table("history_items");
-        foreach (SqliteRow row in Database.Rows(Table("history_visits"), cancellationToken)) {
+        SqliteTable visits = Table("history_visits");
+        foreach (SqliteRow row in Database.Rows(visits, cancellationToken)) {
             // Seconds since 2001. SQLite stores a whole number of them as an integer.
             DateTimeOffset? time = row.Real("visit_time") is { } seconds and > 0 and < 250_000_000_000 ? AppleEpoch.AddTicks((long)Math.Round(seconds * 1_000_000) * 10) : null;
             if (!filter.Includes(time)) continue;
-            HistoryPage? page = Page(items, row.Integer("history_item"),
-                static item => item.Text("url") is { } address ? new HistoryPage(address, null, item.Integer("visit_count") ?? 0, false) : null);
+            HistoryPage? page = Visited(row);
             if (page == null) {
                 findings.WithoutPage++;
                 continue;
             }
             if (page.Address(filter) is not { } shown) continue;
-            yield return new BrowserVisit(shown) {
+            yield return new BrowserVisit(shown, page) {
                 Title = BookmarkText.Valid(row.Text("title") ?? string.Empty),
                 Time = time,
                 VisitCount = page.VisitCount,
+                SourceUrl = filter.ReadsSources && row.Integer("redirect_source") is { } from ? Source(filter, visits, from, Visited) : null,
                 IsSynced = row.Integer("origin") == 1,
                 IsHidden = row.Integer("redirect_destination") != null
             };
         }
     }
+
+    private HistoryPage? Visited(SqliteRow visit) => Page(Table("history_items"), visit.Integer("history_item"),
+        static item => item.Text("url") is { } address ? new HistoryPage(address, null, item.Integer("visit_count") ?? 0, false) : null);
 
     internal override IEnumerable<BrowserDownload> Downloads(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
         _problem?.Throw();

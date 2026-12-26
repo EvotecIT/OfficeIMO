@@ -35,6 +35,10 @@ $registered = Get-ChildItem -LiteralPath (Join-Path $repository 'Sources/OfficeI
 $listed = @($data.tools.name)
 foreach ($name in $registered) { if ($name -notin $listed) { $problems.Add("The server registers '$name', which the page doesn't list.") } }
 foreach ($name in $listed) { if ($name -notin $registered) { $problems.Add("The page lists '$name', which the server doesn't register.") } }
+# The plugin's README lists the same tools; people and directory reviewers read it before they install.
+$documented = @([regex]::Matches((Get-Content -LiteralPath (Join-Path $pluginRoot 'README.md') -Raw), '(?m)^\| `(officeimo_[a-z0-9_]+)` \|') | ForEach-Object { $_.Groups[1].Value })
+foreach ($name in $registered) { if ($name -notin $documented) { $problems.Add("The server registers '$name', which the plugin's README doesn't list.") } }
+foreach ($name in $documented) { if ($name -notin $registered) { $problems.Add("The plugin's README lists '$name', which the server doesn't register.") } }
 if ($listed.Count -ne ($listed | Sort-Object -Unique).Count) { $problems.Add('A tool is listed twice.') }
 
 # Skills: exactly the plugin's skill folders.

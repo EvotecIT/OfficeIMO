@@ -177,6 +177,8 @@ Describe 'Browser history' {
         $source = Get-OfficeBrowserProfile -LiteralPath (Join-Path $oldPc 'Default')
         $visits = @($source | Get-OfficeBrowserHistory -WarningVariable warnings -WarningAction SilentlyContinue)
         $visits.Title -join ',' | Should -Be 'Start,News,Start'
+        $visits.IsTyped -join ',' | Should -Be 'True,False,False'
+        $visits[0].SourceUrl | Should -BeExactly ''
         "$warnings" | Should -Match 'no longer knows'
         $quiet = @{ WarningAction = 'SilentlyContinue' }
         ($source | Get-OfficeBrowserHistory -View Downloads @quiet).FileName | Should -Be 'report.pdf'

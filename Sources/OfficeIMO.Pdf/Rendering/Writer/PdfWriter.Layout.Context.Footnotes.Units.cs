@@ -22,6 +22,9 @@ internal static partial class PdfWriter {
             public double Leading { get; init; }
             public double X { get; init; }
             public double Width { get; init; }
+            /// <summary>Where the lines after the first start, which the pieces of a line beside a drawing are measured from.</summary>
+            public double BodyX { get; init; }
+            public double BodyWidth { get; init; }
             public double FrameX { get; init; }
             public double FrameWidth { get; init; }
             public int ParagraphLine { get; init; }

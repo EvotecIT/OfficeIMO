@@ -675,8 +675,12 @@ OfficeIMO.Email.EmailCompositionOptions.MaxQuoteCharacters.set -> void
 OfficeIMO.Email.EmailCompositionOptions.MaxReferences.get -> int
 OfficeIMO.Email.EmailCompositionOptions.MaxReferences.set -> void
 OfficeIMO.Email.EmailCompositionOptions.OwnAddresses.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Email.EmailCompositionOptions.QuoteHeader.get -> OfficeIMO.Email.EmailQuoteHeader
+OfficeIMO.Email.EmailCompositionOptions.QuoteHeader.set -> void
 OfficeIMO.Email.EmailCompositionOptions.QuoteOriginal.get -> bool
 OfficeIMO.Email.EmailCompositionOptions.QuoteOriginal.set -> void
+OfficeIMO.Email.EmailCompositionOptions.Wording.get -> OfficeIMO.Email.EmailQuoteWording!
+OfficeIMO.Email.EmailCompositionOptions.Wording.set -> void
 OfficeIMO.Email.EmailCompositionOptionsFluent
 OfficeIMO.Email.EmailCompositionResult
 OfficeIMO.Email.EmailCompositionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
@@ -1415,6 +1419,40 @@ OfficeIMO.Email.EmailProtectionKind.PgpMimeClearSigned = 4 -> OfficeIMO.Email.Em
 OfficeIMO.Email.EmailProtectionKind.PgpMimeEncrypted = 3 -> OfficeIMO.Email.EmailProtectionKind
 OfficeIMO.Email.EmailProtectionKind.SmimeClearSigned = 2 -> OfficeIMO.Email.EmailProtectionKind
 OfficeIMO.Email.EmailProtectionKind.SmimeOpaque = 1 -> OfficeIMO.Email.EmailProtectionKind
+OfficeIMO.Email.EmailQuoteHeader
+OfficeIMO.Email.EmailQuoteHeader.Automatic = 0 -> OfficeIMO.Email.EmailQuoteHeader
+OfficeIMO.Email.EmailQuoteHeader.Details = 3 -> OfficeIMO.Email.EmailQuoteHeader
+OfficeIMO.Email.EmailQuoteHeader.Line = 2 -> OfficeIMO.Email.EmailQuoteHeader
+OfficeIMO.Email.EmailQuoteHeader.None = 1 -> OfficeIMO.Email.EmailQuoteHeader
+OfficeIMO.Email.EmailQuoteWording
+OfficeIMO.Email.EmailQuoteWording.Cc.get -> string!
+OfficeIMO.Email.EmailQuoteWording.Cc.set -> void
+OfficeIMO.Email.EmailQuoteWording.Culture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Email.EmailQuoteWording.Culture.set -> void
+OfficeIMO.Email.EmailQuoteWording.DateFormat.get -> string!
+OfficeIMO.Email.EmailQuoteWording.DateFormat.set -> void
+OfficeIMO.Email.EmailQuoteWording.EmailQuoteWording() -> void
+OfficeIMO.Email.EmailQuoteWording.ForwardedMessage.get -> string!
+OfficeIMO.Email.EmailQuoteWording.ForwardedMessage.set -> void
+OfficeIMO.Email.EmailQuoteWording.ForwardPrefix.get -> string!
+OfficeIMO.Email.EmailQuoteWording.ForwardPrefix.set -> void
+OfficeIMO.Email.EmailQuoteWording.From.get -> string!
+OfficeIMO.Email.EmailQuoteWording.From.set -> void
+OfficeIMO.Email.EmailQuoteWording.Line.get -> string!
+OfficeIMO.Email.EmailQuoteWording.Line.set -> void
+OfficeIMO.Email.EmailQuoteWording.LineWithoutDate.get -> string!
+OfficeIMO.Email.EmailQuoteWording.LineWithoutDate.set -> void
+OfficeIMO.Email.EmailQuoteWording.ReplyPrefix.get -> string!
+OfficeIMO.Email.EmailQuoteWording.ReplyPrefix.set -> void
+OfficeIMO.Email.EmailQuoteWording.Sent.get -> string!
+OfficeIMO.Email.EmailQuoteWording.Sent.set -> void
+OfficeIMO.Email.EmailQuoteWording.Subject.get -> string!
+OfficeIMO.Email.EmailQuoteWording.Subject.set -> void
+OfficeIMO.Email.EmailQuoteWording.To.get -> string!
+OfficeIMO.Email.EmailQuoteWording.To.set -> void
+OfficeIMO.Email.EmailQuoteWording.UnknownSender.get -> string!
+OfficeIMO.Email.EmailQuoteWording.UnknownSender.set -> void
+OfficeIMO.Email.EmailQuoteWordingFluent
 OfficeIMO.Email.EmailReadContentStorage
 OfficeIMO.Email.EmailReadContentStorage.Memory = 0 -> OfficeIMO.Email.EmailReadContentStorage
 OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles = 1 -> OfficeIMO.Email.EmailReadContentStorage
@@ -4347,7 +4385,10 @@ static OfficeIMO.Email.EmailCompositionOptionsFluent.MaxQuoteCharacters<TSelf>(t
 static OfficeIMO.Email.EmailCompositionOptionsFluent.MaxReferences<TSelf>(this TSelf! emailCompositionOptions, int value) -> TSelf!
 static OfficeIMO.Email.EmailCompositionOptionsFluent.OwnAddress<TSelf>(this TSelf! emailCompositionOptions, string! item) -> TSelf!
 static OfficeIMO.Email.EmailCompositionOptionsFluent.OwnAddresses<TSelf>(this TSelf! emailCompositionOptions, System.Collections.Generic.IEnumerable<string!>! items) -> TSelf!
+static OfficeIMO.Email.EmailCompositionOptionsFluent.QuoteHeader<TSelf>(this TSelf! emailCompositionOptions, OfficeIMO.Email.EmailQuoteHeader value) -> TSelf!
 static OfficeIMO.Email.EmailCompositionOptionsFluent.QuoteOriginal<TSelf>(this TSelf! emailCompositionOptions, bool value = true) -> TSelf!
+static OfficeIMO.Email.EmailCompositionOptionsFluent.Wording<TSelf>(this TSelf! emailCompositionOptions, OfficeIMO.Email.EmailQuoteWording! value) -> TSelf!
+static OfficeIMO.Email.EmailCompositionOptionsFluent.Wording<TSelf>(this TSelf! emailCompositionOptions, System.Action<OfficeIMO.Email.EmailQuoteWording!>! configure) -> TSelf!
 static OfficeIMO.Email.EmailContactConsolidation.Consolidate(OfficeIMO.Email.EmailContactReviewResult! review, int groupIndex, System.Collections.Generic.IReadOnlyDictionary<string!, int>? choices = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.VCardDocument!
 static OfficeIMO.Email.EmailContactConsolidation.Review(System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailContactSource!>! sources, OfficeIMO.Email.EmailContactReviewOptions? options = null, OfficeIMO.Email.AddressBook.OfflineAddressBookIdentityIndex? directory = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailContactReviewResult!
 static OfficeIMO.Email.EmailContactReviewOptionsFluent.MaxContactBytes(this OfficeIMO.Email.EmailContactReviewOptions! emailContactReviewOptions, long value) -> OfficeIMO.Email.EmailContactReviewOptions!
@@ -4497,6 +4538,20 @@ static OfficeIMO.Email.EmailMessageMetadataFluent.Reminder(this OfficeIMO.Email.
 static OfficeIMO.Email.EmailMessageMetadataFluent.Sensitivity(this OfficeIMO.Email.EmailMessageMetadata! emailMessageMetadata, int? value) -> OfficeIMO.Email.EmailMessageMetadata!
 static OfficeIMO.Email.EmailMessageMetadataFluent.SubjectPrefix(this OfficeIMO.Email.EmailMessageMetadata! emailMessageMetadata, string? value) -> OfficeIMO.Email.EmailMessageMetadata!
 static OfficeIMO.Email.EmailMessageMetadataFluent.Voting(this OfficeIMO.Email.EmailMessageMetadata! emailMessageMetadata, System.Action<OfficeIMO.Email.OutlookVoting!>! configure) -> OfficeIMO.Email.EmailMessageMetadata!
+static OfficeIMO.Email.EmailQuoteWordingFluent.Cc(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.Culture(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.Culture(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, System.Globalization.CultureInfo! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.DateFormat(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.ForwardedMessage(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.ForwardPrefix(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.From(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.Line(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.LineWithoutDate(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.ReplyPrefix(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.Sent(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.Subject(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.To(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
+static OfficeIMO.Email.EmailQuoteWordingFluent.UnknownSender(this OfficeIMO.Email.EmailQuoteWording! emailQuoteWording, string! value) -> OfficeIMO.Email.EmailQuoteWording!
 static OfficeIMO.Email.EmailRecipientFluent.Address(this OfficeIMO.Email.EmailRecipient! emailRecipient, OfficeIMO.Email.EmailAddress! value) -> OfficeIMO.Email.EmailRecipient!
 static OfficeIMO.Email.EmailRecipientFluent.Address(this OfficeIMO.Email.EmailRecipient! emailRecipient, System.Action<OfficeIMO.Email.EmailAddress!>! configure) -> OfficeIMO.Email.EmailRecipient!
 static OfficeIMO.Email.EmailRecipientFluent.Kind(this OfficeIMO.Email.EmailRecipient! emailRecipient, OfficeIMO.Email.EmailRecipientKind value) -> OfficeIMO.Email.EmailRecipient!

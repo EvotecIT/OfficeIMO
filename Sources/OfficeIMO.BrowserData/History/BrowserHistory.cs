@@ -50,7 +50,7 @@ public sealed partial class BrowserHistory : IDisposable {
     public IReadOnlyList<BrowserSiteVisits> GetTopSites(int count = 20, CancellationToken cancellationToken = default) {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         var summary = new HistorySummary(TimeZoneInfo.Utc);
-        foreach (BrowserVisit visit in GetVisits(cancellationToken)) summary.Add(visit);
+        Count(summary, cancellationToken);
         return summary.TopSites(count);
     }
 
@@ -60,8 +60,15 @@ public sealed partial class BrowserHistory : IDisposable {
     /// <param name="cancellationToken">Cancels the count.</param>
     public IReadOnlyList<BrowserDailyVisits> GetDailyVisits(TimeZoneInfo? timeZone = null, CancellationToken cancellationToken = default) {
         var summary = new HistorySummary(timeZone ?? TimeZoneInfo.Local);
-        foreach (BrowserVisit visit in GetVisits(cancellationToken)) summary.Add(visit);
+        Count(summary, cancellationToken);
         return summary.Days();
+    }
+
+    // Counting needs no source pages, which take a search in the database for each visit.
+    private void Count(HistorySummary summary, CancellationToken cancellationToken) {
+        ThrowIfDisposed();
+        var filter = new HistoryFilter(_options, readsSources: false);
+        foreach (BrowserVisit visit in Reported(findings => Guarded(_source.Visits(filter, findings, cancellationToken)))) summary.Add(visit);
     }
 
     /// <summary>Closes and deletes the temporary copy.</summary>
@@ -129,14 +136,21 @@ internal sealed class HistoryFindings {
 internal sealed class HistoryFilter {
     private readonly BrowserHistoryLoadOptions _options;
 
-    internal HistoryFilter(BrowserHistoryLoadOptions options) => _options = options;
+    internal HistoryFilter(BrowserHistoryLoadOptions options, bool readsSources = true) => (_options, ReadsSources) = (options, readsSources);
+
+    internal bool ReadsSources { get; }
 
     internal bool Includes(DateTimeOffset? time) =>
         _options.Since == null && _options.Before == null || time is { } value && !(value < _options.Since) && !(value >= _options.Before);
 
     internal bool IncludesAddress(string url) => _options.Hosts.Count == 0 || HistoryAddress.Matches(HistoryAddress.Host(url), _options.Hosts);
 
+    internal bool IncludesPage(HistoryPage page) => _options.Hosts.Count == 0 || HistoryAddress.Matches(page.Host, _options.Hosts);
+
     internal string Address(string url) => BookmarkText.Valid(_options.RemoveQueryStrings ? HistoryAddress.WithoutQuery(url) : url);
+
+    /// <summary>The address of a source page to show. Null, for unknown, when it is on a site the filter leaves out.</summary>
+    internal string? Source(string? url) => string.IsNullOrEmpty(url) ? url : IncludesAddress(url!) ? Address(url!) : null;
 }
 
 /// <summary>Where visits and downloads come from.</summary>
@@ -158,7 +172,7 @@ internal sealed class HistorySummary {
 
     internal void Add(BrowserVisit visit) {
         if (visit.IsHidden) return;
-        string host = HistoryAddress.Host(visit.Url);
+        string host = visit.Host;
         if (host.Length > 0) {
             if (!_sites.TryGetValue(host, out BrowserSiteVisits? site)) _sites[host] = site = new BrowserSiteVisits(host);
             site.VisitCount++;

@@ -32,7 +32,9 @@ internal sealed class SavedHistory : HistorySource {
                 Duration = line.TryGetProperty("durationSeconds", out JsonData duration) && duration.Kind == JsonDataKind.Number && duration.TryGetDecimal(out decimal seconds) && seconds is >= 0 and <= LongestSeconds
                     ? TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond)) : null,
                 IsSynced = Flag(line, "isSynced"),
-                IsHidden = Flag(line, "isHidden") == true
+                IsHidden = Flag(line, "isHidden") == true,
+                SourceUrl = filter.Source(line.Text("sourceUrl")),
+                IsTyped = Flag(line, "isTyped")
             };
         }
     }
@@ -47,7 +49,9 @@ internal sealed class SavedHistory : HistorySource {
                 Ended = Date(line, "ended"),
                 State = Enum.TryParse(line.Text("state"), out BrowserDownloadState state) && OfficeRuntimeCompatibility.IsDefined(state) ? state : BrowserDownloadState.Unknown,
                 ReceivedBytes = line.Whole("receivedBytes"),
-                TotalBytes = line.Whole("totalBytes")
+                TotalBytes = line.Whole("totalBytes"),
+                SourceUrl = filter.Source(line.Text("sourceUrl")),
+                MimeType = line.Text("mimeType")
             };
         }
     }

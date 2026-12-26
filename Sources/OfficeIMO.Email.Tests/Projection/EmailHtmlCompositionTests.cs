@@ -156,7 +156,7 @@ public sealed class EmailHtmlCompositionTests {
             MaxQuoteCharacters = 4
         });
         Assert.Contains("<blockquote><div>abc</div></blockquote>", result.Document.Body.Html);
-        Assert.Equal("Forward\r\n\r\n> abc", result.Document.Body.Text);
+        Assert.Equal("Forward\r\n\r\n---------- Forwarded message ----------\r\n> abc", result.Document.Body.Text);
         Assert.Empty(result.Document.Recipients);
         Assert.Null(result.Document.MessageMetadata.InReplyToId);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK");

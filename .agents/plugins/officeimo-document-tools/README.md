@@ -6,6 +6,12 @@ Inspect, search, selectively fetch, convert local documents and mail stores, and
 
 Install .NET SDK 10.0.100 or later, which supplies `dotnet dnx`, and make `dotnet` available to the client. The first launch downloads the pinned tool from NuGet; later launches use the .NET tool cache. The launcher accepts this pinned package download without a terminal prompt. Client sandbox or network restrictions can prevent startup.
 
+The download is about 120 MB, which can take longer than a client waits for a server to start. Run the tool once in a terminal before you open the client:
+
+```text
+dotnet dnx OfficeIMO.Tool@4.0.1 help --yes
+```
+
 Set `OFFICEIMO_MCP_ALLOWED_ROOTS` in the environment that starts the client. Choose only folders containing documents you intend to make available, including a destination folder for converted output. For example, launch a terminal client from that folder:
 
 ```sh
@@ -24,6 +30,18 @@ Separate multiple roots with the operating system's path separator (`:` on macOS
 codex plugin marketplace add EvotecIT/OfficeIMO --ref master --sparse .agents/plugins
 codex plugin add officeimo-document-tools@officeimo
 ```
+
+Codex doesn't pass `OFFICEIMO_MCP_ALLOWED_ROOTS` from your environment to a plugin's server, so the server stops at startup until you name the folders in `~/.codex/config.toml`. This entry replaces the plugin's own server entry; the skills keep working:
+
+```toml
+[mcp_servers.officeimo]
+command = "dotnet"
+args = ["dnx", "OfficeIMO.Tool@4.0.1", "mcp", "serve", "--stdio", "--yes"]
+env = { OFFICEIMO_MCP_ALLOWED_ROOTS = "/absolute/path/to/documents" }
+startup_timeout_sec = 120
+```
+
+If .NET is installed outside its default location, also add `env_vars = ["DOTNET_ROOT"]`. Change the version in `args` when you update the plugin.
 
 For a local checkout, use `codex plugin marketplace add /absolute/path/to/OfficeIMO` before installing the same selector. Restart an existing client session after changing plugins or the server environment.
 
@@ -65,6 +83,23 @@ dotnet dnx OfficeIMO.Tool@4.0.1 mcp serve --stdio --yes
 
 Use that client's native STDIO configuration syntax and pass the allowed-roots environment above. Local tools require a client that can execute on the machine containing the documents. They cannot read a desktop folder from a cloud-only conversation.
 
+## Examples
+
+Set the allowed roots to a folder with your files, then ask in your own words. The client picks the tools.
+
+- "Inspect contract.docx and tell me what the termination section says." The agent inspects the file, searches it and fetches only the matching section.
+- "Find messages about the March invoice in archive.pst and summarize the newest one." The agent searches the mailbox and fetches one message, not the whole store.
+- "Convert report.docx to a PDF in the output folder." The agent writes a new file and leaves the source unchanged.
+- "Check proposal.docx for comments and hidden data, then save a clean copy." The agent reports what it found and writes the copy to a new file.
+
+## Troubleshooting
+
+- **The server doesn't start:** run `dotnet --version` in the environment that starts the client; it must print 10.0.100 or later. The first launch needs access to `api.nuget.org`. Check that `OFFICEIMO_MCP_ALLOWED_ROOTS` is set in that same environment, or in `config.toml` for Codex, then restart the client.
+- **A path is denied:** the file is outside the allowed folders. Add its folder to `OFFICEIMO_MCP_ALLOWED_ROOTS` and restart the client.
+- **An output file already exists:** choose another name, or ask the agent to overwrite it.
+
+Report other problems in [GitHub issues](https://github.com/EvotecIT/OfficeIMO/issues), without confidential files, or write to contact@evotec.pl.
+
 ## Updates and discovery
 
 The plugin and its NuGet launcher use the same release version. Refresh your marketplace and update the plugin through the client to receive a new bundled version. For an extracted ZIP, replace the local plugin directory with the new release bundle and restart the client. Restart the MCP server after changing access configuration.
@@ -73,11 +108,11 @@ Repository marketplaces, release downloads, the official MCP Registry and vendor
 
 ## Data handling
 
-Read the [Privacy and local data handling policy](https://github.com/EvotecIT/OfficeIMO/blob/agent-plugin/README.md#data-handling) before processing personal or confidential documents.
+Read the [privacy policy](https://officeimo.com/privacy/) before processing personal or confidential documents.
 
 The MCP server executes locally and reads documents within the configured roots. It returns selected document content and metadata to the MCP client, which may send those results to its model provider under that client's settings and policies. Local execution does not guarantee that extracted content stays on the computer.
 
-Evotec does not operate a hosted backend for this plugin. Converted documents and other requested output files remain locally until the user or client removes them; the server does not automatically expire those files. Remove outputs when no longer needed, and contact contact@evotec.pl with questions about the plugin's data handling.
+Evotec does not operate a hosted backend for this plugin, and the server sends no telemetry. The .NET SDK downloads the pinned `OfficeIMO.Tool` package from NuGet.org. The only other addresses the server can contact are a timestamp server that you allow for PDF signing and those used by an OCR provider that you register. Converted documents and other requested output files remain locally until the user or client removes them; the server does not automatically expire those files. Remove outputs when no longer needed, and contact contact@evotec.pl with questions about the plugin's data handling.
 
 File-writing operations create output in authorized folders. OCR providers are separately registered by the host and have their own execution and data-handling requirements. Keep passwords in the host configuration described below and use synthetic files when sharing diagnostics or review examples.
 
@@ -91,6 +126,11 @@ File-writing operations create output in authorized folders. OCR providers are s
 | `officeimo_search_email` | Bounded search of selected mail fields, such as bodies and recipients, with a resumable checkpoint |
 | `officeimo_fetch` | Fetch selected result content with pagination |
 | `officeimo_convert` | Write Markdown/Reader JSON, convert between JSON, YAML, TOML, XML, CSV and XLSX data, run a catalog conversion route such as Office, OpenDocument, email, EPUB or Visio to PDF and Markdown/HTML/RTF to DOCX, or convert an iWork ZIP file or authorized directory package to matching Office output or PDF, with source hashes and workflow evidence |
+| `officeimo_check_accessibility` | Report accessibility issues in a Word, Excel or PowerPoint file |
+| `officeimo_inspect_report` | Report which outputs a Crystal, RDL or RDLC report supports, without running it |
+| `officeimo_export_report` | Export a report with rows from a JSON file or the rows saved in a Crystal report |
+| `officeimo_edit_access` | Preview row edits, then save them in a new Access database after confirmation |
+| `officeimo_export_access` | Export an Access table to CSV or Excel, or its attachments to a folder |
 | `officeimo_extract_onenote_files` | Write the attachments, and optionally pictures and recordings, of a OneNote section, notebook or package to a folder, named by SHA-256, with JSON metadata for each file |
 | `officeimo_inspect_hidden_data` | Report properties, comments, hidden content, image metadata and provenance that would leave with an Office, Visio, OpenDocument or EPUB file |
 | `officeimo_remove_hidden_data` | Write a cleaned copy and report each finding's outcome; provenance is kept unless selected |

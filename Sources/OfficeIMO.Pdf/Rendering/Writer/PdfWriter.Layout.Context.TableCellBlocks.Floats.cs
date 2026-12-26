@@ -90,8 +90,9 @@ internal static partial class PdfWriter {
             bool fromPage = position.HorizontalAnchor == PdfTableAnchor.Page;
             double origin = fromPage ? -floats.LeftPadding : 0D;
             double room = frameWidth + (fromPage ? floats.LeftPadding + floats.RightPadding : 0D) - outside.Placement - geometry.Width - outside.Right;
+            OfficeAlignment horizontal = GetPageSideAlignment(position);
             double left = origin + position.HorizontalOffset.ToPoints() + outside.Placement +
-                (position.HorizontalAlignment == OfficeAlignment.Right ? room : position.HorizontalAlignment == OfficeAlignment.Center ? room / 2D : 0D);
+                (horizontal == OfficeAlignment.Right ? room : horizontal == OfficeAlignment.Center ? room / 2D : 0D);
             double depth = floats.MeasureDepth(units);
             double top = (position.VerticalAnchor == PdfTableAnchor.Flow ? depth : 0D) + position.VerticalOffset.ToPoints();
             (double distanceLeft, double distanceRight) = GetFloatingTableTextDistances(position);

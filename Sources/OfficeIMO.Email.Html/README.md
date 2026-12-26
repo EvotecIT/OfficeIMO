@@ -135,6 +135,10 @@ EmailCompositionResult reply = message.ReplyAllAsHtml(new EmailAddress("me@examp
 reply.Document.Save("reply.eml");
 ```
 
+Both alternatives say who wrote the original and when, or list its details in a forward. `QuoteHeader` and `Wording` change that,
+as described for `OfficeIMO.Email`. In the HTML everything the original supplies is encoded and isolated, so a right-to-left name
+does not reorder the line, and the quotation keeps the direction the original declares.
+
 The core composer owns recipients, own-address exclusions and threading. Authored text is HTML-encoded, and original markup passes through the shared untrusted policy. Automatic meta-refresh navigation is removed by the mail safety projection. The quotation omits resource references, images, media, form controls and styles; a diagnostic says so. Set `IncludeAttachments` to forward the attachments too; inline pictures then become ordinary attachments. An oversized rich quotation becomes bounded text instead of partially clipped markup. `EmailHtmlCompositionOptions` has the quotation and threading settings of a plain-text reply, `MaxSourceCharacters` bounds the original body, and `MaxProjectionCharacters` separately bounds generated HTML. Missing bodies are not quoted. The result is an independent draft; saving it does not send mail.
 
 For a plain-text share copy, `CreateHtmlShareCopy` applies indexing before the core field-selection policy:

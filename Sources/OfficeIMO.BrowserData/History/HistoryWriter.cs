@@ -29,15 +29,15 @@ internal sealed class HistoryTable<T> {
 
 internal static class HistoryTable {
     internal static readonly HistoryTable<BrowserVisit> Visits = new("visits",
-        new[] { "Time", "Url", "Title", "Type", "VisitCount", "DurationSeconds", "IsSynced", "IsHidden" },
+        new[] { "Time", "Url", "Title", "Type", "VisitCount", "DurationSeconds", "IsSynced", "IsHidden", "SourceUrl", "IsTyped" },
         static visit => new object?[] {
-            visit.Time, visit.Url, visit.Title, visit.Type.ToString(), visit.VisitCount, visit.Duration is { } duration ? (decimal)duration.Ticks / TimeSpan.TicksPerSecond : null, visit.IsSynced, visit.IsHidden
+            visit.Time, visit.Url, visit.Title, visit.Type.ToString(), visit.VisitCount, visit.Duration is { } duration ? (decimal)duration.Ticks / TimeSpan.TicksPerSecond : null, visit.IsSynced, visit.IsHidden, visit.SourceUrl, visit.IsTyped
         });
 
     internal static readonly HistoryTable<BrowserDownload> Downloads = new("downloads",
-        new[] { "Started", "Ended", "FileName", "Path", "Url", "State", "ReceivedBytes", "TotalBytes" },
+        new[] { "Started", "Ended", "FileName", "Path", "Url", "State", "ReceivedBytes", "TotalBytes", "SourceUrl", "MimeType" },
         static download => new object?[] {
-            download.Started, download.Ended, download.FileName, download.Path, download.Url, download.State.ToString(), download.ReceivedBytes, download.TotalBytes
+            download.Started, download.Ended, download.FileName, download.Path, download.Url, download.State.ToString(), download.ReceivedBytes, download.TotalBytes, download.SourceUrl, download.MimeType
         });
 }
 
@@ -142,7 +142,7 @@ internal static class HistoryWriter {
             for (int index = 0; index < row.Length; index++) {
                 string value = cells[index];
                 text.Write("<td>");
-                if (columns[index] == "Url" && BookmarkText.Scheme((string)row[index]!) is "http" or "https") text.Write("<a href=\"" + value + "\">" + value + "</a>");
+                if (columns[index] is "Url" or "SourceUrl" && row[index] is string address && BookmarkText.Scheme(address) is "http" or "https") text.Write("<a href=\"" + value + "\">" + value + "</a>");
                 else text.Write(value);
                 text.Write("</td>");
             }

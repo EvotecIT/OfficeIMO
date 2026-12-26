@@ -265,10 +265,10 @@ internal static partial class MsgWriter {
         return properties;
     }
 
-    private static string? RetainedConversationTopic(EmailDocument document) => document.Headers.FirstOrDefault(header =>
+    internal static string? RetainedConversationTopic(EmailDocument document) => document.Headers.FirstOrDefault(header =>
         header.Name.Equals("Thread-Topic", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(header.Value))?.Value;
 
-    private static byte[]? RetainedConversationIndex(EmailDocument document) {
+    internal static byte[]? RetainedConversationIndex(EmailDocument document) {
         string? encoded = document.Headers.FirstOrDefault(header =>
             header.Name.Equals("Thread-Index", StringComparison.OrdinalIgnoreCase))?.Value;
         if (string.IsNullOrWhiteSpace(encoded)) return null;
