@@ -65,10 +65,14 @@ internal static partial class MarkdownReader {
                 while (lineStart < lineEnd && lineText[lineStart] is ' ' or '\t') lineStart++;
                 int trimmedEnd = lineEnd;
                 while (trimmedEnd > lineStart && char.IsWhiteSpace(lineText[trimmedEnd - 1])) trimmedEnd--;
-                var singleLineText = lineStart == 0 && trimmedEnd == lineText.Length
-                    ? lineText
-                    : lineText.Substring(lineStart, trimmedEnd - lineStart);
-                doc.Add(new ParagraphBlock(ParseInlines(singleLineText, options, state)));
+                if (!TryParseInlinesInPlace(lineText, lineStart, trimmedEnd, options, state, out InlineSequence inlines)) {
+                    var singleLineText = lineStart == 0 && trimmedEnd == lineText.Length
+                        ? lineText
+                        : lineText.Substring(lineStart, trimmedEnd - lineStart);
+                    inlines = ParseInlines(singleLineText, options, state);
+                }
+
+                doc.Add(new ParagraphBlock(inlines));
                 i = j;
                 return true;
             }

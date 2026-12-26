@@ -81,6 +81,7 @@ internal static class MsgProjection {
         ApplyReplyTo(document, mapi);
         ApplyTyped(document);
         IcsCalendarCodec.SeparateSenderFromOrganizer(document, headerFrom);
+        IcsCalendarCodec.RememberMeeting(document);
     }
 
     private static void AddPropertyValues(EmailDocument document, IList<MapiProperty> properties) {

@@ -17,12 +17,16 @@ internal static partial class IcsCalendarCodec {
             "thead|title|tr|tt|u|ul|var|wbr)(?:[\\s/][^<>]*)?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline, MatchTimeout);
 
         private string? _heldText;
+        private readonly Dictionary<string, bool> _heldLinks = new Dictionary<string, bool>(StringComparer.Ordinal);
 
         /// <summary>What people can read or follow in the Outlook item.</summary>
         private string HeldText => _heldText ??= string.Concat(_stored.Body.Text, "\n", _stored.Body.Html == null ? null : WebUtility.HtmlDecode(_stored.Body.Html), "\n",
             _stored.Appointment?.Location);
 
-        private bool IsLinkHeld(string link) => IsLinkIn(HeldText, link);
+        private bool IsLinkHeld(string link) {
+            if (!_heldLinks.TryGetValue(link, out bool isHeld)) _heldLinks.Add(link, isHeld = IsLinkIn(HeldText, link));
+            return isHeld;
+        }
 
         /// <summary>Tells whether a text has the whole link, and not only a longer one that begins with it or has it as a value.</summary>
         internal static bool IsLinkIn(string text, string link) {

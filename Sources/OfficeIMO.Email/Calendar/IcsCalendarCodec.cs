@@ -39,14 +39,21 @@ internal static partial class IcsCalendarCodec {
         return attachment;
     }
 
-    internal static byte[] Create(EmailDocument document, long maxOutputBytes = long.MaxValue, CancellationToken cancellationToken = default) {
+    internal static byte[] Create(EmailDocument document, long maxOutputBytes = long.MaxValue, CancellationToken cancellationToken = default) =>
+        Create(document, repeatsSeriesText: true, maxOutputBytes, cancellationToken);
+
+    /// <summary>
+    /// Writes the calendar. A calendar for other programs repeats the text of the series in each changed occurrence, which one
+    /// that is only read here can leave out.
+    /// </summary>
+    private static byte[] Create(EmailDocument document, bool repeatsSeriesText, long maxOutputBytes = long.MaxValue, CancellationToken cancellationToken = default) {
         var output = new EmailContentLineOutput(maxOutputBytes, cancellationToken);
         AppendLine(output, "BEGIN:VCALENDAR");
         AppendLine(output, "PRODID:-//Evotec//OfficeIMO.Email//EN");
         AppendLine(output, "VERSION:2.0");
         AppendLine(output, string.Concat("METHOD:", GetMethod(document)));
         if (document.OutlookItemKind == OutlookItemKind.Task) WriteTask(output, document);
-        else WriteEvent(output, document);
+        else WriteEvent(output, document, repeatsSeriesText);
         AppendLine(output, "END:VCALENDAR");
         return Encoding.UTF8.GetBytes(output.ToString());
     }
@@ -98,7 +105,7 @@ internal static partial class IcsCalendarCodec {
     internal static bool HasUsableTypedRecurrence(OutlookRecurrence? recurrence) => recurrence != null &&
         (recurrence.StateDecoded || recurrence.RawState == null);
 
-    private static void WriteEvent(EmailContentLineOutput output, EmailDocument document) {
+    private static void WriteEvent(EmailContentLineOutput output, EmailDocument document, bool repeatsSeriesText) {
         OutlookAppointment appointment = document.Appointment ?? new OutlookAppointment();
         string method = GetMethod(document);
         OutlookMeetingCommunication? proposal = method == "COUNTER" ? document.MeetingCommunication : null;
@@ -170,7 +177,7 @@ internal static partial class IcsCalendarCodec {
         WriteAlarm(output, appointment.ReminderIsSet, appointment.ReminderDeltaMinutes,
             appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document), HasSound(appointment.Reminder));
         AppendLine(output, "END:VEVENT");
-        WriteExceptionEvents(output, document, appointment, exceptions, recurrence == null ? null : ResolveSeriesTimeZone(appointment, recurrence, out _));
+        WriteExceptionEvents(output, document, appointment, exceptions, recurrence == null ? null : ResolveSeriesTimeZone(appointment, recurrence, out _), repeatsSeriesText);
     }
 
     /// <summary>DTSTART is an occurrence even when the rule skips its date, so it has to be the first one of the rule.</summary>
@@ -283,7 +290,7 @@ internal static partial class IcsCalendarCodec {
         isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
-        OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions, OutlookTimeZoneDefinition? timeZone) {
+        OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions, OutlookTimeZoneDefinition? timeZone, bool repeatsSeriesText) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
         string? location = GetMeetingLocation(document);
@@ -300,8 +307,9 @@ internal static partial class IcsCalendarCodec {
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
             OutlookRecurrenceException? changed = changes[GetKey(exception.OriginalStart.Value)].FirstOrDefault();
-            if (changed == null || !descriptions.TryGet(changed, out string? description)) AppendText(output, "DESCRIPTION", document.Body.Text);
-            else if (string.IsNullOrWhiteSpace(description)) AppendLine(output, "DESCRIPTION:"); // This occurrence has no text.
+            if (changed == null || !descriptions.TryGet(changed, out string? description)) {
+                if (repeatsSeriesText) AppendText(output, "DESCRIPTION", document.Body.Text);
+            } else if (string.IsNullOrWhiteSpace(description)) AppendLine(output, "DESCRIPTION:"); // This occurrence has no text.
             else AppendText(output, "DESCRIPTION", description);
             WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.

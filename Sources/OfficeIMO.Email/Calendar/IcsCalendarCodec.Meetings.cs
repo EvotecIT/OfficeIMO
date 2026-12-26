@@ -401,6 +401,8 @@ internal static partial class IcsCalendarCodec {
         bool? stated = ParseBoolean(GetValue(properties, "X-MICROSOFT-ISRESPONSEREQUESTED"));
         bool asksForReply = stated ?? properties.Any(property => property.Name == "ATTENDEE" && AsksForReply(property));
         if (stated.HasValue || asksForReply || method == "REQUEST") document.Mapi.Set(ResponseRequested, asksForReply);
+        var recipients = new Dictionary<string, List<EmailRecipient>>(StringComparer.OrdinalIgnoreCase);
+        foreach (EmailRecipient recipient in document.Recipients) Remember(recipient);
         foreach (IcsProperty property in properties.Where(property => property.Name == "ATTENDEE")) {
             string? address = StripMailTo(property.Value);
             if (string.IsNullOrWhiteSpace(address)) continue;
@@ -415,12 +417,12 @@ internal static partial class IcsCalendarCodec {
             }
             property.Parameters.TryGetValue("CN", out string? name);
             // One mailbox can be both a To and a Cc recipient.
-            EmailRecipient[] sameAddress = document.Recipients.Where(existing =>
-                string.Equals(existing.Address.Address, address, StringComparison.OrdinalIgnoreCase)).ToArray();
-            EmailRecipient? recipient = sameAddress.FirstOrDefault(existing => existing.Kind == kind) ?? sameAddress.FirstOrDefault();
+            EmailRecipient? recipient = recipients.TryGetValue(address!, out List<EmailRecipient>? sameAddress)
+                ? sameAddress.FirstOrDefault(existing => existing.Kind == kind) ?? sameAddress[0] : null;
             if (recipient == null) {
                 recipient = new EmailRecipient(kind, new EmailAddress(address!, name));
                 document.RecipientList.Add(recipient);
+                Remember(recipient);
             } else {
                 // Calendar projection must never promote an envelope Bcc address into a
                 // visible To/Cc header during later MIME serialization.
@@ -435,6 +437,12 @@ internal static partial class IcsCalendarCodec {
             if (AsksForReply(property) != asksForReply) recipient.Mapi.Set(ResponseRequested, !asksForReply);
             if (property.Parameters.TryGetValue("X-MS-OLK-RESPTIME", out string? answered) && ParseUtc(answered) is DateTimeOffset time)
                 recipient.Mapi.Set(RecipientTrackStatusTime, time);
+        }
+
+        void Remember(EmailRecipient recipient) {
+            if (recipient.Address.Address is not { } address) return;
+            if (!recipients.TryGetValue(address, out List<EmailRecipient>? same)) recipients.Add(address, same = new List<EmailRecipient>(1));
+            same.Add(recipient);
         }
     }
 
