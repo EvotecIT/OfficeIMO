@@ -1,5 +1,5 @@
 ---
-title: "OfficeIMO.Archives vs SharpCompress and SharpZipLib"
+title: "OfficeIMO.Archives vs SharpCompress, SharpZipLib"
 description: "Compare OfficeIMO.Archives with SharpCompress, SharpZipLib and System.IO.Compression by format, streaming and safety, and map your existing calls."
 meta.eyebrow: ".NET archive library comparison"
 meta.outcome: "Choose an archive library by format, streaming and safety, then move call by call"

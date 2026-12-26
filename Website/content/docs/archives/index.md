@@ -221,6 +221,6 @@ Every operation is bounded: input size, entry count, per-member and aggregate ex
 - CAB checksums and ZIP CRC-32 detect corruption; they do not prove authenticity.
 - Limits bound logical data, not process peak memory.
 
-To compare libraries or move existing code, see [OfficeIMO.Archives vs SharpCompress and SharpZipLib](/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/).
+To compare libraries or move existing code, see [OfficeIMO.Archives vs SharpCompress, SharpZipLib](/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/).
 
 See the [OfficeIMO.Archives README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/README.md) and the [OfficeIMO.Archives support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md).
