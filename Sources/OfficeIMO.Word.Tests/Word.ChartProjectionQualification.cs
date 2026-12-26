@@ -364,7 +364,7 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.False(string.IsNullOrEmpty(snapshot!.Layout!.PlotDetails!.DataTable!.FontFamily));
     }
 
-    // The hidden secondary axis comes first in the file and does not know dates, so it only agrees with days in a row,
+    // The hidden secondary axis comes first in the file and is not automatic, so it only agrees with days in a row,
     // whatever the order of the cached points.
     [Theory]
     [InlineData("45292", "45293", true)]
@@ -378,7 +378,7 @@ public sealed class WordChartProjectionQualificationTests {
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             foreach (var categories in plot.Descendants<C.CategoryAxisData>())
-                categories.InnerXml = "<c:numRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val=\"2\"/>" +
+                categories.InnerXml = "<c:numRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>m/d/yyyy</c:formatCode><c:ptCount val=\"2\"/>" +
                     $"<c:pt idx=\"1\"><c:v>{second}</c:v></c:pt><c:pt idx=\"0\"><c:v>{first}</c:v></c:pt></c:numCache></c:numRef>";
             foreach (var text in space.Descendants<C.TextProperties>().ToList()) text.Remove();
             var axes = plot.Elements<C.CategoryAxis>().ToList();
@@ -387,6 +387,7 @@ public sealed class WordChartProjectionQualificationTests {
             var dates = new C.DateAxis();
             foreach (var child in primary.ChildElements.Where(child => child is not (C.LabelAlignment or C.NoMultiLevelLabels))) dates.Append(child.CloneNode(true));
             plot.ReplaceChild(dates, primary);
+            secondary.GetFirstChild<C.AutoLabeled>()!.Val = false;
             secondary.Remove();
             plot.InsertBefore(secondary, dates);
         });

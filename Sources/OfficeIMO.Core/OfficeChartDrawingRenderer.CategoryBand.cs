@@ -200,7 +200,7 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         double slot = plotWidth / Math.Max(1, categories.Count);
         var rows = new List<LevelRow> {
-            CreateRow(categories.Select((name, index) => (index, index + 1, FormatCategoryAxisLabel(name, layout))))
+            CreateRow(categories.Select((name, index) => (index, index + 1, FormatCategoryAxisLabel(name, layout, index))))
         };
         if (levels is { Joined: false })
             foreach (IReadOnlyList<OfficeChartCategoryGroup> level in levels.Outer) rows.Add(CreateRow(GetGroupSpans(level, categories.Count)));

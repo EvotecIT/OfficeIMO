@@ -1,4 +1,4 @@
-using System.Globalization;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
@@ -6,7 +6,81 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelChart {
-    private static bool HasSourceLinkedNumericAxisReference(OfficeXmlNode plot, OfficeXmlNode axis) {
+    /// <summary>
+    /// Reads the number formats of the worksheet cells a chart plots. Cells that cannot be resolved, such as those of
+    /// another workbook, leave the formats to the chart's cache.
+    /// </summary>
+    private sealed class SourceFormatReader {
+        private readonly ExcelChart _chart;
+        private readonly Dictionary<OfficeXmlNode, OfficeChartSourceFormats?> _sources = new();
+        private readonly Dictionary<ExcelSheet, SourceLinkedSheetStyles?> _sheets = new();
+        private int _remainingStyleRecords = 100_000;
+        private string?[]? _numberFormats;
+        private bool _hasNumberFormats;
+
+        internal SourceFormatReader(ExcelChart chart) => _chart = chart;
+
+        /// <summary>Finds the visible cells of a chart that leaves out hidden ones.</summary>
+        internal Func<OfficeXmlNode, int, int[]?>? VisibleOffsets { get; set; }
+
+        internal OfficeChartSourceFormats? Read(OfficeXmlNode source) {
+            OfficeChartSourceFormats? formats = ReadCells(source) ?? OfficeOpenXmlChartSourceFormats.Read(source);
+            return formats != null && VisibleOffsets != null && GetCellCount(source) is int count && VisibleOffsets(source, count) is { } visible
+                ? formats.Select(visible) : formats;
+        }
+
+        internal bool Resolves(OfficeXmlNode source) => ReadCells(source) != null;
+
+        private OfficeChartSourceFormats? ReadCells(OfficeXmlNode source) {
+            if (!_sources.TryGetValue(source, out OfficeChartSourceFormats? formats)) _sources.Add(source, formats = Resolve(source));
+            return formats;
+        }
+
+        private static ExcelReference? GetAddress(OfficeXmlNode source, out string sheetName) {
+            if (!ExcelChartUtils.TryParseSheetQualifiedRange(source.Child(C, "numRef").ChildText(C, "f"), out sheetName, out string range) ||
+                !ExcelReference.TryParse(range, out ExcelReference? address) || address == null ||
+                address.Start.Row <= 0 || address.Start.Column <= 0 || address.End.Row < address.Start.Row || address.End.Column < address.Start.Column ||
+                address.End.Row > 1048576 || address.End.Column > 16384 ||
+                (long)(address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1) > 100_000L) return null;
+            return address;
+        }
+
+        private static int? GetCellCount(OfficeXmlNode source) => GetAddress(source, out _) is { } address
+            ? (address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1) : null;
+
+        private OfficeChartSourceFormats? Resolve(OfficeXmlNode source) {
+            if (GetAddress(source, out string sheetName) is not { } address) return null;
+            if (!_hasNumberFormats) {
+                _numberFormats = _chart.ReadBoundedSourceLinkedStyles();
+                _hasNumberFormats = true;
+            }
+            if (_numberFormats == null) return null;
+            ExcelSheet sheet;
+            try { sheet = _chart._document[sheetName]; } catch (ArgumentException) { return null; }
+            if (!_sheets.TryGetValue(sheet, out SourceLinkedSheetStyles? styles))
+                _sheets.Add(sheet, styles = ReadSourceLinkedSheetStyles(sheet, ref _remainingStyleRecords));
+            if (styles == null) return null;
+            var formats = new List<string?>();
+            for (int row = address.Start.Row; row <= address.End.Row; row++) {
+                for (int column = address.Start.Column; column <= address.End.Column; column++) {
+                    uint style = styles.Resolve(row, column, ExcelA1.CellReference(row, column));
+                    if (style >= _numberFormats.Length || _numberFormats[style] is not string format) return null;
+                    formats.Add(OfficeOpenXmlChartSourceFormats.Normalize(format));
+                }
+            }
+            // The format of an empty cell counts for nothing. The cache lists the cells that hold a value.
+            OfficeXmlNode cache = source.Child(C, "numRef").Child(C, "numCache");
+            if (cache.Child(C, "ptCount").UInt32Val() == formats.Count) {
+                var filled = new HashSet<uint>(cache.Children(C, "pt").ToList().Select(point => point.UInt32Attribute("idx") ?? uint.MaxValue));
+                int first = Enumerable.Range(0, formats.Count).FirstOrDefault(index => filled.Contains((uint)index));
+                for (int index = 0; index < formats.Count; index++)
+                    if (filled.Count > 0 && !filled.Contains((uint)index)) formats[index] = formats[first];
+            }
+            return OfficeChartSourceFormats.Create(formats);
+        }
+    }
+
+    private static bool HasUnresolvedSourceFormats(OfficeXmlNode plot, OfficeXmlNode axis, SourceFormatReader cells) {
         uint? id = axis.Child(C, "axId").UInt32Val();
         if (!id.HasValue) return false;
         foreach (OfficeXmlNode layer in plot.Children()) {
@@ -15,7 +89,8 @@ public sealed partial class ExcelChart {
             bool horizontal = (layer.Is(C, "scatterChart") || layer.Is(C, "bubbleChart")) && ids.FirstOrDefault() == id;
             foreach (OfficeXmlNode series in layer.Children()) {
                 if (series.LocalName != "ser") continue;
-                if (GetSourceLinkedAxisSource(series, axis, horizontal).Child(C, "numRef").Exists) return true;
+                OfficeXmlNode source = GetSourceLinkedAxisSource(series, axis, horizontal);
+                if (source.Child(C, "numRef").Exists && !cells.Resolves(source)) return true;
             }
         }
         return false;
@@ -38,53 +113,5 @@ public sealed partial class ExcelChart {
         if (axis.Is(C, "catAx") || axis.Is(C, "dateAx")) return series.Child(C, "cat");
         OfficeXmlNode values = series.Child(C, "val");
         return values.Exists ? values : series.Child(C, "yVal");
-    }
-
-    private string? ResolveSourceLinkedAxisNumberFormat(OfficeXmlNode axis) {
-        OfficeXmlNode plot = axis.Parent;
-        if (!plot.Is(C, "plotArea")) return null;
-        uint? axisId = axis.Child(C, "axId").UInt32Val();
-        if (!axisId.HasValue) return null;
-        string? format = null;
-        long remaining = 100_000;
-        int remainingStyleRecords = 100_000;
-        var sheetStyles = new Dictionary<ExcelSheet, SourceLinkedSheetStyles>();
-        string?[]? numberFormats = ReadBoundedSourceLinkedStyles();
-        if (numberFormats == null) return null;
-        foreach (OfficeXmlNode layer in plot.Children()) {
-            uint?[] axisIds = ReadImageExportLayerAxisIds(layer);
-            if (!axisIds.Contains(axisId)) continue;
-            bool numericHorizontal = (layer.Is(C, "scatterChart") || layer.Is(C, "bubbleChart")) && axisIds.FirstOrDefault() == axisId;
-            foreach (OfficeXmlNode series in layer.Children()) {
-                if (series.LocalName != "ser") continue;
-                if (--remaining < 0) return null;
-                OfficeXmlNode reference = GetSourceLinkedAxisSource(series, axis, numericHorizontal).Child(C, "numRef");
-                if (reference.IsNone || !ExcelChartUtils.TryParseSheetQualifiedRange(reference.ChildText(C, "f"), out string sheetName, out string range) ||
-                    !ExcelReference.TryParse(range, out ExcelReference? address) || address == null ||
-                    address.Start.Row <= 0 || address.Start.Column <= 0 || address.End.Row <= 0 || address.End.Column <= 0 ||
-                    address.End.Row > 1048576 || address.End.Column > 16384) return null;
-                long count = (long)(address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1);
-                if (count <= 0 || count > remaining) return null;
-                remaining -= count;
-                ExcelSheet sheet;
-                try { sheet = _document[sheetName]; } catch (ArgumentException) { return null; }
-                if (!sheetStyles.TryGetValue(sheet, out var styles)) {
-                    styles = ReadSourceLinkedSheetStyles(sheet, ref remainingStyleRecords);
-                    if (styles == null) return null;
-                    sheetStyles.Add(sheet, styles);
-                }
-                for (int row = address.Start.Row; row <= address.End.Row; row++) {
-                    for (int column = address.Start.Column; column <= address.End.Column; column++) {
-                        uint styleIndex = styles.Resolve(row, column, ExcelA1.CellReference(row, column));
-                        if (styleIndex >= numberFormats.Length) return null;
-                        string? cellFormat = numberFormats[styleIndex];
-                        if (cellFormat == null) return null;
-                        if (format != null && !string.Equals(format, cellFormat, StringComparison.Ordinal)) return null;
-                        format = cellFormat;
-                    }
-                }
-            }
-        }
-        return format;
     }
 }

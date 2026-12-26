@@ -477,8 +477,7 @@ public sealed class WordChartPresentationQualificationTests {
         var chart = document.AddChart(kind,data);
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Last().NumberingFormat!.SourceLinked = true);
-        // A linked axis shows the format cached with the plotted values; bubble axes stay unqualified.
-        Assert.Equal(kind != OfficeChartType.Bubble, chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
     [Fact]

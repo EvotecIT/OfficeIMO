@@ -91,7 +91,7 @@ public static partial class OfficeChartDrawingRenderer {
                     if (layout.BlankDisplay != OfficeChartBlankDisplay.Zero || !TryGetSeriesValue(series, category, out value)) continue;
                     value = GetSourceSeriesValue(series, category, value);
                 }
-                string label = FormatAxisValue(value, text, percentDefault: false, series.LineDetails?.ValueFormat);
+                string label = FormatAxisValue(value, text, percentDefault: false, series.LineDetails?.ValueFormats?[category] ?? "General");
                 AddLabelLines(drawing, new[] { label }, Math.Min(At(category), At(category + 1)), textTop, slot, color, style, text);
             }
             if (index > 0 && table.ShowHorizontalBorders) HorizontalLine(left, rowTop);

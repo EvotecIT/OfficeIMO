@@ -168,7 +168,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
         using ExcelDocument edited = EditChart(document, native => {
             var secondary = native.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-            // The worksheet range cannot be read, so the linked axis falls back to its own cached code.
+            // The worksheet range cannot be read, so the linked axis shows the cached format of its points.
             secondary.NumberingFormat!.FormatCode = "0\"" + new string('x', 1100) + "\"";
             secondary.NumberingFormat.SourceLinked = true;
             var values = native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.Values>()!;
@@ -180,7 +180,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
         });
 
         Assert.True(edited["Results"].Charts.Single().TryGetSnapshot(out var snapshot));
-        Assert.Null(snapshot.Layout!.SecondaryValueAxis!.NumberFormat);
+        Assert.Equal("General", snapshot.Layout!.SecondaryValueAxis!.NumberFormat);
     }
 
     private static ExcelDocument EditChart(ExcelDocument document, Action<C.ChartSpace> edit) =>

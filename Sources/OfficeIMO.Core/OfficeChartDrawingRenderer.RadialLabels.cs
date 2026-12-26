@@ -7,17 +7,32 @@ public static partial class OfficeChartDrawingRenderer {
     private static bool HasOutsideRadialLabelGutters(double visualWidth) => visualWidth > OutsideRadialLabelGutters;
 
     private static double ReserveOutsideRadialLabelGutters(double radius, double visualWidth) {
-        double availableRadius = (visualWidth - OutsideRadialLabelGutters) / 2D;
-        if (availableRadius <= 0D)
-            throw new NotSupportedException("Outside radial chart labels need a wider plot area.");
-        return Math.Min(radius, availableRadius);
+        return Math.Min(radius, (visualWidth - OutsideRadialLabelGutters) / 2D);
     }
 
     // A placed pie keeps the size its plot area gives it, so the widest supported label must fit beside it.
-    private static void RequireOutsideRadialLabelGutters(double centerX, double radius, double leftBound, double rightBound) {
-        const double gutter = 87D;
-        if (centerX - radius - gutter < leftBound || centerX + radius + gutter > rightBound)
-            throw new NotSupportedException("Outside radial chart labels need room beside the placed plot area.");
+    private static bool HasOutsideRadialLabelGutters(double centerX, double radius, double leftBound, double rightBound) =>
+        centerX - radius - OutsideRadialLabelGutters / 2D >= leftBound && centerX + radius + OutsideRadialLabelGutters / 2D <= rightBound;
+
+    /// <summary>Places a pie or doughnut, and moves its outside labels into the slices when the chart has no room beside them.</summary>
+    private static void PlaceRadialSlices(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double width, double height,
+        double contentTop, double bottomLegendHeight, double legendWidth, ref bool outsideLabels,
+        out double centerX, out double centerY, out double radius, out double visualWidth, out double contentHeight) {
+        bool leftLegend = layout.LegendPosition == OfficeChartLegendPosition.Left;
+        while (true) {
+            GetRadialPlotGeometry(width, height, contentTop, bottomLegendHeight, legendWidth,
+                leftLegend, outsideLabels ? 180D : 48D, outsideLabels ? 56D : 36D,
+                out centerX, out centerY, out radius, out visualWidth, out contentHeight);
+            bool placed = PlaceRadialPlotArea(layout, width, height, 0D, 0D, ref centerX, ref centerY, ref radius);
+            if (!outsideLabels) return;
+            if (placed ? HasOutsideRadialLabelGutters(centerX, radius, leftLegend ? legendWidth : 0D, leftLegend ? width : width - legendWidth)
+                : HasOutsideRadialLabelGutters(visualWidth)) {
+                if (!placed) radius = ReserveOutsideRadialLabelGutters(radius, visualWidth);
+                return;
+            }
+            outsideLabels = false;
+            ReportRenderApproximation(snapshot.Name, "Data labels outside the slices are drawn inside them because the chart has no room beside them.");
+        }
     }
 
     private sealed class RadialOutsideLabel {
@@ -46,8 +61,8 @@ public static partial class OfficeChartDrawingRenderer {
     private static void QueueRadialOutsideLabel(List<RadialOutsideLabel> labels,
         OfficeChartLayout layout, OfficeChartStyle style, string category, OfficeSeries series, double value,
         double total, double centerX, double centerY, double outerRadius, double angle,
-        bool hasSlice, double percentageRatio) {
-        string text = FormatDataLabel(layout, category, series, value, total, percentageRatio);
+        bool hasSlice, double percentageRatio, int pointIndex) {
+        string text = FormatDataLabel(layout, category, series, value, total, percentageRatio, pointIndex);
         if (string.IsNullOrWhiteSpace(text)) return;
         var font = new OfficeFontInfo(string.IsNullOrWhiteSpace(layout.DataLabelFontFamily)
             ? style.FontFamily : layout.DataLabelFontFamily!, layout.DataLabelFontSize.ToPoints(),
@@ -66,10 +81,11 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddRadialOutsideLabels(OfficeDrawing drawing,
-        IReadOnlyList<RadialOutsideLabel> labels, OfficeChartLayout layout, OfficeChartStyle style,
+        IReadOnlyList<RadialOutsideLabel> labels, OfficeChartLayout layout, OfficeChartStyle style, string source,
         double leftBound, double rightBound, double topBound, double bottomBound,
         double centerX, double edgeRadius) {
         if (labels.Count == 0) return;
+        var drawn = new List<RadialOutsideLabel>();
         topBound = Math.Max(0D, topBound);
         bottomBound = Math.Min(drawing.Height, bottomBound);
         foreach (bool rightSide in new[] { false, true }) {
@@ -77,9 +93,15 @@ public static partial class OfficeChartDrawingRenderer {
                 .OrderBy(label => label.AnchorY).ToArray();
             if (side.Length == 0) continue;
             const double gap = 2D;
-            double required = side.Sum(label => label.Height) + gap * (side.Length - 1);
-            if (required > bottomBound - topBound)
-                throw new NotSupportedException("Outside radial chart labels exceed the available height.");
+            int fitting = side.Length;
+            while (fitting > 0 && side.Take(fitting).Sum(label => label.Height) + gap * (fitting - 1) > bottomBound - topBound) fitting--;
+            if (fitting < side.Length) {
+                ReportRenderApproximation(source, "Data labels that do not fit beside the slices are left out.");
+                if (fitting == 0) continue;
+                // Labels of slices stay before those of zero values.
+                side = side.OrderByDescending(label => label.HasSlice).Take(fitting).OrderBy(label => label.AnchorY).ToArray();
+            }
+            drawn.AddRange(side);
             double cursor = topBound;
             foreach (RadialOutsideLabel label in side) {
                 label.Y = Math.Max(label.AnchorY - label.Height / 2D, cursor);
@@ -107,7 +129,7 @@ public static partial class OfficeChartDrawingRenderer {
             : OfficeColor.White;
         OfficeColor textColor = GetReadableDataLabelColor(
             CompositeLabelFill(style.DataLabelFillColor ?? canvasBackground, canvasBackground));
-        foreach (RadialOutsideLabel label in labels) {
+        foreach (RadialOutsideLabel label in drawn) {
             if (!label.HasSlice || !layout.ShowDataLabelLeaderLines) continue;
             double targetX = label.RightSide ? label.X : label.X + label.Width;
             double targetY = label.Y + label.Height / 2D;
@@ -120,7 +142,7 @@ public static partial class OfficeChartDrawingRenderer {
                 new OfficePoint(targetX, targetY)
             }, lineColor, 0.5D);
         }
-        foreach (RadialOutsideLabel label in labels)
+        foreach (RadialOutsideLabel label in drawn)
             AddDataLabel(drawing, layout, style, label.Text, label.X, label.Y,
                 label.Width, label.Height, OfficeAlignment.Center, textColor);
     }

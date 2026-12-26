@@ -48,13 +48,22 @@ public static partial class OfficeChartDrawingRenderer {
         CultureInfo? previousCulture = _renderPassCulture;
         _renderPassCulture = options?.Culture;
         try {
-            return RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered);
+            return KeepInsideCanvas(RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered), snapshot.Name);
         } finally {
             _renderPassLabels = previousLabels;
             _renderPassHiddenLabels = previousHiddenLabels;
             _renderPassDiagnostics = previousDiagnostics;
             _renderPassCulture = previousCulture;
         }
+    }
+
+    /// <summary>Cuts a chart too small for its margins and markers at its frame, so it can be placed in another drawing.</summary>
+    private static OfficeDrawing KeepInsideCanvas(OfficeDrawing drawing, string source) {
+        if (!drawing.Shapes.Any(shape => shape.X < 0D || shape.Y < 0D ||
+            shape.X + shape.Shape.Width > drawing.Width || shape.Y + shape.Shape.Height > drawing.Height)) return drawing;
+        ReportRenderApproximation(source, "The chart is cut off at its frame, which is too small for it.");
+        return new OfficeDrawing(drawing.Width, drawing.Height)
+            .AddClippedDrawing(drawing, 0D, 0D, OfficeClipPath.Rectangle(drawing.Width, drawing.Height));
     }
 
     private static OfficeDrawing RenderCore(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
@@ -1956,8 +1965,11 @@ public static partial class OfficeChartDrawingRenderer {
                 pointRendered?.Invoke(new OfficeChartPointPlacement(point.X - 6, point.Y - 6, 12, 12, currentSeries.Name,
                     null, currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex],
                     GetSourceSeriesValue(currentSeries, pointIndex, currentSeries.Values[pointIndex])));
+                double x = pointIndex < xValues.Count ? currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex] : 0D;
                 string labelCategory = currentSeries.XValues != null && pointIndex < xValues.Count
-                    ? (currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex]).ToString("0.####", LabelCulture)
+                    ? layout.PlotDetails?.OfficeAxisSteps == true
+                        ? FormatAxisValue(x, layout, percentDefault: false, currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
+                        : x.ToString("0.####", LabelCulture)
                     : pointIndex < categories.Count ? categories[pointIndex] : string.Empty;
                 AddPointDataLabel(
                     labels,

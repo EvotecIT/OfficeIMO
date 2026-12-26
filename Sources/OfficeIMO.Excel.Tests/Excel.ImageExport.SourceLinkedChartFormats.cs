@@ -108,7 +108,7 @@ public class ExcelSourceLinkedChartFormatTests {
     }
 
     [Fact]
-    public void ChartAxis_ReportsUnresolvedNumericCategorySourceFormats() {
+    public void ChartAxis_ShowsEachNumericCategoryInTheFormatOfItsCell() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Categories");
         sheet.Cell(1, 1).Value("Fraction"); sheet.Cell(1, 2).Value("Count");
@@ -126,7 +126,10 @@ public class ExcelSourceLinkedChartFormatTests {
                     new DocumentFormat.OpenXml.Drawing.Charts.NumericPoint(new DocumentFormat.OpenXml.Drawing.Charts.NumericValue("0.82")) { Index = 1 })));
         });
         var result = edited["Categories"].Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
-        Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        string svg = System.Text.Encoding.UTF8.GetString(result.Bytes);
+        Assert.Contains(">94%<", svg);
+        Assert.Contains(">0.82<", svg);
     }
     [Fact]
     public void ChartAxis_ReportsStylesheetsBeyondTheResolutionWorkBound() {
@@ -144,7 +147,7 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
     [Fact]
-    public void ChartAxis_ReportsMixedSourceNumberFormats() {
+    public void ChartAxis_UsesTheFormatOfTheFirstCell() {
         using var document = ExcelDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx"));
         var sheet = document.AddSheet("Mixed");
         sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
@@ -152,7 +155,8 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.82);
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         var result = sheet.Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
-        Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+        Assert.Contains("80%", System.Text.Encoding.UTF8.GetString(result.Bytes));
     }
     [Theory]
     [InlineData(OfficeChartType.ColumnClustered, true)]

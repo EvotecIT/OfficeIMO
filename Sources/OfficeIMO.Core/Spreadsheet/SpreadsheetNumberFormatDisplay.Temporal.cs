@@ -79,6 +79,38 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return FormatDateTimeValue(sample, formatCode, sectionValue);
     }
 
+    /// <summary>
+    /// Whether any section of a format shows a day, month, year or era year. Times, quoted letters and scientific
+    /// notation are not dates.
+    /// </summary>
+    internal static bool HasCalendarDate(string? formatCode) {
+        if (string.IsNullOrWhiteSpace(formatCode)) return false;
+        var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode!);
+        return syntax.IsValid && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase) &&
+            (RequiresCalendarDate(syntax) || syntax.Tokens.Where((token, index) => IsEraYear(syntax.Tokens, index)).Any());
+    }
+
+    /// <summary>Writes a year given as e, which Office shows like yyyy outside East Asian calendars, as yyyy.</summary>
+    internal static string ReplaceEraYears(string formatCode) {
+        if (formatCode.IndexOfAny(new[] { 'e', 'E' }) < 0) return formatCode;
+        var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode);
+        return !syntax.IsValid ? formatCode
+            : string.Concat(syntax.Tokens.Select((token, index) => IsEraYear(syntax.Tokens, index) ? "yyyy" : token.Text));
+    }
+
+    // An e that no digit placeholder precedes and no sign follows, as in "e/m/d" but not in "0.00E+00" or "General".
+    private static bool IsEraYear(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
+        IsLetterE(tokens[index]) &&
+        (index == 0 || tokens[index - 1].Kind != SpreadsheetNumberFormatTokenKind.Placeholder &&
+            tokens[index - 1].Kind != SpreadsheetNumberFormatTokenKind.DecimalSeparator && !IsLetter(tokens[index - 1])) &&
+        (index + 1 >= tokens.Count || !IsLetter(tokens[index + 1]) && tokens[index + 1].Text is not ("+" or "-"));
+
+    private static bool IsLetterE(SpreadsheetNumberFormatToken token) =>
+        token.Kind == SpreadsheetNumberFormatTokenKind.Other && token.Text is "e" or "E";
+
+    private static bool IsLetter(SpreadsheetNumberFormatToken token) =>
+        token.Kind == SpreadsheetNumberFormatTokenKind.Other && char.IsLetter(token.Text[0]) && !IsLetterE(token);
+
     private static bool RequiresCalendarDate(SpreadsheetNumberFormatSyntax syntax) {
         for (int index = 0; index < syntax.Tokens.Count; index++) {
             if (TryReadMeridiem(syntax, index, out _, out int lastIndex)) { index = lastIndex; continue; }

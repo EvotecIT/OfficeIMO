@@ -35,7 +35,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 .Where(entry => entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
                 .Select(entry => entry.Child(NsC, "idx").UIntVal()).Where(value => value.HasValue && value.Value <= int.MaxValue)
                 .Select(value => (int)value!.Value).ToArray() : null;
-            if (!plot.FirstDescendant(NsC, "tickLblSkip").IsNone || !plot.FirstDescendant(NsC, "tickMarkSkip").IsNone)
+            // A date axis takes the stored label step, and Office ignores its mark step.
+            if ((!plot.FirstDescendant(NsC, "tickLblSkip").IsNone || !plot.FirstDescendant(NsC, "tickMarkSkip").IsNone) &&
+                !OfficeOpenXmlChartCategoryDetails.HasDateAxis(plot, source?.VisibleFormats))
                 OfficeOpenXmlChartFidelityScope.Approximate("Category-axis label and tick skipping cannot be projected.",
                     "Category-axis labels and tick marks are drawn without skipping.");
             if (plot.ContentDescendants(NsC, "lblAlgn").Any(alignment => alignment.Val() is string value && value != "ctr"))
@@ -101,8 +103,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 DataLabelNumberFormat = labels.NumberFormat,
                 CategoryAxisTitle = ReadLayoutTitle(categoryAxis),
                 ValueAxisTitle = ReadLayoutTitle(valueAxis),
-                HorizontalAxisNumberFormat = horizontal.IsChart("valAx") ? ReadLayoutFormat(horizontal) : null,
-                VerticalAxisNumberFormat = ReadLayoutFormat(vertical),
+                HorizontalAxisNumberFormat = horizontal.IsChart("valAx") ? OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(horizontal, cells: source?.VisibleFormats) : null,
+                VerticalAxisNumberFormat = vertical.IsChart("valAx") ? OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(vertical, cells: source?.VisibleFormats) : null,
                 FillRadarSeries = plot.Child(NsC, "radarChart").ChildVal(NsC, "radarStyle") == "filled",
                 ShowCategoryAxis = !IsDeletedAxis(categoryAxis),
                 ShowValueAxis = !IsDeletedAxis(valueAxis),
@@ -132,17 +134,17 @@ namespace OfficeIMO.OpenXml.Internal {
                 VerticalAxisMajorTickMark = ReadLayoutTick(vertical.ChildVal(NsC, "majorTickMark")),
                 HorizontalAxisMinorTickMark = ReadLayoutTick(horizontal.ChildVal(NsC, "minorTickMark")),
                 VerticalAxisMinorTickMark = ReadLayoutTick(vertical.ChildVal(NsC, "minorTickMark")),
-                CategoryAxisNumberFormat = categoryAxis.IsChart("valAx") ? null : ReadLayoutFormat(categoryAxis, IsClearlyTextualCategoryCache(plot)),
+                CategoryAxisNumberFormat = OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(categoryAxis, source?.VisibleFormats),
                 CategoryAxisOrientationSpecified = !categoryAxis.IsChart("valAx") && !categoryAxis.Child(NsC, "scaling").Child(NsC, "orientation").IsNone,
                 DataLabelSeriesIndexes = labeledSeries,
                 DataLabelPointIndexes = labeledPoints,
                 HiddenDataLabelPointIndexes = hiddenLabelPoints,
                 HiddenCategoryLegendIndexes = hidden,
                 OverlayLegend = legend.Child(NsC, "overlay") is { IsNone: false } overlay && overlay.BoolVal() != false,
-                SecondaryValueAxis = OfficeOpenXmlChartSecondaryAxis.Read(plot),
+                SecondaryValueAxis = OfficeOpenXmlChartSecondaryAxis.Read(plot, source?.VisibleFormats),
                 ShowDataLabelLeaderLines = labels.LeaderLines
             }
-                .WithCategoryGeometry(plot, scheme)
+                .WithCategoryGeometry(plot, scheme, source?.VisibleFormats)
                 .WithPlotSemantics(chart);
         }
 
@@ -206,22 +208,6 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!rich.IsNone) return rich.InnerText;
             OfficeXmlNode cache = text.Child(NsC, "strRef").Child(NsC, "strCache");
             return cache.IsNone ? null : cache.InnerText;
-        }
-        private static string? ReadLayoutFormat(OfficeXmlNode axis, bool textualCategories = false) {
-            if (axis.IsNone) return null;
-            // A string cache with nonnumeric labels has already materialized its display text;
-            // a number format on its category axis cannot change those labels.
-            if (textualCategories && axis.IsChart("catAx") && HasUnsupportedSharedAxisNumberFormat(axis)) return null;
-            return OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis);
-        }
-
-        private static bool IsClearlyTextualCategoryCache(OfficeXmlNode plot) {
-            List<OfficeXmlNode> caches = plot.ContentDescendants(NsC, "cat");
-            return caches.Count > 0 && caches.All(category => {
-                List<OfficeXmlNode> points = category.Child(NsC, "strRef").Child(NsC, "strCache").Children(NsC, "pt").ToList();
-                return points.Count > 0 && points.All(point =>
-                    !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double _));
-            });
         }
         private static double? ReadLayoutMinimum(OfficeXmlNode axis) => axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal();
         private static double? ReadLayoutMaximum(OfficeXmlNode axis) => axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal();

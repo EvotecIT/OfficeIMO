@@ -28,6 +28,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             internal IReadOnlyList<string> Categories { get; }
             internal IReadOnlyList<Series> Series { get; }
+            internal OfficeOpenXmlChartSourceFormats.CellReader? VisibleFormats { get; init; }
             internal OfficeChartData ToData() => new OfficeChartData(Categories, Series.Select(item => item.Data));
         }
 
@@ -269,7 +270,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 "a series fill, line or effect");
             Reject(showMarkers && (markerProperties.Child(NsA, "gradFill").Exists || !IsSupportedSeriesShape(markerProperties, scheme, true)),
                 "a marker fill or effect");
-            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element);
+            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility));
             bool ribbonHasFill = ribbon && properties.Child(NsA, "noFill").IsNone;
             OfficeColor? seriesColor = ribbon ? ribbonHasFill ? fill : stroke :
                 filled ? fill : !connectLine && showMarkers ? markerFill ?? stroke ?? fill : stroke ?? fill;

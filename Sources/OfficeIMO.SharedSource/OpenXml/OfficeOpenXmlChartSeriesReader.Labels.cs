@@ -15,7 +15,9 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         internal OfficeFontStyle? FontStyle;
         internal OfficeColor? TextColor;
         internal bool Visible => Values || Categories || SeriesNames || Percentages;
-        internal string? Separator, NumberFormat;
+        internal string? Separator;
+        /// <summary>The number format of the values or percentages; null follows the plotted cells.</summary>
+        internal string? NumberFormat;
         internal OfficeChartDataLabelPosition Position;
         /// <summary>Series (by native <c>c:idx</c>) whose labels are drawn; null draws every series' labels.</summary>
         internal HashSet<uint>? LabeledSeries;
@@ -206,10 +208,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 OfficeOpenXmlChartFidelityScope.Record("The data label text is drawn with its inherited formatting: " + exception.Message);
             }
         }
-        if (labels.Child(NsC, "numFmt") is { IsNone: false } numbering)
-            current.NumberFormat = numbering.BoolAttr("sourceLinked") == true
-                ? ReadSourceLinkedLabelFormat(labels)
-                : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(labels, "data label");
+        if (labels.Child(NsC, "numFmt") is { IsNone: false })
+            // Labels linked to their cells have no format of their own.
+            current.NumberFormat = OfficeOpenXmlChartSourceFormats.FollowsCells(labels) ? null
+                : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(labels, "data label") ?? "General";
         if (!current.Visible) return current;
         foreach (OfficeXmlNode child in labels.Children()) {
             if (child.NamespaceId == NsC) {
@@ -285,34 +287,6 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         current.FontFamily = text.Family ?? styled.Family;
         current.FontStyle = text.Style ?? styled.Style;
         current.TextColor = text.Color ?? styled.Color;
-    }
-
-    private static string? ReadSourceLinkedLabelFormat(OfficeXmlNode labels) {
-        // Linked labels show the plotted cells' format, which the series value cache records.
-        OfficeXmlNode series = default;
-        for (OfficeXmlNode ancestor = labels.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
-            if (ancestor.LocalName == "ser") {
-                series = ancestor;
-                break;
-            }
-        }
-        IEnumerable<OfficeXmlNode> scopes = !series.IsNone ? new[] { series } :
-            labels.Parent.Children().ToList().Where(element => element.LocalName == "ser");
-        string[] codes = scopes.Select(item => {
-                OfficeXmlNode values = item.Child(NsC, "val");
-                if (values.IsNone) values = item.Child(NsC, "yVal");
-                OfficeXmlNode code = values.FirstDescendant(NsC, "formatCode");
-                return code.IsNone ? null : code.InnerText;
-            })
-            .Select(code => string.IsNullOrWhiteSpace(code) ? "General" : code!).Distinct(StringComparer.Ordinal).ToArray();
-        if (codes.Length > 1)
-            OfficeOpenXmlChartFidelityScope.Approximate("Source-linked data label formats require qualified workbook formatting.",
-                "Linked data labels whose series use different formats are drawn with the first series' format.");
-        string format = codes.FirstOrDefault() ?? "General";
-        if (string.Equals(format, "General", StringComparison.OrdinalIgnoreCase)) return null;
-        if (OfficeOpenXmlChartSecondaryAxis.IsDrawableNumberFormat(format)) return format;
-        OfficeOpenXmlChartFidelityScope.Record("The data label number format '" + format + "' is drawn as General.");
-        return null;
     }
 
     private static bool IsUnpaintedLabelShape(OfficeXmlNode shape) {

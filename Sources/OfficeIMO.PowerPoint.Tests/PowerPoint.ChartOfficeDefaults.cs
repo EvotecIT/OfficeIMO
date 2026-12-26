@@ -367,21 +367,6 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     }
 
     [Fact]
-    public void UnresolvedWorkbookLinkedAxisFormatIsReported() {
-        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
-            .Replace("sourceLinked=\"0\"", "sourceLinked=\"1\"").Replace("<c:formatCode>General</c:formatCode>", "<c:formatCode>0.0</c:formatCode>")
-            .Replace("</c:chartSpace>", "<c:externalData r:id=\"rIdMissing\"><c:autoUpdate val=\"0\"/></c:externalData></c:chartSpace>")
-            // Hidden cells are not left out, so the chart needs its workbook only for the linked format.
-            .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"0\"/>");
-
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
-
-        AssertDrawn(diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
-            diagnostic.Message.IndexOf("could not be resolved", StringComparison.Ordinal) >= 0);
-    }
-
-    [Fact]
     public void SeriesLabelPositionOverridesTheGroupPositionBeforeItIsChecked() {
         string seriesLabels = "<c:dLbls><c:dLblPos val=\"outEnd\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/></c:dLbls>";
         string plot = "<c:pieChart><c:varyColors val=\"1\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() + seriesLabels +

@@ -200,7 +200,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Reads the chart data and reports why a strict projection rejected the chart while reading it.</summary>
-        private bool TryReadData(out ExcelChartData data, out string? unsupportedReason) {
+        private bool TryReadData(out ExcelChartData data, out string? unsupportedReason, SourceFormatReader? cells = null) {
             unsupportedReason = null;
             try {
                 ExcelPartRef chartPart = ChartPartRef();
@@ -227,9 +227,11 @@ namespace OfficeIMO.Excel {
                         return false;
                     }
                     if (!ReferenceEquals(chartData, allPoints)) selectVisibleAmountsFrom = sheet;
+                    if (cells != null && selectVisibleAmountsFrom != null) cells.VisibleOffsets = ExcelChartUtils.CreateVisibleOffsetReader(sheet);
                 }
                 chartData = ApplyImageExportSeriesStyles(chartPart, chartData, ExcelPartRef.Workbook(_document),
-                    selectVisibleAmountsFrom == null ? null : ExcelChartUtils.CreateVisibleNodeAmountSelector(selectVisibleAmountsFrom));
+                    selectVisibleAmountsFrom == null ? null : ExcelChartUtils.CreateVisibleNodeAmountSelector(selectVisibleAmountsFrom),
+                    cells == null ? null : cells.Read);
                 chartData = ExcelChartUtils.RemoveSeries(chartData, hiddenSeries);
                 // With every series hidden Excel plots nothing, which no snapshot can stand for.
                 if (chartData.Series.Count == 0) {
@@ -279,7 +281,8 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             using var scope = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Enter(fidelity);
-            if (!TryReadData(out ExcelChartData data, out unsupportedReason)) {
+            var cells = new SourceFormatReader(this);
+            if (!TryReadData(out ExcelChartData data, out unsupportedReason, cells)) {
                 snapshot = null!;
                 return false;
             }
@@ -290,8 +293,8 @@ namespace OfficeIMO.Excel {
                 OfficeOpenXmlChartSecondaryAxis.QualifyLinearProjection(plot);
                 var bubble = ReadBubbleImageSettings(plot, data);
                 OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count);
-                OfficeChartLayout? layout = CreateImageExportLayout();
-                IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics().Concat(bubble.Diagnostics)
+                OfficeChartLayout? layout = CreateImageExportLayout(cells);
+                IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics(cells).Concat(bubble.Diagnostics)
                     .Concat(scope.Approximations.Select(approximation => OfficeImageExportDiagnostics.Create(
                         OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, approximation,
                         GetImageExportSource(), OfficeConversionLossKind.Approximation))).ToArray();
