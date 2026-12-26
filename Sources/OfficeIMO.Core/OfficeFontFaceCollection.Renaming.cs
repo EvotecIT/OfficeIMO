@@ -5,7 +5,10 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeFontFaceCollection {
-    private const string UndeclaredSuffix = "__officeimo_undeclared";
+    /// <summary>Starts every suffix that makes a family name unique inside one document.</summary>
+    internal const string GeneratedNameMarker = "__officeimo_";
+    private const string UndeclaredSuffix = GeneratedNameMarker + "undeclared";
+    private const int ContentHashLength = 16;
 
     /// <summary>Names a family so that no declared face matches it, while installed and standard fonts of that name still do.</summary>
     internal static string CreateUndeclaredName(string family) => CreateGeneratedName(family, UndeclaredSuffix);
@@ -13,6 +16,18 @@ public sealed partial class OfficeFontFaceCollection {
     /// <summary>Returns the family to look up outside a document's own faces.</summary>
     internal static string GetInstalledFamilyName(string family) => family.EndsWith(UndeclaredSuffix, StringComparison.Ordinal)
         ? family.Substring(0, family.Length - UndeclaredSuffix.Length) : family;
+
+    /// <summary>Returns the name as its document wrote it, for output that refers to a font without embedding it.</summary>
+    internal static string GetAuthoredFamilyName(string family) {
+        string installed = GetInstalledFamilyName(family);
+        int marker = installed.Length - ContentHashLength - GeneratedNameMarker.Length;
+        if (installed.Length != family.Length || marker <= 0
+            || string.CompareOrdinal(installed, marker, GeneratedNameMarker, 0, GeneratedNameMarker.Length) != 0) return installed;
+        for (int index = marker + GeneratedNameMarker.Length; index < installed.Length; index++) {
+            if (installed[index] is not (>= '0' and <= '9' or >= 'a' and <= 'f')) return installed;
+        }
+        return installed.Substring(0, marker);
+    }
 
     /// <summary>Replaces family and resource names with generated ones in place, keeping programs, order and fallback families.</summary>
     internal void RenameFamilies(Func<string, string> rename) {
@@ -51,7 +66,7 @@ public sealed partial class OfficeFontFaceCollection {
             identity.Append(DescribeFace(face).ToLowerInvariant()).Append('\n')
                 .Append(Convert.ToBase64String(hash.ComputeHash(face.DataSnapshot))).Append('\n');
         }
-        return "__officeimo_" + ShortHash(identity.ToString());
+        return GeneratedNameMarker + ShortHash(identity.ToString());
     }
 
     /// <summary>Appends a content suffix. A name too long for a family request is cut, with a hash of the rest in its place.</summary>
@@ -66,8 +81,8 @@ public sealed partial class OfficeFontFaceCollection {
     private static string ShortHash(string value) {
         using HashAlgorithm hash = SHA256.Create();
         byte[] digest = hash.ComputeHash(Encoding.UTF8.GetBytes(value));
-        var text = new StringBuilder(16);
-        for (int index = 0; index < 8; index++) text.Append(digest[index].ToString("x2", CultureInfo.InvariantCulture));
+        var text = new StringBuilder(ContentHashLength);
+        for (int index = 0; index < ContentHashLength / 2; index++) text.Append(digest[index].ToString("x2", CultureInfo.InvariantCulture));
         return text.ToString();
     }
 

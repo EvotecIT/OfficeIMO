@@ -87,6 +87,26 @@ public sealed class HtmlFrameFontTests {
         AssertSameOutput(Html(null), Html("Picture"));
     }
 
+    /// <summary>
+    /// Other viewers read the SVG too, so a font it does not embed keeps the name they can find it by, and never
+    /// shares that name with a font the page embeds.
+    /// </summary>
+    [Theory]
+    [InlineData("Courier", false)]
+    [InlineData("Shared", true)]
+    public void SvgNamesFontsItDoesNotEmbedAsTheirDocumentDoes(string family, bool frameDeclaresRestrictedFont) {
+        string face = frameDeclaresRestrictedFont ? FontFace(WithoutEmbeddingPermission(ReadFont("SourceSerif4-Regular.otf")), family) : "";
+        string svg = OfficeDrawingSvgExporter.ToSvg(Render(Page("OpenSans-Bold.ttf", family, Frame(face + "<p style='font:24px " + family + "'>Inner</p>")), systemFonts: false));
+        string[] embedded = System.Text.RegularExpressions.Regex.Matches(svg, "@font-face\\{font-family:\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();
+        ILookup<string, string> families = System.Xml.Linq.XElement.Parse(svg).Descendants()
+            .Where(element => element.Attribute("font-family") != null && element.Value.Length > 0)
+            .ToLookup(element => element.Value, element => OfficeFontFamilyParser.Parse(element.Attribute("font-family")!.Value)[0]);
+        Assert.Equal(family, Assert.Single(families["Inner"].Distinct()));
+        Assert.DoesNotContain(family, embedded);
+        Assert.NotEmpty(families[Text]);
+        Assert.All(families[Text], name => Assert.Contains(name, embedded));
+    }
+
     [Fact]
     public void RenamedFrameFontKeepsItsRealNameInPdf() {
         string html = Page("OpenSans-Bold.ttf", "Shared", Frame(Page("SourceSerif4-Regular.otf", "Shared")));
@@ -135,9 +155,20 @@ public sealed class HtmlFrameFontTests {
         AssertSameOutput(Html("Shared"), Html("Picture"), different: Html("Picture", declares: false), checkPdfFont: false);
     }
 
-    private static string FontFace(string font, string family) =>
-        "<style>@font-face{font-family:" + family + ";src:url('data:font/ttf;base64," + Convert.ToBase64String(
-            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", font))) + "')}</style>";
+    private static string FontFace(string font, string family) => FontFace(ReadFont(font), family);
+
+    private static string FontFace(byte[] font, string family) =>
+        "<style>@font-face{font-family:" + family + ";src:url('data:font/ttf;base64," + Convert.ToBase64String(font) + "')}</style>";
+
+    private static byte[] ReadFont(string font) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", font));
+
+    // Sets the OS/2 table's fsType to restricted-licence embedding.
+    private static byte[] WithoutEmbeddingPermission(byte[] font) {
+        int entry = Enumerable.Range(0, font[5]).Select(index => 12 + index * 16).Single(offset => font.AsSpan(offset, 4).SequenceEqual("OS/2"u8));
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(
+            font.AsSpan((int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(entry + 8)) + 8), 2);
+        return font;
+    }
 
     private static string Page(string font, string family, string after = "") =>
         FontFace(font, family) + Content(family) + after + Content(family);
