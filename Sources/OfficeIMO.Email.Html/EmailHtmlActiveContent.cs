@@ -12,6 +12,8 @@ internal static class EmailHtmlActiveContent {
     // Addresses a browser or an older engine requests without the element being shown as a link or an image.
     private static readonly string[] RemovedAttributes = { "ping", "formaction", "dynsrc", "lowsrc", "longdesc" };
 
+    private static readonly string[] NoscriptAttributes = { "hidden", "style", "class", "id", "dir", "lang" };
+
     internal static (int Elements, int Attributes) Inspect(IDocument document) =>
         (document.QuerySelectorAll(Selector).Length,
             document.All.Sum(element => element.Attributes.Count(IsEventHandler)));
@@ -25,7 +27,17 @@ internal static class EmailHtmlActiveContent {
         }
         // Where scripts can run, the inside of a noscript element is text up to the first closing tag, also one in
         // an attribute. The message runs no scripts, so what the element would show stays without it.
-        foreach (IElement element in document.QuerySelectorAll("noscript").ToArray()) element.Replace(element.ChildNodes.ToArray());
+        foreach (IElement element in document.QuerySelectorAll("noscript").ToArray()) {
+            if (!NoscriptAttributes.Any(element.HasAttribute)) {
+                element.Replace(element.ChildNodes.ToArray());
+                continue;
+            }
+            // Its own attributes can hide or style what it holds.
+            IElement span = document.CreateElement("span");
+            foreach (string name in NoscriptAttributes.Where(element.HasAttribute)) span.SetAttribute(name, element.GetAttribute(name));
+            span.Append(element.ChildNodes.ToArray());
+            element.Replace(span);
+        }
         // Outlook and older engines read the markup in these comments, which no address or script check reaches.
         foreach (IComment comment in document.Descendants<IComment>().Where(IsConditionalMarkup).ToArray()) comment.Remove();
     }

@@ -83,7 +83,8 @@ internal static partial class HtmlNormalizer {
                     ReplaceString(text, Resolve(text.Source));
                 } else if (_passesValueOn && IsRemoteAddress(text.Source)) {
                     // image-set(var(--name)) loads a string kept in a custom property. Ordinary text in such a
-                    // property stays as it is, and an allowed address keeps the way it was written.
+                    // property stays as it is, and an allowed address keeps the way it was written. A blocked one goes
+                    // even if the page would only show it: any other rule or style attribute can load it.
                     string resolved = Resolve(text.Source);
                     if (resolved.Length == 0 || _policy.ResolvedUrlTransform != null) ReplaceString(text, resolved);
                 }
@@ -214,7 +215,7 @@ internal static partial class HtmlNormalizer {
         }
 
         private void ReplaceUrl(int start, int end, string source, string resolved) {
-            if (_keepFragments && source.Length > 0 && source[0] == '#') return;
+            if (_keepFragments && DecodeCssEscapes(source).TrimStart().StartsWith("#", StringComparison.Ordinal)) return;
             Replace(start, end, "url(\"" + EscapeCssString(resolved) + "\")");
         }
 
@@ -236,7 +237,7 @@ internal static partial class HtmlNormalizer {
         }
 
         private string Resolve(string source) {
-            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source.Trim().Trim('\'', '"')), _baseUri, _policy);
+            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source.Trim()), _baseUri, _policy);
             _cancellationToken.ThrowIfCancellationRequested();
             return resolved;
         }

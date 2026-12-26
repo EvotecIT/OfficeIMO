@@ -29,4 +29,16 @@ public sealed class EmailActiveContentTests {
             return document.ProjectBody(new EmailBodyProjectionOptions { RemoteResourcePolicy = EmailRemoteResourcePolicy.Block }).Html;
         }
     }
+
+    [Fact]
+    public void Text_for_readers_without_scripts_stays_hidden_where_the_message_hides_it() {
+        var document = new EmailDocument();
+        document.Body.Html = "<p>a</p><noscript>shown</noscript><noscript hidden style=\"display:none\">not shown</noscript>";
+
+        string safe = document.ProjectBody().Html;
+
+        Assert.Contains("<p>a</p>shown<span", safe, StringComparison.Ordinal);
+        Assert.Contains("hidden", safe, StringComparison.Ordinal);
+        Assert.Contains("display:none", safe.Replace(" ", string.Empty), StringComparison.Ordinal);
+    }
 }

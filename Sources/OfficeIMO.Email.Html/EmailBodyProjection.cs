@@ -230,6 +230,11 @@ internal static class EmailBodyProjection {
             string repeated = CreateSafeEmailHtml(document, keepDoctype: true, removeReparsedContent: pass == MaxReparsePasses);
             if (string.Equals(repeated, safeHtml, StringComparison.Ordinal)) break;
             safeHtml = repeated;
+            if (pass == MaxReparsePasses) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_UNSTABLE_CONTENT_REMOVED",
+                    "SVG, MathML or selection list content was left out because its invalid nesting reads differently each time.",
+                    OfficeDiagnosticSeverity.Warning, "message/body"));
+            }
             document = HtmlConversionDocument.Parse(safeHtml, htmlOptions);
         }
         long declaredResourceBytes = 0;

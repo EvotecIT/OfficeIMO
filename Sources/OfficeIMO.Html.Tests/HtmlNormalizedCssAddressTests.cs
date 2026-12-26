@@ -56,6 +56,17 @@ public sealed class HtmlNormalizedCssAddressTests {
         Assert.DoesNotContain("blocked.test", normalized, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void EscapesAndQuotesInAnAddressAreKept() {
+        const string html = "<style>@import \"https://shown.test/a.css?name='dark'\";</style><svg><rect fill=\"url(\\23 a)\"></rect></svg>";
+
+        string normalized = HtmlNormalizer.Normalize(html,
+            new HtmlNormalizationOptions { BodyContentsOnly = false, PreserveStyleElements = true, ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() });
+
+        Assert.Contains("https://shown.test/a.css?name='dark'\"", normalized, StringComparison.Ordinal);
+        Assert.Contains("url(\\23 a)", normalized, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("<svg><style>&lt;/style&gt;&lt;img src=x&gt;</style></svg>")]
     [InlineData("<xmp>a <b>c</b></xmp>")]
