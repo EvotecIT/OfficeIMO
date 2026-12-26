@@ -296,6 +296,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeShapeStyle(OfficeShape nativeShape, WordShape wordShape, IReadOnlyDictionary<string, OfficeColor> themeColors) {
             OfficeXmlNode wpsShape = wordShape.WpsShapeNode();
             OfficeXmlNode shapeProperties = GetNativeWpsShapeProperties(wpsShape);
+            ApplyNativeDrawingShadow(nativeShape, shapeProperties, themeColors);
             if (nativeShape.Kind != OfficeShapeKind.Line) {
                 if (HasNativeDrawingNoFill(shapeProperties) || OmitsNativeCustomPathPaint(shapeProperties, fill: true) == true) {
                     nativeShape.FillColor = null;

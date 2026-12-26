@@ -246,10 +246,21 @@ public sealed partial class WordPdfWordLayoutTests {
             anchored.Substring(start).Replace("<wp:wrapNone/>", null).Replace("</wp:anchor>", "</wp:inline>");
     }
 
-    /// <summary>A text box in the frame of a line's drawing.</summary>
-    private static string LineTextBox(string line) => line.Replace("prst=\"straightConnector1\"", "prst=\"rect\"").Replace("<a:tailEnd type=\"triangle\"/>", null)
-        .Replace($"cy=\"{Emus(0D)}\"", $"cy=\"{Emus(40D)}\"").Replace("<wps:cNvCnPr/>", "<wps:cNvSpPr txBox=\"1\"/>")
-        .Replace("<wps:bodyPr/>", "<wps:txbx><w:txbxContent>" + Paragraph("BOX", 240) + "</w:txbxContent></wps:txbx><wps:bodyPr/>");
+    // A shadow falls in the direction and at the distance that the shape stores, behind the shape.
+    [Fact]
+    public void SaveAsPdf_ShapeCastsItsShadow() {
+        string shape = AnchoredShape("rect", 200D, 80D).Replace("<a:noFill/>", "<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>")
+            .Replace("</a:ln>", $"</a:ln><a:effectLst><a:outerShdw dist=\"{Emus(10D)}\" dir=\"5400000\" algn=\"t\" rotWithShape=\"0\"><a:srgbClr val=\"0000FF\"/></a:outerShdw></a:effectLst>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var page = pdf.GetPage(1);
+        var paths = page.Paths.ToList();
+        int shadow = paths.FindIndex(path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 0D, 1D));
+        int box = paths.FindIndex(path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 1D, 1D));
+        Assert.InRange(shadow, 0, box - 1);
+        var bounds = paths[shadow].GetBoundingRectangle()!.Value;
+        Assert.Equal(paths[box].GetBoundingRectangle()!.Value.Bottom - 10D, bounds.Bottom, 0.6D);
+        Assert.Equal(200D, bounds.Width, 1.1D);
+    }
 
     // Borders above and below a paragraph, and its shading, reach 1.5 points past the text on a side without a border.
     [Theory]
