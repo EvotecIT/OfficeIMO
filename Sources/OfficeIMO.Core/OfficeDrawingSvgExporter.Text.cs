@@ -23,7 +23,8 @@ internal static partial class OfficeDrawingSvgExporter {
             if (TryAppendGlyphPaths(sb, text, textMetrics, textAsPaths || text.GlyphTransform.HasValue)) return;
         } else if (textAsPaths || text.PreservesPaintedGlyphs || text.GlyphTransform.HasValue && text.OutlineStrokeColor.HasValue ||
             textMetrics.Fonts is { } placedFonts && HasSelectedVariableFont(text, placedFonts)) {
-            // Contours and variable-font runs are written per glyph; ordinary text keeps its run and lists the positions.
+            // Contours and variable-font runs are written per glyph. Ordinary text stays one run fitted to its declared width,
+            // because the viewer chooses the font.
             foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters())
                 AppendTextCore(sb, character, textMetrics, idPrefix, ref clipPathId, textAsPaths);
             return;
@@ -166,7 +167,7 @@ internal static partial class OfficeDrawingSvgExporter {
             text.FontPalette,
             OfficeTextShapingBackend.BrowserNative,
             svgDirection,
-            text.PreservesPaintedGlyphs, face: text.Font.Face, logicalText: text.Text, characterPlacements: text.CharacterPlacements);
+            text.PreservesPaintedGlyphs, face: text.Font.Face, logicalText: text.Text);
 
         if (useFrameTransform) {
             sb.Append("</g>");

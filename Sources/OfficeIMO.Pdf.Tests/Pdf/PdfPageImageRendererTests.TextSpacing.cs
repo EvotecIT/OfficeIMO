@@ -481,7 +481,7 @@ public partial class PdfPageImageRendererTests {
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);
 
         Assert.Equal("WiWi", Assert.Single(drawing.Elements.OfType<OfficeDrawingText>()).Text);
-        Assert.Matches("<text x=\"20\"[^>]*><tspan x=\"20\" textLength=\"93\\.28\\d*\"[^>]*>WiWi</tspan></text>", OfficeDrawingSvgExporter.ToSvg(drawing));
+        Assert.Matches("<text x=\"20\"[^>]* textLength=\"93\\.28\\d*\"[^>]*>WiWi</text>", OfficeDrawingSvgExporter.ToSvg(drawing));
         // Horizontal scaling widens the glyphs as well as their positions.
         OfficeDrawing scaled = PdfReadDocument.Open(BuildSingleStreamPdf("BT /F1 40 Tf 200 Tz 20 100 Td (WW) Tj ET", "<< /Font << /F1 5 0 R >> >>", font)).Pages[0].ToDrawing(fonts);
         Assert.NotEqual(0, OfficeDrawingRasterRenderer.Render(scaled).GetPixel(50, 95).A);

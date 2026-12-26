@@ -146,9 +146,8 @@ internal static partial class OfficeTextBlockRenderer {
         string? fontPalette = null,
         OfficeTextShapingBackend? shapingBackend = null,
         OfficeTextDirection direction = OfficeTextDirection.Auto,
-        bool preservePaintedGlyphOrder = false, OfficeFontFaceDescriptor? face = null, string? logicalText = null,
-        IReadOnlyList<(double Offset, double Width)>? characterPlacements = null) =>
-        AppendSvgTextElementCore(builder, text, x, y, lineHeight, color, fontFamily, fontSize, horizontalAlignment, bold, italic, underline, rotationDegrees, rotationCenterX, rotationCenterY, strikethrough, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline, decorationColor, featureSettings, fontPalette, direction, shapingBackend, preservePaintedGlyphOrder, face, logicalText, characterPlacements);
+        bool preservePaintedGlyphOrder = false, OfficeFontFaceDescriptor? face = null, string? logicalText = null) =>
+        AppendSvgTextElementCore(builder, text, x, y, lineHeight, color, fontFamily, fontSize, horizontalAlignment, bold, italic, underline, rotationDegrees, rotationCenterX, rotationCenterY, strikethrough, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline, decorationColor, featureSettings, fontPalette, direction, shapingBackend, preservePaintedGlyphOrder, face, logicalText);
 
     private static StringBuilder AppendSvgTextElementCore(
         StringBuilder builder,
@@ -176,8 +175,7 @@ internal static partial class OfficeTextBlockRenderer {
         string? fontPalette,
         OfficeTextDirection direction = OfficeTextDirection.Auto,
         OfficeTextShapingBackend? shapingBackend = null,
-        bool preservePaintedGlyphOrder = false, OfficeFontFaceDescriptor? face = null, string? logicalText = null,
-        IReadOnlyList<(double Offset, double Width)>? characterPlacements = null) {
+        bool preservePaintedGlyphOrder = false, OfficeFontFaceDescriptor? face = null, string? logicalText = null) {
         ArgumentNullException.ThrowIfNull(builder);
 
         ArgumentNullException.ThrowIfNull(text);
@@ -206,8 +204,8 @@ internal static partial class OfficeTextBlockRenderer {
         if (logicalText != null && !string.Equals(text, logicalText, StringComparison.Ordinal)) {
             builder.AppendAttribute("aria-label", logicalText);
         }
-        builder.AppendNumberAttribute("x", x);
-        builder.AppendNumberAttribute("y", renderedY)
+        builder.AppendNumberAttribute("x", x)
+            .AppendNumberAttribute("y", renderedY)
             .AppendAttribute("font-family", string.IsNullOrWhiteSpace(fontFamily) ? "Arial, sans-serif" : fontFamily)
             .AppendNumberAttribute("font-size", renderedFontSize)
             .AppendAttribute("text-anchor", GetSvgTextAnchor(horizontalAlignment, resolvedDirection))
@@ -238,7 +236,7 @@ internal static partial class OfficeTextBlockRenderer {
                 : shapingBackend.Value.ToString().ToLowerInvariant());
         }
 
-        if (textAdvanceWidth.HasValue && lines.Length == 1 && characterPlacements == null) {
+        if (textAdvanceWidth.HasValue && lines.Length == 1) {
             builder.AppendNumberAttribute("textLength", textAdvanceWidth.Value)
                 .AppendAttribute("lengthAdjust", "spacingAndGlyphs");
         }
@@ -266,16 +264,16 @@ internal static partial class OfficeTextBlockRenderer {
                     .AppendNumberAttribute("x", x)
                     .AppendNumberAttribute("dy", i == 0 ? 0D : lineHeight);
                 AppendSvgTextDecorationAttribute(builder, resolvedUnderlineStyle, OfficeTextDecorationStyle.None, decorationColor);
-                builder.Append('>');
-                AppendSvgLine(builder, lines[i], x, characterPlacements);
-                builder.Append("</tspan>");
+                builder.Append('>')
+                    .Append(OfficeSvgFormatting.Escape(lines[i]))
+                    .Append("</tspan>");
             }
             builder.Append("</text>");
             return builder;
         }
         for (int i = 0; i < lines.Length; i++) {
             if (i == 0) {
-                AppendSvgLine(builder, lines[i], x, characterPlacements);
+                builder.Append(OfficeSvgFormatting.Escape(lines[i]));
             } else {
                 builder.Append("<tspan")
                     .AppendNumberAttribute("x", x)
@@ -288,28 +286,6 @@ internal static partial class OfficeTextBlockRenderer {
 
         builder.Append("</text>");
         return builder;
-    }
-
-    // Each word of a placed run starts at its position and is fitted to its width, so the words of a wider or narrower
-    // font neither overlap nor drift, and the line stays one text element.
-    private static void AppendSvgLine(StringBuilder builder, string line, double x, IReadOnlyList<(double Offset, double Width)>? placements) {
-        if (placements == null || placements.Count != line.Length) {
-            builder.Append(OfficeSvgFormatting.Escape(line));
-            return;
-        }
-        for (int start = 0, end; start < line.Length; start = end) {
-            bool space = char.IsWhiteSpace(line[start]);
-            for (end = start + 1; end < line.Length && char.IsWhiteSpace(line[end]) == space;) end++;
-            string part = OfficeSvgFormatting.Escape(line.Substring(start, end - start));
-            double length = placements[end - 1].Offset + placements[end - 1].Width - placements[start].Offset;
-            if (space || !(length > 0D)) {
-                builder.Append(part);
-                continue;
-            }
-            builder.Append("<tspan").AppendNumberAttribute("x", x + placements[start].Offset)
-                .AppendNumberAttribute("textLength", length).AppendAttribute("lengthAdjust", "spacingAndGlyphs")
-                .Append('>').Append(part).Append("</tspan>");
-        }
     }
 
     private static void AppendSvgFontFeatures(StringBuilder builder, OfficeTextFeatureSettings? featureSettings) {
