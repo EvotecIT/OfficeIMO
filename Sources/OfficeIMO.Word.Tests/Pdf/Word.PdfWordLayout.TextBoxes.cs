@@ -383,14 +383,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Inline(extent, Shape(0, 100D, BoxHeight, "<a:noFill/>", outline, Paragraph("BOX", 240), "t"));
 
     // The automatic color in a shape is the font color of the shape's style. Without one, text turns white on a dark fill.
+    // Shading of the paragraph or the run is a backdrop of its own, and a highlight is not.
     [Theory]
     [InlineData("1F3864", "00AA00", null, "00AA00")]
     [InlineData("1F3864", "00AA00", "auto", "00AA00")]
     [InlineData("1F3864", "00AA00", "C00000", "C00000")]
     [InlineData("1F3864", null, null, "FFFFFF")]
     [InlineData("FFFFCC", null, null, "000000")]
-    public void SaveAsPdf_TextInAShapeTakesTheShapesFontColor(string fill, string? font, string? color, string expected) {
-        string content = Paragraph(null, 240, (color == null ? null : $"<w:rPr><w:color w:val=\"{color}\"/></w:rPr>") + "<w:t>SHAPE</w:t>");
+    [InlineData("1F3864", "FFFFFF", null, "000000", "FFFFCC")]
+    [InlineData("1F3864", "00AA00", "auto", "000000", "FFFFCC")]
+    [InlineData("FFFFCC", "00AA00", null, "FFFFFF", "000000")]
+    [InlineData("1F3864", "FFFFFF", null, "000000", null, "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFFCC\"/>")]
+    [InlineData("1F3864", "FFFFFF", null, "FFFFFF", null, "<w:highlight w:val=\"yellow\"/>")]
+    [InlineData("1F3864", null, null, "FFFFFF", null, "<w:highlight w:val=\"yellow\"/>")]
+    public void SaveAsPdf_TextInAShapeTakesTheShapesFontColor(string fill, string? font, string? color, string expected, string? shading = null, string? backdrop = null) {
+        string content = Paragraph(null, 240, $"<w:rPr>{(color == null ? null : $"<w:color w:val=\"{color}\"/>")}{backdrop}</w:rPr><w:t>SHAPE</w:t>");
+        if (shading != null) content = content.Replace("<w:pPr>", $"<w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{shading}\"/>");
         string shape = AnchoredShape(1, 0, 60D, fill, content, "t");
         if (font != null) shape = shape.Replace("</wps:spPr>", "</wps:spPr><wps:style><a:lnRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:lnRef><a:fillRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:fillRef>" +
             $"<a:effectRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:effectRef><a:fontRef idx=\"minor\"><a:srgbClr val=\"{font}\"/></a:fontRef></wps:style>");

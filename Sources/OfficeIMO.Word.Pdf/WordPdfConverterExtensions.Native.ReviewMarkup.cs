@@ -314,7 +314,10 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode properties = paragraph.WChild("pPr");
                 bool first = properties.WChild("pPrChange").Exists;
                 // The end of a cell can't be inserted or deleted without its row, so its last paragraph keeps the mark.
-                bool endsCell = paragraph.Parent.IsW("tc") && !paragraph.ElementsAfter().Any(next => next.IsW("p") || next.IsW("tbl") || next.IsW("sdt"));
+                OfficeXmlNode block = paragraph;
+                static bool EndsStory(OfficeXmlNode item) => !item.ElementsAfter().Any(next => next.IsW("p") || next.IsW("tbl") || next.IsW("sdt"));
+                while (block.Parent.IsW("sdtContent") && EndsStory(block)) block = block.Parent.Parent;
+                bool endsCell = block.Parent.IsW("tc") && EndsStory(block);
                 bool last = properties.WChild("rPr").Elements().Any(change => !endsCell && IsNativeContentRevision(change) || change.IsW("rPrChange"));
                 last |= MarkRevisedLineEndSpaces(document, paragraph);
                 if (!first && !last) {
@@ -705,7 +708,9 @@ namespace OfficeIMO.Word.Pdf {
             // Every line of an inserted or deleted table row has a change bar, and every line of a table with changed formatting:
             // its own, that of its columns or that of any of its rows or cells.
             private bool IsInRevisedRow(OfficeXmlNode paragraph) {
-                if (!paragraph.Parent.IsW("tc")) return false;
+                OfficeXmlNode story = paragraph.Parent;
+                while (story.IsW("sdtContent")) story = story.Parent.Parent;
+                if (!story.IsW("tc")) return false;
                 if (paragraph.Ancestor(WordXml.W, "tr").WChild("trPr").Elements().Any(change => change.IsW("ins") || change.IsW("del"))) return true;
                 OfficeXmlNode table = paragraph.Ancestor(WordXml.W, "tbl");
                 if (!_formattedTables.TryGetValue(table, out bool formatted)) _formattedTables[table] = formatted = HasFormattingRevision(table);

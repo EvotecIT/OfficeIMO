@@ -70,7 +70,7 @@ public static partial class WordPdfConverterExtensions {
                     }
                     if (view.Shape is WordShape shape) {
                         Flush();
-                        if (RenderNativeShape(pdf, shape, spacingAfter: 0D)) ReportNativeLineEnds(shape, options, child);
+                        if (RenderNativeShape(pdf, shape, options, ref imageCount, spacingAfter: 0D)) ReportNativeLineEnds(shape, options, child);
                         else if (options != null)
                             AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "mixed text-box paragraph",
                                 "A sibling shape could not be mapped by the shared drawing renderer.");

@@ -488,9 +488,9 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// The drawing of a shape that a stretched picture fills: the picture inside the shape's outline, then the outline.
-        /// Null for a shape with any other fill.
+        /// Null for a shape with any other fill. The picture counts against the paragraph's limit.
         /// </summary>
-        private static OfficeDrawing? CreateNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options) {
+        private static OfficeDrawing? CreateNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) {
             OfficeXmlNode properties = GetNativeWpsShapeProperties(shape.WpsShapeNode());
             OfficeXmlNode fill = properties.IsNone ? default : properties.Child(A, "blipFill");
             OfficeXmlNode stretch = fill.IsNone ? default : fill.Child(A, "stretch");
@@ -501,7 +501,9 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeShapeKind.Path => OfficeClipPath.Path(outline.Width, outline.Height, outline.PathCommands),
                 _ => null
             };
-            if (clip == null || !TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) return null;
+            if (clip == null) return null;
+            if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
+            if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) return null;
             // The picture can end inside the shape or reach past it.
             OfficeXmlNode target = stretch.Child(A, "fillRect");
             double left = ReadNativeRelativeEdge(target, "l") * outline.Width, top = ReadNativeRelativeEdge(target, "t") * outline.Height;

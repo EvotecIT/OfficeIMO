@@ -195,10 +195,11 @@ public partial class Word {
     [InlineData("row")]
     [InlineData("cell")]
     [InlineData("none")]
-    public void SaveAsPdf_ChangeBarStandsBesideEveryLineOfATableWithChangedFormatting(string scenario) {
+    [InlineData("table", true)]
+    public void SaveAsPdf_ChangeBarStandsBesideEveryLineOfATableWithChangedFormatting(string scenario, bool inControl = false) {
         string Change(string part, string properties) => scenario == part ? "<w:" + properties + "Change w:id=\"5\" " + ReviewMarkupRevision + "><w:" + properties + "/></w:" + properties + "Change>" : "";
         string Row(string text, bool changed) => "<w:tr><w:tblPrEx>" + (changed ? Change("exceptions", "tblPrEx") : "") + "</w:tblPrEx><w:trPr>" + (changed ? Change("row", "trPr") : "") + "</w:trPr><w:tc><w:tcPr>" +
-            (changed ? Change("cell", "tcPr") : "") + "</w:tcPr>" + BalloonParagraph(BalloonRun(text)) + BalloonParagraph(BalloonRun(text + "Next")) + "</w:tc></w:tr>";
+            (changed ? Change("cell", "tcPr") : "") + "</w:tcPr>" + (inControl ? "<w:sdt><w:sdtContent>" : "") + BalloonParagraph(BalloonRun(text)) + BalloonParagraph(BalloonRun(text + "Next")) + (inControl ? "</w:sdtContent></w:sdt>" : "") + "</w:tc></w:tr>";
         string grid = scenario == "grid" ? "<w:tblGridChange w:id=\"5\"><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid></w:tblGridChange>" : "";
         using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblPr>" + Change("table", "tblPr") + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/>" + grid + "</w:tblGrid>" +
             Row("One", false) + Row("Two", true) + "</w:tbl>" + BalloonParagraph(BalloonRun("After")));

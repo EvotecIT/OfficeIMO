@@ -141,12 +141,15 @@ namespace OfficeIMO.Word.Pdf {
                 : ResolveNativeInheritedRunColor(characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults);
             global::OfficeIMO.OfficeColor? background = MapNativeHighlight(
                 WordConverterNodes.ResolveRunHighlightToken(paragraph, tableRunStyleDefaults.Highlight));
-            background ??= ParseNativeColor(WordRunFormatting.ResolveRunShadingFillColorHex(paragraph));
+            global::OfficeIMO.OfficeColor? shading = ParseNativeColor(WordRunFormatting.ResolveRunShadingFillColorHex(paragraph));
+            // Word doesn't weigh a highlight in a shape, whose text already has a color of its own.
+            global::OfficeIMO.OfficeColor? backdrop = GetNativeTextShape(paragraph.Node()).IsNone ? background ?? shading : shading;
+            background ??= shading;
             // A painted run highlight or shading is the nearest backdrop for automatic text. A list marker
             // inherits the color but not the run background, so it resolves against the paragraph backdrop.
             global::OfficeIMO.OfficeColor? paragraphAutomaticColor = color.HasValue ? null : ResolveNativeAutomaticTextColor(paragraph);
             global::OfficeIMO.OfficeColor? markerColor = color ?? paragraphAutomaticColor;
-            color ??= background.HasValue ? ResolveNativeAutomaticTextColor(background.Value) ?? GetNativeShapeTextColor(paragraph.Node()) : paragraphAutomaticColor;
+            color ??= backdrop.HasValue ? ResolveNativeAutomaticTextColor(backdrop.Value) : paragraphAutomaticColor;
             // A run that declares the automatic color is drawn black, not in the paragraph's style color, which
             // the paragraph passes as its default.
             if (colorDeclared) color ??= global::OfficeIMO.OfficeColor.Black;

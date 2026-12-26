@@ -90,7 +90,7 @@ public static partial class WordPdfConverterExtensions {
                 TryPrepareNativeBodyImage(picture, options, "table cell image", out byte[] bytes) &&
                 TryAddNativeAnchoredImage(pdf, picture, bytes, picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D,
                     style, null, paragraph, options, "table cell image");
-        return view.Shape is { } shape && view.Chart == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options);
+        return view.Shape is { } shape && view.Chart == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref imageCount);
     }
 
     /// <summary>The runs without the drawings that float beside them.</summary>

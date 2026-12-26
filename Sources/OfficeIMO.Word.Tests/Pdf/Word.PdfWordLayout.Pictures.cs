@@ -79,5 +79,10 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(75D, picture.Width, 0.1D);
         Assert.Equal(BoxHeight, picture.Height, 0.1D);
         Assert.Equal(Margin, picture.Left, 0.1D);
+
+        // A picture that fills a shape counts against the paragraph's limit like any other.
+        using WordDocument two = Load(Paragraph("TEXT", 240) + Paragraph(null, 240, drawing + drawing));
+        Assert.Throws<OfficeLimitExceededException>(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        Assert.Null(Record.Exception(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })));
     }
 }

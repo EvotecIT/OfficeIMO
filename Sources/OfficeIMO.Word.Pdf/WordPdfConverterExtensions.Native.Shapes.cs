@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Pdf {
         // The width of an outline that gives none, in DrawingML and in VML.
         private const double DefaultNativeOutlineWidth = 0.75D;
 
-        private static bool RenderNativeShape(INativePdfFlow pdf, WordShape shape, double spacingAfter = 6D, NativeObjectParagraphSpacing? paragraphSpacing = null) {
+        private static bool RenderNativeShape(INativePdfFlow pdf, WordShape shape, WordPdfExportOptions? options, ref int imageCount, double spacingAfter = 6D, NativeObjectParagraphSpacing? paragraphSpacing = null) {
             if (shape == null) {
                 return false;
             }
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                 !double.IsInfinity(nativeShape.Width) && !double.IsInfinity(nativeShape.Height)) {
                 // A flow shape wider than its column is scaled to the column, as a drawing scene, instead of failing layout.
                 // A straight line has no extent across it, so its scene keeps a minimal one.
-                OfficeDrawing scene = CreateNativePictureFilledShape(shape, nativeShape, null) ?? new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
+                OfficeDrawing scene = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ?? new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
                     Math.Max(nativeShape.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                 RenderNativeFlowObject(pdf, paragraphSpacing,
                     flow => flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
@@ -50,7 +50,7 @@ namespace OfficeIMO.Word.Pdf {
         /// placing it in the flow where it would push the following content down.
         /// </summary>
         private static bool TryAddNativeAnchoredShape(INativePdfFlow pdf, WordShape shape, PdfCore.PdfParagraphStyle style,
-            WordSection? section, WordPdfExportOptions? options) {
+            WordSection? section, WordPdfExportOptions? options, ref int imageCount) {
             OfficeXmlNode drawing = shape.DrawingNode();
             if (!TryPrepareNativeAnchoredShape(shape, section, options, pdf.PageSize, out OfficeShape? nativeShape,
                     out WordDrawingLayoutInfo layout, out global::OfficeIMO.OfficeInsets margins,
@@ -58,7 +58,7 @@ namespace OfficeIMO.Word.Pdf {
             ReportNativeLineRelativeApproximation(shape._document, drawing, layout, options, "body shape", "shape");
 
             (double Width, double Height) size = GetNativeShapeDimensions(shape) ?? (nativeShape!.Width, nativeShape.Height);
-            OfficeDrawing? filled = CreateNativePictureFilledShape(shape, nativeShape!, options);
+            OfficeDrawing? filled = CreateNativePictureFilledShape(shape, nativeShape!, options, ref imageCount);
             void Paint(PdfCore.PdfPageCanvas target) {
                 if (filled == null) target.Shape(nativeShape!, OfficeLength.Zero, OfficeLength.Zero);
                 else target.Drawing(filled, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(filled.Width), OfficeLength.Points(filled.Height));

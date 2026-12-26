@@ -310,9 +310,11 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeParagraphInCrossParagraphField(OfficeXmlNode paragraph) {
         if (FieldDepthChange(paragraph, out bool closesEarlier) != 0 || closesEarlier) return true;
         int depth = 0;
-        foreach (OfficeXmlNode previous in paragraph.ElementsBefore()) {
-            if (!previous.IsW("p")) continue;
-            depth += FieldDepthChange(previous, out _);
+        for (OfficeXmlNode item = paragraph; ; item = item.Parent.Parent) {
+            foreach (OfficeXmlNode previous in item.ElementsBefore())
+                if (previous.IsW("p") || previous.IsW("sdt")) depth += FieldDepthChange(previous, out _);
+            // The paragraphs of a content control follow those before the control.
+            if (!item.Parent.IsW("sdtContent")) break;
         }
         return depth > 0;
 

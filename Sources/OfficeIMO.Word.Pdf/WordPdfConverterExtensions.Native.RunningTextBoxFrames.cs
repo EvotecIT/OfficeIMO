@@ -70,12 +70,12 @@ public static partial class WordPdfConverterExtensions {
             (startSpacing, style.SpacingBefore) = (style.SpacingBefore.GetValueOrDefault().ToPoints(), global::OfficeIMO.OfficeLength.Points(0D));
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
+        int groupImages = pictures.Count;
         foreach (WordShape shape in shapes)
-            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options)) ReportNativeLineEnds(shape, options);
+            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref groupImages)) ReportNativeLineEnds(shape, options);
             else if (options != null)
                 AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
-        int groupImages = pictures.Count;
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveStartSpacing(style, startSpacing);

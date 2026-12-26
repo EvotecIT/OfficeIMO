@@ -46,7 +46,8 @@ namespace OfficeIMO.Word.Pdf {
                     RenderNativeBreak(pdf, wordBreak);
                     break;
                 case WordShape shape:
-                    RenderNativeShape(pdf, shape);
+                    int shapePictures = 0;
+                    RenderNativeShape(pdf, shape, options, ref shapePictures);
                     break;
                 case WordCoverPage coverPage:
                     RenderNativeCoverPage(pdf, coverPage, activeSection, getMarker, footnoteNumbersById, options, tableOfContentsEntries, headingDestinations, contentWidth, nativeDefaults, nativeFontMap);
@@ -253,9 +254,9 @@ namespace OfficeIMO.Word.Pdf {
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 ReportNativeLineEnds(blockShape, options);
-                if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options))
+                if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options, ref groupedImageCount))
                     continue;
-                bool renderedShape = RenderNativeShape(pdf, blockShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
+                bool renderedShape = RenderNativeShape(pdf, blockShape, options, ref groupedImageCount, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
                 renderedFlowObject |= renderedShape;
                 if (!renderedShape && blockShape.Hidden != true && options != null)
                     AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
