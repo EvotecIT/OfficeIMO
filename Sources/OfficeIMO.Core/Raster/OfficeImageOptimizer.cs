@@ -201,10 +201,13 @@ public static class OfficeImageOptimizer {
         bool appendedDataRemoved = false;
         byte[] picture = encodedBytes;
         bool identified = OfficeImageReader.TryIdentify(encodedBytes, fileName, out OfficeImageInfo original);
-        if (!identified && removesMetadata && encodedBytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) &&
-            OfficeImageMetadataInspector.TryRemoveAppendedData(encodedBytes, OfficeImageFormat.Png, cancellationToken, out picture)) {
-            // A PNG with anything after its end is not recognized at all, while JPEG and GIF files only fail to decode.
-            identified = appendedDataRemoved = OfficeImageReader.TryIdentify(picture, fileName, out original);
+        // A PNG with anything after its end is not recognized, or only by its file name and without a size. JPEG and GIF files only fail to decode.
+        if (removesMetadata && (!identified || original.Width == 0) && encodedBytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) &&
+            OfficeImageMetadataInspector.TryRemoveAppendedData(encodedBytes, OfficeImageFormat.Png, cancellationToken, out byte[] png) &&
+            OfficeImageReader.TryIdentify(png, fileName, out OfficeImageInfo pngInfo)) {
+            picture = png;
+            original = pngInfo;
+            identified = appendedDataRemoved = true;
         }
         if (!identified) {
             return Result(encodedBytes, OfficeImageOptimizationStatus.UnsupportedFormat, new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0), new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0), EmptyMetadata(request.MetadataPolicy));
@@ -241,10 +244,8 @@ public static class OfficeImageOptimizer {
         }
 
         OfficeImageOrientation appliedOrientation = OfficeImageOrientation.Normal;
-        if (original.Format is OfficeImageFormat.Png or OfficeImageFormat.Webp &&
-            (request.MetadataPolicy == OfficeImageMetadataPolicy.Strip ||
-             request.MetadataPolicy == OfficeImageMetadataPolicy.SelectiveCopy && (request.MetadataSelection & OfficeImageMetadataKinds.Orientation) == 0)) {
-            // Decoding already turns JPEG and TIFF pictures. The others rely on the tag that is about to be removed.
+        if (removesMetadata && original.Format is OfficeImageFormat.Png or OfficeImageFormat.Webp) {
+            // Decoding already turns JPEG and TIFF pictures. The others rely on a tag that no rewritten file keeps, even when it is selected.
             appliedOrientation = OfficeImageMetadataInspector.Inspect(picture, original.Format).Orientation;
             if (appliedOrientation != OfficeImageOrientation.Normal) {
                 decoded = OfficeRasterTransforms.AutoOrient(decoded, (int)appliedOrientation, cancellationToken);
@@ -273,6 +274,10 @@ public static class OfficeImageOptimizer {
                 retainedManagedBytes: decoded.PixelBuffer.LongLength + 24L + GetRetainedMetadataBytes(metadata));
         }
 
+        ResolveMetadataForOutput(original.Format, outputFormat, metadata, requestedMetadata,
+            orientationApplied: original.Format is OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff || appliedOrientation != OfficeImageOrientation.Normal,
+            out OfficeJpegMetadata jpegMetadata, out OfficeImageMetadataKinds preservedMetadata,
+            out OfficeImageMetadataKinds normalizedMetadata);
         List<OfficeDiagnostic>? notes = removesMetadata ? new List<OfficeDiagnostic>() : null;
         if (notes != null) {
             int pictureEnd = OfficeImageMetadataInspector.FindPictureEnd(encodedBytes, original.Format, cancellationToken, out _);
@@ -281,8 +286,8 @@ public static class OfficeImageOptimizer {
                     $"{encodedBytes.Length - pictureEnd} bytes after the end of the main picture were removed. They can hold further pictures, a gain or depth map, or a video.",
                     format: "OfficeIMO.Drawing.ImageMetadata"));
             }
-            // Without its color profile the picture would show other colors, so its pixels take over what the profile says.
-            if ((metadata.Kinds & ~requestedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
+            // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
+            if ((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
                 !TryConvertToSrgb(decoded, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken), cancellationToken)) {
                 notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,
                     "The color profile was removed, but the colors could not be converted to sRGB and can look different.",
@@ -296,9 +301,6 @@ public static class OfficeImageOptimizer {
             : OfficeRasterResampler.Resize(
                 decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
                 retainedResamplingBytes, cancellationToken);
-        ResolveMetadataForOutput(original.Format, outputFormat, metadata, requestedMetadata,
-            out OfficeJpegMetadata jpegMetadata, out OfficeImageMetadataKinds preservedMetadata,
-            out OfficeImageMetadataKinds normalizedMetadata);
         bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
             OfficeImageOrientationNormalizer.TryRead(encodedBytes, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
         double physicalDpiX = metadata.PhysicalDpiX ?? original.DpiX;
@@ -535,7 +537,7 @@ public static class OfficeImageOptimizer {
     private static byte[]? ReadColorProfile(byte[] picture, OfficeImageFormat format, System.Threading.CancellationToken cancellationToken) {
         try {
             return OfficeImageMetadata.ReadIdentified(picture, format, picture.LongLength, cancellationToken).IccProfile;
-        } catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException) {
+        } catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException or NotSupportedException or IOException or InvalidDataException) {
             return null;
         }
     }
@@ -595,6 +597,7 @@ public static class OfficeImageOptimizer {
         OfficeImageFormat outputFormat,
         OfficeImageMetadataSnapshot source,
         OfficeImageMetadataKinds requested,
+        bool orientationApplied,
         out OfficeJpegMetadata jpeg,
         out OfficeImageMetadataKinds preserved,
         out OfficeImageMetadataKinds normalized) {
@@ -626,8 +629,7 @@ public static class OfficeImageOptimizer {
                 preserved |= OfficeImageMetadataKinds.Icc;
             }
         }
-        if ((sourceFormat == OfficeImageFormat.Jpeg || sourceFormat == OfficeImageFormat.Tiff) &&
-            (requested & OfficeImageMetadataKinds.Orientation) != 0) {
+        if (orientationApplied && (requested & OfficeImageMetadataKinds.Orientation) != 0) {
             preserved |= OfficeImageMetadataKinds.Orientation;
             normalized |= OfficeImageMetadataKinds.Orientation;
         }

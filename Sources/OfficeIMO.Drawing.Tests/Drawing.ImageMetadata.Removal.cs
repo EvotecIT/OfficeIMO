@@ -39,31 +39,91 @@ public sealed class ImageMetadataRemovalTests {
         Assert.Empty(kept.Metadata.Diagnostics);
     }
 
-    [Theory]
-    [InlineData(OfficeImageFormat.Jpeg)]
-    [InlineData(OfficeImageFormat.Png)]
-    [InlineData(OfficeImageFormat.Webp)]
-    public void RemovingTheColorProfileAndRotationKeepsHowThePictureLooks(OfficeImageFormat format) {
-        byte[] profile = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", "icc-dci-p3-matrix.icc"));
+    [Fact]
+    public void RemovingMetadataKeepsHowThePictureLooksForEveryConversion() {
+        OfficeImageFormat[] formats = [OfficeImageFormat.Jpeg, OfficeImageFormat.Png, OfficeImageFormat.Tiff, OfficeImageFormat.Webp];
+        OfficeImageMetadataKinds[] selections = [
+            OfficeImageMetadataKinds.None, OfficeImageMetadataKinds.Orientation, OfficeImageMetadataKinds.Icc, OfficeImageMetadataKinds.Orientation | OfficeImageMetadataKinds.Icc
+        ];
+        foreach (OfficeImageFormat source in formats) {
+            byte[] encoded = RotatedWideColor(source, ColorProfile());
+            (int width, int height, OfficeColor color) = Look(encoded);
+            Assert.Equal((8, 16), (width, height));
+            Assert.True(Math.Abs(color.R - 200) > 5); // the profile matters for this color
+            foreach (OfficeImageFormat output in formats) foreach (OfficeImageMetadataKinds selection in selections) {
+                OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(encoded, new OfficeImageOptimizationRequest(16, 16) {
+                    OutputFormat = output, MetadataPolicy = OfficeImageMetadataPolicy.SelectiveCopy, MetadataSelection = selection, JpegQuality = 100
+                });
+
+                string conversion = $"{source} to {output} keeping {selection}";
+                (int resultWidth, int resultHeight, OfficeColor resultColor) = Look(result.Bytes);
+                Assert.True(result.Changed, conversion);
+                Assert.True((resultWidth, resultHeight) == (width, height), conversion);
+                Assert.True(Math.Abs(resultColor.R - color.R) + Math.Abs(resultColor.G - color.G) + Math.Abs(resultColor.B - color.B) <= 8, conversion + ": " + resultColor);
+                Assert.True((result.Metadata.Lost & OfficeImageMetadataKinds.Orientation) == 0, conversion);
+                Assert.True((selection & OfficeImageMetadataKinds.Icc) != 0 || OfficeImageMetadata.Read(result.Bytes).IccProfile == null, conversion);
+            }
+        }
+    }
+
+    [Fact]
+    public void FileNamedPngWithAppendedDataReportsItsRealSize() {
+        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(Create("png-appended", out _), Request(OfficeImageFormat.Png, OfficeImageMetadataPolicy.Strip), "photo.png");
+
+        Assert.Equal(OfficeImageOptimizationStatus.Optimized, result.Status);
+        Assert.Equal((8, 8), (result.Original.Width, result.Original.Height));
+    }
+
+    [Fact]
+    public void OversizedColorProfileIsRemovedWithAWarning() {
+        byte[] profile = ColorProfile();
+        Array.Resize(ref profile, 17 * 1024 * 1024);
+        BigEndian(profile.Length).CopyTo(profile, 0);
+        uint a = 1, b = 0;
+        foreach (byte value in profile) { a = (a + value) % 65521; b = (b + a) % 65521; }
+        using var compressed = new MemoryStream();
+        using (var deflate = new System.IO.Compression.DeflateStream(compressed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true)) deflate.Write(profile, 0, profile.Length);
+        byte[] png = Clean(OfficeImageFormat.Png), chunk = Join(Encoding.ASCII.GetBytes("iCCPlarge\0\0"), [0x78, 0x9C], compressed.ToArray(), BigEndian((int)(b << 16 | a)));
+        Assert.Equal("sRGB", Encoding.ASCII.GetString(png, 37, 4)); // a PNG has either this chunk or a profile
+        byte[] encoded = Join(Part(png, 0, 33), BigEndian(chunk.Length - 4), chunk, BigEndian((int)Crc(chunk)), Part(png, 46, png.Length));
+
+        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(encoded, Request(OfficeImageFormat.Png, OfficeImageMetadataPolicy.Strip));
+
+        Assert.Equal(OfficeImageOptimizationStatus.Optimized, result.Status);
+        Assert.True(result.Bytes.Length < encoded.Length);
+        Assert.Contains(result.Metadata.Diagnostics, note => note.Code == "IMAGE_COLOR_PROFILE_NOT_APPLIED");
+    }
+
+    private static byte[] ColorProfile() =>
+        File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", "icc-dci-p3-matrix.icc"));
+
+    private static byte[] RotatedWideColor(OfficeImageFormat format, byte[] profile) {
         var metadata = new OfficeImageMetadata { IccProfile = profile };
         metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)6);
-        byte[] encoded = Join(OfficeImageMetadata.Apply(new OfficeRasterImage(16, 8, OfficeColor.FromRgb(200, 80, 40)).ToBytes(
-            format == OfficeImageFormat.Jpeg ? OfficeImageExportFormat.Jpeg : format == OfficeImageFormat.Png ? OfficeImageExportFormat.Png : OfficeImageExportFormat.Webp), metadata),
-            format == OfficeImageFormat.Webp ? [] : Encoding.ASCII.GetBytes(Secret));
-        Assert.Equal(OfficeIccRasterConversionStatus.Converted,
-            OfficeIccRasterConverter.TryConvertToSrgb([200, 80, 40], 1, 1, profile, null, out OfficeRasterImage? expected));
-        OfficeColor color = expected!.GetPixel(0, 0);
-        Assert.True(Math.Abs(color.R - 200) > 5); // the profile matters for this color
+        metadata.SetExifValue(OfficeExifTag.Software, Secret);
+        byte[] encoded = OfficeImageMetadata.Apply(new OfficeRasterImage(16, 8, OfficeColor.FromRgb(200, 80, 40)).ToBytes(format switch {
+            OfficeImageFormat.Jpeg => OfficeImageExportFormat.Jpeg,
+            OfficeImageFormat.Png => OfficeImageExportFormat.Png,
+            OfficeImageFormat.Tiff => OfficeImageExportFormat.Tiff,
+            _ => OfficeImageExportFormat.Webp
+        }), metadata);
+        return format is OfficeImageFormat.Jpeg or OfficeImageFormat.Png ? Join(encoded, Encoding.ASCII.GetBytes(Secret)) : encoded;
+    }
 
-        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(encoded, new OfficeImageOptimizationRequest(16, 16) {
-            OutputFormat = format, MetadataPolicy = OfficeImageMetadataPolicy.Strip, JpegQuality = 100
-        });
-
-        OfficeRasterImage image = OfficeRasterImage.Load(result.Bytes);
-        Assert.Equal((8, 16), (image.Width, image.Height));
-        OfficeColor actual = image.GetPixel(4, 8);
-        Assert.InRange(Math.Abs(actual.R - color.R) + Math.Abs(actual.G - color.G) + Math.Abs(actual.B - color.B), 0, 6);
-        Assert.Null(OfficeImageMetadata.Read(result.Bytes).IccProfile);
+    /// <summary>Shows a file as a viewer would: turned by its rotation tag and with its color profile applied.</summary>
+    private static (int Width, int Height, OfficeColor Color) Look(byte[] encoded) {
+        byte[] secret = Encoding.ASCII.GetBytes(Secret);
+        if (encoded.AsSpan(encoded.Length - secret.Length).SequenceEqual(secret)) encoded = Part(encoded, 0, encoded.Length - secret.Length);
+        OfficeRasterImage image = OfficeRasterImage.Load(encoded);
+        OfficeImageMetadata metadata = OfficeImageMetadata.Read(encoded);
+        if (image.Width == 16 && metadata.GetExifValue(OfficeExifTag.Orientation)?.Value is ushort orientation) image = image.Orient((OfficeImageOrientation)orientation);
+        OfficeColor color = image.GetPixel(image.Width / 2, image.Height / 2);
+        if (metadata.IccProfile != null) {
+            Assert.Equal(OfficeIccRasterConversionStatus.Converted,
+                OfficeIccRasterConverter.TryConvertToSrgb([color.R, color.G, color.B], 1, 1, metadata.IccProfile, null, out OfficeRasterImage? converted));
+            color = converted!.GetPixel(0, 0);
+        }
+        return (image.Width, image.Height, color);
     }
 
     [Theory]
