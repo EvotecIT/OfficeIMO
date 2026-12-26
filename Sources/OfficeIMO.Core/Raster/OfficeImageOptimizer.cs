@@ -235,7 +235,7 @@ public static class OfficeImageOptimizer {
             appendedDataRemoved = OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out decoded, out _);
         }
         if (decoded == null) {
-            OfficeImageMetadataSnapshot failedMetadata = InspectMetadata(encodedBytes, original.Format, 0L, request, cancellationToken);
+            OfficeImageMetadataSnapshot failedMetadata = InspectMetadata(encodedBytes, encodedBytes, original.Format, 0L, request, cancellationToken);
             OfficeImageMetadataKinds failedRequested = ResolveRequestedMetadata(failedMetadata.Kinds, request);
             return Result(encodedBytes, OfficeImageOptimizationStatus.DecodeFailed, original, original,
                 MetadataReport(request, failedMetadata.Kinds, failedRequested, failedMetadata.Kinds,
@@ -247,9 +247,7 @@ public static class OfficeImageOptimizer {
         if (removesMetadata && original.Format is OfficeImageFormat.Png or OfficeImageFormat.Webp) {
             // Decoding already turns JPEG and TIFF pictures. The others rely on a tag that no rewritten file keeps, even when it is selected.
             appliedOrientation = OfficeImageMetadataInspector.Inspect(picture, original.Format).Orientation;
-            if (appliedOrientation != OfficeImageOrientation.Normal) {
-                decoded = OfficeRasterTransforms.AutoOrient(decoded, (int)appliedOrientation, cancellationToken);
-            }
+            decoded = OfficeRasterOrientation.ApplyInPlace(decoded, appliedOrientation, cancellationToken);
         }
         ResolveDimensions(decoded.Width, decoded.Height, request, out int width, out int height);
         if (request.Mode == OfficeImageOptimizationMode.Recompress) {
@@ -261,7 +259,7 @@ public static class OfficeImageOptimizer {
             anticipatedRasterBytes = checked(
                 anticipatedRasterBytes + checked((long)width * height * 4L) + 24L);
         }
-        OfficeImageMetadataSnapshot metadata = InspectMetadata(encodedBytes, original.Format, anticipatedRasterBytes, request, cancellationToken);
+        OfficeImageMetadataSnapshot metadata = InspectMetadata(encodedBytes, picture, original.Format, anticipatedRasterBytes, request, cancellationToken);
         OfficeImageMetadataKinds requestedMetadata = ResolveRequestedMetadata(metadata.Kinds, request);
         OfficeImageFormat outputFormat = ResolveOutputFormat(original.Format, request.OutputFormat);
         bool metadataRewriteRequired = (metadata.Kinds & ~requestedMetadata) != OfficeImageMetadataKinds.None;
@@ -296,13 +294,18 @@ public static class OfficeImageOptimizer {
         }
         long retainedResamplingBytes = checked(
             encodedBytes.LongLength + 24L + GetRetainedMetadataBytes(metadata));
-        OfficeRasterImage candidateImage = width == decoded.Width && height == decoded.Height
-            ? decoded
-            : OfficeRasterResampler.Resize(
-                decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
-                retainedResamplingBytes, cancellationToken);
+        OfficeRasterImage candidateImage;
+        try {
+            candidateImage = width == decoded.Width && height == decoded.Height
+                ? decoded
+                : OfficeRasterResampler.Resize(
+                    decoded, width, height, request.ResamplingMode, request.ResamplingColorSpace,
+                    retainedResamplingBytes, cancellationToken);
+        } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception);
+        }
         bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
-            OfficeImageOrientationNormalizer.TryRead(encodedBytes, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
+            OfficeImageOrientationNormalizer.TryRead(picture, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
         double physicalDpiX = metadata.PhysicalDpiX ?? original.DpiX;
         double physicalDpiY = metadata.PhysicalDpiY ?? original.DpiY;
         double sourceDpiX = orientationSwapsAxes ? physicalDpiY : physicalDpiX;
@@ -332,8 +335,13 @@ public static class OfficeImageOptimizer {
             retainedEncodingBytes = checked(
                 retainedEncodingBytes + decoded.PixelBuffer.LongLength + 24L);
         }
-        byte[] candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
-            writeResolution, dpiX, dpiY, retainedEncodingBytes, cancellationToken);
+        byte[] candidate;
+        try {
+            candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
+                writeResolution, dpiX, dpiY, retainedEncodingBytes, cancellationToken);
+        } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
+            return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception);
+        }
         OfficeImageInfo final = OfficeImageReader.Identify(candidate);
         if (request.KeepOriginalWhenNotSmaller && !rewriteRequired &&
             candidate.LongLength >= encodedBytes.LongLength) {
@@ -352,6 +360,20 @@ public static class OfficeImageOptimizer {
             MetadataReport(request, metadata.Kinds, requestedMetadata, preservedMetadata, normalizedMetadata, notes: notes),
             encodedBytes.LongLength, takeOwnership: true);
     }
+
+    private static bool IsSizeLimit(Exception exception) =>
+        exception is ArgumentException and not ArgumentOutOfRangeException or FormatException or OverflowException;
+
+    /// <summary>Returns the original with its metadata, so a caller that asked for removal sees that it did not happen.</summary>
+    private static OfficeImageOptimizationResult TooLargeToRewrite(byte[] encodedBytes, OfficeImageInfo original, OfficeImageOptimizationRequest request,
+        OfficeImageMetadataSnapshot metadata, OfficeImageMetadataKinds requestedMetadata, Exception reason) =>
+        Result(encodedBytes, OfficeImageOptimizationStatus.DecodeFailed, original, original,
+            MetadataReport(request, metadata.Kinds, requestedMetadata, metadata.Kinds, OfficeImageMetadataKinds.None, policyApplied: false, notes: [
+                new OfficeDiagnostic("IMAGE_TOO_LARGE_TO_REWRITE", OfficeDiagnosticSeverity.Warning,
+                    "The image was returned unchanged with its metadata because it is too large to save again: " + reason.Message,
+                    format: "OfficeIMO.Drawing.ImageMetadata")
+            ]),
+            retainedManagedBytes: GetRetainedMetadataBytes(metadata));
 
     private static OfficeImageOptimizationResult Result(
         byte[] bytes,
@@ -574,9 +596,10 @@ public static class OfficeImageOptimizer {
         return true;
     }
 
-    private static OfficeImageMetadataSnapshot InspectMetadata(byte[] encodedBytes, OfficeImageFormat format, long retainedManagedBytes,
+    /// <summary>Reads the metadata of the main picture. Content that is only unlisted also counts in the data after it.</summary>
+    private static OfficeImageMetadataSnapshot InspectMetadata(byte[] encodedBytes, byte[] picture, OfficeImageFormat format, long retainedManagedBytes,
         OfficeImageOptimizationRequest request, System.Threading.CancellationToken cancellationToken) {
-        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(encodedBytes, format, retainedManagedBytes);
+        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(picture, format, retainedManagedBytes);
         if (request.MetadataPolicy != OfficeImageMetadataPolicy.Preserve) {
             metadata.Kinds |= OfficeImageMetadataInspector.FindUnlisted(encodedBytes, format, cancellationToken);
         }

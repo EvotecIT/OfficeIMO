@@ -75,6 +75,54 @@ public sealed class ImageMetadataRemovalTests {
     }
 
     [Fact]
+    public void AppendedDataDoesNotChangeTheDensityOfThePicture() {
+        byte[] png = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.White), OfficeImageExportFormat.Png,
+            new OfficeRasterEncodingOptions { Resolution = new OfficeImageResolution(300, 300), WriteResolutionMetadata = true });
+        byte[] other = Join(Encoding.ASCII.GetBytes("pHYs"), BigEndian(1000), BigEndian(1000), [1]);
+
+        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(Join(png, BigEndian(9), other, BigEndian((int)Crc(other))), new OfficeImageOptimizationRequest(8, 8) {
+            MetadataPolicy = OfficeImageMetadataPolicy.SelectiveCopy, MetadataSelection = OfficeImageMetadataKinds.Resolution
+        });
+
+        Assert.Equal(OfficeImageOptimizationStatus.Optimized, result.Status);
+        Assert.Equal(300, result.Final.DpiX, 0);
+    }
+
+    [Theory]
+    [InlineData(7, 5)]
+    [InlineData(1, 9)]
+    [InlineData(6, 6)]
+    public void TurningAPictureInItsOwnBufferMovesEveryPixel(int width, int height) {
+        for (int orientation = 1; orientation <= 8; orientation++) {
+            var image = new OfficeRasterImage(width, height);
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) image.SetPixel(x, y, OfficeColor.FromRgb((byte)x, (byte)y, 7));
+            OfficeRasterImage expected = OfficeRasterTransforms.AutoOrient(image, orientation);
+
+            OfficeRasterImage actual = OfficeRasterOrientation.ApplyInPlace(image, (OfficeImageOrientation)orientation, default);
+
+            Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
+            Assert.Equal(expected.PixelBuffer, actual.PixelBuffer);
+        }
+    }
+
+    [Fact]
+    public void LargeRotatedPhotoIsTurnedOrReturnedWithAReason() {
+        var metadata = new OfficeImageMetadata();
+        metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)6);
+        byte[] encoded = OfficeImageMetadata.Apply(new OfficeRasterImage(8000, 4500, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png), metadata);
+        var request = new OfficeImageOptimizationRequest(8000, 8000) { OutputFormat = OfficeImageFormat.Png, MetadataPolicy = OfficeImageMetadataPolicy.Strip };
+
+        OfficeImageOptimizationResult turned = OfficeImageOptimizer.Optimize(encoded, request);
+        request.OutputFormat = OfficeImageFormat.Jpeg; // the encoder accepts fewer pixels
+        OfficeImageOptimizationResult refused = OfficeImageOptimizer.Optimize(encoded, request);
+
+        Assert.Equal((4500, 8000), (turned.Final.Width, turned.Final.Height));
+        Assert.Equal(encoded, refused.Bytes);
+        Assert.False(refused.Metadata.PolicyApplied);
+        Assert.Contains(refused.Metadata.Diagnostics, note => note.Code == "IMAGE_TOO_LARGE_TO_REWRITE");
+    }
+
+    [Fact]
     public void OversizedColorProfileIsRemovedWithAWarning() {
         byte[] profile = ColorProfile();
         Array.Resize(ref profile, 17 * 1024 * 1024);
