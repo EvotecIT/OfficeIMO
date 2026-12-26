@@ -105,6 +105,19 @@ namespace OfficeIMO.Excel.Pdf {
             private static CellTextPart[] NormalizeLineBreaks(IReadOnlyList<CellTextPart> source) =>
                 source.Select(part => new CellTextPart(part.Text.Replace("\r\n", "\n").Replace('\r', '\n'), part.Style)).ToArray();
 
+            /// <summary>Where a line of a long word ends: after as many characters as fit, and at least one.</summary>
+            private int GetBrokenLineEnd(IReadOnlyList<CellTextPart> parts, string text, int start, int wordEnd, double width) {
+                double used = 0D;
+                int end = start;
+                while (end < wordEnd) {
+                    int next = end + (char.IsHighSurrogate(text[end]) && end + 1 < wordEnd ? 2 : 1);
+                    used += Measure(parts, end, next);
+                    if (used > width && end > start) break;
+                    end = next;
+                }
+                return end;
+            }
+
             /// <summary>The height of the lines Excel's word wrap produces for a width in points.</summary>
             public double GetWrappedHeight(IReadOnlyList<CellTextPart> source, double width) {
                 CellTextPart[] parts = NormalizeLineBreaks(source);
@@ -134,11 +147,13 @@ namespace OfficeIMO.Excel.Pdf {
                             }
                         }
 
-                        // A word longer than the cell breaks between characters.
-                        while (lineWidth > width && width > 0D && wordWidth > width) {
-                            height += GetLineHeight(parts, word, wordEnd);
-                            lineWidth -= width;
-                            wordWidth -= width;
+                        // A word longer than the cell starts its own line and breaks between characters.
+                        while (lineWidth > width && width > 0D && lineStart >= word) {
+                            int lineEnd = GetBrokenLineEnd(parts, text, lineStart, wordEnd, width);
+                            if (lineEnd == wordEnd) break;
+                            height += GetLineHeight(parts, lineStart, lineEnd);
+                            lineStart = lineEnd;
+                            lineWidth = Measure(parts, lineStart, wordEnd);
                         }
 
                         if (wordEnd == paragraphEnd) break;
@@ -172,12 +187,13 @@ namespace OfficeIMO.Excel.Pdf {
                     defaultFont?.Size ?? 11D);
                 plan.TextMeasurer = measurer;
                 if (options.Uses(ExcelPdfWorksheetFeatures.RowHeights) && options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) {
-                    plan.Geometry.AutoRowHeights = CalculateAutomaticRowHeights(plan, measurer, options);
+                    plan.Geometry.AutoRowHeights = CalculateAutomaticRowHeights(plan, measurer, options, document.DateSystem);
                 }
             }
         }
 
-        private static Dictionary<int, double>? CalculateAutomaticRowHeights(WorksheetPdfExportPlan plan, WorksheetTextMeasurer measurer, ExcelPdfExportOptions options) {
+        private static Dictionary<int, double>? CalculateAutomaticRowHeights(WorksheetPdfExportPlan plan, WorksheetTextMeasurer measurer, ExcelPdfExportOptions options,
+            ExcelDateSystem dateSystem) {
             SheetExportData data = plan.ExportData;
             string?[,]? references = data.CellReferences;
             ExcelCellStyleInfo?[,]? styles = data.Styles;
@@ -202,15 +218,15 @@ namespace OfficeIMO.Excel.Pdf {
                     if (region != null && (region.Row != row || region.Column != column)) continue;
 
                     string text = data.Values[row, column] is { } value
-                        ? FormatCellValue(value, style, string.Empty, ExcelDateSystem.NineteenHundred, options.Culture) : string.Empty;
+                        ? FormatCellValue(value, style, string.Empty, dateSystem, options.Culture) : string.Empty;
                     IReadOnlyList<CellTextPart> parts = GetAllCellTextParts(data, row, column, text, style);
+                    var insets = GetWorksheetCellInsets(options, plan.SheetName, references[row, column]);
                     if (style.TextRotation is int rotation && rotation != 0) {
-                        if (text.Length > 0) height = Math.Max(height, Math.Min(409D, GetRotatedTextHeight(parts, style, measurer)));
+                        if (text.Length > 0) height = Math.Max(height, Math.Min(409D, GetRotatedTextHeight(parts, style, measurer, insets)));
                         continue;
                     }
 
                     double cellHeight = measurer.GetLineHeight(parts);
-                    var insets = GetWorksheetCellInsets(options, plan.SheetName, references[row, column]);
                     if (style.WrapText && region == null && text.Length > 0) {
                         double horizontalInsets = insets is { } padding ? padding.Left + padding.Right : 2D * WorksheetCellPaddingX;
                         double width = Math.Max(1D, columnWidths[column] - horizontalInsets);

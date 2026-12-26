@@ -12,12 +12,16 @@ namespace OfficeIMO.Excel.Pdf {
         private static double GetRotationDegrees(int rotation) => rotation <= 90 ? rotation : 90D - rotation;
 
         /// <summary>The row height that shows rotated or stacked text whole.</summary>
-        private static double GetRotatedTextHeight(IReadOnlyList<CellTextPart> parts, ExcelCellStyleInfo style, WorksheetTextMeasurer measurer) {
-            if (GetTextRotation(style) is not int rotation) return measurer.GetLineHeight(parts);
-            if (rotation == StackedTextRotation) return measurer.GetWrappedHeight(StackCellText(parts), double.MaxValue);
+        private static double GetRotatedTextHeight(IReadOnlyList<CellTextPart> parts, ExcelCellStyleInfo style, WorksheetTextMeasurer measurer,
+            (double Left, double Top, double Right, double Bottom)? insets) {
+            double vertical = insets is { } padding ? padding.Top + padding.Bottom : 0D;
+            if (GetTextRotation(style) is not int rotation) return measurer.GetLineHeight(parts) + vertical;
+            if (rotation == StackedTextRotation) return measurer.GetWrappedHeight(StackCellText(parts), double.MaxValue) + vertical;
             double angle = Math.Abs(GetRotationDegrees(rotation)) * Math.PI / 180D;
             (double width, double height) = measurer.MeasureLines(parts);
-            return (width + 2D * WorksheetCellPaddingX) * Math.Sin(angle) + height * Math.Cos(angle);
+            // Upright text that has its own insets keeps those instead of the usual space at each end of the line.
+            double ends = insets != null && rotation is 90 or 180 ? 0D : 2D * WorksheetCellPaddingX;
+            return (width + ends) * Math.Sin(angle) + height * Math.Cos(angle) + vertical;
         }
 
         /// <summary>
@@ -70,6 +74,8 @@ namespace OfficeIMO.Excel.Pdf {
                     _ => OfficeTextVerticalAlignment.Bottom
                 };
 
+                PdfCore.PdfCellPadding? padding = null;
+                sceneStyle.CellPaddings?.TryGetValue((row, column), out padding);
                 double boxWidth = cellWidth, boxHeight = cellHeight;
                 double centerX = cellX + cellWidth / 2D, centerY = cellY + cellHeight / 2D;
                 double clipLeft = cellX, clipRight = cellX + cellWidth;
@@ -88,6 +94,11 @@ namespace OfficeIMO.Excel.Pdf {
                         _ => OfficeTextVerticalAlignment.Center
                     };
                     horizontal = along;
+                    if (padding != null) {
+                        padding = rises
+                            ? new PdfCore.PdfCellPadding { Left = padding.Bottom, Top = padding.Left, Right = padding.Top, Bottom = padding.Right }
+                            : new PdfCore.PdfCellPadding { Left = padding.Top, Top = padding.Right, Right = padding.Bottom, Bottom = padding.Left };
+                    }
                 } else if (!stacked) {
                     double angle = degrees * Math.PI / 180D;
                     double cos = Math.Cos(angle), sin = Math.Abs(Math.Sin(angle));
@@ -95,18 +106,19 @@ namespace OfficeIMO.Excel.Pdf {
                     boxWidth += 2D * WorksheetCellPaddingX + 1D;
                     double boundsWidth = boxWidth * cos + boxHeight * sin, boundsHeight = boxWidth * sin + boxHeight * cos;
                     centerX = horizontal switch {
-                        OfficeAlignment.Left => cellX + boundsWidth / 2D,
-                        OfficeAlignment.Right => cellX + cellWidth - boundsWidth / 2D,
+                        OfficeAlignment.Left => cellX + (padding?.Left?.ToPoints() ?? 0D) / scale + boundsWidth / 2D,
+                        OfficeAlignment.Right => cellX + cellWidth - (padding?.Right?.ToPoints() ?? 0D) / scale - boundsWidth / 2D,
                         _ => centerX
                     };
                     centerY = vertical switch {
-                        OfficeTextVerticalAlignment.Top => cellY + boundsHeight / 2D,
-                        OfficeTextVerticalAlignment.Bottom => cellY + cellHeight - boundsHeight / 2D,
+                        OfficeTextVerticalAlignment.Top => cellY + (padding?.Top?.ToPoints() ?? 0D) / scale + boundsHeight / 2D,
+                        OfficeTextVerticalAlignment.Bottom => cellY + cellHeight - (padding?.Bottom?.ToPoints() ?? 0D) / scale - boundsHeight / 2D,
                         _ => centerY
                     };
                     clipLeft = Math.Min(clipLeft, centerX - boundsWidth / 2D);
                     clipRight = Math.Max(clipRight, centerX + boundsWidth / 2D);
                     vertical = OfficeTextVerticalAlignment.Center;
+                    padding = null;
                 }
 
                 PdfCore.PdfTableCell cell = CreatePdfCell(text, cellStyle,
@@ -114,6 +126,7 @@ namespace OfficeIMO.Excel.Pdf {
                     span: null, sheetDestinations, cellDestinations, plan.SheetName, cellDestinationName: null, cellImages: null, defaultFontFamily,
                     scale, preserveWorksheetNoWrap: true, GetNumericFormatColor(value, cellStyle), parts);
                 PdfCore.PdfTableStyle style = CreateCellTextStyle(plan, data, sceneStyle, row, column, boxWidth * scale, boxHeight * scale, horizontal, vertical, scale);
+                if (padding != null) style.CellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> { [(0, 0)] = padding };
                 double x = tableX + (centerX - boxWidth / 2D) * scale, y = tableY + (centerY - boxHeight / 2D) * scale;
                 canvas.Clip(OfficeLength.Points(tableX + clipLeft * scale), OfficeLength.Points(tableY + cellY * scale),
                     OfficeLength.Points((clipRight - clipLeft) * scale), OfficeLength.Points(cellHeight * scale),

@@ -339,6 +339,7 @@ namespace OfficeIMO.Excel.Pdf {
                 FontSize = sceneStyle.FontSize,
                 HeaderFontSize = sceneStyle.FontSize,
                 FooterFontSize = sceneStyle.FontSize,
+                MinimumShrinkFontSize = sceneStyle.MinimumShrinkFontSize,
                 LineHeight = 1D,
                 CentersCompleteLineBoxes = true,
                 CellPaddingLeft = OfficeLength.Points(WorksheetCellPaddingX * scale),

@@ -133,6 +133,55 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_LargeRunSizesOnlyItsOwnLineOfALongWord() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Long");
+        ExcelCell cell = sheet.Cell(1, 1);
+        cell.RichText(new ExcelRichTextRun("A") { FontSize = OfficeLength.Points(40) }, new ExcelRichTextRun(new string('c', 70)));
+        cell.WrapText = true;
+        cell.VerticalAlignment = ExcelVerticalAlignment.Top;
+        sheet.Cell(2, 1).Value("Below");
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        IReadOnlyList<Letter> letters = pdf.GetPage(1).Letters;
+
+        Assert.Empty(ConvertAndCollectClippedCells(document));
+        // Nine lines sized for the large letter would take more than 400 points.
+        double height = letters.First(letter => letter.Value == "A").StartBaseLine.Y - letters.First(letter => letter.Value == "B").StartBaseLine.Y;
+        Assert.InRange(height, 80D, 200D);
+    }
+
+    [Theory]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(45)]
+    [InlineData(255)]
+    public void SaveAsPdf_RotatedCellTextKeepsItsInsets(int rotation) {
+        (double left, double top) = FindText(null);
+        (double insetLeft, double insetTop) = FindText((_, _, _) => (9D, 20D, 0D, 0D));
+
+        // The inset replaces the usual space of a few points at the ends of a line.
+        Assert.InRange(top - insetTop, 16D, 20.5D);
+        Assert.InRange(insetLeft - left, 5D, 9.5D);
+
+        (double Left, double Top) FindText(Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? insets) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Insets");
+            sheet.RowHeight(1, OfficeLength.Points(120));
+            ExcelCell cell = sheet.Cell(1, 1);
+            cell.Value("HEN");
+            cell.TextRotation = rotation;
+            cell.VerticalAlignment = ExcelVerticalAlignment.Top;
+            cell.HorizontalAlignment = ExcelHorizontalAlignment.Left;
+            using var stream = new MemoryStream();
+            document.SaveAsPdf(stream, new ExcelPdfExportOptions { WorksheetCellInsets = insets });
+            using PdfPigDocument pdf = PdfPigDocument.Open(stream.ToArray());
+            var boxes = pdf.GetPage(1).Letters.Select(letter => letter.BoundingBox).SelectMany(box => new[] { box.TopLeft, box.TopRight, box.BottomLeft, box.BottomRight }).ToList();
+            return (boxes.Min(point => point.X), boxes.Max(point => point.Y));
+        }
+    }
+
+    [Fact]
     public void ImageExportPlacesTheNextRunAfterTheWidthOfBoldText() {
         Assert.True(NextRunX(bold: true) > NextRunX(bold: false) + 1D);
 
