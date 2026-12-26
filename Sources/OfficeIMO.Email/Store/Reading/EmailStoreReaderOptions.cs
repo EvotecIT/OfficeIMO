@@ -98,9 +98,12 @@ public sealed class EmailStoreReaderOptions {
     public int MaxArchiveEntries { get; set; } = 500_000;
     /// <summary>Maximum decoded size declared by one compressed archive entry.</summary>
     public long MaxArchiveEntryBytes { get; set; } = 512L * 1024 * 1024;
-    /// <summary>Maximum total decoded size declared by all compressed archive entries.</summary>
+    /// <summary>
+    /// Maximum total decoded size declared by all compressed archive entries. Recovery of a damaged OLM archive also limits it
+    /// to 256 MB plus 100 times the size of the file.
+    /// </summary>
     public long MaxArchiveDecodedBytes { get; set; } = 8L * 1024 * 1024 * 1024;
-    /// <summary>Maximum XML characters parsed from one archive item.</summary>
+    /// <summary>Maximum XML characters parsed from one archive item. The property list of an EMLX file is limited to 4 MB.</summary>
     public long MaxXmlCharactersPerItem { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum RFC 5322/MIME message bytes accepted from one store item.</summary>
     public long MaxMessageBytes { get; set; } = 256L * 1024 * 1024;

@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Crafted OLM and EMLX files no longer take gigabytes of memory: OLM records are read one at a time and refused as soon as they have too many fields, and an EMLX property list over 4 MB is reported and kept as raw bytes. Recovery of a damaged OLM archive limits what it unpacks by the size of the file, and one record that is nested too deeply no longer stops it."
+}

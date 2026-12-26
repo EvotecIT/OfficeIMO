@@ -403,8 +403,11 @@ internal sealed partial class OlmStoreReader {
         }
         var repeatedNames = new HashSet<string>(item.Elements().GroupBy(element => element.Name.LocalName,
             StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1).Select(group => group.Key), StringComparer.OrdinalIgnoreCase);
-        string[] structured = item.Elements().Where(element => element.HasElements || element.HasAttributes ||
-            repeatedNames.Contains(element.Name.LocalName)).Select(element => element.ToString(SaveOptions.DisableFormatting)).ToArray();
+        // Outlook marks a body with xml:space, which says nothing about the message. A second copy of the text would double
+        // what a long message takes.
+        string[] structured = item.Elements().Where(element => element.HasElements || repeatedNames.Contains(element.Name.LocalName) ||
+            element.HasAttributes && !(IsProjectedLargeBody(element.Name.LocalName, document.OutlookItemKind) &&
+                element.Attributes().All(attribute => attribute.Name == XNamespace.Xml + "space"))).Select(element => element.ToString(SaveOptions.DisableFormatting)).ToArray();
         if (structured.Length > 0) document.Properties["Olm:StructuredProperties"] = structured;
         foreach (XElement element in item.Elements().Where(element => !element.HasElements)) {
             string name = element.Name.LocalName;

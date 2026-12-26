@@ -38,6 +38,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreBulkReadBackend {
                 folder.ParentId?.Value, folder.Name, counts.TryGetValue(folder.Id.Value, out int count) ? count : 0, 0)).ToArray();
             _sourceGuard.Validate(source, cancellationToken);
         } catch {
+            _reader.Dispose();
             _archive.Dispose();
             _resources.Dispose();
             throw;
@@ -113,6 +114,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreBulkReadBackend {
 
     public void Dispose() {
         _resources.Dispose();
+        _reader.Dispose();
         _archive.Dispose();
     }
 
