@@ -288,7 +288,25 @@ public sealed class DrawingChartPlotDetailsTests {
         }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
 
         Assert.DoesNotContain(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "A");
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("legend"));
+        Assert.Single(diagnostics, diagnostic => diagnostic.Message.Contains("legend"));
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Scatter)]
+    [InlineData(OfficeChartType.BarClustered)]
+    public void EveryLineOfAnAxisTitleHasItsOwnRow(OfficeChartType kind) {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind,
+            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("S", new[] { 12D, 14D }) })) {
+            Name = "Titles",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, CategoryAxisTitle = "Speed\nper hour", ValueAxisTitle = "Speed\nper hour" }
+        });
+
+        OfficeDrawingText[] lines = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text is "Speed" or "per hour").ToArray();
+        Assert.Equal(4, lines.Length);
+        Assert.All(lines.GroupBy(line => line.RotationDegrees), title =>
+            Assert.True(title.Key == 0D ? title.Last().Y - title.First().Y >= title.First().Font.Size : title.Last().X - title.First().X >= title.First().Font.Size));
     }
 
     [Theory]

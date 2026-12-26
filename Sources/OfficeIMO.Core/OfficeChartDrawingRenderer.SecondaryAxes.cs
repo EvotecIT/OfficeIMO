@@ -14,9 +14,11 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double height = Math.Max(10D, fontSize + 2D);
-        double y = Math.Max(0D, plotTop - height - 17D);
-        AddChartText(drawing, title, plotLeft, y, plotWidth,
-            height, fontSize, color, OfficeAlignment.Right, style, fontFamily, fontStyle);
+        string[] lines = GetAxisTitleLines(title);
+        double y = Math.Max(0D, plotTop - height - 17D - (lines.Length - 1) * AxisTitleLineHeight * fontSize);
+        for (int line = 0; line < lines.Length; line++)
+            AddChartText(drawing, lines[line], plotLeft, y + line * AxisTitleLineHeight * fontSize, plotWidth,
+                height, fontSize, color, OfficeAlignment.Right, style, fontFamily, fontStyle);
     }
 
     private readonly struct SecondaryAxisRenderContext {

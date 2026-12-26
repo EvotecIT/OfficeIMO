@@ -336,6 +336,9 @@ public static partial class OfficeChartDrawingRenderer {
             return 0D;
         }
 
+        // A legend that is left out needs no room. A placed one is measured where it is drawn.
+        if (layout.LegendLayout == null &&
+            !FitsLegendEntry(layout, chartWidth, (keyWidth ?? layout.LegendSwatchSize.ToPoints()) + layout.LegendTextGap.ToPoints(), minimum: 0D)) return 0D;
         int columns = GetLegendBandColumns(labels, chartWidth, layout, keyWidth);
         int rows = Math.Min(GetLegendBandRows(null, layout), (int)Math.Ceiling(count / (double)Math.Max(1, columns)));
         return rows * layout.LegendRowHeight.ToPoints() + 4D;
@@ -546,8 +549,20 @@ public static partial class OfficeChartDrawingRenderer {
     private static double GetAxisTitleFontSize(OfficeChartLayout layout) =>
         layout.AxisTitleFontSize?.ToPoints() ?? Math.Min(8.5D, Math.Max(layout.AxisLabelFontSize.ToPoints() + 0.7D, layout.AxisLabelFontSize.ToPoints()));
 
-    private static double GetAxisTitleBandHeight(OfficeChartLayout layout) =>
-        Math.Max(12D, GetAxisTitleFontSize(layout) + 4D);
+    // The distance between the lines of an axis title, as a share of its font size.
+    private const double AxisTitleLineHeight = 1.17D;
+
+    private static string[] GetAxisTitleLines(string title) => title.Replace("\r", string.Empty).Split('\n');
+
+    private static string? GetHorizontalAxisTitle(OfficeChartType chartKind, OfficeChartLayout layout) =>
+        IsBarChart(chartKind) ? layout.ValueAxisTitle : layout.CategoryAxisTitle;
+
+    private static string? GetVerticalAxisTitle(OfficeChartType chartKind, OfficeChartLayout layout) =>
+        IsBarChart(chartKind) ? layout.CategoryAxisTitle : layout.ValueAxisTitle;
+
+    private static double GetAxisTitleBandHeight(OfficeChartLayout layout, string? title) =>
+        Math.Max(12D, GetAxisTitleFontSize(layout) + 4D) +
+            (GetAxisTitleLines(title ?? string.Empty).Length - 1) * AxisTitleLineHeight * GetAxisTitleFontSize(layout);
 
     private static double GetAxisLabelBoxHeight(OfficeChartLayout layout) =>
         Math.Max(10D, layout.AxisLabelFontSize.ToPoints() + 3D);
@@ -576,11 +591,15 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (!string.IsNullOrWhiteSpace(horizontalTitle)) {
             double titleY = plotBottomY + 20D;
-            if (titleY + titleHeight > drawing.Height) {
-                titleY = Math.Max(0D, drawing.Height - titleHeight);
+            string[] lines = GetAxisTitleLines(horizontalTitle!);
+            double lineHeight = AxisTitleLineHeight * titleFontSize;
+            double linesHeight = titleHeight + (lines.Length - 1) * lineHeight;
+            if (titleY + linesHeight > drawing.Height) {
+                titleY = Math.Max(0D, drawing.Height - linesHeight);
             }
 
-            AddChartText(drawing, horizontalTitle!, 8D, titleY, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
+            for (int line = 0; line < lines.Length; line++)
+                AddChartText(drawing, lines[line], 8D, titleY + line * lineHeight, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
         }
     }
 
@@ -592,6 +611,12 @@ public static partial class OfficeChartDrawingRenderer {
         double plotHeight, double fontSize, OfficeColor color, OfficeChartStyle style, string? fontFamily,
         OfficeFontStyle? fontStyle) {
         if (string.IsNullOrWhiteSpace(title)) return;
+        string[] lines = GetAxisTitleLines(title);
+        if (lines.Length > 1) {
+            for (int line = 0; line < lines.Length; line++)
+                AddVerticalAxisTitle(drawing, lines[line], bandLeft + line * AxisTitleLineHeight * fontSize, plotTop, plotHeight, fontSize, color, style, fontFamily, fontStyle);
+            return;
+        }
         double band = Math.Min(Math.Max(10D, fontSize + 2D), drawing.Height);
         double left = Math.Max(0D, Math.Min(bandLeft, drawing.Width - band));
         double top = Math.Max(0D, plotTop);
