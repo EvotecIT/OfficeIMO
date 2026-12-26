@@ -759,7 +759,8 @@ internal sealed class OlmSalvage {
 
     /// <summary>
     /// Removes declarations that repeat the one of a parent. The subtree reader adds them where a prefix of the root is used,
-    /// and each one would count as a field of the record.
+    /// and each one would count as a field of the record. One that the record itself repeats goes too, so repair can keep a record that
+    /// a normal read refuses for exactly these declarations. It has no more content than the limit allows.
     /// </summary>
     private static void RemoveInheritedDeclarations(XElement record) {
         foreach (XElement element in record.DescendantsAndSelf()) {
