@@ -18,19 +18,18 @@ public sealed class OutlookMeetingItemTests {
         Assert.Equal("ann@example.com", meeting.From!.Address);
         Assert.Equal("ann@example.com", meeting.Sender!.Address);
         Assert.Equal(OrganizerName, meeting.From.RawValue);
-        AssertInvitesOnlyBob(meeting, isOrganizerMarked: flags == 3);
-        AssertInvitesOnlyBob(Save(meeting, EmailFileFormat.OutlookMsg), isOrganizerMarked: flags == 3);
+        AssertInvitesOnlyBob(meeting);
+        AssertInvitesOnlyBob(Save(meeting, EmailFileFormat.OutlookMsg));
 
         // A mail store reads the same properties one by one.
         var stored = new EmailDocument { MessageClass = "IPM.Appointment" };
         foreach (MapiProperty property in meeting.MapiProperties) stored.MapiPropertyList.Add(property);
         foreach (EmailRecipient recipient in meeting.Recipients) stored.AddRecipient(recipient);
-        AssertInvitesOnlyBob(EmailMapiProjection.Project(stored).Document, isOrganizerMarked: flags == 3);
+        AssertInvitesOnlyBob(EmailMapiProjection.Project(stored).Document);
 
-        if (flags != 3) return;
         EmailDocument update = meeting.CreateMeetingUpdate().Document;
         Assert.Equal("bob@example.com", Assert.Single(update.Recipients).Address.Address);
-        foreach (EmailFileFormat format in new[] { EmailFileFormat.Eml, EmailFileFormat.OutlookMsg }) AssertInvitesOnlyBob(Save(update, format), isOrganizerMarked: true);
+        foreach (EmailFileFormat format in new[] { EmailFileFormat.Eml, EmailFileFormat.OutlookMsg }) AssertInvitesOnlyBob(Save(update, format));
     }
 
     [Fact]
@@ -38,7 +37,7 @@ public sealed class OutlookMeetingItemTests {
         EmailDocument source = OwnMeeting(OrganizerName, 3, null);
         source.MapiWritePatch.Set(new MapiPropertyKey<string>("PidTagSentRepresentingSmtpAddress", 0x5D02, MapiPropertyType.Unicode), "ann@example.com");
 
-        AssertInvitesOnlyBob(Load(source), isOrganizerMarked: true);
+        AssertInvitesOnlyBob(Load(source));
     }
 
     [Theory]
@@ -237,9 +236,42 @@ public sealed class OutlookMeetingItemTests {
         EmailDocument incomplete = Load(Series(changedTextIsStored: false));
         Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(incomplete));
         Assert.Contains(incomplete.CreateMeetingUpdate().Diagnostics, diagnostic => diagnostic.Code == OmittedData);
-        EmailDocument cancelled = Series(changedTextIsStored: true);
-        cancelled.Appointment!.Recurrence!.Exceptions[0].MeetingType = 7;
-        Assert.Contains("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(Load(cancelled)));
+    }
+
+    [Fact]
+    public void OrganizerWhomACalendarNamesAsAttendeeStaysOneThroughMsg() {
+        EmailDocument imported = Import("ATTENDEE:mailto:ann@example.com\nATTENDEE:mailto:bob@example.com\n");
+        Assert.Equal(new[] { "mailto:ann@example.com", "mailto:bob@example.com" },
+            Calendar(Save(imported, EmailFileFormat.OutlookMsg)).GetProperties("ATTENDEE").Select(property => property.Value));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OccurrenceCancelledOnItsOwnDoesNotTakePlaceInTheCalendar(bool isRequest) {
+        // The text of the cancelled occurrence is not known, which does not matter any more.
+        EmailDocument source = Series(changedTextIsStored: false);
+        source.Appointment!.Recurrence!.Exceptions[0].MeetingType = 7;
+        source.Appointment.Recurrence.Exceptions[0].AppointmentColor = 1;
+        if (isRequest) source.MessageClass = "IPM.Schedule.Meeting.Request";
+        EmailDocument stored = Load(source);
+
+        Assert.DoesNotContain("EMAIL_ICALENDAR_OPAQUE_RECURRENCE", Codes(stored));
+        IcsDocument calendar = ToIcs(stored);
+        AssertTakesPlace(calendar);
+        ContentLineComponent[] events = calendar.GetComponents("VEVENT").ToArray();
+        // RFC 5546 has no cancelled state in a request, so the occurrence is left out of the series there.
+        Assert.Equal(isRequest ? 1 : 2, events.Length);
+        Assert.Equal(isRequest, events[0].GetFirstProperty("EXDATE") != null);
+        if (!isRequest) Assert.Equal("CANCELLED", events[1].GetFirstProperty("STATUS")!.Value);
+        // A message has no place for the hidden item of the occurrence, but its calendar is complete.
+        AssertTakesPlace(ToIcs(new EmailDocumentReader().ReadDocument(new EmailDocumentWriter(
+            new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(stored, EmailFileFormat.Eml)).Document));
+
+        static IcsDocument ToIcs(EmailDocument document) => IcsDocument.Parse(EmailPortableContentExport.ToCalendar(document).Document.ToIcs());
+        static void AssertTakesPlace(IcsDocument calendar) => Assert.Equal(new[] { "2027-01-07T09:00", "2027-01-21T09:00" },
+            calendar.ExpandOccurrences(Start.AddDays(-1), Start.AddDays(60)).Occurrences.Where(occurrence => !occurrence.IsCanceled)
+                .Select(occurrence => occurrence.StartInstant.UtcDateTime.ToString("yyyy-MM-ddTHH:mm")));
     }
 
     /// <summary>The organizer is known to Exchange, and only the list of people has the address, next to the mark of the organizer.</summary>
@@ -308,12 +340,10 @@ public sealed class OutlookMeetingItemTests {
     private static EmailDocument Save(EmailDocument document, EmailFileFormat format) =>
         new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(document, format)).Document;
 
-    private static void AssertInvitesOnlyBob(EmailDocument document, bool isOrganizerMarked) {
+    private static void AssertInvitesOnlyBob(EmailDocument document) {
         ContentLineComponent item = Calendar(document);
         Assert.Equal("mailto:ann@example.com", item.GetFirstProperty("ORGANIZER")!.Value);
-        // Without the mark, the organizer was added to the list like anybody else.
-        Assert.Equal(isOrganizerMarked ? new[] { "mailto:bob@example.com" } : new[] { "mailto:ann@example.com", "mailto:bob@example.com" },
-            item.GetProperties("ATTENDEE").Select(property => property.Value));
+        Assert.Equal("mailto:bob@example.com", Assert.Single(item.GetProperties("ATTENDEE")).Value);
     }
 
     private static ContentLineComponent Calendar(EmailDocument document) => Assert.Single(EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VEVENT"));

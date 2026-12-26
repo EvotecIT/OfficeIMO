@@ -23,6 +23,8 @@ internal static partial class PdfWriter {
         public PdfImageStream? SoftMask { get; set; }
         /// <summary>True when the samples come from a PQ or HLG picture tone-mapped to sRGB.</summary>
         internal bool HdrToneMapped { get; set; }
+        /// <summary>Bits per channel of a converted source when they are more than eight, otherwise zero.</summary>
+        internal int DeepSourceBits { get; set; }
         /// <summary>True for a one-bit <c>/Mask</c> that leaves set samples unpainted, instead of a <c>/SMask</c>.</summary>
         internal bool IsStencilMask { get; set; }
         public byte[]? IccProfile { get; set; }
@@ -42,6 +44,7 @@ internal static partial class PdfWriter {
             BitsPerComponent = BitsPerComponent,
             Orientation = Orientation,
             HdrToneMapped = HdrToneMapped,
+            DeepSourceBits = DeepSourceBits,
             IsStencilMask = IsStencilMask,
             IccProfile = IccProfile,
             IccComponents = IccComponents,

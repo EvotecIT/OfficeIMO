@@ -82,3 +82,7 @@ if (Get-Command gh -CommandType Application -ErrorAction SilentlyContinue) {
 } else {
     Write-Warning "GitHub CLI not found. Paste $releaseNotesPath into the $tag release."
 }
+
+Write-Host "The agent plugin and MCP Registry entry of $tag are published by GitHub once NuGet serves the packages, usually within an hour:"
+Write-Host 'https://github.com/EvotecIT/OfficeIMO/actions/workflows/agent-plugin-release.yml'
+Write-Host 'If that run fails, it opens an issue with the command to run it again.'

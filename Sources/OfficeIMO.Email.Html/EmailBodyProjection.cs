@@ -132,6 +132,8 @@ public sealed class EmailBodyProjectionResult {
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Bounded evidence for the selected body, without private text or decoded payloads. Null when inspection was not requested.</summary>
     public EmailBodyContentSafetyReport? ContentSafety { get; }
+    /// <summary>Whether the message declares that it runs from right to left. <see cref="Html"/> has only what is in its body, so it does not say it.</summary>
+    internal bool IsRightToLeft { get; init; }
 
     /// <summary>Resolves CID, content-location, resolved absolute URI, or filename without opening content.</summary>
     public EmailBodyResource? ResolveResource(string? reference, Uri? resolvedUri = null) =>
@@ -250,7 +252,10 @@ internal static class EmailBodyProjection {
             declaredResourceBytes += resource.Length;
         }
         return new EmailBodyProjectionResult(sourceKind, safeHtml, source.Body.Text,
-            document, projectedResources, diagnostics.AsReadOnly(), baseUri, resourceIdentity, contentSafety);
+            document, projectedResources, diagnostics.AsReadOnly(), baseUri, resourceIdentity, contentSafety) {
+            IsRightToLeft = sourceDocument.ProjectSourceDocument(html => string.Equals(
+                (html.Body?.GetAttribute("dir") ?? html.DocumentElement?.GetAttribute("dir"))?.Trim(), "rtl", StringComparison.OrdinalIgnoreCase))
+        };
     }
 
     private static string PlainTextHtml(string text) =>
